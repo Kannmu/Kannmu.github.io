@@ -5,12 +5,16 @@ struct Frame { eye:vec4f, right:vec4f, up:vec4f, front:vec4f, ring:vec4i, size:v
 @group(0) @binding(2) var<storage,read> shapes:array<Shape>;
 @group(0) @binding(4) var tiles:texture_3d<u32>;
 @group(0) @binding(5) var chunks:texture_3d<i32>;
+// The metric generator stores oriented solids directly, not catalogue rotations.
+// Specialize at pipeline creation; the analytical fixtures also exercise the catalogue.
+override COURT:bool=false;
 const INF=1e20;const BEVEL=.018;
 fn ix(p:vec3u,n:u32)->u32{return p.x+n*(p.y+n*p.z);}
 fn modulo(v:vec3i,n:i32)->vec3i{return ((v%n)+n)%n;}
 fn chunkTex(cc:vec3i)->vec4i{return textureLoad(chunks,modulo(cc+cam.ring.xyz,9).xzy,0);}
-fn chunkValid(c:vec4i,cc:vec3i)->bool{return all(c.xyz==modulo(cc+cam.ring.xyz,65536))&&(u32(c.w)&256u)!=0u;}
-fn tileAt(g:vec3i)->u32{return textureLoad(tiles,modulo(g+cam.ring.xyz*8,72).xzy,0).x;}
+fn chunkValid(c:vec4i,cc:vec3i)->bool{return all(c.xyz==((cc+cam.ring.xyz)&vec3i(65535)))&&(u32(c.w)&256u)!=0u;}
+fn binAt(g:vec3i)->u32{return textureLoad(tiles,modulo(g+cam.ring.xyz*8,72).xzy,0).x;}
+fn tileAt(g:vec3i)->u32{let b=binAt(g);return select(b,select(0u,2u,b!=0u),COURT);}
 fn worldToLattice(p:vec3f)->vec3f{return p*.25+.5;}
 fn latticeToWorld(g:vec3f)->vec3f{return g*4.-2.;}
 fn worldToCell(p:vec3f)->vec3i{return vec3i(floor(worldToLattice(p)));}
@@ -95,7 +99,7 @@ fn sphereInterval(p:vec3f,v:vec3f,r:f32)->vec2f{
 }
 fn section(s:Shape,q:vec3f,v:vec3f,span:vec2f)->f32{
   let k=u32(s.c.w);let h=s.h.xyz;let arg=s.h.w;let p=q+s.c.xyz;
-  if(k==0u||k==9u){if(slabFlat(s,fma(v,vec3f(span.x),q))){return span.x;}var ab=span;
+  if(!COURT&&(k==0u||k==9u)){if(slabFlat(s,fma(v,vec3f(span.x),q))){return span.x;}var ab=span;
     for(var i=0u;i<3u;i++){for(var j=i+1u;j<3u;j++){for(var mask=0u;mask<4u;mask++){
       let a=select(-1.,1.,(mask&1u)!=0u);let b=select(-1.,1.,(mask&2u)!=0u);
       if(!select(s.c[i]-h[i]>.000001,s.c[i]+h[i]<3.999999,a>0.)||!select(s.c[j]-h[j]>.000001,s.c[j]+h[j]<3.999999,b>0.)){continue;}
@@ -103,7 +107,7 @@ fn section(s:Shape,q:vec3f,v:vec3f,span:vec2f)->f32{
   }
   if(k==7u&&arg>0.){return earliest(intersectSpan(span,diskInterval(q.xz,v.xz,arg)));}
   if(k==7u||k==8u||k==17u){return span.x;}
-  if(k==22u||k==23u){let u=select(q.x,q.z,k==23u);let du=select(v.x,v.z,k==23u);
+  if(!COURT&&(k==22u||k==23u)){let u=select(q.x,q.z,k==23u);let du=select(v.x,v.z,k==23u);
     let vault=archSpan(vec2f(u,q.y-h.y+.16+arg),vec2f(du,v.y),arg,true);let slot=sliceSpan(u,du,.56*arg);
     let t=leaveHole(leaveHole(leaveHole(span.x,vault),slot),vault);return select(INF,t,t<=span.y);}
   if(k==24u||k==25u){let zx=k==25u;let u=select(q.x,q.z,zx);let du=select(v.x,v.z,zx);
@@ -116,7 +120,7 @@ fn section(s:Shape,q:vec3f,v:vec3f,span:vec2f)->f32{
   if(k==19u||k==20u){var ab=span;if(k==19u){ab=intersectSpan(ab,diskInterval(q.xz,v.xz,h.x));}
     var t=ab.x;if(arg>0.){t=leaveHole(t,diskInterval(q.xz,v.xz,arg));}return select(INF,t,t<=ab.y);}
 
-  if(k==3u){let ends=u32(arg);let A=dot(v.xz,v.xz);let B=2.*dot(q.xz,v.xz);let C=dot(q.xz,q.xz)-.42*.42;
+  if(!COURT&&(k==3u)){let ends=u32(arg);let A=dot(v.xz,v.xz);let B=2.*dot(q.xz,v.xz);let C=dot(q.xz,q.xz)-.42*.42;
     var t=quadratic(A,B,C,span);if((ends&1u)!=0u){t=min(t,earliest(intersectSpan(span,under(q.y+h.y-.24,v.y))));}
     if((ends&2u)==0u){return t;}
     // In the small collar the difference of the two squared radial quadrics is
@@ -132,7 +136,7 @@ fn section(s:Shape,q:vec3f,v:vec3f,span:vec2f)->f32{
     let hole=intersectSpan(intersectSpan(sliceSpan(u.x,v.x,.39),sliceSpan(u.y,v.z,.39)),under(q.y+h.y-.30,v.y));
     let t=leaveHole(span.x,hole);return select(INF,t,t<=span.y);
   }
-  if(k==4u||k==18u){let slope=p.y-(arg+.5*(4.-p.z));let d=v.y+.5*v.z;let ab=intersectSpan(span,under(-slope-.36,-d));
+  if(!COURT&&(k==4u||k==18u)){let slope=p.y-(arg+.5*(4.-p.z));let d=v.y+.5*v.z;let ab=intersectSpan(span,under(-slope-.36,-d));
     if(k==18u){return earliest(intersectSpan(ab,under(slope-.96,d)));}if(ab.y<ab.x){return INF;}
     let run=4./12.;let rise=2./12.;let steps=clamp(floor((4.-fma(vec2f(v.z),ab,vec2f(p.z)))/run),vec2f(0.),vec2f(11.));var t=INF;
     for(var j=min(steps.x,steps.y);j<=max(steps.x,steps.y);j+=1.){
@@ -148,10 +152,17 @@ fn section(s:Shape,q:vec3f,v:vec3f,span:vec2f)->f32{
   let r2=arg*arg;if(max(e0,e1)<r2){return INF;}
   if(k==12u||k==13u){var best=INF;let half=select(h.z,h.x,zx);
     if(e0>=(arg+.2)*(arg+.2)){return span.x;}
-    for(var j=0u;j<3u;j++){let f=f32(j);let hole=archSpan(uv,rd,arg+.10*f,true);
-      for(var signum=-1.;signum<=1.;signum+=2.){let depth=axes.y*signum;let dv=dirs.y*signum;
-        let cut=intersectSpan(intersectSpan(span,under(half*f/3.-depth,-dv)),under(depth-half*(f+1.)/3.,dv));
-        let t=leaveHole(cut.x,hole);if(t<=cut.y){best=min(best,t);}}}return best;
+    // A stepped reveal is a union of three *centred* extrusions. As
+    // depth grows so does the opening, hence the smaller solid on either
+    // side is a subset of the preceding one inside its overlap. There is
+    // no need to intersect six disjoint half-intervals or sort endpoints.
+    for(var j=0u;j<3u;j++){
+      var cut=span;
+      if(j<2u){cut=intersectSpan(span,sliceSpan(axes.y,dirs.y,half*(f32(j)+1.)/3.));}
+      if(cut.x>min(cut.y,best)){continue;}
+      let hole=archSpan(uv,rd,arg+.10*f32(j),true);let t=leaveHole(cut.x,hole);
+      if(t<=cut.y){best=min(best,t);if(best==span.x){break;}}
+    }return best;
   }
   if(k!=10u&&k!=14u&&e0>=r2){return span.x;}
   let hx=archSpan(uv,rd,arg,true);var t=leaveHole(span.x,hx);
@@ -168,8 +179,6 @@ fn certifiedBlock(mask:u32,lo:vec3f,hi:vec3f)->bool{
   let crossed=select(vec3u(0),vec3u(1,4,16),low)|select(vec3u(0),vec3u(2,8,32),high);
   return (mask&(64u|crossed.x|crossed.y|crossed.z))!=0u;
 }
-// Skip the largest provably empty node. Ties advance all crossed axes (also
-// at signed chunk corners); never epsilon-advance across a thin boundary.
 fn chordLocal(v:vec3f,t:f32)->vec3f{
   let c=cos(t);let s=sin(t);return vec3f(c*v.x+s*v.z,v.y,c*v.z-s*v.x);
 }
@@ -178,23 +187,44 @@ fn gridTrace(ro:vec3f,rd:vec3f,far:f32,solid:bool,stopMissing:bool,anyHit:bool)-
   let track=TRACK_TRACE&&!solid&&!stopMissing;if(track){traceFlags=0u;traceSteps=0u;traceEntry=0.;}
   let moving=rd!=vec3f(0.);let inv=1./select(vec3f(1.),rd,moving);var t=0.;let lattice=worldToLattice(ro);
   var g=vec3i(select(floor(lattice),ceil(lattice)-1.,rd<vec3f(0.)));var entered=vec3<bool>(false);
-  var cacheCC=vec3i(0x7fffffffi);var c=vec4i(0);
+  // In the estate every bin already contains its complete row interval.
+  // Transform to torus coordinates once per signed page. A regular cell step
+  // is addition only; re-evaluate boundary t from integer faces (no drift).
+  var page=vec3i(0x7fffffffi);var c=vec4i(0);var resident=false;var offset=vec3i(0);
+  let step=select(vec3i(-1),vec3i(1),rd>vec3f(0.));
   for(var i=0u;i<256u&&t<=far;i++){
-    let cc=g>>vec3u(3);if(any(cc!=cacheCC)){c=chunkTex(cc);cacheCC=cc;}let resident=chunkValid(c,cc);
-    if(!resident&&stopMissing){return Hit(-max(.001,t),0u,0u,vec3f(0),g);}
-    var width=8;var node=cc;var word=0u;
-    if(resident&&(u32(c.w)&255u)!=0u){width=4;node=g>>vec3u(2);let o=vec3u(node)&vec3u(1);
-      if((u32(c.w)&(1u<<(o.x+2u*o.z+4u*o.y)))!=0u){width=1;node=g;word=tileAt(g);}}
-    let base=node*width;let origin=cellOrigin(base);let span=f32(4*width);
-    let local=select(clamp(fma(rd,vec3f(t),ro-origin),vec3f(0.),vec3f(span)),select(vec3f(span),vec3f(0.),rd>vec3f(0.)),entered);
+    let cc=g>>vec3u(3);
+    if(any(cc!=page)){
+      page=cc;let a=cc+cam.ring.xyz;
+      // 589824 is divisible by both 9 and 65536. The camera ring is
+      // nonnegative; bias the small signed ray offset before unsigned mod.
+      let slot=vec3i(vec3u(a+144)%vec3u(9));offset=(slot-cc)*8;
+      c=textureLoad(chunks,slot.xzy,0);resident=chunkValid(c,cc);
+      if(!resident&&stopMissing){return Hit(-max(.001,t),0u,0u,vec3f(0),g);}
+    }
+    var width=1;var base=g;var bin=0u;
+    if(COURT){if(resident){bin=textureLoad(tiles,(g+offset).xzy,0).x;}}
+    else{
+      width=8;base=cc*8;
+      if(resident&&(u32(c.w)&255u)!=0u){width=4;base=(g>>vec3u(2))*4;let o=vec3u(g>>vec3u(2))&vec3u(1);
+        if((u32(c.w)&(1u<<(o.x+2u*o.z+4u*o.y)))!=0u){width=1;base=g;bin=binAt(g);}}
+    }
+    let word=select(bin,select(0u,2u,bin!=0u),COURT);
+    let origin=cellOrigin(base);let span=f32(4*width);
     let edge=origin+select(vec3f(0.),vec3f(span),rd>vec3f(0.));let edges=select(vec3f(INF),(edge-ro)*inv,moving);let exitT=min(edges.x,min(edges.y,edges.z));let stop=min(far,exitT)-t;
     if(track){traceSteps++;if(stop>0.){traceFlags|=select(1u,0u,resident)|select(0u,2u,word>=2u);}}
-    if(tileId(word)>0u){let dynamic=(u32(c.w)>>25u)!=0u;let id=address(word,g,c);let start=table[id];let end=start+table[id+1u];let u=turn(local,word);let v=spin(rd,word);
-      let metadata=table[id+2u];let tail=fma(v,vec3f(stop),u);let low=min(u,tail);let high=max(u,tail);
-      if(anyHit&&(metadata&0x80000000u)!=0u&&certifiedBlock(metadata,low,high)){return Hit(0.,0u,word,vec3f(0),vec3i(0));}
+    if(tileId(word)>0u){
+      let local=select(clamp(fma(rd,vec3f(t),ro-origin),vec3f(0.),vec3f(span)),select(vec3f(span),vec3f(0.),rd>vec3f(0.)),entered);
+      let dynamic=COURT||(u32(c.w)>>25u)!=0u;let id=address(word,g,c);
+      var start=0u;var end=0u;var metadata=0u;
+      if(COURT){start=bin&0xfffffu;end=start+(bin>>20u)+1u;}
+      else{start=table[id];end=start+table[id+1u];metadata=table[id+2u];}
+      let u=select(turn(local,word),local,COURT);let v=select(spin(rd,word),rd,COURT);
+      let tail=fma(v,vec3f(stop),u);let low=min(u,tail);let high=max(u,tail);
+      if(!COURT&&anyHit&&(metadata&0x80000000u)!=0u&&certifiedBlock(metadata,low,high)){return Hit(0.,0u,word,vec3f(0),vec3i(0));}
       var bits=select((1u<<(end-start))-1u,0xffffffffu,end-start==32u);
-      if((metadata&0x80000000u)!=0u&&end-start>=4u){bits=candidates(end,low,high);}
-      let activeAxis=v!=vec3f(0.);let iv=1./select(vec3f(1.),v,activeAxis);var best=stop;var found=0u;
+      if(!COURT&&(metadata&0x80000000u)!=0u&&end-start>=4u){bits=candidates(end,low,high);}
+      let activeAxis=select(v!=vec3f(0.),moving,COURT);let iv=select(1./select(vec3f(1.),v,activeAxis),inv,COURT);var best=stop;var found=0u;
       var next=start;
       loop{var op=0u;if(dynamic){if(next>=end){break;}op=next;next++;}else{if(bits==0u){break;}let m=start+firstTrailingBit(bits);bits&=bits-1u;op=table[m];}let s=shapes[op];if(solid&&s.c.w==7.){continue;}
         var q=u-s.c.xyz;var dir=v;var axes=activeAxis;var inverse=iv;
@@ -202,11 +232,13 @@ fn gridTrace(ro:vec3f,rd:vec3f,far:f32,solid:bool,stopMissing:bool,anyHit:bool)-
         let h=s.h.xyz;if(any((abs(q)>h)&!axes)){continue;}
         let a=(-h-q)*inverse;let b=(h-q)*inverse;let lo=select(vec3f(-INF),min(a,b),axes);let hi=select(vec3f(INF),max(a,b),axes);
         let ab=vec2f(max(0.,max(lo.x,max(lo.y,lo.z))),min(best,min(hi.x,min(hi.y,hi.z))));if(ab.y<ab.x){continue;}
-        let d=section(s,q,dir,ab);if(anyHit&&d<=ab.y){return Hit(0.,0u,word,vec3f(0),vec3i(0));}if(d<best||(found==0u&&d==best)){best=d;found=op+1u;if(d==0.){break;}}}
+        var d=ab.x;if(s.c.w!=8.){d=section(s,q,dir,ab);}if(anyHit&&d<=ab.y){return Hit(0.,0u,word,vec3f(0),vec3i(0));}if(d<best||(found==0u&&d==best)){best=d;found=op+1u;if(d==0.){break;}}}
       if(found!=0u){if(track){traceEntry=best;}return Hit(t+best,found-1u,word|select(0u,65536u,dynamic),fma(v,vec3f(best),u-shapes[found-1u].c.xyz),g);}}
-    if(exitT>=far){break;}t=exitT;let at=worldToLattice(fma(rd,vec3f(t),ro));
+    if(exitT>=far){break;}t=exitT;entered=edges==vec3f(t);
+    if(COURT){g+=select(vec3i(0),step,entered);continue;}
+    let at=worldToLattice(fma(rd,vec3f(t),ro));
     let inside=clamp(vec3i(select(floor(at),ceil(at)-1.,rd<vec3f(0.))),base,base+width-1);
-    entered=edges==vec3f(exitT);g=select(inside,select(base-1,base+width,rd>vec3f(0.)),entered);
+    g=select(inside,select(base-1,base+width,rd>vec3f(0.)),entered);
   }return Hit(far,0u,0u,vec3f(0),vec3i(0));
 }
 fn trace(ro:vec3f,rd:vec3f,far:f32,solid:bool)->Hit{return gridTrace(ro,rd,far,solid,false,false);}
@@ -225,7 +257,7 @@ fn clipJoin(h:Hit,p:vec3f,u:vec3f,reverse:u32,water:bool,i:u32,edge:bool)->u32{
 }
 fn normal(h:Hit,rd:vec3f)->vec3f{
   let s=shapes[h.op];var q=h.q;if(s.c.w>=32.){q=chordLocal(q,chordAngle(s));}let e=vec2f(.0002,0);let reverse=inverseWord(h.word);let p=q+s.c.xyz;
-  if(h.word>=65536u){
+  if(COURT||h.word>=65536u){
     let k=u32(s.c.w);
     let b=abs(q)-s.h.xyz;
     // A plain arch has only the extruded box and the circular bore.
@@ -246,6 +278,41 @@ fn normal(h:Hit,rd:vec3f)->vec3f{
     }
     if(k==19u){let r=length(q.xz);let side=max(r-s.h.x,s.h.w-r);
       if(b.y>=side){return vec3f(0,sign(q.y),0);}return normalize(vec3f(q.x,0,q.z))*select(-1.,1.,r-s.h.x>s.h.w-r);}
+    if(COURT){
+      // Active constraints of the court solids. The evaluator uses max for
+      // intersections: at a smooth boundary its normal is the winning gradient.
+      let face=max(b.x,max(b.y,b.z));let r=length(q.xz);
+      if(k==20u&&s.h.w-r>face){return -normalize(vec3f(q.x,0,q.z));}
+      if(k==21u){
+        let scale=s.h.x/(2.*s.h.y);let y=(q.y+s.h.y)*scale;let d=length(vec3f(q.xz,y));
+        let outer=d-s.h.x;let shell=max(outer,-.52-outer)/scale;
+        if(s.h.w-r>max(face,shell)){return -normalize(vec3f(q.x,0,q.z));}
+        if(shell>face){return normalize(vec3f(q.x,y*scale,q.z))*select(-1.,1.,outer>-.26);}
+      }
+      if(k==24u||k==25u){
+        let z=k==25u;let u=select(q.x,q.z,z);let v=vec2f(u,q.y+s.h.y);let d=length(v);
+        let outer=d-select(s.h.x,s.h.z,z);let inner=abs(s.h.w)-d;
+        if(s.h.w<0.&&-.46*s.h.w-abs(u)>max(face,max(outer,inner))){return select(vec3f(-sign(u),0,0),vec3f(0,0,-sign(u)),z);}
+        if(max(outer,inner)>face){let n=normalize(v)*select(-1.,1.,outer>inner);return select(vec3f(n,0),vec3f(0,n.y,n.x),z);}
+      }
+      if(k==11u){let uv=fract(p.xz)-.5;let a=abs(uv)-.39;let lid=q.y+s.h.y-.30;
+        if(-max(max(a.x,a.y),lid)>face){if(lid>=max(a.x,a.y)){return vec3f(0,-1,0);}
+          return select(vec3f(-sign(uv.x),0,0),vec3f(0,0,-sign(uv.y)),a.y>a.x);}}
+      if(k==10u||k==12u||k==13u){let step=k!=10u;let z=k==13u||(!step&&abs(q.z)<abs(q.x));
+        let v=vec2f(select(q.x,q.z,z),max(0.,q.y-s.h.y+select(.16,.32,step)+s.h.w));
+        var cut=s.h.w-length(v);
+        if(step){let h=select(s.h.z,s.h.x,z)/3.;let t=select(q.z,q.x,z);
+          // At the return between two archivolts the normal points out along the extrusion.
+          let depth=abs(t);let tier=min(2.,floor(depth/h));
+          let lip=clamp(round(depth/h),1.,2.);
+          if(abs(depth-lip*h)<.0001&&cut+.1*lip>0.&&cut+.1*(lip-1.)<0.){
+            return select(vec3f(0,0,sign(t)),vec3f(sign(t),0,0),z);}
+          cut+=.1*tier;
+        }
+        if(cut>face){let n=-normalize(v);return select(vec3f(n,0),vec3f(0,n.y,n.x),z);}
+      }
+      let axis=select(select(2u,1u,b.y>=b.z),0u,b.x>=max(b.y,b.z));var n=vec3f(0);n[axis]=sign(q[axis]);return n;
+    }
     let ex=vec2f(.0008,0.);let w=vec3<bool>(false);
     let grad=vec3f(density(s,q+ex.xyy,w)-density(s,q-ex.xyy,w),density(s,q+ex.yxy,w)-density(s,q-ex.yxy,w),density(s,q+ex.yyx,w)-density(s,q-ex.yyx,w));
     var gradient=grad;if(s.c.w>=32.){gradient=chordLocal(grad,-chordAngle(s));}

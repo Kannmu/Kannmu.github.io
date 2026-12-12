@@ -16,22 +16,16 @@ Arrival is on dry stone in the generated estate. Water and footfalls are synthes
 
 ## Light transport and reconstruction
 
-Six *logical stages*, not six dispatches. Pass order, actual allocation sizes, internal resolution and the adapter's timing support are available in diagnostics. The [lighting kernels](../../../public/games/strata-courts/sdf-light.wgsl), [frame kernels](../../../public/games/strata-courts/sdf-frame.wgsl) and [compute scheduler](../../../public/games/strata-courts/sdf-gpu.js) have no raster fallback. The last compute dispatch writes a storage texture. Daylight enters through the oculus, open courts and vault slots. Two band-limited scales of solid limestone grain modulate stone albedo, roughness and the shading normal. The noise gradient is evaluated from the same eight mineral samples as its value, in page-relative coordinates. The water surface refracts towards the submerged bed, reflects the resident architecture and contributes caustics at its own elevation.
+The game integrates **one linear radiance**, not RGB converted to grey at the end. In an achromatic world every interface multiplies the same scalar in all three channels. Integrating a path once and broadcasting the display value is therefore exact for that colour model. Vector components in the light buffers denote statistics or separate optical paths, never colour. Only diagnostic palettes use hue. [Lighting](../../../public/games/strata-courts/sdf-light.wgsl) · [Frame](../../../public/games/strata-courts/sdf-frame.wgsl) · [Scheduler](../../../public/games/strata-courts/sdf-gpu.js)
 
-| Stage | What it produces |
-| --- | --- |
-| Primary | Jittered camera hit, `r32float` ray distance (−1 for a miss) and octahedral surface normal, from chunk/octant/cell traversal. |
-| Surface cache | A bounded set of visible surface points updates a 4-way, 262,144-entry world-space table. A key combines 1 m position and dominant normal orientation. Keys and aged estimates are published only after the previous field has been read. |
-| Transport | Independent area-sun visibility and a cosine-sampled indirect path, with secondary sunlight and cache return. Still water reflects the scene, transmits light to the bed and attenuates it by depth. |
-| SVGF | Reprojected direct/indirect scalar radiance, second moment and age. Three edge-stopped à-trous scales (four at high quality when still) smooth GI; direct light is filtered only at the two smallest scales. |
-| HDR | Sky visibility at the end of miss rays, a three-level highlight pyramid and a 16×16 log-average light meter. |
-| Resolve | Reprojected, neighbourhood-clamped temporal antialiasing, soft bloom, exposure and a neutral photographic shoulder with sRGB encoding. |
+- **Intersection.** Metric pages have already placed and oriented the solids. At upload, pack the first row and count minus one into 20+12 bits per 4 m cell; zero is empty. The `COURT` specialization steps integer cells with a torus offset per page. Recompute boundary times from integer faces, advance all ties and stop at the first missing page. Stepped openings are the union of three nested extrusions. Normals follow the active constraints, not six extra field evaluations. The D4 catalogue is supplied only by test fixtures. Primary depth stays `r32float`. One `r32uint` holds the signed octahedral normal (11+11), primitive code (7) and microstate (3); a miss reuses the low bits for the known distance.
+- **Daylight.** `SUN_POWER` is direct normal irradiance. A uniformly bright disk of angular radius α has radiance `SUN_POWER / (π sin² α)`. Sample its visibility separately from diffuse directions; only primary and specular paths see the disk itself. The sky integrates single scattering in a plane-parallel atmosphere. Two band-limited scales of solid limestone use the analytic gradient of the same eight mineral samples per scale. Grain modulates diffuse albedo and microfacet roughness, not exposure.
+- **Diffuse transport.** Sample with density `cos(θ)/π`; it cancels the Lambertian cosine and π. Every 4×4 block stratifies the cosine disk in two equal-area rings and eight azimuths. A fixed per-8×8 scramble and a common R2 rotation let neighbouring lanes trace related directions without rotating the same coordinate twice. Evaluate a real secondary solar segment even on a cache miss. Cache irradiance divided by π, not a second copy of local direct sunlight. A bounded cohort follows path vertices off camera. Four-way election and publication separate readers and writers. The 262,144-entry table distinguishes parallel treads, wet and dry surfaces, tangent slopes and plane offsets. A valid zero is not an empty slot. Incomplete paths can illuminate the current view provisionally but cannot publish an uncertified sample.
+- **Water.** Trace reflection and Snell transmission independently. Reuse only the diffuse estimate at a confirmed reflected hit; recompute the directional BRDF. Both submerged legs obey the same Beer extinction per metre. Account for projected area on entry and the index-squared radiance change on exit. For diffuse receivers cache the cosine moment of outgoing water radiance using Fresnel branch sampling. A separate image ray locates the first pool under a receiver, checks the solar segment and estimates first-order wave focusing from the ray-map Jacobian.
+- **Reconstruction.** Reproject only matching geometry. Merge weighted means and centered variances using the between-means term `t(1−t)(μ₁−μ₂)²`, avoiding cancellation in binary16. Share a 20×12 tile including halo per 16×8 filter group. Feed only the first geometry-guided diffuse scale back into history. Its sparse stride crosses the rotating footprint into another phase. Larger scales also weight by variance. Bootstrap direct penumbrae separately. Stable projections integrate subpixel coverage in place; movement or streaming changes trigger checked reprojection.
+- **Storage and resolve.** Reuse the current history, filter, HDR and TAA targets in disjoint dispatches. Changing GI sampling density does not allocate textures. Reduced modes rotate 2×2 water samples with full-resolution shoreline checks, and 2×2 or 3×3 diffuse samples. HDR and TAA are scalar `r32float`. A 16×16 log-average meter adapts in stops, then the resolve applies bloom, a photographic shoulder and sRGB encoding once before writing equal R, G and B.
 
-When the camera, projection and loaded geometry are identical, the resolve integrates jittered coverage at the same pixel. This keeps thin piers and far arches from flickering between light and black. Camera movement or a page change immediately returns to geometry-checked reprojection. In reduced GI modes, water reflection and bed rays use a rotating 2×2 footprint; shoreline coverage stays at the primary resolution and donors on a different water plane are rejected. The last motion tier rotates diffuse samples over 3×3 footprints without allocating another history. Stopping restores 2×2 GI at that tier.
-
-Streaming a district in or out updates coverage without clearing the radiance cache or restarting otherwise valid temporal history. The rank tile is permuted per dispatch tile, including when GI runs at reduced resolution, rather than repeating the same samples every 16 pixels.
-
-A cache is an approximation to repeated diffuse transport, not proof of unlimited exact bounces or of zero leakage for every geometry. The first quality reduction subsamples **GI only**. More expensive scenes can trigger smaller internal sizes. Do not equate adaptive output, queue latency or a single captured frame with full-resolution 60 FPS.
+This is finite-range, sampled transport. The diffuse cache, single scattering, wave focusing and temporal reconstruction are approximations. The visible boundary of incomplete geometry uses an overhead test and a lower-hemisphere diffuse sky response only for primary misses. It is not a light source in the solver. Very dark rooms can show sampling noise during convergence. Use `--radius 2` to inspect distant openings; the renderer never draws resident islands through unknown pages.
 
 ## Inspect and capture
 
@@ -58,19 +52,19 @@ For batches use `--batch` with `{"schemaVersion":1,"scenarios":[{"name":"entry",
 
 ## Measured performance
 
-Chromium, 1920×1080 viewport, DPR 1, RTX 3050 Ti Laptop (driver reports **8192 MiB**). The canvas shares the viewport with the site header. The live title measures the motion budget before play without reducing its primary resolution. The two 120-frame windows below used 1056×553 internal pixels, with a 3×3 rotating diffuse footprint. These are measured canvas **submissions**, not native-1080p GPU times or proof about individual presented frames.
+RTX 3050 Ti Laptop, Dawn D3D12 driver 32.0.15.8129. Each row pins the **primary** at 1920×1080, a deterministic pan, 27 pages, 48 m far limit, one diffuse ray per GI sample, three spatial passes, 12 warm-up frames and 48 measured frames. Before/after pairs used identical page SHA-256, pose, budgets and hardware. Times are GPU timestamps in ms, not queue completion or presented frames.
 
-| Arrival seed | Travel in running window | Running / turning submissions/s | p95 interval, running / turning |
-| --- | --- | --- | --- |
-| `0` | 7.73 m | 59.98 / 60.04 | 17.3 / 17.2 ms |
-| `sun-court` | 7.73 m | 60.04 / 60.03 | 17.3 / 17.1 ms |
-| `cistern` | 5.57 m | 60.03 / 60.03 | 17.1 / 17.2 ms |
-| `terrace` | 7.04 m | 60.03 / 60.03 | 17.3 / 17.1 ms |
-| `lantern` | 7.57 m | 60.02 / 60.01 | 17.2 / 17.2 ms |
+| Seed | GI grid | Previous median | Median | p95 |
+| --- | --- | ---: | ---: | ---: |
+| `sun-court` | 960×540 | 23.07 | 12.19 | 14.02 |
+| `cistern` | 960×540 | 35.06 | 16.97 | 18.55 |
+| `terrace` | 960×540 | 31.65 | 15.99 | 17.76 |
+| `lantern` | 960×540 | 26.41 | 13.89 | 15.60 |
+| `sun-court` | 1920×1080 | 53.08 | 18.94 | 20.64 |
 
-A separate continuous `sun-court` keyboard run covered 120.35 m and four signed pages from the coffered hall, through the stair court and down to the submerged floor. From the first movement it recorded 1,772 submissions at 60.03/s (17.2 ms p95, 17.8 ms maximum interval). This is one route, not a guarantee of a minimum across all paths.
+Explicit buffer and texture allocations including timestamp buffers fell from 187,433,964 to 133,157,700 bytes with half GI. Full GI uses the same storage. Without timing buffers, 2,304 page uploads over 8.19 km held at 133,156,676 bytes; this excludes driver allocations. Cold browser shader compilation can take several seconds.
 
-At a pinned 1920×1080 with half-resolution GI, the `sun-court` benchmark measured 24.64 ms median and 27.85 ms p95 GPU time over 48 frames. This does **not** sustain native-resolution 60 FPS. The Dawn residency test uploaded 2,304 pages over 8.19 km with 187,432,940 bytes of explicit buffers and textures throughout. That test measures allocations, not a long-duration walk or total driver residency on a 4 GB machine. Cold browser shader compilation can take several seconds.
+Separate Chromium runs at 1920×1080 viewport, DPR 1, measured the last 120 canvas **submissions** while running and turning. The adaptive controller used a 2×2 diffuse footprint for both seeds. `sun-court` used 1459×764 internal pixels, 60.02 / 60.03 submissions/s and 17.2 / 17.3 ms p95 intervals. `cistern` used 1056×553 pixels, 60.02 / 60.01 submissions/s and 17.2 / 17.2 ms p95. This is not a guarantee of native 1080p at 60 FPS.
 
 ```sh
 python -B scripts/games/strata-courts/strata-courts-live-profile.py <url> --run --forward --seed sun-court
@@ -98,4 +92,4 @@ python -B scripts/games/strata-courts/strata-courts-joints-smoke.py <url>
 python -B scripts/games/strata-courts/strata-courts-joints-smoke.py <url> --game-only
 ```
 
-For native WGSL readbacks and the repeatable 1080p benchmark, point `STRATA_DAWN` at the ESM URL of a separately installed `webgpu` package (`file:///.../node_modules/webgpu/index.js`). This is **test-only**. Run `node scripts/games/strata-courts/strata-courts-benchmark.mjs --frames 48 --max-ms 12` on otherwise idle hardware. It reports adapter identity, resolution, verified passes, allocation bytes and a distribution of queue completion and GPU timestamp durations. The benchmark accepts `--replay <inspect.json>` to keep camera, loaded districts and far limit fixed; its page checksum also distinguishes changes to the generated world. An unavailable timestamp is `null`, not zero. The test target is an RTX 3050 Ti, not a software adapter.
+For native WGSL readbacks and the repeatable 1080p benchmark, point `STRATA_DAWN` at the ESM URL of a separately installed `webgpu` package (`file:///.../node_modules/webgpu/index.js`). This is **test-only**. Run `node scripts/games/strata-courts/strata-courts-benchmark.mjs --frames 48` on otherwise idle hardware. It reports adapter identity, resolution, verified passes, allocation bytes and a distribution of queue completion and GPU timestamp durations. Use `--half-gi` for the first four rows, `--max-ms` for an optional p95 gate and `--replay <inspect.json>` to keep camera, loaded districts and far limit fixed; its page checksum also distinguishes changes to the generated world. An unavailable timestamp is `null`, not zero. The test target is an RTX 3050 Ti, not a software adapter.

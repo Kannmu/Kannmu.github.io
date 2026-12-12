@@ -13,16 +13,16 @@ fn knownRange(ro:vec3f,rd:vec3f,far:f32,certified:f32)->f32{
 }
 // Camera-local G-buffer. Geometry/history never share a storage-write/sample binding in one pass.
 @group(0) @binding(11) var depthOut:texture_storage_2d<r32float,write>;
-@group(0) @binding(12) var geomOut:texture_storage_2d<rgba16float,write>;
+@group(0) @binding(12) var geomOut:texture_storage_2d<r32uint,write>;
 @group(0) @binding(13) var depthTex:texture_2d<f32>;
-@group(0) @binding(14) var geomTex:texture_2d<f32>;
+@group(0) @binding(14) var geomTex:texture_2d<u32>;
 @group(0) @binding(15) var directTex:texture_2d<f32>;
 @group(0) @binding(16) var giTex:texture_2d<f32>;
 @group(0) @binding(17) var fieldOut:texture_storage_2d<rgba16float,write>;
 @group(0) @binding(18) var screen:texture_storage_2d<rgba8unorm,write>;
 @group(0) @binding(19) var<storage,read_write> meterState:array<f32>;
 @group(0) @binding(21) var oldDepth:texture_2d<f32>;
-@group(0) @binding(22) var oldGeom:texture_2d<f32>;
+@group(0) @binding(22) var oldGeom:texture_2d<u32>;
 struct HistoryPose{project:mat4x4f,eye:vec4f,params:vec4f,right:vec4f,up:vec4f}
 @group(0) @binding(23) var<uniform> prev:HistoryPose;
 @group(0) @binding(24) var fieldTex:texture_2d<f32>;
@@ -43,23 +43,50 @@ fn jitter()->vec2f{
 fn frameRay(p:vec2i)->vec3f{return ray((vec2f(p)+.5+jitter())/vec2f(cam.size.xy));}
 fn bounded(p:vec2i)->vec2i{return clamp(p,vec2i(0),vec2i(cam.size.xy)-1);}
 fn depthAt(p:vec2i)->f32{return textureLoad(depthTex,p,0).x;}
-fn geomAt(p:vec2i)->vec4f{return textureLoad(geomTex,p,0);}
+// R32Uint: exact signed octahedral axes (11+11), primitive+1 (7),
+// microstate (3). Kind zero reserves all low bits for the miss distance.
+fn geometryWord(n:vec3f,kind:u32,micro:u32)->u32{
+  let a=vec2u(round(oct(n)*1023.)+1023.);
+  return a.x|(a.y<<11u)|((kind+1u)<<22u)|(micro<<29u);
+}
+fn geometry(v:u32)->vec4f{
+  let kind=f32((v>>22u)&127u)-1.;
+  let n=(vec2f(vec2u(v,v>>11u)&vec2u(2047u))-1023.)*(1./1023.);
+  return vec4f(n,kind,f32(v>>29u));
+}
+fn geomAt(p:vec2i)->vec4f{return geometry(textureLoad(geomTex,p,0).x);}
+fn previousGeom(p:vec2i)->vec4f{return geometry(textureLoad(oldGeom,p,0).x);}
+fn isWet(p:vec2i)->bool{return ((textureLoad(geomTex,p,0).x>>22u)&127u)==8u;}
 fn material(k:f32)->u32{return select(select(0u,1u,k==3.),2u,k==7.);}
 @compute @workgroup_size(8,8) fn primary(@builtin(global_invocation_id) id:vec3u){
   if(any(id.xy>=cam.size.xy)){return;}let p=vec2i(id.xy);let rd=frameRay(p);
   // A single traversal terminates at the first unresident chunk, rather than a
   // separate page walk before potentially hitting geometry two metres away.
   let h=traceTransport(cam.eye.xyz,rd,cam.eye.w,false);
-  var d=-1.;var g=vec4f(oct(-rd),-1.,abs(h.t));if(h.word!=0u){d=h.t;g=vec4f(oct(normal(h,rd)),shapes[h.op].c.w,f32(tileMicro(h.word)));}
-  textureStore(depthOut,p,vec4f(d));textureStore(geomOut,p,g);
+  var d=-1.;var g=pack2x16float(vec2f(abs(h.t),0.));
+  if(h.word!=0u){d=h.t;g=geometryWord(normal(h,rd),u32(shapes[h.op].c.w),tileMicro(h.word));}
+  textureStore(depthOut,p,vec4f(d));textureStore(geomOut,p,vec4u(g));
 }
 @compute @workgroup_size(64) fn cacheSelect(@builtin(global_invocation_id) id:vec3u){
   let i=id.x;if(i>=cam.size.w){return;}let count=cam.size.x*cam.size.y;
+  if(cam.ring.w!=0&&(i+cam.size.z)%4u!=0u&&activeCacheList[i].p.w>0.){
+    let work=activeCacheList[i];cacheStage(i,work.p.xyz,work.n.xyz,u32(work.n.w),true);return;
+  }
+  activeCacheList[i].p.w=0.;
   // One sample per equal-area stratum, not the top-left 4096 pixels or a clustered prefix.
   let start=u32(f32(i)*f32(count)/f32(cam.size.w));let end=min(count,u32(f32(i+1u)*f32(count)/f32(cam.size.w)));
   let j=start+min(end-start-1u,u32(lightNoise(vec2u(i&63u,i>>6u),7u).x*f32(end-start)));
   let p=vec2i(i32(j%cam.size.x),i32(j/cam.size.x));let d=depthAt(p);let g=geomAt(p);
-  cacheStage(i,cam.eye.xyz+frameRay(p)*d,unOct(g.xy),material(g.z),d>=0.&&g.z!=7.);
+  var pos=cam.eye.xyz+frameRay(p)*d;var n=unOct(g.xy);
+  // Radiosity is needed at the other end of a diffuse ray, often behind
+  // the camera. Spend half the existing strata on those surfaces. A hit
+  // relocates the work item, never the energy; a miss retains the primary.
+  if((i&1u)!=0u&&d>=0.){
+    let dir=cosineRay(n,lightNoise(id.xy,19u));let origin=pos+n*RAY_BIAS;
+    let h=traceTransport(origin,dir,36.,false);
+    if(h.word!=0u){cacheStage(i,fma(dir,vec3f(h.t),origin),normal(h,dir),surfaceMaterial(h),true);return;}
+  }
+  cacheStage(i,pos,n,material(g.z),d>=0.);
 }
 // Water has two extra paths (reflection and bed). Trace one representative
 // per 2x2 footprint at reduced resolution, rotating with the diffuse sampler. At the waterline a
@@ -68,37 +95,40 @@ fn waterStep()->i32{return select(1,2,cam.options.y>0.);}
 fn waterOrigin()->vec2i{return vec2i(vec2u(cam.size.z&1u,(cam.size.z>>1u)&1u));}
 fn wetPixel(q:vec2i)->vec2i{
   if(waterStep()==1){return q;}
-  let p=bounded(2*q+waterOrigin());if(geomAt(p).z==7.){return p;}
+  let p=bounded(2*q+waterOrigin());if(isWet(p)){return p;}
   for(var j=1;j<4;j++){
     let tap=bounded(2*q+(waterOrigin()^vec2i(j&1,j>>1)));
-    if(geomAt(tap).z==7.){return tap;}
+    if(isWet(tap)){return tap;}
   }return p;
 }
 @compute @workgroup_size(8,8) fn traceWater(@builtin(global_invocation_id) id:vec3u){
   let q=vec2i(id.xy);if(any(q*waterStep()>=vec2i(cam.size.xy))){return;}
-  let p=wetPixel(q);if(geomAt(p).z!=7.){return;}
+  let p=wetPixel(q);if(!isWet(p)){return;}
   let rd=frameRay(p);let w=waterTerms(cam.eye.xyz+rd*depthAt(p),rd,id.xy);
-  textureStore(fieldOut,q,vec4f(w.y,w.x,w.z,w.w));
+  // Only the three irradiance terms survive to the next dispatch. Keep
+  // the specular image separate from the diffuse variance estimator.
+  textureStore(fieldOut,q,vec4f(w.bed,w.mirror,0.));
 }
-// Coverage stays full resolution. Only a donor on this horizontal water
-// plane can contribute, including where two terraces overlap in projection.
-fn waterLight(p:vec2i,point:vec3f)->vec4f{
-  if(waterStep()==1){return textureLoad(fieldTex,p,0);}
-  let base=(p-waterOrigin()+2)/2-1;var sum=vec4f(0.);var total=0.;
+// Filter only between samples on the same physical water level.
+fn waterLight(p:vec2i,point:vec3f)->vec3f{
+  if(waterStep()==1){return textureLoad(fieldTex,p,0).xyz;}
+  let base=(p-waterOrigin()+2)/2-1;var sum=vec3f(0.);var total=0.;
   for(var j=0;j<4;j++){
     let q=clamp(base+vec2i(j&1,j>>1),vec2i(0),(vec2i(cam.size.xy)-1)/2);
-    let a=wetPixel(q);if(geomAt(a).z!=7.){continue;}
+    let a=wetPixel(q);if(!isWet(a)){continue;}
     let h=cam.eye.y+frameRay(a).y*depthAt(a);if(abs(h-point.y)>.016){continue;}
     let k=max(vec2f(0.),2.-abs(vec2f(p-a)));let w=k.x*k.y;
-    sum+=w*textureLoad(fieldTex,q,0);total+=w;
+    sum+=w*textureLoad(fieldTex,q,0).xyz;total+=w;
   }return sum/max(total,.0001);
 }
 @compute @workgroup_size(8,8) fn traceLighting(@builtin(global_invocation_id) id:vec3u){
   if(any(id.xy>=cam.size.xy)){return;}let p=vec2i(id.xy);let rd=frameRay(p);let d=depthAt(p);let g=geomAt(p);
-  let point=cam.eye.xyz+rd*d;let n=unOct(g.xy);var l=vec4f(0.);
-  if(d<0.){l.y=sky(rd);}else if(g.z==7.){l=waterLight(p,point);}else{
-    let c=caustic(point,n);l.x=transportDirect(point,n,-rd,lightNoise(id.xy,0u))+c.x;l.z=c.y;
-  }textureStore(fieldOut,p,l);
+  let point=cam.eye.xyz+rd*d;let n=unOct(g.xy);var l=vec3f(0.);
+  if(g.z==7.){l=waterLight(p,point);}else if(d>=0.){
+    let sun=sunSample(lightNoise(id.xy,0u));let crystal=stoneGrain(point,-rd,n);
+    l.z=stoneGain(crystal);l.x=stoneSun(point,n,-rd,sun,crystal)+l.z*caustic(point,n,sun);
+  }
+  textureStore(fieldOut,p,vec4f(l.xy,0.,0.));textureStore(scalarOut,p,vec4f(l.z));
 }
 fn giStep()->i32{return 1+i32(cam.options.y);}
 fn giBounds()->vec2i{return (vec2i(cam.size.xy)-1)/giStep();}
@@ -109,23 +139,27 @@ fn giOrigin()->vec2i{
   return waterOrigin()*(giStep()-1);
 }
 fn giPixel(q:vec2i)->vec2i{return bounded(q*giStep()+giOrigin());}
-@compute @workgroup_size(8,8) fn traceGI(@builtin(global_invocation_id) id:vec3u){
-  if(any(vec2i(id.xy)>giBounds())){return;}let p=giPixel(vec2i(id.xy));let d=depthAt(p);let g=geomAt(p);var light=vec3f(0.);
-  // Use the dispatched grid so reduced GI still visits both rank parities.
-  if(d>=0.&&g.z!=7.){light=transportGI(cam.eye.xyz+frameRay(p)*d,unOct(g.xy),id.xy,u32(cam.options.w));}
-  textureStore(fieldOut,id.xy,vec4f(light,0.));
+// A wave evaluates the same angular stratum of neighbouring surface points.
+@compute @workgroup_size(8,8) fn traceGI(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_id) lane:vec3u){
+  let q=(group.xy/4u*8u+lane.xy)*4u+group.xy%4u;
+  if(any(vec2i(q)>giBounds())){return;}let p=giPixel(vec2i(q));let d=depthAt(p);let g=geomAt(p);var light=vec3f(0.);
+  if(d>=0.&&g.z!=7.){light=transportGI(cam.eye.xyz+frameRay(p)*d,unOct(g.xy),q,u32(cam.options.w));}
+  // A diagnostic substitutes its measured statistic; normal frames only
+  // materialize scalar radiance, not three other unused channels.
+  let mode=u32(cam.options.x);
+  textureStore(scalarOut,q,vec4f(select(select(light.x,light.y,mode==17u),light.z,mode==19u)));
 }
 // Joint upsampling rejects donors on other planes; it never bilinearly bleeds across a silhouette.
-fn gatherGI(p:vec2i,d:f32,g:vec4f)->vec3f{
-  if(d<0.||g.z==7.){return vec3f(0.);}
-  if(giStep()==1){return textureLoad(giTex,p,0).xyz;}
-  let uv=vec2f(p-giOrigin())/f32(giStep());let base=vec2i(floor(uv));let f=fract(uv);var sum=vec3f(0.);var total=0.;let n=unOct(g.xy);
+fn gatherGI(p:vec2i,d:f32,g:vec4f)->f32{
+  if(d<0.||g.z==7.){return 0.;}
+  if(giStep()==1){return textureLoad(giTex,p,0).x;}
+  let uv=vec2f(p-giOrigin())/f32(giStep());let base=vec2i(floor(uv));let f=fract(uv);var sum=0.;var total=0.;let n=unOct(g.xy);
   for(var j=0;j<4;j++){let off=vec2i(j&1,j>>1);let q=clamp(base+off,vec2i(0),giBounds());
     let at=giPixel(q);let h=geomAt(at);if(h.z<0.||material(h.z)!=material(g.z)){continue;}let k=select(1.-f,f,off==vec2i(1));
     let plane=dot(n,frameRay(at)*depthAt(at)-frameRay(p)*d);
     let w=k.x*k.y*exp(-abs(plane)/(.022+.004*max(d,0.)))*pow(max(0.,dot(n,unOct(h.xy))),32.);
-    sum+=w*textureLoad(giTex,q,0).xyz;total+=w;
-  }if(total<.00001){return vec3f(0.,-1.,0.);}return sum/total;
+    sum+=w*textureLoad(giTex,q,0).x;total+=w;
+  }if(total<.00001){return -1.;}return sum/total;
 }
 fn oldPixel(point:vec3f,rd:vec3f,skyHit:bool)->vec2f{
   let v=prev.project*select(vec4f(point,1.),vec4f(rd,0.),skyHit);
@@ -137,67 +171,97 @@ fn oldPoint(q:vec2i,d:f32)->vec3f{
 }
 fn accepts(q:vec2i,point:vec3f,n:vec3f,g:vec4f,d:f32)->bool{
   if(any(q<vec2i(0))||any(q>=vec2i(cam.size.xy))){return false;}let old=textureLoad(oldDepth,q,0).x;
-  if(d<0.||old<0.){return d<0.&&old<0.;}let other=textureLoad(oldGeom,q,0);
+  if(d<0.||old<0.){return d<0.&&old<0.;}let other=previousGeom(q);
   if(any(other.zw!=g.zw)||dot(unOct(other.xy),n)<.92){return false;}
   return abs(dot(n,oldPoint(q,old)-point))<=.035+.004*d;
 }
+// Merge weighted central moments, not raw E[L²]. The latter loses almost
+// all significant bits to cancellation on bright, low-variance surfaces in
+// fp16. The between-means term also preserves variance during reprojection.
+fn mergeMoments(a:vec2f,b:vec2f,t:f32)->vec2f{
+  let delta=b.x-a.x;
+  return vec2f(a.x+t*delta,mix(a.y,b.y,t)+t*(1.-t)*delta*delta);
+}
 @compute @workgroup_size(8,8) fn svgfTemporal(@builtin(global_invocation_id) id:vec3u){
   if(any(id.xy>=cam.size.xy)){return;}let p=vec2i(id.xy);let d=depthAt(p);let g=geomAt(p);let rd=frameRay(p);let point=cam.eye.xyz+rd*d;
-  let direct=textureLoad(directTex,p,0);let sample=gatherGI(p,d,g);let gi=sample.x+direct.z;let fresh=vec3f(direct.x,gi,gi*gi);
-  var hist=vec4f(0.);var total=0.;if(prev.eye.w>0.){let q=oldPixel(point,rd,d<0.);let base=vec2i(floor(q));let f=fract(q);let n=unOct(g.xy);
-    for(var j=0;j<4;j++){let off=vec2i(j&1,j>>1);let at=base+off;if(!accepts(at,point,n,g,d)){continue;}
-      let b=select(1.-f,f,off==vec2i(1));let w=b.x*b.y;hist+=w*textureLoad(fieldTex,at,0);total+=w;}}
-  var value=vec4f(fresh,1.);if(total>.08){hist/=total;let age=clamp(hist.w+1.,1.,32.);
-    // A missing half-rate donor is not a new black measurement.
-    let blend=select(1./age,0.,sample.y<0.&&g.z!=7.);
-    value=vec4f(mix(hist.xyz,fresh,vec3f(1./min(16.,age),blend,blend)),age);
-  }else if(sample.y<0.){
-    // At a newly exposed silhouette even the reprojected sample can be
-    // missing. Only measured incident light on this surface is admissible.
-    let bounce=ALBEDO*surfaceCache(point,unOct(g.xy))+direct.z;
-    value.y=bounce;value.z=bounce*bounce;
+  if(d<0.){textureStore(fieldOut,p,vec4f(0.,0.,0.,1.));return;}
+  let direct=textureLoad(directTex,p,0).xy;let sample=gatherGI(p,d,g);let gi=sample+direct.y;
+  var value=vec4f(direct.x,gi,0.,1.);let n=unOct(g.xy);
+  var hist=vec4f(0.);var total=0.;
+  if(prev.eye.w>0.){
+    if(prev.params.w>0.&&accepts(p,point,n,g,d)){
+      // Fixed projection: do not repeatedly diffuse subpixel detail by
+      // resampling a history that already belongs to this pixel.
+      hist=textureLoad(fieldTex,p,0);total=1.;
+    }else{
+      let q=oldPixel(point,rd,false);let base=vec2i(floor(q));let f=fract(q);
+      for(var j=0;j<4;j++){let off=vec2i(j&1,j>>1);let at=base+off;if(!accepts(at,point,n,g,d)){continue;}
+        let b=select(1.-f,f,off==vec2i(1));let w=b.x*b.y;if(w<=0.){continue;}
+        let v=textureLoad(fieldTex,at,0);total+=w;let r=w/total;
+        hist=vec4f(mix(hist.x,v.x,r),mergeMoments(hist.yz,v.yz,r),mix(hist.w,v.w,r));
+      }
+    }
   }
+  if(total>.08){
+    let age=min(48.,round(hist.w)+1.);let blend=select(1./age,0.,sample<0.);
+    value=vec4f(mix(hist.x,value.x,1./min(12.,age)),mergeMoments(hist.yz,value.yz,blend),age);
+  }else if(sample<0.){value.y=ALBEDO*surfaceCache(point,n);}
   textureStore(fieldOut,p,value);
 }
 override STRIDE:i32=1;
-const KERNEL=array<f32,5>(1.,4.,6.,4.,1.);
-fn variance(v:vec4f)->f32{return max(0.,v.z-v.y*v.y);}
-// Pixels of one phase share a 12x12 input tile, even at stride 2. At wider
-// strides the texture cache wins over strided shared-memory traffic on the reference GPU.
-var<workgroup> tapPoints:array<vec4f,144>;
-var<workgroup> tapNormals:array<vec2u,144>;
-var<workgroup> tapEnergy:array<u32,144>;
+// A compact isotropic stencil. Pairs at equal radius carry equal weight.
+const TAPS=array<vec2i,13>(vec2i(0),vec2i(-1,0),vec2i(1,0),vec2i(0,-1),vec2i(0,1),
+  vec2i(-1,1),vec2i(1,1),vec2i(-1,-1),vec2i(1,-1),vec2i(2,0),vec2i(-2,0),vec2i(0,2),vec2i(0,-2));
+fn variance(v:vec4f)->f32{return max(0.,v.z);}
+// All pixels of one phase share a 20×12 input tile, including the halo.
+// Keep geometry in f32: subtracting two rounded positions is unstable for
+// distant coplanar receivers. A lane never fetches its own guide twice.
+var<workgroup> tapPoints:array<vec4f,240>;
+var<workgroup> tapNormals:array<vec4f,240>;
+var<workgroup> tapEnergy:array<vec2f,240>;
 struct FilterTap{point:vec3f,kind:f32,n:vec3f,energy:vec2f,sigma:f32}
-fn loadTap(q:vec2i)->FilterTap{
-  let p=bounded(q);let g=geomAt(p);let e=textureLoad(fieldTex,p,0);return FilterTap(frameRay(p)*depthAt(p),select(f32(material(g.z)),-1.,g.z<0.),unOct(g.xy),e.xy,sqrt(variance(e)));
+fn readTap(center:i32,off:vec2i)->FilterTap{
+  let idx=center+off.x+20*off.y;let v=tapPoints[idx];let n=tapNormals[idx];
+  return FilterTap(v.xyz,v.w,n.xyz,tapEnergy[idx],n.w);
 }
-fn readTap(p:vec2i,tileCenter:i32,delta:vec2i)->FilterTap{
-  if(STRIDE>2){return loadTap(p+delta);}let off=delta/STRIDE;let idx=tileCenter+off.x+12*off.y;let v=tapPoints[idx];let n=tapNormals[idx];
-  return FilterTap(v.xyz,v.w,vec3f(unpack2x16float(n.x),unpack2x16float(n.y).x),unpack2x16float(tapEnergy[idx]),unpack2x16float(n.y).y);
-}
-@compute @workgroup_size(8,8) fn svgfAtrous(@builtin(global_invocation_id) id:vec3u,@builtin(local_invocation_id) lane:vec3u,@builtin(local_invocation_index) index:u32){
-  var p=vec2i(id.xy);if(STRIDE<=2){let group=id.xy/8u;
-    p=vec2i((group/u32(STRIDE)*8u+lane.xy)*u32(STRIDE)+group%u32(STRIDE));let start=p-(vec2i(lane.xy)+2)*STRIDE;
-    for(var i=index;i<144u;i+=64u){let a=loadTap(start+vec2i(i32(i)%12,i32(i)/12)*STRIDE);tapPoints[i]=vec4f(a.point,a.kind);
-      tapNormals[i]=vec2u(pack2x16float(a.n.xy),pack2x16float(vec2f(a.n.z,a.sigma)));tapEnergy[i]=pack2x16float(a.energy);}
-    workgroupBarrier();}
-  if(any(p>=vec2i(cam.size.xy))){return;}let c=textureLoad(fieldTex,p,0);let d=depthAt(p);
-  if(d<0.){textureStore(fieldOut,p,c);return;}
-  let center=i32(lane.x)+2+(i32(lane.y)+2)*12;let a=readTap(p,center,vec2i(0));let plane=dot(a.n,a.point);let inv=1./(.025+.006*d);
-  var estimate=variance(c);
-  // Bootstrap only the filter, not temporal moments, on freshly disoccluded planes.
-  if(STRIDE==1&&c.w<4.){var moments=vec2f(0.);var count=0.;for(var y=-1;y<=1;y++){for(var x=-1;x<=1;x++){
-    let h=readTap(p,center,vec2i(x,y));if(h.kind!=a.kind||dot(a.n,h.n)<.92||abs(dot(a.n,h.point)-plane)>.035+.004*d){continue;}
-    let v=h.energy.y;moments+=vec2f(v,v*v);count+=1.;
-  }}moments/=max(1.,count);estimate=max(estimate,moments.y-moments.x*moments.x);}
-  let sigma=sqrt(estimate);var light=vec2f(0.);var total=vec2f(0.);
-  for(var y=0;y<5;y++){for(var x=0;x<5;x++){
-    let h=readTap(p,center,vec2i(x-2,y-2)*STRIDE);if(h.kind!=a.kind){continue;}
-    let w=KERNEL[x]*KERNEL[y]*exp(-abs(dot(a.n,h.point)-plane)*inv)*pow(max(0.,dot(a.n,h.n)),64.);
-    // Two-sided uncertainty: zero observed variance on a disoccluded
-    // sliver no longer vetoes its converged, coplanar neighbours.
-    let weights=w*exp(-abs(c.xy-h.energy)/(.004+vec2f(2.*sigma,4.*max(sigma,h.sigma))));light+=weights*h.energy;total+=weights;
-  }}let f=light/max(total,vec2f(.00001));textureStore(fieldOut,p,vec4f(select(c.x,f.x,STRIDE<=2),f.y,estimate+f.y*f.y,c.w));
+@compute @workgroup_size(16,8) fn svgfAtrous(@builtin(workgroup_id) group:vec3u,@builtin(local_invocation_id) lane:vec3u,@builtin(local_invocation_index) index:u32){
+  // Cross one entire sparse footprint on the feedback pass. The extra
+  // pixel visits a different residue, not the same phase every frame.
+  let stride=select(STRIDE,giStep()+1,STRIDE==1&&giStep()>1);
+  let tile=group.xy/u32(stride)*vec2u(16,8);
+  let p=vec2i((tile+lane.xy)*u32(stride)+group.xy%u32(stride));let start=p-(vec2i(lane.xy)+2)*stride;
+  for(var i=index;i<240u;i+=128u){
+    let q=bounded(start+vec2i(i32(i)%20,i32(i)/20)*stride);let g=geomAt(q);let e=textureLoad(fieldTex,q,0);
+    tapPoints[i]=vec4f(frameRay(q)*depthAt(q),select(f32(material(g.z)),-1.,g.z<0.));
+    tapNormals[i]=vec4f(unOct(g.xy),sqrt(variance(e)));tapEnergy[i]=e.xy;
+  }
+  workgroupBarrier();if(any(p>=vec2i(cam.size.xy))){return;}
+  let center=i32(lane.x)+2+(i32(lane.y)+2)*20;let a=readTap(center,vec2i(0));
+  if(a.kind<0.){textureStore(fieldOut,p,vec4f(0.,0.,0.,1.));return;}
+  let d=length(a.point);let plane=dot(a.n,a.point);let inv=1./(.025+.006*d);
+  // Sum E[var + (mean - center)^2], then translate the center once.
+  // The feedback kernel is geometry-only: individual bright events must
+  // not isolate themselves by driving their own rejection weights.
+  var spread=6.*a.sigma*a.sigma;var light=6.*a.energy;var total=vec2f(6.);
+  for(var j=1;j<13;j++){
+    let h=readTap(center,TAPS[j]);if(h.kind!=a.kind){continue;}
+    let diff=a.n-h.n;let spatial=select(select(1.,3.,j<9),4.,j<5);
+    let kernel=-abs(dot(a.n,h.point)-plane)*inv-32.*dot(diff,diff);
+    let range=abs(a.energy.y-h.energy.y)/(.004+4.*max(a.sigma,h.sigma));
+    let w=spatial*exp(kernel-select(0.,range,STRIDE>1));
+    let delta=h.energy.y-a.energy.y;
+    spread+=w*(h.sigma*h.sigma+delta*delta);light.y+=w*h.energy.y;total.y+=w;
+    if(STRIDE==1){let beam=spatial*exp(kernel-abs(a.energy.x-h.energy.x)/.24);light.x+=beam*h.energy.x;total.x+=beam;}
+  }
+  let mean=light.y/total.y;
+  let sigma2=max(0.,spread/total.y-(mean-a.energy.y)*(mean-a.energy.y));
+  if(STRIDE==1){
+    let c=textureLoad(fieldTex,p,0);
+    // Feed only the first diffuse scale back into the next frame.
+    // Solar penumbrae must not diffuse recursively: bootstrap only.
+    let beam=select(c.x,light.x/total.x,c.w<4.);
+    textureStore(fieldOut,p,vec4f(beam,mean,sigma2,c.w));
+  }else{textureStore(fieldOut,p,vec4f(light/total,sigma2,0.));}
 }
 // A horizontal ray leaving the resident set is neither evidence of a black
 // wall nor of sunlit sky. Test the overhead space at a still-resident point
@@ -212,16 +276,18 @@ fn skyOpenness(rd:vec3f,end:f32)->f32{
   return horizon*smoothstep(2.,12.,max(abs(overhead.t),rise));
 }
 @compute @workgroup_size(8,8) fn composeHDR(@builtin(global_invocation_id) id:vec3u){
-  if(any(id.xy>=cam.size.xy)){return;}let p=vec2i(id.xy);let s=textureLoad(fieldTex,p,0);let direct=textureLoad(directTex,p,0);let d=depthAt(p);let rd=frameRay(p);
-  var l=s.x+s.y+direct.y;
-  // A certified stone hit remains stone at every distance. Never dissolve
-  // distant silhouettes into the sky because an unrelated page is absent.
+  if(any(id.xy>=cam.size.xy)){return;}let p=vec2i(id.xy);let s=textureLoad(fieldTex,p,0);let d=depthAt(p);let rd=frameRay(p);
+  var y=0.;
   if(d<0.){
-    let end=geomAt(p).w;l=mix(.18*meterState[1],sky(rd),skyOpenness(rd,end));
-  }else if(geomAt(p).z!=7.){
-    l*=.978+.068*stoneGrain(cam.eye.xyz+rd*d,-rd,unOct(geomAt(p).xy)).x;
+    // Open lower hemisphere on a primary miss only. No transport path
+    // ever samples this display boundary or injects it into the cache.
+    let boundary=select(ALBEDO*SKY_MEAN,environment(rd),rd.y>=0.);
+    y=boundary*skyOpenness(rd,unpack2x16float(textureLoad(geomTex,p,0).x).x);
+  }else{
+    let detail=textureLoad(imageTex,p,0).x;
+    y=s.x+select(s.y*detail,s.y+detail,isWet(p));
   }
-  textureStore(scalarOut,p,vec4f(max(l,0.)));
+  textureStore(scalarOut,p,vec4f(y));
 }
 override FIRST_BLOOM:bool=false;
 @compute @workgroup_size(8,8) fn bloomDown(@builtin(global_invocation_id) id:vec3u){
@@ -229,11 +295,15 @@ override FIRST_BLOOM:bool=false;
   for(var j=0;j<4;j++){let l=textureLoad(imageTex,min(hi,base+vec2i(j&1,j>>1)),0).x;let k=1./(1.+l);sum+=k*select(l,max(0.,l-1.35),FIRST_BLOOM);total+=k;}
   textureStore(scalarOut,id.xy,vec4f(sum/total));
 }
-var<workgroup> logL:array<vec2f,256>;
+var<workgroup> logL:array<f32,256>;
 @compute @workgroup_size(16,16) fn exposure(@builtin(local_invocation_id) id:vec3u,@builtin(local_invocation_index) i:u32){
-  let p=min((id.xy*2u+1u)*cam.size.xy/32u,cam.size.xy-1u);logL[i]=vec2f(log(max(.0001,textureLoad(imageTex,p,0).x)),textureLoad(fieldTex,p,0).y);workgroupBarrier();
+  let p=min((id.xy*2u+1u)*cam.size.xy/32u,cam.size.xy-1u);logL[i]=log(max(.004,textureLoad(imageTex,p,0).x));workgroupBarrier();
   for(var stride=128u;stride>0u;stride/=2u){if(i<stride){logL[i]+=logL[i+stride];}workgroupBarrier();}
-  if(i==0u){meterState[1]=logL[0].y/256.;let desired=clamp(.42/exp(logL[0].x/256.),.54,1.08);let prior=meterState[0];meterState[0]=select(desired,mix(prior,desired,1.-exp(-prev.params.z/.6)),prior>0.);}
+  if(i==0u){let desired=clamp(log(.22)-logL[0]/256.,log(.25),log(16.));
+    // Adapt in stops, not linear gains. Near-black rooms can adapt without
+    // introducing a constant ambient term into the transport equation.
+    let prior=meterState[0];let speed=select(.65,.23,desired<log(max(prior,.001)));
+    meterState[0]=exp(select(desired,mix(log(max(prior,.001)),desired,1.-exp(-prev.params.z/speed)),prior>0.));}
 }
 fn cubicWeight(x:f32)->f32{let a=abs(x);if(a<1.){return (1.5*a-2.5)*a*a+1.;}return ((-.5*a+2.5)*a-4.)*a+2.;}
 @compute @workgroup_size(8,8) fn taa(@builtin(global_invocation_id) id:vec3u){
@@ -242,7 +312,7 @@ fn cubicWeight(x:f32)->f32{let a=abs(x);if(a<1.){return (1.5*a-2.5)*a*a+1.;}retu
   // sides of a thin pier measures coverage, not a disocclusion. Keep that
   // energy at this pixel only. A real camera move uses the strict test below.
   if(prev.eye.w>0.&&prev.params.w>0.){
-    let weight=select(.105,.35,geomAt(p).z==7.);
+    let weight=select(.105,.35,isWet(p));
     textureStore(scalarOut,p,vec4f(mix(textureLoad(taaHistory,p,0).x,cur,weight)));return;
   }
   if(prev.eye.w>0.){let d=depthAt(p);let g=geomAt(p);let rd=frameRay(p);let point=cam.eye.xyz+rd*d;let q=oldPixel(point,rd,d<0.);
@@ -257,24 +327,18 @@ fn bilinear(t:texture_2d<f32>,uv:vec2f)->f32{
   let dims=vec2i(textureDimensions(t));let q=uv*vec2f(dims)-.5;let at=vec2i(floor(q));let f=fract(q);var sum=0.;
   for(var j=0;j<4;j++){let o=vec2i(j&1,j>>1);let w=select(1.-f,f,o==vec2i(1));sum+=w.x*w.y*textureLoad(t,clamp(at+o,vec2i(0),dims-1),0).x;}return sum;
 }
-// Neutral photographic shoulder with a finite sunlit white point. Meter
-// white limestone as a light subject rather than exposing it as grey card.
+// Asymptotic photographic shoulder: no hard clipping on sunlit limestone.
 fn displayTone(l:f32)->f32{
   // Keep the toe linear; compress the midrange less than the sunlit
   // return. This changes display response, not illumination or dark gain.
-  let v=min(1.,l*(1.+l/15.)/(1.+l));
+  let v=l/(1.+l);
   return select(1.055*pow(v,1./2.4)-.055,12.92*v,v<=.0031308);
 }
 @compute @workgroup_size(8,8) fn resolve(@builtin(global_invocation_id) id:vec3u){
   if(any(id.xy>=cam.size.xy)){return;}let uv=(vec2f(id.xy)+.5)/vec2f(cam.size.xy);
-  let bloom=(bilinear(bloom1,uv)+bilinear(bloom2,uv)+bilinear(bloom3,uv))/3.;let l=textureLoad(imageTex,id.xy,0).x+.038*bloom;
-  var color=vec3f(displayTone(l*meterState[0]));
-  if(geomAt(vec2i(id.xy)).z==7.){
-    let wet=textureLoad(directTex,vec2i(id.xy),0);let through=max(0.,l-wet.y);
-    let rgb=wet.y+through*exp(-min(4.,wet.w)*vec3f(.52,.32,.26));
-    color=vec3f(displayTone(rgb.r*meterState[0]),displayTone(rgb.g*meterState[0]),displayTone(rgb.b*meterState[0]));
-  }
-  textureStore(screen,id.xy,vec4f(color,1.));
+  let bloom=(bilinear(bloom1,uv)+bilinear(bloom2,uv)+bilinear(bloom3,uv))/3.;
+  let y=displayTone((textureLoad(imageTex,id.xy,0).x+.038*bloom)*meterState[0]);
+  textureStore(screen,id.xy,vec4f(vec3f(y),1.));
 }
 fn edgeMask(p:vec2i,d:f32,g:vec4f)->bool{
   let dirs=array<vec2i,4>(vec2i(1,0),vec2i(-1,0),vec2i(0,1),vec2i(0,-1));for(var j=0;j<4;j++){
@@ -285,9 +349,9 @@ fn edgeMask(p:vec2i,d:f32,g:vec4f)->bool{
   if(any(id.xy>=cam.size.xy)){return;}let p=vec2i(id.xy);let mode=u32(cam.options.x);let d=depthAt(p);let g=geomAt(p);var color=rgb(0x181818u);
   if(mode==18u){color=rgb(select(0x30343bu,0xf6ae4bu,edgeMask(p,d,g)));}else if(d>=0.){
     switch mode {case 15u:{color=energyBand(textureLoad(fieldTex,p,0).x);}case 16u:{color=energyBand(textureLoad(fieldTex,p,0).y);}
-      case 17u:{color=band(gatherGI(p,d,g).y);}case 19u:{color=energyBand(gatherGI(p,d,g).z);}
+      case 17u:{color=band(gatherGI(p,d,g));}case 19u:{color=energyBand(gatherGI(p,d,g));}
       case 24u:{let pos=cam.eye.xyz+d*frameRay(p);let n=unOct(g.xy);if(residentSlot(surfaceKey(pos,n))!=CACHE_MISS){color=energyBand(surfaceCache(pos,n));}else{color=rgb(0x30343bu);}}
-      case 25u:{color=energyBand(gatherGI(p,d,g).x);}case 26u:{let v=variance(textureLoad(fieldTex,p,0));color=band(v/(v+.12));}default:{}}
+      case 25u:{color=energyBand(gatherGI(p,d,g));}case 26u:{let v=variance(textureLoad(fieldTex,p,0));color=band(v/(v+.12));}default:{}}
   }textureStore(screen,p,vec4f(color,1.));
 }
 

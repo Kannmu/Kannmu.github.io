@@ -98,3 +98,60 @@ test('GPU: hardware WGSL and CPU closed intersections agree within 0.1 mm on eve
   list.forEach((s,i)=>{const hit=result[i]>1e10?Infinity:result[i];close(hit,s.t,`${s.label} ${i}`);if(Number.isFinite(hit))max=Math.max(max,Math.abs(hit-s.t));});
   staging.unmap();t.diagnostic(`${adapter.info.description}: ${list.length} rays; worst absolute discrepancy ${max.toExponential(3)} m`);
 });
+
+// The catalogue test above does not exercise production span packing, signed
+// torus addressing, the COURT specialization, or the end of resident space.
+test('GPU: generated estates agree with the independent CPU walker across signed page seams',{
+  skip:!process.env.STRATA_DAWN&&'set STRATA_DAWN for hardware readback',timeout:60000
+},async t=>{
+  const {create,globals}=await import(process.env.STRATA_DAWN);Object.assign(globalThis,globals);
+  const {SDFWorld}=await import('../../../public/games/strata-courts/sdf-gpu.js');
+  const {NativeLand}=await import('../../../public/games/strata-courts/spatial-native.js');
+  const {generate}=await import('../../../public/games/strata-courts/district-native-job.js');
+  const gpu=create([]),adapter=await gpu.requestAdapter(),device=await adapter.requestDevice();t.after(()=>device.destroy());
+  const source=await readFile(new URL('../../../public/games/strata-courts/sdf-scene.wgsl',import.meta.url),'utf8');
+  const module=device.createShaderModule({code:source+`
+    @group(0) @binding(30) var<storage,read> dirs:array<vec4f>;
+    @group(0) @binding(31) var<storage,read_write> depths:array<vec4f>;
+    @compute @workgroup_size(64) fn estate(@builtin(global_invocation_id) id:vec3u){
+      let d=dirs[id.x];let h=traceTransport(cam.eye.xyz,d.xyz,96.,d.w!=0.);
+      var n=vec3f(0);if(h.word!=0u){n=normal(h,d.xyz);}depths[id.x]=vec4f(h.t,n);
+    }`});
+  const pipe=await device.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:'estate',constants:{COURT:1}}});
+  const count=4096,bytes=count*16,B=GPUBufferUsage;
+  const input=device.createBuffer({size:bytes,usage:B.STORAGE|B.COPY_DST});
+  const output=device.createBuffer({size:bytes,usage:B.STORAGE|B.COPY_SRC});
+  const back=device.createBuffer({size:bytes,usage:B.COPY_DST|B.MAP_READ});
+  const dirs=new Float32Array(count*4),rand=rng();
+  for(let i=0;i<count;i++){
+    const d=i<6?[0,1,2].map(k=>k===i%3?(i<3?1:-1):0):unit([2*rand()-1,2*rand()-1,2*rand()-1]);
+    dirs.set([...d,i%2],4*i);
+  }
+  device.queue.writeBuffer(input,0,dirs);
+  for(const seed of ['sun-court','cistern','terrace','lantern']){
+    const world=new SDFWorld(device,{court:true}),land=new NativeLand();
+    const home=generate({seed,cx:0,cy:0,cz:0,home:true,detail:true}),{x,y,z}=home.spawn;
+    const eye=[x,y+1.65,z].map(Math.fround),chunk=[-65537,0,589824];
+    for(let i=0;i<27;i++){
+      const a=i%3-1,b=Math.floor(i/9)-1,c=Math.floor(i/3)%3-1;
+      const page=generate({seed,cx:home.cx+a,cy:b,cz:home.cz+c,detail:true});
+      land.install({...page,cx:a,cz:c});world.install({...page,cx:chunk[0]+a,cz:chunk[2]+c});
+    }
+    world.w=world.h=1;world.packFrame({chunk,eye,far:96,right:[1,0,0],up:[0,1,0],front:[0,0,1],tx:1,ty:1,time:0,ripples:[]});
+    device.queue.writeBuffer(world.uniform,0,world.poseData);
+    world.res[30]={buffer:input};world.res[31]={buffer:output};
+    const entries=[0,1,2,4,5,30,31].map(binding=>({binding,resource:world.res[binding]}));
+    const enc=device.createCommandEncoder(),pass=enc.beginComputePass();pass.setPipeline(pipe);
+    pass.setBindGroup(0,device.createBindGroup({layout:pipe.getBindGroupLayout(0),entries}));pass.dispatchWorkgroups(count/64);pass.end();
+    enc.copyBufferToBuffer(output,0,back,0,bytes);device.queue.submit([enc.finish()]);await back.mapAsync(GPUMapMode.READ);
+    const result=new Float32Array(back.getMappedRange());let worst=0,unknown=0;
+    for(let i=0;i<dirs.length;i+=4){
+      const d=dirs.subarray(i,i+3),hit=land.raycast(...eye,...d,96,true,false,!dirs[i+3]);
+      if(hit?.unknown)unknown++;
+      const expected=hit?.unknown?-hit.distance:hit?.distance??96,delta=Math.abs(expected-result[i]);
+      assert.ok(delta<.001,`${seed} ${d} kind ${hit?.kind}: ${result[i]} vs ${expected}`);worst=Math.max(worst,delta);
+      if(hit&&!hit.unknown)assert.ok(Math.abs(Math.hypot(...result.subarray(i+1,i+4))-1)<1e-4,`non-unit normal ${seed} ${i}`);
+    }
+    back.unmap();world.destroy();t.diagnostic(`${seed}: ${count} rays, ${unknown} frontier exits, worst error ${worst.toExponential(3)} m`);
+  }
+});

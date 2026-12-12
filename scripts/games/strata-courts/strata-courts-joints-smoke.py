@@ -258,7 +258,7 @@ READBACK = r'''async (route) => {
   if (!adapter) throw Error('No WebGPU adapter');
   const device = await adapter.requestDevice();
   const {pages,rays,cpu,physics}=jointFixtures;
-  const world = new SDFWorld(device, {});
+  const world = new SDFWorld(device, {catalog:await import(new URL('sdf-kit.js',route))});
   const B=GPUBufferUsage, make=(size,usage)=>device.createBuffer({size,usage});
   const count=rays.length, stride=12, size=count*stride*4;
   const input=make(count*8*4,B.STORAGE|B.COPY_DST), output=make(size,B.STORAGE|B.COPY_SRC);
@@ -313,13 +313,27 @@ READBACK = r'''async (route) => {
 # Use the shipped render and texture-copy code, not a parallel test renderer.
 CAPTURE = r'''async (route) => {
   const {createCaptureRenderer}=await import(new URL('city-view.js',route));
-  const renderer=await createCaptureRenderer();
+  const {compileSDF}=await import(new URL('sdf-gpu.js',route));
+  const adapter=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});
+  const device=await adapter.requestDevice();
+  const pipes=await compileSDF(device,await import(new URL('sdf-kit.js',route)));
+  const renderer=await createCaptureRenderer({device,pipes});
   let current;
   window.snapJoint=async (name,mode) => {
     const {pages,camera}=jointFixtures.scenes[name];
     const width=161,height=129;
     if (current!==name) {
-      renderer.load({camera,width,height,far:16,mobile:false,frames:8},pages);
+      // A deliberately isolated flight has no surrounding architecture.
+      // Declare that air explicitly for the 36 m gathers and 56 m solar
+      // paths. Missing pages must never be treated as certified skylight.
+      const resident=pages.slice();
+      if(name==='stairs'){
+        const [x,y,z]=camera.position.map(v=>Math.floor((v+2)/32));
+        for(let cy=y-2;cy<=y+2;cy++)for(let cz=z-2;cz<=z+2;cz++)for(let cx=x-2;cx<=x+2;cx++){
+          if(!pages.some(p=>p.cx===cx&&p.cy===cy&&p.cz===cz))resident.push({cx,cy,cz,tiles:new Uint16Array(512)});
+        }
+      }
+      renderer.load({camera,width,height,far:16,mobile:false,frames:8},resident);
       current=name;
     }
     const start=strataSmoke.submissions.length;
@@ -437,6 +451,8 @@ def render_fixtures(page, route, images):
             assert set(render['gpuPassMs']) == set(expected), render
             assert render['gpuFrameMs'] >= max(render['gpuPassMs'].values()) >= 0, render
         assert r['ray']['status'] == 'hit' and near(r['ray']['residual'], 0, METRE_EPSILON), (name,mode,r['ray'])
+        if mode == 0:
+            assert all(r == g == b for r,g,b in pic.getdata()), (name, pic.getextrema())
         observed_modes.add(mode)
         images[label or f'{name} {mode}'] = pic
         return pic, r['ray']
@@ -457,6 +473,7 @@ def render_fixtures(page, route, images):
         assert center(weld) == (34,223,177), center(weld)
         assert colors == {(34,223,177),(133,143,160)}, colors
         print(f'WebGPU: all {normals.width*normals.height:,} deck pixels retain the upward normal and slab primitive.', flush=True)
+        grab('water',0,'lit neutral water')
         deck, _ = grab('deck',1,'deck geometry')
         cells, _ = grab('deck',3,'deck cell boundaries')
         assert ImageStat.Stat(ImageChops.difference(deck,cells)).mean[0] > .1
