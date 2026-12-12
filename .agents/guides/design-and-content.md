@@ -16,11 +16,11 @@
 
 每张卡片只有一个视觉主体、当前语言的标题和收藏按钮。工具、游戏、训练场标题单行省略，文章标题允许换行。保留按键外壳、留白和边界；不加副标题、标签或轮播。首页和 Dock 的六个目的地共用 `src/data/site/stations.json`。
 
-- 在 `src/data/site/directory_illustrations.json` 按栏目和稳定 ID 注册一个清晰、不重复的图示。视觉项目优先取作品本身、无界面的场景局部或代表性操作对象；数据项目优先取现有快照；明确的基础操作继续用简明符号。
-- 物体、场景和作品：登记 `名称.webp`，文件放在 `src/assets/catalog/`。使用有权展示的素材，按 400 × 240 透明画布单独构图，静态、每张不超过 40 KiB。不要缩放整页、直接套用封面、嵌入菜单或 HUD，也不要外链、暴露个人信息或加载项目运行时。
-- 功能、数据和抽象图例：登记 motif 名，扩展 `src/lib/directory-illustrations.mjs`；统一 160 × 96 画布和主题信号色。数据在构建期提取，不编造趋势、成绩或数值；无可靠样本时使用功能图形。
+- 新建或变更条目先按[卡片封面制作与验收](../../scripts/site/catalog/README.md)查询 `catalog-art`，复用制作方法而非复制成品。在 `src/data/site/directory_illustrations.json` 按栏目和稳定 ID 注册一个清晰、不重复的图示。视觉项目优先取作品本身、无界面的场景局部或代表性操作对象；数据项目优先取现有快照；明确的基础操作继续用简明符号。
+- 物体、场景和作品：复用 `scripts/site/catalog/artwork.py` 并在 `recipes.py` 维护配方，登记 `名称.webp`，文件放在 `src/assets/catalog/`。使用有权展示的素材，按 400 × 240 透明画布单独构图，静态、每张不超过 40 KiB。不要缩放整页、直接套用封面、嵌入菜单或 HUD，也不要外链、暴露个人信息或加载项目运行时。
+- 功能、数据和抽象图例：登记 SVG 键，复用 `src/lib/catalog-art/svg.mjs`，在对应的功能、快照或基础符号模块添加定义；统一 160 × 96 画布和主题信号色。数据在构建期提取，不编造趋势、成绩或数值；无可靠样本时使用功能图形。
 - 复用 `CatalogCard.astro`、`CatalogIllustration.astro` 和 `public/css/catalog-directory.css`；由 Astro 为本地图片生成指纹。检查双语、深浅主题、桌面、360px 和独立横卡的可读性及收藏按钮遮挡。
-- 发布前运行 `python -B scripts/site/catalog/check-illustrations.py`、`npm run build`、`python -B scripts/site/release/check-site.py dist` 和目录浏览器测试。校验登记完整性、画布、体积、资源指纹和实际解码。
+- 发布前运行 `npm run check:covers`、`npm run build`、`python -B scripts/site/release/check-site.py dist` 和目录浏览器测试。校验登记完整性、画布、体积、资源指纹和实际解码。
 
 ## 免责声明
 
@@ -32,6 +32,6 @@
 
 ## 新文章与双语页面
 
-- 使用 Markdown。中文稿放 `src/content/articles/zh/`，使用 `layout: post`；英文版放 `docs/en/`，参考 [GenPlant 英文页](../../docs/en/genplant.md) 使用 `layout: page`。
+- 使用 Markdown。中文稿放 `src/content/articles/zh/`，英文稿放 `src/content/articles/en/`。归档文章按[封面流程](../../scripts/site/catalog/README.md)同步登记 `articles.<id>`，双语共用同一幅作品预览或概念图。
 - 双语页面使用相同的 `translation_key`，分别标记 `lang: en` 和 `lang: zh-CN`，由布局生成导航、排版和切换链接。
 - 公式用 `$$ … $$` 写在同一行（行内）或以各占一行的 `$$` 包围（独立公式）。构建时生成 MathML，不加载浏览器渲染脚本；单个美元符号保留为普通文字。

@@ -21,9 +21,9 @@
 
 遵循[共享目录图例规范](../../.agents/guides/design-and-content.md#工具游戏训练场和文章目录图例)。优先展示工具产物、关键操作或由数据快照生成的微型图表；基础操作可直接使用简明符号。
 
-- 在 `src/data/site/directory_illustrations.json` 为 `tools.<id>` 登记一个独立的 SVG motif 或本地 WebP 内容预览。
+- 按[卡片封面制作与验收](../site/catalog/README.md)复用 `catalog-art`（如 `layout`、`bezier`、`annual`），在 `src/data/site/directory_illustrations.json` 为 `tools.<id>` 登记一个独立的 WebP 预览或 SVG 键。WebP 必须有生成配方，专项 README 记录来源和复现方法。
 - 复用 `CatalogCard.astro`、`CatalogIllustration.astro` 和 `public/css/catalog-directory.css`，不复制外壳或另写图例样式。
-- 发布前运行 `python -B scripts/site/catalog/check-illustrations.py`、目录浏览器测试与站点构建检查。
+- 发布前运行 `npm run check:covers`、目录浏览器测试与站点构建检查。
 
 ## 共用能力入口
 

@@ -12,9 +12,9 @@
 
 遵循[共享目录图例规范](../../.agents/guides/design-and-content.md#工具游戏训练场和文章目录图例)。优先选取无 HUD 的实际场景、玩具或玩法示意，不伪造战绩或数字。
 
-- 在 `src/data/site/directory_illustrations.json` 为 `games.<id>` 登记一个独立的 SVG motif 或本地 WebP 内容预览。
+- 按[卡片封面制作与验收](../site/catalog/README.md)复用 `catalog-art`（如 `castle`、`dominoes`、`word-pair`），在 `src/data/site/directory_illustrations.json` 为 `games.<id>` 登记一个独立的 WebP 预览或 SVG 键。WebP 必须有生成配方，专项 README 记录来源和复现方法。
 - 复用 `CatalogCard.astro`、`CatalogIllustration.astro` 和 `public/css/catalog-directory.css`，不复制外壳或另写图例样式。
-- 发布前运行 `python -B scripts/site/catalog/check-illustrations.py`、游戏专项引擎/截图测试、Astro 构建与 `check-site.py`。
+- 发布前运行 `npm run check:covers`、游戏专项引擎/截图测试、Astro 构建与 `check-site.py`。
 
 ## 界面与复用
 

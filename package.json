@@ -8,6 +8,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "check:covers": "node scripts/site/catalog/check-illustrations.mjs && node --test scripts/site/catalog/*.test.mjs && python -B scripts/site/catalog/test_covers.py",
     "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {

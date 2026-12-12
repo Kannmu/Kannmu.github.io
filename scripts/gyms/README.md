@@ -6,9 +6,9 @@ Gyms 是站点一级栏目。双语目录为 `/gyms/`、`/zh/gyms/`，机器目�
 
 遵循[共享目录图例规范](../../.agents/guides/design-and-content.md#工具游戏训练场和文章目录图例)。展示任务或空间关系，不放隐私、测试真值或模型成绩。
 
-- 在 `src/data/site/directory_illustrations.json` 为 `gyms.<id>` 登记一个独立的 SVG motif 或本地 WebP 内容预览。
+- 按[卡片封面制作与验收](../site/catalog/README.md)复用 `catalog-art`（如 `atrium` 的空间关系和目标），在 `src/data/site/directory_illustrations.json` 为 `gyms.<id>` 登记一个独立的 WebP 预览或 SVG 键。WebP 必须有生成配方，专项 README 记录来源和复现方法。
 - 复用 `CatalogCard.astro`、`CatalogIllustration.astro` 和 `public/css/catalog-directory.css`，不复制外壳或另写图例样式。
-- 发布前运行 `python -B scripts/site/catalog/check-illustrations.py`、Gym 浏览器冒烟测试、Astro 构建和 `check-site.py`。
+- 发布前运行 `npm run check:covers`、Gym 浏览器冒烟测试、Astro 构建和 `check-site.py`。
 
 ## 增加一个环境
 

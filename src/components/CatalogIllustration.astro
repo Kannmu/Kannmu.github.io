@@ -1,5 +1,5 @@
 ---
-import { directoryIllustration } from '../lib/directory-illustrations.mjs';
+import { directoryIllustration } from '../lib/catalog-art/index.mjs';
 const previews = import.meta.glob('../assets/catalog/*.webp', { eager: true, import: 'default' });
 const { section, id } = Astro.props;
 const { motif, preview, markup } = directoryIllustration(section, id);

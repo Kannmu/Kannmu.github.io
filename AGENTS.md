@@ -17,6 +17,7 @@
 
 | 任务 | 按需阅读 |
 | --- | --- |
+| 新增或更新 Tool / Game / Gym / 文章目录卡片 | [卡片封面制作与验收](scripts/site/catalog/README.md)：先查 `catalog-art`，复用内容预览配方和组件，运行 `npm run check:covers` |
 | 开发或修改页面、工具、游戏、训练场 | [双受众原则（人类 + AI Agent）](.agents/guides/dual-audience.md) |
 | 设计页面、写文章或教程、处理双语和免责声明 | [设计与内容](.agents/guides/design-and-content.md) |
 | 新建或维护工具 | [工具通用指南](scripts/tools/README.md)，再读对应的 `docs/tools/<id>/README.md` |
