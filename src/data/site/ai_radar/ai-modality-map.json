@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-modality-map",
-  "updated_at": "2026-12-11T22:25:07.034Z",
+  "updated_at": "2026-12-12T21:03:04.564Z",
   "sources": [
     {
       "name": "OpenRouter Models API",
@@ -5259,8 +5259,8 @@
         "context_tokens": 262144,
         "tool_calling": "not_listed",
         "structured_parameters": "not_listed",
-        "catalog_status": "listed",
-        "expires_on": null
+        "catalog_status": "expiry_listed",
+        "expires_on": "2026-12-19"
       }
     },
     {
@@ -5273,8 +5273,8 @@
         "context_tokens": 262144,
         "tool_calling": "not_listed",
         "structured_parameters": "not_listed",
-        "catalog_status": "listed",
-        "expires_on": null
+        "catalog_status": "expiry_listed",
+        "expires_on": "2026-12-19"
       }
     },
     {

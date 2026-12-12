@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "cadenceHours": 6,
-  "snapshotAt": "2026-12-11T22:24:55Z",
+  "snapshotAt": "2026-12-12T21:02:55Z",
   "providers": [
     {
       "id": "openai",
@@ -58,8 +58,8 @@
         "zh": "API 弃用时间表"
       },
       "url": "https://developers.openai.com/api/docs/deprecations/",
-      "snapshotAt": "2026-12-11T22:24:55Z",
-      "sha256": "bd8e04c829673ea359709e3d886b561ce42cf50c57f535fb42f639588ee26cac"
+      "snapshotAt": "2026-12-12T21:02:55Z",
+      "sha256": "7b346247af4756de4f982702203f7680add62efdf8d54d458cb3da9d4a9336c6"
     },
     {
       "id": "anthropic-privacy",
@@ -195,6 +195,239 @@
     }
   ],
   "events": [
+    {
+      "id": "openai-api-deprecations-2026-12-12-4583f6fedb52",
+      "documentId": "openai-api-deprecations",
+      "providerId": "openai",
+      "category": "deprecations",
+      "observedAt": "2026-12-12T21:02:55Z",
+      "kind": "observed",
+      "sourceUrl": "https://developers.openai.com/api/docs/deprecations/",
+      "previousSourceUrl": null,
+      "beforeSha256": "bd8e04c829673ea359709e3d886b561ce42cf50c57f535fb42f639588ee26cac",
+      "afterSha256": "7b346247af4756de4f982702203f7680add62efdf8d54d458cb3da9d4a9336c6",
+      "counts": {
+        "added": 10,
+        "removed": 8
+      },
+      "hunks": [
+        {
+          "oldStart": 5,
+          "newStart": 5,
+          "lines": [
+            {
+              "type": "context",
+              "text": "Deprecated. OpenAI has announced the model’s retirement. You can still use it until its shutdown date.",
+              "oldNumber": 5,
+              "newNumber": 5
+            },
+            {
+              "type": "context",
+              "text": "Shutdown. The model no longer accepts requests through the standard API.",
+              "oldNumber": 6,
+              "newNumber": 6
+            },
+            {
+              "type": "remove",
+              "text": "In Upcoming deprecations, look for your model ID in the Affected model column. For a fine-tuned model, use its base model ID. If you find a match, check the Shutdown date in that row.",
+              "oldNumber": 7,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "In Upcoming deprecations and Past deprecations, look for the exact model ID from your request in the Affected model column. For a fine-tuned model, use its base model ID. If you find a match, check the Shutdown date in that row. You can also check shutdown dates in CI.",
+              "oldNumber": null,
+              "newNumber": 7
+            },
+            {
+              "type": "context",
+              "text": "For deprecation notice periods and help migrating to a replacement model, see the deprecation policy and migration guidance below.",
+              "oldNumber": 8,
+              "newNumber": 8
+            },
+            {
+              "type": "context",
+              "text": "See feature and endpoint deprecations for other upcoming API shutdowns.",
+              "oldNumber": 9,
+              "newNumber": 9
+            }
+          ]
+        },
+        {
+          "oldStart": 19,
+          "newStart": 19,
+          "lines": [
+            {
+              "type": "context",
+              "text": "Jan 6, 2027 | tts-1-hd | Deprecated | gpt-realtime-2.1-mini | Oct 1, 2026",
+              "oldNumber": 19,
+              "newNumber": 19
+            },
+            {
+              "type": "context",
+              "text": "Jan 6, 2027 | gpt-4o-mini-tts, gpt-4o-mini-tts-2025-03-20, gpt-4o-mini-tts-2025-12-15 | Deprecated | gpt-realtime-2.1-mini | Oct 1, 2026",
+              "oldNumber": 20,
+              "newNumber": 20
+            },
+            {
+              "type": "remove",
+              "text": "Jan 14, 2027 | GPT-4o (gpt-4o-2024-08-06, gpt-4o-2024-11-20) | Deprecated | gpt-6-luna | Oct 14, 2026",
+              "oldNumber": 21,
+              "newNumber": null
+            },
+            {
+              "type": "remove",
+              "text": "Jan 14, 2027 | GPT-4o mini (gpt-4o-mini-2024-07-18) | Deprecated | gpt-6-luna | Oct 14, 2026",
+              "oldNumber": 22,
+              "newNumber": null
+            },
+            {
+              "type": "remove",
+              "text": "Jan 14, 2027 | GPT-4.1 (gpt-4.1-2025-04-14) | Deprecated | gpt-6-luna | Oct 14, 2026",
+              "oldNumber": 23,
+              "newNumber": null
+            },
+            {
+              "type": "remove",
+              "text": "Jan 14, 2027 | GPT-4.1 mini (gpt-4.1-mini-2025-04-14) | Deprecated | gpt-6-luna | Oct 14, 2026",
+              "oldNumber": 24,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "Jan 14, 2027 | gpt-4o, gpt-4o-2024-08-06, gpt-4o-2024-11-20 | Deprecated | gpt-6-luna | Oct 14, 2026",
+              "oldNumber": null,
+              "newNumber": 21
+            },
+            {
+              "type": "add",
+              "text": "Jan 14, 2027 | gpt-4o-mini, gpt-4o-mini-2024-07-18 | Deprecated | gpt-6-luna | Oct 14, 2026",
+              "oldNumber": null,
+              "newNumber": 22
+            },
+            {
+              "type": "add",
+              "text": "Jan 14, 2027 | gpt-4.1, gpt-4.1-2025-04-14 | Deprecated | gpt-6-luna | Oct 14, 2026",
+              "oldNumber": null,
+              "newNumber": 23
+            },
+            {
+              "type": "add",
+              "text": "Jan 14, 2027 | gpt-4.1-mini, gpt-4.1-mini-2025-04-14 | Deprecated | gpt-6-luna | Oct 14, 2026",
+              "oldNumber": null,
+              "newNumber": 24
+            },
+            {
+              "type": "context",
+              "text": "Jan 20, 2027 | gpt-realtime, gpt-realtime-2025-08-28 | Deprecated | gpt-realtime-2.1 | Jul 20, 2026",
+              "oldNumber": 25,
+              "newNumber": 25
+            },
+            {
+              "type": "context",
+              "text": "Jan 20, 2027 | gpt-audio, gpt-audio-2025-08-28 | Deprecated | gpt-audio-1.5 | Jul 20, 2026",
+              "oldNumber": 26,
+              "newNumber": 26
+            }
+          ]
+        },
+        {
+          "oldStart": 59,
+          "newStart": 59,
+          "lines": [
+            {
+              "type": "context",
+              "text": "Best practices",
+              "oldNumber": 59,
+              "newNumber": 59
+            },
+            {
+              "type": "context",
+              "text": "Check the documentation regularly for model deprecation updates.",
+              "oldNumber": 60,
+              "newNumber": 60
+            },
+            {
+              "type": "remove",
+              "text": "To monitor model shutdowns programmatically, call the List models endpoint (GET /v1/models) and check each model’s optional shutdown_date field. The field is also available from the Retrieve a model endpoint.",
+              "oldNumber": 61,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "In CI, retrieve each model by its exact ID or list models. Check shutdown_date for both your current model and its proposed replacement. If the field is missing, check Upcoming deprecations and Past deprecations. A value of null means OpenAI hasn’t announced a shutdown date.",
+              "oldNumber": null,
+              "newNumber": 61
+            },
+            {
+              "type": "context",
+              "text": "Migration guidance",
+              "oldNumber": 62,
+              "newNumber": 62
+            },
+            {
+              "type": "add",
+              "text": "Check which parameters and tools the recommended replacement supports.",
+              "oldNumber": null,
+              "newNumber": 63
+            },
+            {
+              "type": "add",
+              "text": "For gpt-6.2-sol, check the API and model parameters.",
+              "oldNumber": null,
+              "newNumber": 64
+            },
+            {
+              "type": "add",
+              "text": "For gpt-6.1-terra or gpt-6-luna, follow the migration quickstart.",
+              "oldNumber": null,
+              "newNumber": 65
+            },
+            {
+              "type": "context",
+              "text": "In Codex, invoke the OpenAI Docs skill with $openai-docs and ask it to migrate your project to the recommended replacement.",
+              "oldNumber": 63,
+              "newNumber": 66
+            },
+            {
+              "type": "remove",
+              "text": "See the GPT-6 migration guide.",
+              "oldNumber": 64,
+              "newNumber": null
+            },
+            {
+              "type": "remove",
+              "text": "Run representative requests against both models. Compare outputs, latency, and cost before switching production traffic to the replacement.",
+              "oldNumber": 65,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "Before switching production traffic, use the same tasks to compare quality, latency, and cost per successful task, including usage from retries and corrections. If the old model has shut down, use saved outputs, timings, and usage as your baseline. If you have no saved results, compare the replacement against your application’s targets.",
+              "oldNumber": null,
+              "newNumber": 67
+            },
+            {
+              "type": "context",
+              "text": "Update to OpenAI’s self-serve fine-tuning",
+              "oldNumber": 66,
+              "newNumber": 68
+            },
+            {
+              "type": "context",
+              "text": "On December 15, 2026, OpenAI will stop accepting new self-serve fine-tuning jobs and remove the Fine-tuning tab from the Platform dashboard. This moves the cutoff for new jobs up from January 6, 2027.",
+              "oldNumber": 67,
+              "newNumber": 69
+            }
+          ]
+        }
+      ],
+      "summary": {
+        "en": "Text about deprecation or shutdown and tool use changed.",
+        "zh": "更新了涉及弃用或下线、工具使用的文字。"
+      },
+      "summaryMethod": "diff"
+    },
     {
       "id": "openai-api-deprecations-2026-12-11-8765dd9c84ff",
       "documentId": "openai-api-deprecations",

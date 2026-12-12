@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-wheel-coverage",
-  "updated_at": "2026-12-11T22:25:07.034Z",
+  "updated_at": "2026-12-12T21:03:04.564Z",
   "sources": [
     {
       "name": "PyPA: Platform compatibility tags",
@@ -17,7 +17,7 @@
     },
     {
       "name": "PyPI: ctranslate2",
-      "url": "https://pypi.org/project/ctranslate2/4.9.2/#files"
+      "url": "https://pypi.org/project/ctranslate2/4.9.3/#files"
     },
     {
       "name": "PyPI: faiss-cpu",
@@ -83,7 +83,7 @@
     },
     {
       "key": "windows_arm64",
-      "value": 7
+      "value": 8
     },
     {
       "key": "any_wheels",
@@ -109,7 +109,7 @@
     },
     {
       "label": "Windows ARM64",
-      "value": 7
+      "value": 8
     },
     {
       "label": "macOS Apple Silicon",
@@ -163,15 +163,15 @@
     },
     {
       "id": "ctranslate2",
-      "url": "https://pypi.org/project/ctranslate2/4.9.2/#files",
+      "url": "https://pypi.org/project/ctranslate2/4.9.3/#files",
       "cells": {
         "package": "ctranslate2",
         "category": "Inference",
-        "version": "4.9.2",
+        "version": "4.9.3",
         "linux_x64": "Platform wheel",
         "linux_arm64": "Platform wheel",
         "windows_x64": "Platform wheel",
-        "windows_arm64": "No wheel",
+        "windows_arm64": "Platform wheel",
         "mac_arm64": "Platform wheel",
         "mac_intel": "Platform wheel",
         "universal": "None",
