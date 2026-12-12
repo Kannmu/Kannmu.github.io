@@ -41,5 +41,5 @@ const schema = { '@context':'https://schema.org', '@type':'VideoGame', name:page
 <body>
   <Fragment set:html={header({document_lang:page.lang,page,site},{main_id:page.game_id === 'infinite-castle' ? 'castle' : 'game'})} />
   <Fragment set:html={bodyMarkup(page, site)} />
-  {!page.game_bootstrap && <script is:inline type="module" src={`${base}${page.game_entry ?? 'app.js'}${runtime ? `?v=${runtime}` : ''}`}></script>}
+  {!page.game_bootstrap && <script is:inline data-cfasync="false" type="module" crossorigin="anonymous" src={`${base}${page.game_entry ?? 'app.js'}${runtime ? `?v=${runtime}` : ''}`}></script>}
 </body></html>

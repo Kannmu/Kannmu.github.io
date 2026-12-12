@@ -51,7 +51,7 @@ export default function renderStaticToolsShellsSpatialSoundfieldHtml({ app_en, a
       page,
       site,
     })}
-    <script type="module" src="${String(app_en ?? '') + 'spatial-soundfield.js'}?v=12"></script>
+    <script data-cfasync="false" type="module" crossorigin="anonymous" src="${String(app_en ?? '') + 'spatial-soundfield.js'}?v=12"></script>
   </body>
 </html>
 `;

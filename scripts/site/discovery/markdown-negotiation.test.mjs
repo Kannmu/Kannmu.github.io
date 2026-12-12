@@ -23,6 +23,13 @@ test('Markdown conversion keeps headings, links, lists and code while removing s
   assert.doesNotMatch(markdown, /Navigation|Footer|ignore/);
 });
 
+test('MathML preserves only the original TeX in inline and display Markdown', () => {
+  const source = `<main><p>Take <math><semantics><mi>duplicate</mi><annotation encoding="application/x-tex">x &lt; y</annotation></semantics></math> first.</p>
+    <div class="katex-display"><math display="block"><semantics><mrow>duplicate</mrow><annotation encoding="application/x-tex">${String.raw`\frac{x}{y} \tag{1}`}</annotation></semantics></math></div></main>`;
+  const markdown = htmlToMarkdown(source, 'https://kannmu.com');
+  assert.equal(markdown, `Take $$x < y$$ first.\n\n$$\n${String.raw`\frac{x}{y} \tag{1}`}\n$$\n`);
+});
+
 test('text/markdown negotiation returns Markdown with token metadata and Vary', async () => {
   const response = await onRequest(context('text/markdown'));
   assert.equal(response.status, 200);

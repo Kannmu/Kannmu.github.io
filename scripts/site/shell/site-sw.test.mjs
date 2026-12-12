@@ -135,7 +135,7 @@ test('offline documents suppress only the marked scripts while disconnected', as
   const vm = { Request, Response, Headers };
   runInNewContext(documents + '\nthis.offlineDocument = offlineDocument;', vm);
   const url = origin + '/app/';
-  const html = '<script data-online-only async src="https://example.com/ads.js"></script>' +
+  const html = '<!--online-only--><script async src="https://example.com/ads.js"></script>' +
     '<script type="module" src="/app.js"></script><p>中文</p>';
   for (const type of [offlineType, 'text/html']) {
     const cache = { match: async () => response(url, html, {

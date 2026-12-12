@@ -16,7 +16,7 @@ const offlineDocument = {
     headers.set('Content-Type', 'text/html; charset=utf-8');
     // Pages that prefer their installed shell can still load advertising while online.
     const body = online ? response.body : (await response.text())
-      .replace(/<script\b(?=[^>]*\sdata-online-only(?:\s|>))[^>]*>[\s\S]*?<\/script\s*>/gi, '');
+      .replace(/<!--online-only-->\s*<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, '');
     return new Response(body, { status: response.status, headers });
   },
 };

@@ -111,7 +111,7 @@ ${
       name: 'link',
     },
   )}</template>
-  <script defer src="/js/article-reader.js?v=${site.asset_versions?.article_reader_js ?? ''}"></script>
+  <script data-cfasync="false" defer src="/js/article-reader.js?v=${site.asset_versions?.article_reader_js ?? ''}"></script>
 `
     : ''
 }

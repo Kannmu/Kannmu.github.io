@@ -25,6 +25,16 @@
     ]
   },
   {
+    "id": "article-math",
+    "kind": "build",
+    "summary": "将 Markdown 和 MDX 中的公式静态生成 MathML，不下载运行时脚本或第三方字体。",
+    "keywords": ["公式", "数学", "LaTeX", "MathML", "Markdown"],
+    "source": ["astro.config.mjs", "src/lib/article-math.mjs"],
+    "usage": "行内使用 $$…$$；独立公式用各占一行的 $$ 包围，可使用 \u005ctag。单个美元符号不触发公式。",
+    "examples": ["src/content/articles/zh/UnityShader-Edge-Glowing.md"],
+    "tests": ["scripts/site/articles/article-math.test.mjs", "scripts/site/shell/site-performance-smoke.py"]
+  },
+  {
     "id": "article-search",
     "kind": "algorithm",
     "summary": "按文章或实体分组的双语检索、结果排序及归档状态。",
@@ -874,7 +884,7 @@
     "summary": "缓存源站离线文档，并以 HTML 响应重开页面。",
     "keywords": ["离线", "缓存", "offline", "service worker", "Cache Storage"],
     "source": ["public/js/offline-document.js"],
-    "usage": "在经典 Service Worker 中用 importScripts 加载。用 offlineDocument.request(url) 获取固定的公开页面，用 offlineDocument.match(cache, url) 恢复为 HTML，并省略标有 data-online-only 的脚本。优先使用缓存页面的应用用 { online: self.navigator.onLine } 保留联网时的脚本。",
+    "usage": "在经典 Service Worker 中用 importScripts 加载。用 offlineDocument.request(url) 获取固定的公开页面，用 offlineDocument.match(cache, url) 恢复为 HTML，并省略紧随 `<!--online-only-->` 注释的脚本。优先使用缓存页面的应用用 { online: self.navigator.onLine } 保留联网时的脚本。",
     "examples": ["public/sw.js", "src/lib/tool-offline-worker.js"],
     "tests": ["scripts/site/shell/site-sw.test.mjs", "scripts/site/discovery/markdown-negotiation.test.mjs"]
   },

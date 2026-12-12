@@ -8,6 +8,7 @@
     "/assets/*",
     "/img/*",
     "/tools/*/assets/*",
+    "/games/tactile-field/assets/*",
     "/portfolio/dist/assets/*",
     "/pwa/*",
     "/.well-known/*",

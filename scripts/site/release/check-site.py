@@ -540,7 +540,7 @@ def check_cloudflare_headers():
         "include": ["/*"],
         "exclude": [
             "/api/*", "/css/*", "/js/*", "/assets/*", "/img/*", "/tools/*/assets/*",
-            "/portfolio/dist/assets/*", "/pwa/*", "/.well-known/*", "/auth.md", "/feed.xml", "/en/feed.xml",
+            "/games/tactile-field/assets/*", "/portfolio/dist/assets/*", "/pwa/*", "/.well-known/*", "/auth.md", "/feed.xml", "/en/feed.xml",
             "/ads.txt", "/sw.js", "/robots.txt", "/sitemap.xml", "/tools/catalog.json",
             "/games/catalog.json", "/gyms/catalog.json",
             "/benchmarks", "/benchmarks/*", "/zh/benchmarks", "/zh/benchmarks/*",
@@ -560,7 +560,11 @@ def check_cloudflare_headers():
             "/tools/shared/sha256.mjs\n  Cache-Control: no-cache" in headers,
             "The LiveCrop worker module graph must revalidate stable imports")
     immutable = "\n  Cache-Control: public, max-age=31536000, immutable"
-    directory_patterns = {"/tools/:tool/assets/*": "tools/*/assets", "/portfolio/dist/assets/*": "portfolio/dist/assets"}
+    directory_patterns = {
+        "/tools/:tool/assets/*": "tools/*/assets",
+        "/games/tactile-field/assets/*": "games/tactile-field/assets",
+        "/portfolio/dist/assets/*": "portfolio/dist/assets",
+    }
     chunk_reference = re.compile(r'''(?<=[`"'])(?:\./|assets/)?([A-Za-z0-9._-]+-[A-Za-z0-9_-]{8}\.m?js)(?=[`"'])''')
     for url_pattern, glob in directory_patterns.items():
         require(url_pattern + immutable in headers, f"Missing immutable cache header for {url_pattern}")

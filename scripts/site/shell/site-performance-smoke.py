@@ -77,6 +77,86 @@ def asset_boundaries(browser, base):
     context.close()
 
 
+def native_math_markup(browser, base):
+    with browser.new_context(java_script_enabled=False, viewport={'width': 320, 'height': 700}) as context:
+        page = context.new_page()
+        url = base + '/zh/2023/06/05/UnityShader-Edge-Glowing/'
+        response = page.goto(url, wait_until='domcontentloaded')
+        assert response and response.ok
+        body = page.locator('#rd-body')
+        expect(body.locator('math')).to_have_count(4)
+        display = body.locator('.katex-display math[display="block"]')
+        expect(display).to_have_count(2)
+        for index, box in enumerate(display.all(), 1):
+            expect(box).to_be_visible()
+            expect(box.locator('mtext')).to_have_text(f'({index})')
+            assert box.evaluate("math => math.namespaceURI === 'http://www.w3.org/1998/Math/MathML'")
+        expect(body.locator('p math')).to_have_count(2)
+        expect(body.locator('pre[data-language="glsl"]').first).to_be_visible()
+        for width in (320, 1280):
+            page.set_viewport_size({'width': width, 'height': 700})
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), url
+        expect(page.locator('script[src*="katex"], script[src*="mathjax"]')).to_have_count(0)
+
+
+def single_entry_loads(browser, base):
+    cases = (
+        ('/about/', '/zh/about/', '/js/academic-sync.js'),
+        ('/about/', '/zh/about/', '/js/site.js'),
+        ('/feed/', '/zh/feed/', '/js/article-reader.js'),
+        ('/tools/', '/zh/tools/', '/js/catalog-directory.mjs'),
+        ('/games/', '/zh/games/', '/js/catalog-directory.mjs'),
+        ('/gyms/', '/zh/gyms/', '/js/catalog-directory.mjs'),
+        ('/archive/', '/zh/archive/', '/js/catalog-directory.mjs'),
+        ('/games/infinite-castle/', '/games/infinite-castle/zh/', '/games/infinite-castle/app.js'),
+        ('/tools/spatial-soundfield/', '/tools/spatial-soundfield/zh/', '/tools/spatial-soundfield/spatial-soundfield.js'),
+        ('/en/non-euclidean-dimension/', '/zh/2026/12/01/non-euclidean-dimension/', '/assets/stories/reader.mjs'),
+        ('/games/kannmu-world/', '/games/kannmu-world/zh/', '/games/kannmu-world/assets/index-'),
+        ('/tools/calcflow/', '/tools/calcflow/zh/', '/tools/calcflow/assets/index-'),
+        ('/tools/genplant/', '/tools/genplant/zh/', '/tools/genplant/assets/index-'),
+        ('/tools/image-studio/', '/tools/image-studio/zh/', '/tools/image-studio/assets/index-'),
+        ('/tools/pholo/', '/tools/pholo/zh/', '/tools/pholo/assets/index-'),
+        ('/tools/umh-display/', '/tools/umh-display/zh/', '/tools/umh-display/assets/index-'),
+        ('/tools/umh-demo/', None, '/tools/umh-demo/assets/index-'),
+        ('/portfolio/dist/', '/portfolio/dist/?lang=zh-CN', '/portfolio/dist/assets/index-'),
+    )
+    for english, chinese, entry in cases:
+        for lang, route in (('en', english), ('zh-CN', chinese)):
+            if route is None:
+                continue
+            with browser.new_context(service_workers='block') as context:
+                context.add_cookies([{'name': 'site_lang', 'value': lang, 'url': base + '/'}])
+                context.route('**/pagead/js/**', lambda route: route.abort())
+                loaded, requested = [], []
+                page = context.new_page()
+
+                def is_entry(url):
+                    path = urlsplit(url).path
+                    return path.startswith(entry) and path.endswith(('.js', '.mjs'))
+
+                page.on('request', lambda request: requested.append(request.url) if is_entry(request.url) else None)
+                page.on('response', lambda response: loaded.append(response.status) if is_entry(response.url) else None)
+                response = page.goto(base + route, wait_until='load')
+                assert response and response.ok, route
+                assert page.locator('script[src]').evaluate_all('''(scripts, path) => scripts
+                    .filter(script => new URL(script.src).pathname.startsWith(path))
+                    .map(script => script.getAttribute('data-cfasync'))''', entry) == ['false'], route
+                assert len(requested) == 1 and loaded == [200], (route, requested, loaded)
+
+
+def article_titles_fit(browser, base):
+    with browser.new_context(java_script_enabled=False) as context:
+        page = context.new_page()
+        for route in ('/archive/', '/zh/archive/'):
+            assert page.goto(base + route).ok
+            for width in (320, 390, 1280):
+                page.set_viewport_size({'width': width, 'height': 750})
+                titles = page.locator('[data-toolbox="articles"] .toolbox-card h3')
+                assert titles.count() > 0
+                assert titles.evaluate_all("""nodes => nodes.every(e =>
+                    e.clientWidth && e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1)"""), (route, width)
+
+
 def offline_tool_startup(browser, base):
     for tool in ('kannmu-skylight', 'kannmu-vector', 'kannmu-stash'):
         with browser.new_context(service_workers='block') as context:
@@ -516,6 +596,9 @@ def main():
         browser = runtime.chromium.launch(channel=args.channel, args=['--enable-unsafe-swiftshader'])
         try:
             asset_boundaries(browser, base)
+            native_math_markup(browser, base)
+            article_titles_fit(browser, base)
+            single_entry_loads(browser, base)
             directory_assets(browser, base)
             offline_tool_startup(browser, base)
             gallery_asset_boundaries(browser, base)
@@ -525,7 +608,7 @@ def main():
             publication_refresh(browser, base)
         finally:
             browser.close()
-    print('Performance checks passed: scoped assets, offline tool startup, gallery thumbnails, lazy camera chart, shared flight map assets, and on-demand publication refresh.')
+    print('Performance checks passed: scoped assets, static MathML, single entry loads, offline tool startup, gallery thumbnails, lazy camera chart, shared flight map assets, and on-demand publication refresh.')
 
 
 if __name__ == '__main__':

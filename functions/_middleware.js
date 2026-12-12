@@ -113,6 +113,17 @@ function htmlToMarkdown(html, base) {
     .replace(/<(script|style|template|svg|head|nav|footer|aside)\b[\s\S]*?<\/\1>/gi, '')
     .replace(/<([a-z][\w-]*)\b[^>]*(?:\shidden(?=[\s=>])|\saria-hidden\s*=\s*["']true["'])[^>]*>[\s\S]*?<\/\1\s*>/gi, '');
 
+  // Keep one copy of each equation in Markdown, using the original TeX annotation.
+  const equations = [];
+  source = source.replace(/<math\b([^>]*)>([\s\S]*?)<\/math>/gi, (math, attributes, body) => {
+    const tex = /<annotation\b[^>]*\sencoding\s*=\s*["']application\/x-tex["'][^>]*>([\s\S]*?)<\/annotation>/i.exec(body)?.[1];
+    if (tex === undefined) return math;
+    const block = /\sdisplay\s*=\s*["']block["']/i.test(attributes);
+    const value = decodeEntities(tex).trim();
+    const index = equations.push(block ? `\n\n$$\n${value}\n$$\n\n` : `$$${value}$$`) - 1;
+    return `\u0000EQUATION${index}\u0000`;
+  });
+
   const tables = [];
   source = source.replace(/<table\b[^>]*>[\s\S]*?<\/table>/gi, (table) => {
     const markdown = markdownTable(table, base);
@@ -135,6 +146,7 @@ function htmlToMarkdown(html, base) {
 
   source = source.replace(/\u0000TABLE(\d+)\u0000/g, (_match, index) => `\n\n${tables[Number(index)]}\n\n`);
   source = source.replace(/\u0000PROTECTED(\d+)\u0000/g, (_match, index) => `\n\n\`\`\`\n${protectedCode[Number(index)]}\n\`\`\`\n\n`);
+  source = source.replace(/\u0000EQUATION(\d+)\u0000/g, (_match, index) => equations[Number(index)]);
   source = source.replace(/^[ \t]+$/gm, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
   const heading = /\/zh(?:\/|$)/.test(new URL(base).pathname) ? '数据与字段说明' : 'Data and field reference';
   return `${source}${links.length ? `\n\n## ${heading}\n\n${links.join('\n')}` : ''}\n`;

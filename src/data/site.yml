@@ -35,7 +35,7 @@ asset_versions:
   space_pages_css: '49206d93519b'
   portfolio_viewer_css: '05639b1a2892'
   portfolio_gallery_js: '6850a7e3b3cd'
-  prose_css: 'a9078c41b43f'
+  prose_css: '06ef3ca86cd2'
   reading_css: '3870edde817c'
   tool_css: '7190ccc0a33d'
   research_css: '64b50480556f'
@@ -43,7 +43,7 @@ asset_versions:
   tool_header_css: '4f7062ceadbf'
   tool_boot_js: '367e31d670b0'
   stash_runtime: '421e49467a08'
-  text_file_merger_runtime: '31252cce73b0'
+  text_file_merger_runtime: '21f3e061ddfe'
   game_app_boot_js: '2ec9877ef5d1'
   game_icons: '755eee9bb311'
   game_guide_css: '43e5bf66480a'
@@ -70,7 +70,7 @@ asset_versions:
   reading_friction_css: '1e5f32d9b3c1'
   reading_friction_js: '07e970c3e49c'
   journal_research_runtime: '0008b6318763'
-  catalog_directory_css: '9891424eb2dc'
+  catalog_directory_css: '5b7b8fe7c7b4'
   catalog_directory_js: '07ab5f0daec7'
   article_reader_js: '817b3418438f'
   post_contents_css: 'cfefecee5270'
@@ -78,7 +78,7 @@ asset_versions:
   strata_courts_css: '842fdd40775b'
   strata_courts_runtime: '9d11cf01812a'
   infinite_castle_css: 'a248d0900265'
-  infinite_castle_runtime: '0ef90c06cc2c'
+  infinite_castle_runtime: 'c3573669264c'
 adsense_publisher: ca-pub-7629675373716127
 adsense_auto_ads: true
 author:
@@ -103,4 +103,3 @@ giscus:
   lang: zh-CN
   loading: lazy
 service-worker: true
-page-mathjax: true

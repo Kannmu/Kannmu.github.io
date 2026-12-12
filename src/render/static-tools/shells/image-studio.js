@@ -18,7 +18,7 @@ export default function renderStaticToolsShellsImageStudioHtml({ app_en, app_zh,
     <link rel="icon" type="image/svg+xml" href="${String(app_en ?? '') + 'vite.svg'}" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <script type="module" crossorigin src="${String(app_en ?? '') + 'assets/index-d0e12d27.js'}"></script>
+    <script data-cfasync="false" type="module" crossorigin="anonymous" src="${String(app_en ?? '') + 'assets/index-d0e12d27.js'}"></script>
     <link rel="stylesheet" crossorigin href="${String(app_en ?? '') + 'assets/index-ILOddSOu.css'}">
 
     <meta name="robots" content="max-image-preview:large">

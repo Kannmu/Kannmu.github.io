@@ -20,7 +20,7 @@ export default function renderStaticToolsShellsUmhDisplayHtml({ app_en, app_zh, 
 
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2307090c'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%23ffb648' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23ffb648'/%3E%3Ccircle cx='32' cy='10' r='2.6' fill='%2363d9e8'/%3E%3Ccircle cx='15' cy='42' r='2.2' fill='%23ff6b9a'/%3E%3Ccircle cx='49' cy='42' r='2.2' fill='%2363d9e8'/%3E%3C/svg%3E">
 
-  <script type="module" crossorigin src="${String(app_en ?? '') + 'assets/index-mcp-b59f2fa7.js'}"></script>
+  <script data-cfasync="false" type="module" crossorigin="anonymous" src="${String(app_en ?? '') + 'assets/index-mcp-b59f2fa7.js'}"></script>
   <link rel="stylesheet" crossorigin href="${String(app_en ?? '') + 'assets/index-D-rsDbOH.css'}">
   ${renderToolGuideAssetsHtml({})}
 </head>

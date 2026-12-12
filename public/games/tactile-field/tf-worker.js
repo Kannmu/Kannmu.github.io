@@ -1,4 +1,4 @@
-const FINGERPRINT = "6eaa05c725d54e0f";
+const FINGERPRINT = "c6391b7bda87c260";
 const ASSETS = ["assets/index-Dof3LvMk.js","assets/index-DrgtB95D.css"];
 const SITE = true;
 const OPTIONAL = ["webmcp.mjs?h=4023629b9f61","../shared/webmcp.mjs"];
@@ -23,7 +23,10 @@ self.addEventListener('install', event => {
     try {
       const cache = await caches.open(cacheName);
       const documentRequests = [...new Set(pages.values())].map(url => SITE ? offlineDocument.request(url) : reload(url));
-      await cache.addAll([...documentRequests, ...[...assets, ...sharedAssets].map(reload)]);
+      // The pinned Vite assets may already be in the HTTP cache after first paint.
+      const pinned = ASSETS.map(path => new Request(absolute(path), { cache: 'force-cache' }));
+      const metadata = ['llms.txt', 'info.json'].map(path => reload(absolute(path)));
+      await cache.addAll([...documentRequests, ...pinned, ...metadata, ...[...sharedAssets].map(reload)]);
     } catch (error) {
       await caches.delete(cacheName);
       throw error;
