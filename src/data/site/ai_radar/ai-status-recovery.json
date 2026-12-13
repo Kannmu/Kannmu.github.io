@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-status-recovery",
-  "updated_at": "2026-12-12T21:03:04.564Z",
+  "updated_at": "2026-12-13T20:21:49.476Z",
   "sources": [
     {
       "name": "OpenAI",
@@ -27,30 +27,26 @@
   "metrics": [
     {
       "key": "window_utc",
-      "value": "2026-11-13 → 2026-12-12"
+      "value": "2026-11-14 → 2026-12-13"
     },
     {
       "key": "incidents",
-      "value": 51
+      "value": 47
     },
     {
       "key": "recovery_coverage",
-      "value": "50 / 51 (98%)"
+      "value": "46 / 47 (98%)"
     },
     {
       "key": "component_coverage",
-      "value": "39 / 51 (76%)"
+      "value": "35 / 47 (74%)"
     },
     {
       "key": "median_recovery_minutes",
-      "value": 81.19
+      "value": 76.233
     }
   ],
   "chart": [
-    {
-      "label": "2026-11-13",
-      "value": 4
-    },
     {
       "label": "2026-11-14",
       "value": 3
@@ -165,6 +161,10 @@
     },
     {
       "label": "2026-12-12",
+      "value": 0
+    },
+    {
+      "label": "2026-12-13",
       "value": 0
     }
   ],
@@ -825,62 +825,6 @@
         "created_at": "2026-11-14T02:54:33.309Z",
         "resolved_at": "2026-11-14T04:23:05.193Z",
         "recovery_minutes": 88.531
-      }
-    },
-    {
-      "id": "openai:01M7ATRS6BMZ61E4JDHJGM79Y0",
-      "url": "https://status.openai.com/incidents/01M7ATRS6BMZ61E4JDHJGM79Y0",
-      "cells": {
-        "incident": "Delayed Costs Data in the Compliance API",
-        "provider": "OpenAI",
-        "impact": "minor",
-        "components": "Compliance API",
-        "status": "resolved",
-        "created_at": "2026-11-13T16:10:07.000Z",
-        "resolved_at": "2026-11-16T00:17:25.000Z",
-        "recovery_minutes": 3367.3
-      }
-    },
-    {
-      "id": "anthropic:34wq7gxnxvvm",
-      "url": "https://stspg.io/264r547qtkky",
-      "cells": {
-        "incident": "Elevated errors on claude.ai, the Claude API, and Claude Code",
-        "provider": "Anthropic",
-        "impact": "major",
-        "components": "Claude API (api.anthropic.com)|Claude Code|Claude Cowork|claude.ai",
-        "status": "resolved",
-        "created_at": "2026-11-13T13:09:50.199Z",
-        "resolved_at": "2026-11-13T15:38:49.356Z",
-        "recovery_minutes": 148.986
-      }
-    },
-    {
-      "id": "anthropic:nn11wk485zfn",
-      "url": "https://stspg.io/6kqyd0c5b1gr",
-      "cells": {
-        "incident": "Elevated errors on claude.ai, Claude Code, and platform.claude.com",
-        "provider": "Anthropic",
-        "impact": "major",
-        "components": "Claude Code|Claude Console (platform.claude.com)|Claude Cowork|claude.ai",
-        "status": "resolved",
-        "created_at": "2026-11-13T09:58:58.057Z",
-        "resolved_at": "2026-11-13T11:58:45.647Z",
-        "recovery_minutes": 119.793
-      }
-    },
-    {
-      "id": "openai:01M79GYA0GA772Y6D089AH5478",
-      "url": "https://status.openai.com/incidents/01M79GYA0GA772Y6D089AH5478",
-      "cells": {
-        "incident": "Sites: Publishing failing",
-        "provider": "OpenAI",
-        "impact": "minor",
-        "components": "Sites",
-        "status": "resolved",
-        "created_at": "2026-11-13T03:59:08.000Z",
-        "resolved_at": "2026-11-13T05:55:44.000Z",
-        "recovery_minutes": 116.6
       }
     }
   ]
