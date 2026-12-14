@@ -21,6 +21,9 @@ CIVIL_DATE = 'tools/shared/civil-date.mjs'
 STASH_MANIFEST = '../src/data/site/stash_runtime.json'
 STASH = json.loads((DOCS / STASH_MANIFEST).read_text(encoding='utf-8'))
 ASSETS = {
+    'white_vault_css': 'games/white-vault/game.css',
+    'white_vault_runtime': ('games/shared/navigation.js', 'games/shared/world-hash.mjs',
+                            *(p.relative_to(DOCS).as_posix() for p in sorted((DOCS / 'games/white-vault').glob('*.mjs')))),
     'about_page_css': 'css/about-page.css',
     'site_css': 'css/site.css',
     'site_palette': 'css/site-palette.css',

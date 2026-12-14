@@ -46,6 +46,7 @@
     "kannmu-stash": "archive"
   },
   "games": {
+    "white-vault": "white-vault.webp",
     "infinite-castle": "castle.webp",
     "strata-courts": "courts.webp",
     "t-sim": "replay.webp",
