@@ -16,7 +16,9 @@ def build(check):
                         '--loader:.wgsl=text', '--out-extension:.js=.min.js', f'--outdir={tmp}'], cwd=GAME, check=True)
         for path in Path(tmp).glob('*.min.js'):
             target = GAME / path.name
-            code = path.read_text(encoding='utf-8').replace('\\r\\n', '\\n')
+            # esbuild can emit the WGSL as a quoted string or a template
+            # literal. In the latter the LF is literal but the CR is escaped.
+            code = path.read_text(encoding='utf-8').replace('\\r\\n', '\\n').replace('\\r\n', '\n')
             if check:
                 if code != target.read_text(encoding='utf-8'):
                     raise SystemExit(f'Rebuild stale bundle: {target.name}')
