@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-07T17:35:21Z",
+  "updated_at": "2026-12-14T23:29:19Z",
   "sources": [
     {
       "name": "Crossref Retraction Watch",
@@ -8,11 +8,11 @@
       "license_url": "https://www.crossref.org/documentation/retrieve-metadata/#73020"
     }
   ],
-  "record_count": 74399,
+  "record_count": 74615,
   "counts_by_type": {
-    "Retraction": 68924,
-    "Correction": 1565,
-    "Expression of concern": 3743,
+    "Retraction": 69130,
+    "Correction": 1571,
+    "Expression of concern": 3747,
     "Reinstatement": 167
   },
   "preview": [

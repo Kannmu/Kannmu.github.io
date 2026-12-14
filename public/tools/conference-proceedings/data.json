@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "conference-proceedings",
-  "updated_at": "2026-12-07T17:34:41Z",
+  "updated_at": "2026-12-14T23:28:37Z",
   "sources": [
     {
       "name": "DBLP Computer Science Bibliography",
@@ -16,7 +16,7 @@
     "by_year": [
       {
         "year": 2026,
-        "volume_count": 33
+        "volume_count": 34
       },
       {
         "year": 2025,
@@ -352,7 +352,7 @@
       "index_url": "https://dblp.org/db/conf/uss/index"
     }
   ],
-  "record_count": 278,
+  "record_count": 279,
   "records": [
     {
       "series_id": "acl",
@@ -493,6 +493,16 @@
       "indexed_count": 2705,
       "sample_url": "https://dblp.org/rec/conf/emnlp/AbdallaASJ26",
       "sample_title": "OBLIQ-IR: Training a Dense Retriever for Oblique Queries."
+    },
+    {
+      "series_id": "emnlp",
+      "year": 2026,
+      "title": "Findings of the Association for Computational Linguistics: EMNLP 2026, Budapest, Hungary, October 24-29, 2026",
+      "toc_url": "https://dblp.org/db/conf/emnlp/emnlp2026f",
+      "volume_url": "https://dblp.org/rec/conf/emnlp/2026f",
+      "indexed_count": 2478,
+      "sample_url": "https://dblp.org/rec/conf/emnlp/AbaskohiHWCCV26",
+      "sample_title": "ReVision: Scaling Computer-Use Agents via Temporal Visual Redundancy Reduction."
     },
     {
       "series_id": "icde",

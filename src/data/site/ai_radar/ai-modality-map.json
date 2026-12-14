@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-modality-map",
-  "updated_at": "2026-12-13T20:21:49.476Z",
+  "updated_at": "2026-12-14T23:27:25.682Z",
   "sources": [
     {
       "name": "OpenRouter Models API",
@@ -15,7 +15,7 @@
   "metrics": [
     {
       "key": "routes",
-      "value": 758
+      "value": 763
     },
     {
       "key": "output_modalities",
@@ -23,29 +23,29 @@
     },
     {
       "key": "tool_routes",
-      "value": 410
+      "value": 413
     },
     {
       "key": "structured_routes",
-      "value": 411
+      "value": 416
     }
   ],
   "chart": [
     {
       "label": "text",
-      "value": 466
+      "value": 469
     },
     {
       "label": "image",
       "value": 77
     },
     {
-      "label": "speech",
-      "value": 49
+      "label": "decisions",
+      "value": 50
     },
     {
-      "label": "decisions",
-      "value": 48
+      "label": "speech",
+      "value": 49
     },
     {
       "label": "embeddings",
@@ -2062,6 +2062,20 @@
       "url": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017:tee",
       "cells": {
         "route": "deepseek/deepseek-v4.1-flash-1017:tee",
+        "input_modalities": "image|text",
+        "output_modalities": "text",
+        "context_tokens": 1048576,
+        "tool_calling": "tools",
+        "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "deepseek/deepseek-v4.1-flash-1214",
+      "url": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1214",
+      "cells": {
+        "route": "deepseek/deepseek-v4.1-flash-1214",
         "input_modalities": "image|text",
         "output_modalities": "text",
         "context_tokens": 1048576,
@@ -5222,6 +5236,20 @@
       }
     },
     {
+      "id": "morph/prism",
+      "url": "https://openrouter.ai/morph/prism",
+      "cells": {
+        "route": "morph/prism",
+        "input_modalities": "text",
+        "output_modalities": "decisions",
+        "context_tokens": 16384,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
       "id": "morph/reflex",
       "url": "https://openrouter.ai/morph/reflex",
       "cells": {
@@ -5275,6 +5303,20 @@
         "structured_parameters": "not_listed",
         "catalog_status": "expiry_listed",
         "expires_on": "2026-12-19"
+      }
+    },
+    {
+      "id": "nace-ai/drex-max-v2",
+      "url": "https://openrouter.ai/nace-ai/drex-max-v2",
+      "cells": {
+        "route": "nace-ai/drex-max-v2",
+        "input_modalities": "image|text",
+        "output_modalities": "decisions",
+        "context_tokens": 262144,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
       }
     },
     {
@@ -9486,7 +9528,7 @@
         "output_modalities": "text",
         "context_tokens": 131072,
         "tool_calling": "not_listed",
-        "structured_parameters": "not_listed",
+        "structured_parameters": "structured_outputs|response_format",
         "catalog_status": "listed",
         "expires_on": null
       }
@@ -9878,7 +9920,7 @@
         "output_modalities": "text",
         "context_tokens": 1048576,
         "tool_calling": "tools",
-        "structured_parameters": "not_listed",
+        "structured_parameters": "structured_outputs|response_format",
         "catalog_status": "listed",
         "expires_on": null
       }
@@ -10182,6 +10224,20 @@
       "url": "https://openrouter.ai/z-ai/glm-5.3:batch",
       "cells": {
         "route": "z-ai/glm-5.3:batch",
+        "input_modalities": "text",
+        "output_modalities": "text",
+        "context_tokens": 1048576,
+        "tool_calling": "tools",
+        "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "z-ai/glm-5.3:free",
+      "url": "https://openrouter.ai/z-ai/glm-5.3:free",
+      "cells": {
+        "route": "z-ai/glm-5.3:free",
         "input_modalities": "text",
         "output_modalities": "text",
         "context_tokens": 1048576,
@@ -10673,6 +10729,20 @@
       "cells": {
         "route": "~z-ai/glm-latest",
         "input_modalities": "image|text|video",
+        "output_modalities": "text",
+        "context_tokens": 1048576,
+        "tool_calling": "tools",
+        "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "~z-ai/glm-latest:free",
+      "url": "https://openrouter.ai/~z-ai/glm-latest:free",
+      "cells": {
+        "route": "~z-ai/glm-latest:free",
+        "input_modalities": "text",
         "output_modalities": "text",
         "context_tokens": 1048576,
         "tool_calling": "tools",

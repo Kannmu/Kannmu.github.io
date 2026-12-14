@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-sdk-release-gap",
-  "updated_at": "2026-12-12T21:03:04.564Z",
+  "updated_at": "2026-12-14T23:27:25.682Z",
   "sources": [
     {
       "name": "npm: replicate",
@@ -41,7 +41,7 @@
     },
     {
       "name": "PyPI: mistralai",
-      "url": "https://pypi.org/pypi/mistralai/3.11.0/json"
+      "url": "https://pypi.org/pypi/mistralai/3.12.0/json"
     },
     {
       "name": "npm: @pinecone-database/pinecone",
@@ -52,6 +52,14 @@
       "url": "https://pypi.org/pypi/pinecone/11.0.0/json"
     },
     {
+      "name": "npm: openai",
+      "url": "https://registry.npmjs.org/openai"
+    },
+    {
+      "name": "PyPI: openai",
+      "url": "https://pypi.org/pypi/openai/3.69.1/json"
+    },
+    {
       "name": "npm: @google/genai",
       "url": "https://registry.npmjs.org/%40google%2Fgenai"
     },
@@ -60,20 +68,12 @@
       "url": "https://pypi.org/pypi/google-genai/3.9.0/json"
     },
     {
-      "name": "npm: openai",
-      "url": "https://registry.npmjs.org/openai"
-    },
-    {
-      "name": "PyPI: openai",
-      "url": "https://pypi.org/pypi/openai/3.68.0/json"
-    },
-    {
       "name": "npm: @anthropic-ai/sdk",
       "url": "https://registry.npmjs.org/%40anthropic-ai%2Fsdk"
     },
     {
       "name": "PyPI: anthropic",
-      "url": "https://pypi.org/pypi/anthropic/2.20.0/json"
+      "url": "https://pypi.org/pypi/anthropic/2.21.0/json"
     },
     {
       "name": "npm: together-ai",
@@ -99,11 +99,11 @@
     },
     {
       "key": "js_leading",
-      "value": 7
+      "value": 6
     },
     {
       "key": "python_leading",
-      "value": 4
+      "value": 5
     },
     {
       "key": "median_gap_days",
@@ -129,23 +129,23 @@
     },
     {
       "label": "Mistral AI",
-      "value": 0.4229962
+      "value": 12.29818
     },
     {
       "label": "Pinecone",
       "value": 0.02405115
     },
     {
+      "label": "OpenAI",
+      "value": 0.01847664
+    },
+    {
       "label": "Google Gen AI",
       "value": 0.00908103
     },
     {
-      "label": "OpenAI",
-      "value": 0.007854599
-    },
-    {
       "label": "Anthropic",
-      "value": 0.005199628
+      "value": 0.005486337
     },
     {
       "label": "Together AI",
@@ -226,10 +226,10 @@
         "js_version": "4.1.0",
         "js_published": "2026-12-02T08:01:18.186Z",
         "python_package": "mistralai",
-        "python_version": "3.11.0",
-        "python_published": "2026-12-01T21:52:11.314811Z",
-        "leading": "JavaScript",
-        "gap_days": 0.4229962
+        "python_version": "3.12.0",
+        "python_published": "2026-12-14T15:10:41.042850Z",
+        "leading": "Python",
+        "gap_days": 12.29818
       }
     },
     {
@@ -248,6 +248,21 @@
       }
     },
     {
+      "id": "openai",
+      "url": "https://www.npmjs.com/package/openai/v/7.74.1",
+      "cells": {
+        "provider": "OpenAI",
+        "js_package": "openai",
+        "js_version": "7.74.1",
+        "js_published": "2026-12-14T22:35:21.972Z",
+        "python_package": "openai",
+        "python_version": "3.69.1",
+        "python_published": "2026-12-14T22:08:45.590718Z",
+        "leading": "JavaScript",
+        "gap_days": 0.01847664
+      }
+    },
+    {
       "id": "google-gen-ai",
       "url": "https://www.npmjs.com/package/@google/genai/v/3.9.0",
       "cells": {
@@ -263,33 +278,18 @@
       }
     },
     {
-      "id": "openai",
-      "url": "https://www.npmjs.com/package/openai/v/7.74.0",
-      "cells": {
-        "provider": "OpenAI",
-        "js_package": "openai",
-        "js_version": "7.74.0",
-        "js_published": "2026-12-12T04:39:26.333Z",
-        "python_package": "openai",
-        "python_version": "3.68.0",
-        "python_published": "2026-12-12T04:28:07.695682Z",
-        "leading": "JavaScript",
-        "gap_days": 0.007854599
-      }
-    },
-    {
       "id": "anthropic",
-      "url": "https://www.npmjs.com/package/@anthropic-ai/sdk/v/1.20.0",
+      "url": "https://www.npmjs.com/package/@anthropic-ai/sdk/v/1.21.0",
       "cells": {
         "provider": "Anthropic",
         "js_package": "@anthropic-ai/sdk",
-        "js_version": "1.20.0",
-        "js_published": "2026-12-10T18:18:07.822Z",
+        "js_version": "1.21.0",
+        "js_published": "2026-12-14T20:20:50.200Z",
         "python_package": "anthropic",
-        "python_version": "2.20.0",
-        "python_published": "2026-12-10T18:10:38.574170Z",
+        "python_version": "2.21.0",
+        "python_published": "2026-12-14T20:12:56.180475Z",
         "leading": "JavaScript",
-        "gap_days": 0.005199628
+        "gap_days": 0.005486337
       }
     },
     {

@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-07T17:34:41Z",
+  "updated_at": "2026-12-14T23:28:37Z",
   "sources": [
     {
       "name": "DBLP Computer Science Bibliography",
@@ -8,14 +8,14 @@
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
     }
   ],
-  "record_count": 278,
+  "record_count": 279,
   "coverage": {
     "first_year": 2021,
     "last_year": 2026,
     "by_year": [
       {
         "year": 2026,
-        "volume_count": 33
+        "volume_count": 34
       },
       {
         "year": 2025,

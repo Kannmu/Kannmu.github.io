@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-status-recovery",
-  "updated_at": "2026-12-13T20:21:49.476Z",
+  "updated_at": "2026-12-14T23:27:25.682Z",
   "sources": [
     {
       "name": "OpenAI",
@@ -27,30 +27,26 @@
   "metrics": [
     {
       "key": "window_utc",
-      "value": "2026-11-14 → 2026-12-13"
+      "value": "2026-11-15 → 2026-12-14"
     },
     {
       "key": "incidents",
-      "value": 47
+      "value": 49
     },
     {
       "key": "recovery_coverage",
-      "value": "46 / 47 (98%)"
+      "value": "46 / 49 (94%)"
     },
     {
       "key": "component_coverage",
-      "value": "35 / 47 (74%)"
+      "value": "36 / 49 (73%)"
     },
     {
       "key": "median_recovery_minutes",
-      "value": 76.233
+      "value": 75.198
     }
   ],
   "chart": [
-    {
-      "label": "2026-11-14",
-      "value": 3
-    },
     {
       "label": "2026-11-15",
       "value": 0
@@ -165,10 +161,84 @@
     },
     {
       "label": "2026-12-13",
-      "value": 0
+      "value": 1
+    },
+    {
+      "label": "2026-12-14",
+      "value": 4
     }
   ],
   "rows": [
+    {
+      "id": "openai:01M9VE1PE09RNXST33PT0ZTXPT",
+      "url": "https://status.openai.com/incidents/01M9VE1PE09RNXST33PT0ZTXPT",
+      "cells": {
+        "incident": "Delays opening and sharing files in ChatGPT",
+        "provider": "OpenAI",
+        "impact": "minor",
+        "components": "Conversations|File uploads",
+        "status": "investigating",
+        "created_at": "2026-12-14T23:26:17.000Z",
+        "resolved_at": null,
+        "recovery_minutes": null
+      }
+    },
+    {
+      "id": "openai:01M9VARJQ2DT0ARA9MM5PCSP4H",
+      "url": "https://status.openai.com/incidents/01M9VARJQ2DT0ARA9MM5PCSP4H",
+      "cells": {
+        "incident": "Elevated error rates for GPT-5.4 Scale Tier API requests in the US region",
+        "provider": "OpenAI",
+        "impact": "minor",
+        "components": "Agents|Audio|Batch|Chat Completions|Decisions|Embeddings|Files|Fine-tuning|Images|Live|Login|Moderations|Realtime|Responses",
+        "status": "resolved",
+        "created_at": "2026-12-14T22:28:52.000Z",
+        "resolved_at": "2026-12-14T22:09:51.000Z",
+        "recovery_minutes": null
+      }
+    },
+    {
+      "id": "mistral:75c1fa86-4ae2-41f6-9f69-8b4e3a5520fd",
+      "url": "https://status.mistral.ai/incidents/75c1fa86-4ae2-41f6-9f69-8b4e3a5520fd",
+      "cells": {
+        "incident": "Vibe Work & Vibe Code Experiencing Service Degradation",
+        "provider": "Mistral AI",
+        "impact": "major",
+        "components": null,
+        "status": "resolved",
+        "created_at": "2026-12-14T19:56:30.000Z",
+        "resolved_at": "2026-12-14T21:33:13.000Z",
+        "recovery_minutes": 96.717
+      }
+    },
+    {
+      "id": "mistral:1b9de1a8-6911-4d0c-87ec-f4793b04ce9a",
+      "url": "https://status.mistral.ai/incidents/1b9de1a8-6911-4d0c-87ec-f4793b04ce9a",
+      "cells": {
+        "incident": "Vibe web is degraded",
+        "provider": "Mistral AI",
+        "impact": "critical",
+        "components": null,
+        "status": "resolved",
+        "created_at": "2026-12-14T14:01:55.000Z",
+        "resolved_at": "2026-12-14T14:34:48.000Z",
+        "recovery_minutes": 32.883
+      }
+    },
+    {
+      "id": "openai:01M9RNR3B60NGC52DM88NQ673R",
+      "url": "https://status.openai.com/incidents/01M9RNR3B60NGC52DM88NQ673R",
+      "cells": {
+        "incident": "Elevated error rates in ChatGPT, Codex",
+        "provider": "OpenAI",
+        "impact": "minor",
+        "components": "Agents|Audio|Batch|CLI|Chat Completions|ChatGPT Work|Codex API|Codex on Web|Decisions|Dots|Embeddings|Files|Fine-tuning|Images|Live|Login|Moderations|Realtime|Responses|VS Code extension",
+        "status": "resolved",
+        "created_at": "2026-12-13T21:43:07.000Z",
+        "resolved_at": "2026-12-14T17:27:34.000Z",
+        "recovery_minutes": 1184.45
+      }
+    },
     {
       "id": "openai:01M9JGQ2Q4W0YCBJ9Y7MK83G1A",
       "url": "https://status.openai.com/incidents/01M9JGQ2Q4W0YCBJ9Y7MK83G1A",
@@ -783,48 +853,6 @@
         "created_at": "2026-11-16T07:49:55.066Z",
         "resolved_at": "2026-11-16T09:04:39.778Z",
         "recovery_minutes": 74.745
-      }
-    },
-    {
-      "id": "anthropic:ct4c2pwf2xpj",
-      "url": "https://stspg.io/4858wf40dx89",
-      "cells": {
-        "incident": "Some users unable to sign up with Apple on the Claude iOS app",
-        "provider": "Anthropic",
-        "impact": "major",
-        "components": "claude.ai",
-        "status": "resolved",
-        "created_at": "2026-11-14T07:11:36.117Z",
-        "resolved_at": "2026-11-16T19:52:36.590Z",
-        "recovery_minutes": 3641.008
-      }
-    },
-    {
-      "id": "openai:01M7C40W0N5MZHNW0YM09QV962",
-      "url": "https://status.openai.com/incidents/01M7C40W0N5MZHNW0YM09QV962",
-      "cells": {
-        "incident": "Elevated errors with ChatGPT billing and Ads billing",
-        "provider": "OpenAI",
-        "impact": "none",
-        "components": null,
-        "status": "resolved",
-        "created_at": "2026-11-14T04:11:04.000Z",
-        "resolved_at": "2026-11-14T05:27:53.000Z",
-        "recovery_minutes": 76.817
-      }
-    },
-    {
-      "id": "anthropic:qrpz8k79qm7x",
-      "url": "https://stspg.io/qqf00d9r7pm4",
-      "cells": {
-        "incident": "Elevated purchasing errors on claude.ai",
-        "provider": "Anthropic",
-        "impact": "major",
-        "components": "claude.ai",
-        "status": "resolved",
-        "created_at": "2026-11-14T02:54:33.309Z",
-        "resolved_at": "2026-11-14T04:23:05.193Z",
-        "recovery_minutes": 88.531
       }
     }
   ]

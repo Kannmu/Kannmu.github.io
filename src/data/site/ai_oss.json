@@ -1,46 +1,46 @@
 {
   "schemaVersion": 1,
-  "asOf": "2026-11-29",
-  "week": "2026-11-23",
+  "asOf": "2026-12-14",
+  "week": "2026-12-14",
   "issueWindowDays": 90,
   "summary": {
     "tracked": 20,
-    "scored": 14,
-    "usageLed": 11,
+    "scored": 9,
+    "usageLed": 6,
     "starLed": 1
   },
   "projects": [
     {
-      "id": "microsoft/graphrag",
-      "githubId": 778431525,
-      "name": "microsoft/graphrag",
-      "url": "https://github.com/microsoft/graphrag",
+      "id": "langbot-app/langbot",
+      "githubId": 575321313,
+      "name": "langbot-app/LangBot",
+      "url": "https://github.com/langbot-app/LangBot",
       "category": "rag",
-      "source": "seed",
-      "stars": 36780,
-      "weeklyDownloads": 6944,
-      "gapScore": 84.1,
+      "source": "trending",
+      "stars": 24748,
+      "weeklyDownloads": 1374,
+      "gapScore": 94.7,
       "signal": "stars",
       "starChange": null,
       "package": {
         "registry": "pypi",
-        "name": "graphrag",
-        "url": "https://pypi.org/project/graphrag/",
+        "name": "langbot",
+        "url": "https://pypi.org/project/langbot/",
         "weekStart": null,
         "weekEnd": null
       },
       "downloadStatus": "available",
       "issues": {
-        "opened": 43,
-        "closed": 13,
-        "rate": 30.2,
-        "status": "available"
+        "opened": null,
+        "closed": null,
+        "rate": null,
+        "status": "unavailable"
       },
       "history": [
         {
-          "week": "2026-11-23",
-          "stars": 36780,
-          "weeklyDownloads": 6944
+          "week": "2026-12-14",
+          "stars": 24748,
+          "weeklyDownloads": 1374
         }
       ]
     },
@@ -51,9 +51,9 @@
       "url": "https://github.com/camel-ai/camel",
       "category": "agents",
       "source": "seed",
-      "stars": 18081,
-      "weeklyDownloads": 15651,
-      "gapScore": 53.6,
+      "stars": 18113,
+      "weeklyDownloads": 9479,
+      "gapScore": 65.6,
       "signal": "balanced",
       "starChange": null,
       "package": {
@@ -65,9 +65,9 @@
       },
       "downloadStatus": "available",
       "issues": {
-        "opened": 104,
-        "closed": 2,
-        "rate": 1.9,
+        "opened": 116,
+        "closed": 3,
+        "rate": 2.6,
         "status": "available"
       },
       "history": [
@@ -75,6 +75,11 @@
           "week": "2026-11-23",
           "stars": 18081,
           "weeklyDownloads": 15651
+        },
+        {
+          "week": "2026-12-14",
+          "stars": 18113,
+          "weeklyDownloads": 9479
         }
       ]
     },
@@ -85,9 +90,9 @@
       "url": "https://github.com/HKUDS/LightRAG",
       "category": "rag",
       "source": "seed",
-      "stars": 40935,
-      "weeklyDownloads": 43917,
-      "gapScore": 48.2,
+      "stars": 41174,
+      "weeklyDownloads": 49849,
+      "gapScore": 45.2,
       "signal": "balanced",
       "starChange": null,
       "package": {
@@ -99,9 +104,9 @@
       },
       "downloadStatus": "available",
       "issues": {
-        "opened": 198,
-        "closed": 149,
-        "rate": 75.3,
+        "opened": 252,
+        "closed": 226,
+        "rate": 89.7,
         "status": "available"
       },
       "history": [
@@ -109,176 +114,11 @@
           "week": "2026-11-23",
           "stars": 40935,
           "weeklyDownloads": 43917
-        }
-      ]
-    },
-    {
-      "id": "deepset-ai/haystack",
-      "githubId": 221654678,
-      "name": "deepset-ai/haystack",
-      "url": "https://github.com/deepset-ai/haystack",
-      "category": "rag",
-      "source": "seed",
-      "stars": 27128,
-      "weeklyDownloads": 183029,
-      "gapScore": 12.9,
-      "signal": "usage",
-      "starChange": null,
-      "package": {
-        "registry": "pypi",
-        "name": "haystack-ai",
-        "url": "https://pypi.org/project/haystack-ai/",
-        "weekStart": null,
-        "weekEnd": null
-      },
-      "downloadStatus": "available",
-      "issues": {
-        "opened": null,
-        "closed": null,
-        "rate": null,
-        "status": "unavailable"
-      },
-      "history": [
+        },
         {
-          "week": "2026-11-23",
-          "stars": 27128,
-          "weeklyDownloads": 183029
-        }
-      ]
-    },
-    {
-      "id": "run-llama/llama_index",
-      "githubId": 560704231,
-      "name": "run-llama/llama_index",
-      "url": "https://github.com/run-llama/llama_index",
-      "category": "rag",
-      "source": "seed",
-      "stars": 53064,
-      "weeklyDownloads": 384169,
-      "gapScore": 12.1,
-      "signal": "usage",
-      "starChange": null,
-      "package": {
-        "registry": "pypi",
-        "name": "llama-index",
-        "url": "https://pypi.org/project/llama-index/",
-        "weekStart": null,
-        "weekEnd": null
-      },
-      "downloadStatus": "available",
-      "issues": {
-        "opened": null,
-        "closed": null,
-        "rate": null,
-        "status": "unavailable"
-      },
-      "history": [
-        {
-          "week": "2026-11-23",
-          "stars": 53064,
-          "weeklyDownloads": 384169
-        }
-      ]
-    },
-    {
-      "id": "chroma-core/chroma",
-      "githubId": 546206616,
-      "name": "chroma-core/chroma",
-      "url": "https://github.com/chroma-core/chroma",
-      "category": "rag",
-      "source": "seed",
-      "stars": 29803,
-      "weeklyDownloads": 1578916,
-      "gapScore": 1.9,
-      "signal": "usage",
-      "starChange": null,
-      "package": {
-        "registry": "pypi",
-        "name": "chromadb",
-        "url": "https://pypi.org/project/chromadb/",
-        "weekStart": null,
-        "weekEnd": null
-      },
-      "downloadStatus": "available",
-      "issues": {
-        "opened": null,
-        "closed": null,
-        "rate": null,
-        "status": "unavailable"
-      },
-      "history": [
-        {
-          "week": "2026-11-23",
-          "stars": 29803,
-          "weeklyDownloads": 1578916
-        }
-      ]
-    },
-    {
-      "id": "pydantic/pydantic-ai",
-      "githubId": 818331198,
-      "name": "pydantic/pydantic-ai",
-      "url": "https://github.com/pydantic/pydantic-ai",
-      "category": "agents",
-      "source": "seed",
-      "stars": 21445,
-      "weeklyDownloads": 1577367,
-      "gapScore": 1.3,
-      "signal": "usage",
-      "starChange": null,
-      "package": {
-        "registry": "pypi",
-        "name": "pydantic-ai",
-        "url": "https://pypi.org/project/pydantic-ai/",
-        "weekStart": null,
-        "weekEnd": null
-      },
-      "downloadStatus": "available",
-      "issues": {
-        "opened": 2605,
-        "closed": 1507,
-        "rate": 57.9,
-        "status": "available"
-      },
-      "history": [
-        {
-          "week": "2026-11-23",
-          "stars": 21445,
-          "weeklyDownloads": 1577367
-        }
-      ]
-    },
-    {
-      "id": "huggingface/transformers",
-      "githubId": 155220641,
-      "name": "huggingface/transformers",
-      "url": "https://github.com/huggingface/transformers",
-      "category": "infra",
-      "source": "seed",
-      "stars": 169365,
-      "weeklyDownloads": 26293420,
-      "gapScore": 0.6,
-      "signal": "usage",
-      "starChange": null,
-      "package": {
-        "registry": "pypi",
-        "name": "transformers",
-        "url": "https://pypi.org/project/transformers/",
-        "weekStart": null,
-        "weekEnd": null
-      },
-      "downloadStatus": "available",
-      "issues": {
-        "opened": null,
-        "closed": null,
-        "rate": null,
-        "status": "unavailable"
-      },
-      "history": [
-        {
-          "week": "2026-11-23",
-          "stars": 169365,
-          "weeklyDownloads": 26293420
+          "week": "2026-12-14",
+          "stars": 41174,
+          "weeklyDownloads": 49849
         }
       ]
     },
@@ -289,9 +129,9 @@
       "url": "https://github.com/openai/openai-agents-python",
       "category": "agents",
       "source": "seed",
-      "stars": 30929,
-      "weeklyDownloads": 4727908,
-      "gapScore": 0.6,
+      "stars": 31244,
+      "weeklyDownloads": 4108213,
+      "gapScore": 0.8,
       "signal": "usage",
       "starChange": null,
       "package": {
@@ -303,9 +143,9 @@
       },
       "downloadStatus": "available",
       "issues": {
-        "opened": 244,
-        "closed": 185,
-        "rate": 75.8,
+        "opened": 282,
+        "closed": 270,
+        "rate": 95.7,
         "status": "available"
       },
       "history": [
@@ -313,6 +153,11 @@
           "week": "2026-11-23",
           "stars": 30929,
           "weeklyDownloads": 4727908
+        },
+        {
+          "week": "2026-12-14",
+          "stars": 31244,
+          "weeklyDownloads": 4108213
         }
       ]
     },
@@ -323,9 +168,9 @@
       "url": "https://github.com/langchain-ai/langchain",
       "category": "agents",
       "source": "seed",
-      "stars": 150138,
-      "weeklyDownloads": 36853949,
-      "gapScore": 0.4,
+      "stars": 150803,
+      "weeklyDownloads": 42959532,
+      "gapScore": 0.3,
       "signal": "usage",
       "starChange": null,
       "package": {
@@ -337,9 +182,9 @@
       },
       "downloadStatus": "available",
       "issues": {
-        "opened": 616,
-        "closed": 332,
-        "rate": 53.9,
+        "opened": 582,
+        "closed": 287,
+        "rate": 49.3,
         "status": "available"
       },
       "history": [
@@ -347,6 +192,11 @@
           "week": "2026-11-23",
           "stars": 150138,
           "weeklyDownloads": 36853949
+        },
+        {
+          "week": "2026-12-14",
+          "stars": 150803,
+          "weeklyDownloads": 42959532
         }
       ]
     },
@@ -357,8 +207,8 @@
       "url": "https://github.com/langchain-ai/langgraph",
       "category": "agents",
       "source": "seed",
-      "stars": 45568,
-      "weeklyDownloads": 13583072,
+      "stars": 46324,
+      "weeklyDownloads": 15413444,
       "gapScore": 0.3,
       "signal": "usage",
       "starChange": null,
@@ -371,9 +221,9 @@
       },
       "downloadStatus": "available",
       "issues": {
-        "opened": 306,
-        "closed": 75,
-        "rate": 24.5,
+        "opened": 332,
+        "closed": 81,
+        "rate": 24.4,
         "status": "available"
       },
       "history": [
@@ -381,40 +231,11 @@
           "week": "2026-11-23",
           "stars": 45568,
           "weeklyDownloads": 13583072
-        }
-      ]
-    },
-    {
-      "id": "prefecthq/fastmcp",
-      "githubId": 896296825,
-      "name": "PrefectHQ/fastmcp",
-      "url": "https://github.com/PrefectHQ/fastmcp",
-      "category": "mcp",
-      "source": "seed",
-      "stars": 28808,
-      "weeklyDownloads": 26935009,
-      "gapScore": 0.1,
-      "signal": "usage",
-      "starChange": null,
-      "package": {
-        "registry": "pypi",
-        "name": "fastmcp",
-        "url": "https://pypi.org/project/fastmcp/",
-        "weekStart": null,
-        "weekEnd": null
-      },
-      "downloadStatus": "available",
-      "issues": {
-        "opened": null,
-        "closed": null,
-        "rate": null,
-        "status": "unavailable"
-      },
-      "history": [
+        },
         {
-          "week": "2026-11-23",
-          "stars": 28808,
-          "weeklyDownloads": 26935009
+          "week": "2026-12-14",
+          "stars": 46324,
+          "weeklyDownloads": 15413444
         }
       ]
     },
@@ -425,8 +246,8 @@
       "url": "https://github.com/vercel/ai",
       "category": "agents",
       "source": "seed",
-      "stars": 28282,
-      "weeklyDownloads": 42711300,
+      "stars": 28558,
+      "weeklyDownloads": 50158134,
       "gapScore": 0.1,
       "signal": "usage",
       "starChange": null,
@@ -434,14 +255,14 @@
         "registry": "npm",
         "name": "ai",
         "url": "https://www.npmjs.com/package/ai",
-        "weekStart": "2026-11-22",
-        "weekEnd": "2026-11-28"
+        "weekStart": "2026-12-07",
+        "weekEnd": "2026-12-13"
       },
       "downloadStatus": "available",
       "issues": {
-        "opened": 1026,
-        "closed": 782,
-        "rate": 76.2,
+        "opened": 1021,
+        "closed": 717,
+        "rate": 70.2,
         "status": "available"
       },
       "history": [
@@ -449,152 +270,11 @@
           "week": "2026-11-23",
           "stars": 28282,
           "weeklyDownloads": 42711300
-        }
-      ]
-    },
-    {
-      "id": "modelcontextprotocol/typescript-sdk",
-      "githubId": 862578138,
-      "name": "modelcontextprotocol/typescript-sdk",
-      "url": "https://github.com/modelcontextprotocol/typescript-sdk",
-      "category": "mcp",
-      "source": "seed",
-      "stars": 13841,
-      "weeklyDownloads": 84583256,
-      "gapScore": 0.0,
-      "signal": "usage",
-      "starChange": null,
-      "package": {
-        "registry": "npm",
-        "name": "@modelcontextprotocol/sdk",
-        "url": "https://www.npmjs.com/package/@modelcontextprotocol/sdk",
-        "weekStart": "2026-11-22",
-        "weekEnd": "2026-11-28"
-      },
-      "downloadStatus": "available",
-      "issues": {
-        "opened": 155,
-        "closed": 42,
-        "rate": 27.1,
-        "status": "available"
-      },
-      "history": [
+        },
         {
-          "week": "2026-11-23",
-          "stars": 13841,
-          "weeklyDownloads": 84583256
-        }
-      ]
-    },
-    {
-      "id": "alibaba/open-code-review",
-      "githubId": 1241960226,
-      "name": "alibaba/open-code-review",
-      "url": "https://github.com/alibaba/open-code-review",
-      "category": "agents",
-      "source": "trending",
-      "stars": 57173,
-      "weeklyDownloads": null,
-      "gapScore": null,
-      "signal": "unscored",
-      "starChange": null,
-      "package": null,
-      "downloadStatus": "unmapped",
-      "issues": {
-        "opened": null,
-        "closed": null,
-        "rate": null,
-        "status": "unavailable"
-      },
-      "history": [
-        {
-          "week": "2026-11-23",
-          "stars": 57173,
-          "weeklyDownloads": null
-        }
-      ]
-    },
-    {
-      "id": "backnotprop/plannotator",
-      "githubId": 1123956658,
-      "name": "backnotprop/plannotator",
-      "url": "https://github.com/backnotprop/plannotator",
-      "category": "agents",
-      "source": "trending",
-      "stars": 15634,
-      "weeklyDownloads": null,
-      "gapScore": null,
-      "signal": "unscored",
-      "starChange": null,
-      "package": null,
-      "downloadStatus": "unmapped",
-      "issues": {
-        "opened": null,
-        "closed": null,
-        "rate": null,
-        "status": "unavailable"
-      },
-      "history": [
-        {
-          "week": "2026-11-23",
-          "stars": 15634,
-          "weeklyDownloads": null
-        }
-      ]
-    },
-    {
-      "id": "google-labs-code/stitch-skills",
-      "githubId": 1135847870,
-      "name": "google-labs-code/stitch-skills",
-      "url": "https://github.com/google-labs-code/stitch-skills",
-      "category": "mcp",
-      "source": "trending",
-      "stars": 14098,
-      "weeklyDownloads": null,
-      "gapScore": null,
-      "signal": "unscored",
-      "starChange": null,
-      "package": null,
-      "downloadStatus": "unmapped",
-      "issues": {
-        "opened": null,
-        "closed": null,
-        "rate": null,
-        "status": "unavailable"
-      },
-      "history": [
-        {
-          "week": "2026-11-23",
-          "stars": 14098,
-          "weeklyDownloads": null
-        }
-      ]
-    },
-    {
-      "id": "googlechrome/modern-web-guidance-src",
-      "githubId": 1143633223,
-      "name": "GoogleChrome/modern-web-guidance-src",
-      "url": "https://github.com/GoogleChrome/modern-web-guidance-src",
-      "category": "agents",
-      "source": "trending",
-      "stars": 11709,
-      "weeklyDownloads": null,
-      "gapScore": null,
-      "signal": "unscored",
-      "starChange": null,
-      "package": null,
-      "downloadStatus": "unmapped",
-      "issues": {
-        "opened": null,
-        "closed": null,
-        "rate": null,
-        "status": "unavailable"
-      },
-      "history": [
-        {
-          "week": "2026-11-23",
-          "stars": 11709,
-          "weeklyDownloads": null
+          "week": "2026-12-14",
+          "stars": 28558,
+          "weeklyDownloads": 50158134
         }
       ]
     },
@@ -605,10 +285,10 @@
       "url": "https://github.com/modelcontextprotocol/python-sdk",
       "category": "mcp",
       "source": "seed",
-      "stars": 25006,
-      "weeklyDownloads": null,
-      "gapScore": null,
-      "signal": "unscored",
+      "stars": 25154,
+      "weeklyDownloads": 96447359,
+      "gapScore": 0.0,
+      "signal": "usage",
       "starChange": null,
       "package": {
         "registry": "pypi",
@@ -617,11 +297,11 @@
         "weekStart": null,
         "weekEnd": null
       },
-      "downloadStatus": "unavailable",
+      "downloadStatus": "available",
       "issues": {
-        "opened": 203,
-        "closed": 53,
-        "rate": 26.1,
+        "opened": 209,
+        "closed": 150,
+        "rate": 71.8,
         "status": "available"
       },
       "history": [
@@ -629,17 +309,212 @@
           "week": "2026-11-23",
           "stars": 25006,
           "weeklyDownloads": null
+        },
+        {
+          "week": "2026-12-14",
+          "stars": 25154,
+          "weeklyDownloads": 96447359
         }
       ]
     },
     {
-      "id": "n8n-io/nod",
-      "githubId": 1387586059,
-      "name": "n8n-io/nod",
-      "url": "https://github.com/n8n-io/nod",
+      "id": "modelcontextprotocol/typescript-sdk",
+      "githubId": 862578138,
+      "name": "modelcontextprotocol/typescript-sdk",
+      "url": "https://github.com/modelcontextprotocol/typescript-sdk",
       "category": "mcp",
+      "source": "seed",
+      "stars": 13917,
+      "weeklyDownloads": 101991600,
+      "gapScore": 0.0,
+      "signal": "usage",
+      "starChange": null,
+      "package": {
+        "registry": "npm",
+        "name": "@modelcontextprotocol/sdk",
+        "url": "https://www.npmjs.com/package/@modelcontextprotocol/sdk",
+        "weekStart": "2026-12-07",
+        "weekEnd": "2026-12-13"
+      },
+      "downloadStatus": "available",
+      "issues": {
+        "opened": 150,
+        "closed": 31,
+        "rate": 20.7,
+        "status": "available"
+      },
+      "history": [
+        {
+          "week": "2026-11-23",
+          "stars": 13841,
+          "weeklyDownloads": 84583256
+        },
+        {
+          "week": "2026-12-14",
+          "stars": 13917,
+          "weeklyDownloads": 101991600
+        }
+      ]
+    },
+    {
+      "id": "bittersecurity/decepticon",
+      "githubId": 997390194,
+      "name": "BitterSecurity/Decepticon",
+      "url": "https://github.com/BitterSecurity/Decepticon",
+      "category": "agents",
       "source": "trending",
-      "stars": 5108,
+      "stars": 13873,
+      "weeklyDownloads": null,
+      "gapScore": null,
+      "signal": "unscored",
+      "starChange": null,
+      "package": {
+        "registry": "pypi",
+        "name": "decepticon",
+        "url": "https://pypi.org/project/decepticon/",
+        "weekStart": null,
+        "weekEnd": null
+      },
+      "downloadStatus": "unavailable",
+      "issues": {
+        "opened": null,
+        "closed": null,
+        "rate": null,
+        "status": "unavailable"
+      },
+      "history": [
+        {
+          "week": "2026-12-14",
+          "stars": 13873,
+          "weeklyDownloads": null
+        }
+      ]
+    },
+    {
+      "id": "chroma-core/chroma",
+      "githubId": 546206616,
+      "name": "chroma-core/chroma",
+      "url": "https://github.com/chroma-core/chroma",
+      "category": "rag",
+      "source": "seed",
+      "stars": 29883,
+      "weeklyDownloads": null,
+      "gapScore": null,
+      "signal": "unscored",
+      "starChange": null,
+      "package": {
+        "registry": "pypi",
+        "name": "chromadb",
+        "url": "https://pypi.org/project/chromadb/",
+        "weekStart": null,
+        "weekEnd": null
+      },
+      "downloadStatus": "unavailable",
+      "issues": {
+        "opened": 58,
+        "closed": 0,
+        "rate": 0.0,
+        "status": "available"
+      },
+      "history": [
+        {
+          "week": "2026-11-23",
+          "stars": 29803,
+          "weeklyDownloads": 1578916
+        },
+        {
+          "week": "2026-12-14",
+          "stars": 29883,
+          "weeklyDownloads": null
+        }
+      ]
+    },
+    {
+      "id": "deepset-ai/haystack",
+      "githubId": 221654678,
+      "name": "deepset-ai/haystack",
+      "url": "https://github.com/deepset-ai/haystack",
+      "category": "rag",
+      "source": "seed",
+      "stars": 27229,
+      "weeklyDownloads": null,
+      "gapScore": null,
+      "signal": "unscored",
+      "starChange": null,
+      "package": {
+        "registry": "pypi",
+        "name": "haystack-ai",
+        "url": "https://pypi.org/project/haystack-ai/",
+        "weekStart": null,
+        "weekEnd": null
+      },
+      "downloadStatus": "unavailable",
+      "issues": {
+        "opened": 302,
+        "closed": 244,
+        "rate": 80.8,
+        "status": "available"
+      },
+      "history": [
+        {
+          "week": "2026-11-23",
+          "stars": 27128,
+          "weeklyDownloads": 183029
+        },
+        {
+          "week": "2026-12-14",
+          "stars": 27229,
+          "weeklyDownloads": null
+        }
+      ]
+    },
+    {
+      "id": "huggingface/transformers",
+      "githubId": 155220641,
+      "name": "huggingface/transformers",
+      "url": "https://github.com/huggingface/transformers",
+      "category": "infra",
+      "source": "seed",
+      "stars": 169821,
+      "weeklyDownloads": null,
+      "gapScore": null,
+      "signal": "unscored",
+      "starChange": null,
+      "package": {
+        "registry": "pypi",
+        "name": "transformers",
+        "url": "https://pypi.org/project/transformers/",
+        "weekStart": null,
+        "weekEnd": null
+      },
+      "downloadStatus": "unavailable",
+      "issues": {
+        "opened": 632,
+        "closed": 477,
+        "rate": 75.5,
+        "status": "available"
+      },
+      "history": [
+        {
+          "week": "2026-11-23",
+          "stars": 169365,
+          "weeklyDownloads": 26293420
+        },
+        {
+          "week": "2026-12-14",
+          "stars": 169821,
+          "weeklyDownloads": null
+        }
+      ]
+    },
+    {
+      "id": "jesdga95/basalt",
+      "githubId": 1407972121,
+      "name": "jesdga95/basalt",
+      "url": "https://github.com/jesdga95/basalt",
+      "category": "infra",
+      "source": "trending",
+      "stars": 7106,
       "weeklyDownloads": null,
       "gapScore": null,
       "signal": "unscored",
@@ -654,8 +529,220 @@
       },
       "history": [
         {
+          "week": "2026-12-14",
+          "stars": 7106,
+          "weeklyDownloads": null
+        }
+      ]
+    },
+    {
+      "id": "magnitudedev/magnitude",
+      "githubId": 1267145484,
+      "name": "magnitudedev/magnitude",
+      "url": "https://github.com/magnitudedev/magnitude",
+      "category": "infra",
+      "source": "trending",
+      "stars": 19623,
+      "weeklyDownloads": null,
+      "gapScore": null,
+      "signal": "unscored",
+      "starChange": null,
+      "package": null,
+      "downloadStatus": "unmapped",
+      "issues": {
+        "opened": 270,
+        "closed": 183,
+        "rate": 67.8,
+        "status": "available"
+      },
+      "history": [
+        {
+          "week": "2026-12-14",
+          "stars": 19623,
+          "weeklyDownloads": null
+        }
+      ]
+    },
+    {
+      "id": "microsoft/graphrag",
+      "githubId": 778431525,
+      "name": "microsoft/graphrag",
+      "url": "https://github.com/microsoft/graphrag",
+      "category": "rag",
+      "source": "seed",
+      "stars": 37069,
+      "weeklyDownloads": null,
+      "gapScore": null,
+      "signal": "unscored",
+      "starChange": null,
+      "package": {
+        "registry": "pypi",
+        "name": "graphrag",
+        "url": "https://pypi.org/project/graphrag/",
+        "weekStart": null,
+        "weekEnd": null
+      },
+      "downloadStatus": "unavailable",
+      "issues": {
+        "opened": 45,
+        "closed": 10,
+        "rate": 22.2,
+        "status": "available"
+      },
+      "history": [
+        {
           "week": "2026-11-23",
-          "stars": 5108,
+          "stars": 36780,
+          "weeklyDownloads": 6944
+        },
+        {
+          "week": "2026-12-14",
+          "stars": 37069,
+          "weeklyDownloads": null
+        }
+      ]
+    },
+    {
+      "id": "prefecthq/fastmcp",
+      "githubId": 896296825,
+      "name": "PrefectHQ/fastmcp",
+      "url": "https://github.com/PrefectHQ/fastmcp",
+      "category": "mcp",
+      "source": "seed",
+      "stars": 28985,
+      "weeklyDownloads": null,
+      "gapScore": null,
+      "signal": "unscored",
+      "starChange": null,
+      "package": {
+        "registry": "pypi",
+        "name": "fastmcp",
+        "url": "https://pypi.org/project/fastmcp/",
+        "weekStart": null,
+        "weekEnd": null
+      },
+      "downloadStatus": "unavailable",
+      "issues": {
+        "opened": 614,
+        "closed": 550,
+        "rate": 89.6,
+        "status": "available"
+      },
+      "history": [
+        {
+          "week": "2026-11-23",
+          "stars": 28808,
+          "weeklyDownloads": 26935009
+        },
+        {
+          "week": "2026-12-14",
+          "stars": 28985,
+          "weeklyDownloads": null
+        }
+      ]
+    },
+    {
+      "id": "pydantic/pydantic-ai",
+      "githubId": 818331198,
+      "name": "pydantic/pydantic-ai",
+      "url": "https://github.com/pydantic/pydantic-ai",
+      "category": "agents",
+      "source": "seed",
+      "stars": 21698,
+      "weeklyDownloads": null,
+      "gapScore": null,
+      "signal": "unscored",
+      "starChange": null,
+      "package": {
+        "registry": "pypi",
+        "name": "pydantic-ai",
+        "url": "https://pypi.org/project/pydantic-ai/",
+        "weekStart": null,
+        "weekEnd": null
+      },
+      "downloadStatus": "unavailable",
+      "issues": {
+        "opened": 3924,
+        "closed": 2146,
+        "rate": 54.7,
+        "status": "available"
+      },
+      "history": [
+        {
+          "week": "2026-11-23",
+          "stars": 21445,
+          "weeklyDownloads": 1577367
+        },
+        {
+          "week": "2026-12-14",
+          "stars": 21698,
+          "weeklyDownloads": null
+        }
+      ]
+    },
+    {
+      "id": "rindig/icm-architect",
+      "githubId": 1304957651,
+      "name": "RinDig/icm-architect",
+      "url": "https://github.com/RinDig/icm-architect",
+      "category": "agents",
+      "source": "trending",
+      "stars": 12385,
+      "weeklyDownloads": null,
+      "gapScore": null,
+      "signal": "unscored",
+      "starChange": null,
+      "package": null,
+      "downloadStatus": "unmapped",
+      "issues": {
+        "opened": 8,
+        "closed": 0,
+        "rate": 0.0,
+        "status": "available"
+      },
+      "history": [
+        {
+          "week": "2026-12-14",
+          "stars": 12385,
+          "weeklyDownloads": null
+        }
+      ]
+    },
+    {
+      "id": "run-llama/llama_index",
+      "githubId": 560704231,
+      "name": "run-llama/llama_index",
+      "url": "https://github.com/run-llama/llama_index",
+      "category": "rag",
+      "source": "seed",
+      "stars": 53264,
+      "weeklyDownloads": null,
+      "gapScore": null,
+      "signal": "unscored",
+      "starChange": null,
+      "package": {
+        "registry": "pypi",
+        "name": "llama-index",
+        "url": "https://pypi.org/project/llama-index/",
+        "weekStart": null,
+        "weekEnd": null
+      },
+      "downloadStatus": "unavailable",
+      "issues": {
+        "opened": 331,
+        "closed": 21,
+        "rate": 6.3,
+        "status": "available"
+      },
+      "history": [
+        {
+          "week": "2026-11-23",
+          "stars": 53064,
+          "weeklyDownloads": 384169
+        },
+        {
+          "week": "2026-12-14",
+          "stars": 53264,
           "weeklyDownloads": null
         }
       ]
