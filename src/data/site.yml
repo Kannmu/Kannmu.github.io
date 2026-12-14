@@ -15,8 +15,8 @@ gym_catalog_path: /gyms/catalog.json
 photography_media_origin: https://kannmu-photography.pages.dev
 tool_icon_path: /tools/shared/icons.svg?v=7
 asset_versions:
-  white_vault_css: '39707f003b57'
-  white_vault_runtime: 'c4239a9d2a8b'
+  white_vault_css: '89e493386ba5'
+  white_vault_runtime: '11ff4cddc43b'
   about_page_css: '49e1468c1473'
   site_css: '81127e9384ef'
   site_palette: '1b3a9e03c999'
@@ -79,9 +79,9 @@ asset_versions:
   post_contents_css: 'cfefecee5270'
   wfc_spatial_runtime: '0a7fcd87608a'
   strata_courts_css: '94f0dc8d664e'
-  strata_courts_runtime: 'babed999fa47'
+  strata_courts_runtime: '98f5365cdaf5'
   infinite_castle_css: 'a248d0900265'
-  infinite_castle_runtime: 'd817c78eb205'
+  infinite_castle_runtime: '204d5d886099'
 adsense_publisher: ca-pub-7629675373716127
 adsense_auto_ads: true
 author:

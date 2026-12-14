@@ -662,14 +662,16 @@
     "source": [
       "public/games/shared/navigation.js"
     ],
-    "usage": "navigation(canvas, stick, buttons, actions, { signal, capturePointerEnd })：游戏控制物理与菜单。仅需浏览器锁鼠时调用 createPointerLock(canvas, { signal, allowed, canHold, onChange, onError })；调用方控制可信用户操作、焦点和拖动回退，从可信事件中同步调用 request()。测试须替换原生锁鼠 API。",
+    "usage": "navigation(canvas, stick, buttons, actions, { signal, capturePointerEnd, unadjustedMovement })：游戏控制物理与菜单。仅需浏览器锁鼠时调用 createPointerLock(canvas, { signal, allowed, canHold, onChange, onError, unadjustedMovement })。两者默认先请求原始位移，设为 false 则直接请求标准锁定。调用方控制可信用户操作、焦点和拖动回退，从可信事件中同步调用 request()。onError(error) 和 actions.lockError(error) 接收最后一次请求的异常，旧浏览器可能无参数。主机测试须替换原生锁鼠 API。",
     "examples": [
       "public/games/infinite-castle/app.js",
       "public/games/strata-courts/app.js",
+      "public/games/white-vault/app.mjs",
       "src/render/static-games/shells/kannmu-world.js"
     ],
     "tests": [
       "scripts/games/strata-courts/strata-courts-input.test.mjs",
+      "scripts/games/white-vault/smoke.py",
       "scripts/games/infinite-castle/infinite-castle-smoke.py",
       "scripts/games/kannmu-world/accept.py"
     ]
@@ -1100,7 +1102,7 @@
     "keywords": ["ray", "BVH", "triangle", "射线", "声学"],
     "source": ["public/games/shared/ray-index.mjs"],
     "usage": "rayIndex(flatXYZ) 按每个三角形九个数建树；firstHit(tree, origin, unitDirection, limit, near) 返回 {distance,normal} 或 null。法线朝向来射方向的反向，距离开区间。",
-    "examples": ["public/games/white-vault/generate.mjs", "public/games/white-vault/sound.mjs"],
+    "examples": ["scripts/site/reuse/ray-index.test.mjs"],
     "tests": ["scripts/site/reuse/ray-index.test.mjs"]
   },
   {

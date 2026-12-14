@@ -1,4 +1,4 @@
-import { firstHit } from '../shared/ray-index.mjs';
+import { trace, inStone, POOL } from './field.mjs';
 import { diffuseTail } from '../shared/diffuse-tail.mjs';
 
 const C = 343,
@@ -19,57 +19,12 @@ const rays = Array.from({ length: 96 }, (_, i) => {
   return [r * cos(a), y, r * sin(a)];
 });
 
-// Keep every path relative to the listener's tile. A ray crossing a section
-// continues in the next triangle tree; the section itself never reflects.
-export function field(room, get) {
-  const blocks = [],
-    pools = [];
-  for (const { dx, dz } of [{ dx: 0, dz: 0 }, ...room.cuts]) {
-    const t = get(room.i + dx, room.j + dz);
-    if (!t) continue;
-    const offset = [64 * dx, t.base - room.base, 64 * dz];
-    blocks.push({ offset, tree: t.boundary });
-    for (const p of t.pools)
-      pools.push({
-        x: p.x + offset[0],
-        X: p.X + offset[0],
-        z: p.z + offset[2],
-        Z: p.Z + offset[2],
-        y: p.level + offset[1],
-      });
-  }
-  function cast(from, dir, limit = 85) {
-    let nearest = null;
-    for (const { tree, offset } of blocks) {
-      const p = add(from, offset, -1);
-      if (Math.abs(p[0]) > 32 + Math.abs(dir[0]) * limit || Math.abs(p[2]) > 32 + Math.abs(dir[2]) * limit) continue;
-      const hit = firstHit(tree, p, dir, limit, 0.004);
-      if (hit) {
-        nearest = hit;
-        limit = hit.distance;
-      }
-    }
-    if (dir[1] < 0)
-      for (const { x, X, z, Z, y } of pools) {
-        const d = (y - from[1]) / dir[1];
-        if (d < 0.004 || d >= limit) continue;
-        const [a, , b] = add(from, dir, d);
-        if (a >= x && a <= X && b >= z && b <= Z) {
-          nearest = { distance: d, normal: [0, 1, 0] };
-          limit = d;
-        }
-      }
-    return nearest;
-  }
-  function clear(a, b) {
-    const delta = add(b, a, -1);
-    return !cast(a, unit(delta), length(delta) - 0.016);
-  }
-  return { cast, clear, pools };
-}
-
 // Sample actual free paths, including escape through the roof. Eyring decay
 // in two bands fitted to the observed survival per reflection and air loss.
+function clear(world, a, b) {
+  const delta = add(b, a, -1);
+  return !trace(world, a, unit(delta), length(delta) - 0.016);
+}
 export function measure(world, ear) {
   const planes = new Map();
   const paths = [];
@@ -81,9 +36,9 @@ export function measure(world, ear) {
       dir = ray;
     for (let i = 0; i < 3; i++) {
       trials++;
-      const hit = world.cast(start, dir);
+      const hit = trace(world, start, dir);
       if (!hit) break;
-      const { normal: n, distance: d } = hit;
+      const { n, t: d } = hit;
       const point = add(start, dir, d);
       travelled += d;
       paths.push(d);
@@ -127,11 +82,12 @@ export function reflections(world, space, ear, source) {
     const v = add(add(source, n, -2 * gap), ear, -1),
       d = length(v),
       dir = unit(v);
-    const hit = world.cast(ear, dir, d);
-    if (!hit || dot(n, hit.normal) < 0.999) continue;
-    const q = add(ear, dir, hit.distance);
-    if (Math.abs(dot(n, add(q, point, -1))) > 0.022 || !world.clear(add(q, n, 0.012), source)) continue;
-    echoes.push({ dir, delay: d / C, gain: 0.81 / (1 + d) });
+    const hit = trace(world, ear, dir, d);
+    if (!hit || dot(n, hit.n) < 0.999) continue;
+    const q = add(ear, dir, hit.t);
+    if (Math.abs(dot(n, add(q, point, -1))) > 0.022 || !clear(world, add(q, n, 0.012), source)) continue;
+    if (!echoes.some((e) => dot(e.dir, dir) > 0.9999 && Math.abs(e.delay - d / C) < 0.00005))
+      echoes.push({ dir, image: add(ear, v, 1), delay: d / C, gain: 0.81 / (1 + d) });
   }
   return echoes.sort((a, b) => a.delay - b.delay).slice(0, 12);
 }
@@ -139,16 +95,17 @@ export function reflections(world, space, ear, source) {
 // Test real shoreline sites. For a blocked ray, look for a short visible
 // two-leg path through an adjacent opening; its excess length removes highs.
 export function route(world, ear, source) {
+  if (inStone(world, source)) return null;
   const direct = distance(ear, source),
     dir = unit(add(source, ear, -1));
-  const wall = world.cast(ear, dir, direct - 0.02);
+  const wall = trace(world, ear, dir, direct - 0.02);
   if (!wall) return { source, arrival: source, d: direct, transmission: 1, hz: 12000 };
   let best;
   for (const radius of [0.65, 1.55, 3.3, 6.4]) {
     for (const side of [-1, 1, 0]) {
-      const edge = add(ear, dir, min(direct * 0.88, wall.distance + 0.32));
+      const edge = add(ear, dir, min(direct * 0.88, wall.t + 0.32));
       const q = side ? add(edge, [dir[2], 0, -dir[0]], side * radius) : add(edge, [0, 1, 0], radius);
-      if (!world.clear(ear, q) || !world.clear(q, source)) continue;
+      if (!clear(world, ear, q) || !clear(world, q, source)) continue;
       const d = distance(ear, q) + distance(q, source),
         loss = sqrt(1 + 12 * max(0, d - direct));
       if (!best || best.d > d) best = { source, arrival: q, d, transmission: 0.68 / loss, hz: 440 + 3100 / loss };
@@ -159,7 +116,12 @@ export function route(world, ear, source) {
 }
 function shore(world, ear) {
   const points = [];
-  for (const { x, X, z, Z, y } of world.pools) {
+  for (const p of world.pools) {
+    const x = p[0] + world.ox,
+      X = p[4] + world.ox,
+      z = p[2] + world.oz,
+      Z = p[6] + world.oz,
+      y = p[5];
     for (const dir of [-1, 1])
       for (const u of [0.19, 0.51, 0.81]) {
         // Stay off the emerged first tread of a submerged stair.
@@ -172,7 +134,12 @@ function shore(world, ear) {
           const d = distance(ear, q);
           if (d > 45) continue;
           // A site embedded in a stepped pier cannot emit water sounds.
-          if (!world.cast(q, [0, -1, 0], 0.06) || world.cast(q, [0, 1, 0], 0.25)) continue;
+          if (
+            inStone(world, q) ||
+            trace(world, q, [0, -1, 0], 0.06)?.kind !== POOL ||
+            trace(world, q, [0, 1, 0], 0.25)
+          )
+            continue;
           points.push({ q, score: d * (0.72 + random() * 0.72) });
         }
       }
@@ -258,11 +225,10 @@ export function acoustics(unavailable) {
     level = 0,
     dead = false,
     stepAt = 0.38,
-    lastDistance = 0,
+    stride = 0,
     lapAt = 0.24;
   let bus,
     where,
-    roomAt,
     side = 1;
   const voices = new Set();
   const fading = new Set();
@@ -288,35 +254,38 @@ export function acoustics(unavailable) {
   function pause() {
     if (ctx && ctx.state !== 'closed') ctx.suspend().catch(unavailable);
   }
-  function update(p, room, get, depth, dt) {
-    const speed = min(6, (p.distance - lastDistance) / max(0.001, dt));
-    lastDistance = p.distance;
+  function update(p, world, { distance: delta, wet: depth }, dt) {
+    const speed = min(6, delta / max(0.001, dt));
+    stride += delta;
     for (const tail of fading)
       if (ctx.currentTime > tail.end) {
         tail.dispose();
         fading.delete(tail);
       }
     if (!ctx || ctx.state !== 'running' || !level) {
-      stepAt = p.distance + 0.35;
+      stepAt = stride + 0.35;
       return;
     }
     const now = ctx.currentTime;
-    const pan = (dir) => max(-1, min(1, cos(p.yaw) * dir[0] + sin(p.yaw) * dir[2]));
+    // Both the shoreline and reflected image sources stay in the room
+    // when the listener turns during an impact or a long lap of water.
+    const rightX = cos(p.yaw),
+      rightZ = sin(p.yaw);
+    const pan = ([x, y, z]) => {
+      const u = x - p.x,
+        v = z - p.z;
+      return max(-1, min(1, (rightX * u + rightZ * v) / max(0.001, hypot(u, y - p.eye, v))));
+    };
     for (const v of voices) {
       if (v.end < now) {
         voices.delete(v);
         continue;
       }
-      v.node.pan.setTargetAtTime(
-        pan(unit([v.x - p.x - (p.i - v.i) * 64, v.y - p.eye + v.base - room.base, v.z - p.z - (p.j - v.j) * 64])),
-        now,
-        0.04,
-      );
+      v.node.pan.setTargetAtTime(pan(v.point), now, 0.04);
     }
-    const step = p.distance >= stepAt && speed > 0.05 && !p.fall;
+    const step = stride >= stepAt && speed > 0.05;
     if (!step && now < lapAt) return;
-    const ear = [p.x, p.eye, p.z],
-      world = field(room, get);
+    const ear = [p.x, p.eye, p.z];
     const lap = !step;
     let path;
     if (lap) {
@@ -324,13 +293,13 @@ export function acoustics(unavailable) {
       path = shore(world, ear);
       if (!path) return;
     } else {
-      stepAt = p.distance + 0.91 + 0.147 * speed - 0.17 * min(depth, 1);
+      stepAt = stride + 0.91 + 0.147 * speed - 0.17 * min(depth, 1);
       side *= -1;
-      const shoe = [p.x + 0.094 * side * cos(p.yaw), p.foot + depth + 0.05, p.z + 0.094 * side * sin(p.yaw)];
+      const shoe = [p.x + 0.094 * side * cos(p.yaw), p.y + depth + 0.05, p.z + 0.094 * side * sin(p.yaw)];
       path = { source: shoe, arrival: shoe, d: distance(ear, shoe), transmission: 1, hz: 14500 };
     }
     const space = measure(world, ear);
-    if (!bus || room !== roomAt || distance(where, ear) > 4.5) {
+    if (!bus || distance(where, ear) > 4.5) {
       if (bus) fading.add(bus);
       bus = null;
       if (space.low > 0) {
@@ -340,7 +309,6 @@ export function acoustics(unavailable) {
         bus.decay = space.low;
       }
       where = ear;
-      roomAt = room;
     }
     const source = ctx.createBufferSource(),
       tone = ctx.createBiquadFilter();
@@ -348,23 +316,20 @@ export function acoustics(unavailable) {
     tone.frequency.value = min(ctx.sampleRate * 0.45, path.hz);
     tone.Q.value = -4;
     source.connect(tone);
-    function send(signal, dir, gain) {
+    function send(signal, point, gain, delay) {
       const g = ctx.createGain(),
         stereo = ctx.createStereoPanner();
       g.gain.value = gain;
-      stereo.pan.value = pan(dir);
+      stereo.pan.value = pan(point);
       signal.connect(g).connect(stereo).connect(output);
+      voices.add({ node: stereo, point, end: now + delay + source.buffer.duration });
       return stereo;
     }
     const strength = path.transmission * (lap ? 3.7 / (3 + path.d) : 0.9);
-    const direct = send(tone, unit(add(path.arrival, ear, -1)), strength);
+    const direct = send(tone, path.arrival, strength, path.d / C);
     if (bus) {
       direct.connect(bus.input);
       bus.end = now + path.d / C + source.buffer.duration + bus.decay + 0.2;
-    }
-    if (lap) {
-      const [x, y, z] = path.arrival;
-      voices.add({ node: direct, x, y, z, i: p.i, j: p.j, base: room.base, end: now + 1.1 });
     }
     if (path.transmission === 1)
       for (const echo of reflections(world, space, ear, path.source)) {
@@ -374,7 +339,7 @@ export function acoustics(unavailable) {
         loss.frequency.value = 8700 / (1 + echo.delay * 9);
         loss.Q.value = -4;
         tone.connect(tap).connect(loss);
-        send(loss, echo.dir, echo.gain * (lap ? 1.8 : 1));
+        send(loss, echo.image, echo.gain * (lap ? 1.8 : 1), echo.delay);
       }
     source.start(now + path.d / C);
   }

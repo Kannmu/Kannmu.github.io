@@ -1,273 +1,685 @@
-// Monochrome transport is baked in object space. Only the direct solar term,
-// refraction and the local redistribution of light by water need pixel work.
-const camera = `
-uniform vec3 eye;
-uniform mat3 basis;
-uniform vec2 field;
-uniform float water, clock;
-uniform vec4 bounds;
-`;
-const sun = `
-const vec3 sun = vec3(.38,1.,-.28);
-// The return projection mirrors y, so both signed ceiling heights must fit.
-vec3 solar(vec3 p) { return vec3((p.xz-sun.xz*p.y)/80.+.5,(36.-p.y)/72.); }
-`;
-const basins = `
-uniform vec4 basins[6];
-uniform float levels[6];
-uniform int poolCount;
-float margin(vec2 p,vec4 b){
-  vec2 edge=min(p-b.xy,b.zw-p);
-  return min(edge.x,edge.y);
-}`;
-// The return path is an upward shadow map along the reflected sun ray.
-// Clip submerged geometry on a per-basin basis, not at a global sea level.
-export const shadowVertex = `#version 300 es
-layout(location=0) in vec3 position;
-${sun}
-uniform bool upward;
-out vec3 pos;
-void main() {
-  pos=position;
-  vec3 p=upward ? vec3(position.x,-position.y,position.z) : position;
-  gl_Position=vec4(solar(p)*2.-1.,1.);
-}`;
-export const shadowFragment = `#version 300 es
-precision highp float;
-${sun}
-${basins}
-in vec3 pos;
-uniform bool upward;
-void main() {
-  if(!upward) return;
-  for(int i=0;i<poolCount;i++) {
-    float h=pos.y-levels[i];
-    if(h>=0. && margin(pos.xz+h*sun.xz,basins[i])>=0.) return;
-  }
-  discard;
-}`;
+import { NX, NY, BASE, PITCH, BOX, COLUMN, ARCH_Z, ARCH_X, DOME, GROIN, POOL, SLOPE } from './field.mjs';
 
-export const stoneVertex = `#version 300 es
-layout(location=0) in vec3 position;
-layout(location=1) in vec3 normal;
-layout(location=2) in float energy;
-${camera}
-uniform bool mirror;
-uniform float plane;
-out vec3 pos, norm;
-out float indirect;
-void main() {
-  pos=position;
-  norm=normal;
-  indirect=energy;
-  vec3 p=pos;
-  if(mirror) p.y=2.*plane-p.y;
-  vec3 q=(p-eye)*basis;
-  gl_Position=vec4(q.xy/field, q.z*1.0010005-.10005, q.z);
-}`;
-
-export const stoneFragment = `#version 300 es
-precision highp float;
-precision highp sampler2DShadow;
-${camera}
-${sun}
-uniform bool mirror;
-uniform float plane;
-uniform sampler2DShadow shadow;
-uniform sampler2D ripples;
-${basins}
-uniform sampler2DShadow bounce;
-in vec3 pos,norm;
-in float indirect;
-out vec4 color;
-float visibility(vec3 p,vec3 n){
-  // Offset along the receiver normal by the projected footprint of all
-  // four bilinear lookups. Vertical faces span more depth than the floor.
-  float texel=1./float(textureSize(shadow,0).x);
-  vec2 a=abs(n.xz);
-  float bias=80.*texel*(a.x+a.y+.65*max(a.x,a.y));
-  vec3 s=solar(p+n*bias+sun*.006);
-  // Integrate a tent filter using paired hardware comparisons. Increasing
-  // the footprint on upward-facing receivers softens skylight penumbrae.
-  vec2 d=vec2(texel*(.86+.74*max(n.y,0.)),0.);
-  return (.16*texture(shadow,s)+
-    .12*(texture(shadow,s+vec3(d.xy,0.))+texture(shadow,s-vec3(d.xy,0.))+
-         texture(shadow,s+vec3(d.yx,0.))+texture(shadow,s-vec3(d.yx,0.)))+
-    .09*(texture(shadow,s+vec3(d.xx,0.))+texture(shadow,s-vec3(d.xx,0.))+
-         texture(shadow,s+vec3(d.x,-d.x,0.))+texture(shadow,s+vec3(-d.x,d.x,0.))));
+// A spatial bin is merely a short list of possible analytic intersections.
+// Distances and normals never come from sampling a voxel texture.
+export const geometry = /* wgsl */ `
+const BOX=${BOX}.;
+const COLUMN=${COLUMN}.;
+const ARCH_Z=${ARCH_Z}.;
+const ARCH_X=${ARCH_X}.;
+const DOME=${DOME}.;
+const GROIN=${GROIN}.;
+const POOL=${POOL}.;
+const SLOPE=${SLOPE}.;
+struct Block { lo:vec3f, shape:f32, hi:vec3f, r:f32, center:vec3f, hole:f32, trim:vec4f }
+struct Hit { t:f32, id:u32, n:vec3f }
+@group(0) @binding(0) var<storage,read> stone:array<Block>;
+@group(0) @binding(1) var<storage,read> refs:array<u32>;
+const pitch=${PITCH};
+const base=vec3f(${(-NX / 2) * PITCH},${BASE},${(-NX / 2) * PITCH});
+const size=vec3i(${NX},${NY},${NX});
+const skyID=0xffffffffu;
+const sun=normalize(vec3f(.29,1.,-.36));
+const beam=3.85;
+const rho=.83;
+const up=vec3f(0,1,0);
+fn cell(p:vec3f)->vec3i {return vec3i(floor((p-base)/pitch));}
+fn inside(i:vec3i)->bool {return all(i>=vec3i(0)) && all(i<size);}
+fn offset(i:vec3i)->i32 {return i.x+size.x*(i.z+size.z*i.y);}
+fn largest(v:vec3f)->f32 {return max(v.x,max(v.y,v.z));}
+fn smallest(v:vec3f)->f32 {return min(v.x,min(v.y,v.z));}
+fn inv(d:vec3f)->vec3f {return 1./select(d,vec3f(1e-8),abs(d)<vec3f(1e-8));}
+fn mask(shape:f32)->vec3f {
+  if(shape==ARCH_Z){return vec3f(1,1,0);}
+  if(shape==ARCH_X){return vec3f(0,1,1);}
+  return vec3f(1,0,1);
 }
-// Trace the incoming ray to a real point on the water. Submerged receivers
-// see the refracted sun; above the plane only the reflected lobe survives.
-float throughWater(vec3 n,float beam) {
-  for (int i=0;i<poolCount;i++) {
-    float h=pos.y-levels[i];
-    vec3 incoming=h<0. ? -refract(-normalize(sun),vec3(0.,1.,0.),.751) : vec3(sun.x,-1.,sun.z);
-    vec2 q=pos.xz-incoming.xz*(h/incoming.y);
-    float edge=margin(q,basins[i]);
-    if(edge<=0.) continue;
-    float falloff=smoothstep(0.,.26,edge);
-    float lit=visibility(vec3(q.x,levels[i],q.y),vec3(0.,1.,0.));
-    if (h<0.) lit*=visibility(pos,n);
-    else {
-      vec3 test=pos+n*.075;
-      lit*=texture(bounce,solar(vec3(test.x,-test.y,test.z)));
+fn squared(v:vec3f)->f32 {return dot(v,v);}
+fn slopePlane(b:Block)->vec3f { return vec3f(-b.r,1,-b.hole); }
+fn signedHeight(b:Block,p:vec3f,n:vec3f)->f32 {
+  let end=select(b.lo,b.hi,n<vec3f(0));
+  return p.y-b.hi.y+dot(n.xz,p.xz-end.xz);
+}
+fn filled(p:vec3f)->bool {
+  if(!inside(cell(p))){return false;}
+  let k=offset(cell(p));
+  for(var j=refs[k];j<refs[k+1];j++) {
+    let b=stone[refs[j]];
+    if (any(p<b.lo) || any(p>b.hi) || b.shape==POOL) {continue;}
+    if(b.shape==BOX){return true;}
+    if(b.shape==SLOPE){if(signedHeight(b,p,slopePlane(b))<=0.){return true;}continue;}
+    let a=p-b.center; let rr=b.r*b.r;
+    if (b.shape==DOME) {if(squared(a)>=rr && dot(a.xz,a.xz)>=b.hole*b.hole){return true;}}
+    else if(b.shape==GROIN) {if(dot(a.xy,a.xy)>=rr && dot(a.yz,a.yz)>=b.hole*b.hole){return true;}}
+    else if ((squared(a*mask(b.shape))<rr)==(b.shape==COLUMN)){return true;}
+  }
+  return false;
+}
+// Closest approach formulation avoids a large b² - 4ac cancellation on
+// distant arches. A parallel ray either misses a cylinder or stays inside it.
+fn chord(v:vec3f, d:vec3f, r:f32)->vec2f {
+  let a=1./max(1e-14,squared(d));
+  let h=-dot(v,d)*a;
+  let delta=(r*r-squared(v+h*d))*a;
+  let q=sqrt(max(0.,delta));
+  return select(vec2f(1e6,-1e6),vec2f(h-q,h+q),delta>0.);
+}
+fn trim(t:f32, cut:vec2f)->f32 {return select(t,cut.y,t>=cut.x-.00002 && t<cut.y);}
+fn intersect(id:u32,o:vec3f,d:vec3f,iv:vec3f,cap:f32,liquid:bool)->Hit {
+  let miss=Hit(cap,skyID,vec3f(0));
+  let b=stone[id];
+  let u=(b.lo-o)*iv;let v=(b.hi-o)*iv;
+  let enter=min(u,v);
+  var t=largest(enter); var end=smallest(max(u,v));
+  if(end<max(.0002,t) || t>=cap){return miss;}
+  if(b.shape==POOL && !(liquid && d.y<0. && t==v.y)){return miss;}
+  var n=select(select(vec3f(0,0,1),up,t==enter.y),vec3f(1,0,0),t==enter.x)*-sign(d);
+  if(b.shape==SLOPE){
+    let plane=slopePlane(b);let h=signedHeight(b,o,plane);let rate=dot(plane,d);
+    if(h+t*rate>0.){
+      if(rate>=0.){return miss;}
+      t=-h/rate;
+      if(t>end || t>=cap){return miss;}
+      n=normalize(plane);
     }
-    float incident=max(0.,dot(n,incoming));
-    float t=clock*.016;
-    vec2 drift=texture(ripples,q*.063-t).rg-.5;
-    float a=texture(ripples,q*.21+vec2(.9*t,-t)+drift*.032).b;
-    float b=texture(ripples,q.yx*.33+vec2(.7*t,1.4*t)+drift*.028).b;
-    float density=(a+.64*b)/1.64-.26;
-    float gain=lit*incident;
-    if(h<0.) return mix(beam, gain*(1.+density*1.55*smoothstep(0.,.36,-h)),falloff);
-    return beam+gain*falloff*max(.0,.036+.19*density)*exp(-h*.12);
+  }else if (b.shape>BOX && b.shape<POOL) {
+    let a=o-b.center;
+    var m=mask(b.shape);
+    let column=b.shape==COLUMN; if(!column){t=max(0.,t);}
+    if(b.shape==DOME) {m=vec3f(1);}
+    if(b.shape==GROIN) {m=vec3f(1,1,0);}
+    let span=chord(a*m,d*m,b.r);
+    var h=trim(t,span);
+    if(column){h=max(t,span.x);end=min(end,span.y);}
+    if(b.shape==DOME || b.shape==GROIN) {
+      let m2=select(vec3f(0,1,1),vec3f(1,0,1),b.shape==DOME);
+      let g=trim(h,chord(a*m2,d*m2,b.hole));
+      h=trim(g,span);
+      if(h==g && g>t && g!=span.y){m=m2;}
+    }
+    if(h>end || h>=cap){return miss;}
+    if(h>t){n=normalize((a+d*h)*m)*select(-1.,1.,column); t=h;}
   }
-  return beam;
+  if(t>.0002){return Hit(t,id,n);}
+  return miss;
 }
-void main() {
-  if(mirror && pos.y<plane-.002) discard;
-  vec3 n=normalize(norm);
-  float nl=max(dot(n,sun),0.);
-  float beam=nl>0.?nl*visibility(pos,n):0.;
-  float light=max(indirect,.00015)+throughWater(n,beam)*1.65;
-  vec3 observer=eye;
-  if(mirror) observer.y=2.*plane-eye.y;
-  float air=1.-exp(-distance(pos,observer)*.00165);
-  float L=mix(light,.063,air);
-  // Reversible monotone encoding keeps the sun and dark vault in RGBA8.
-  float value=sqrt(L/(L+.48));
-  // Octahedral normals leave two channels for irradiance; linear sampling
-  // commutes with unpacking the two digits at refracted subpixel positions.
-  vec2 oct=n.xy/(abs(n.x)+abs(n.y)+abs(n.z));
-  if(n.z<0.) oct=(1.-abs(oct.yx))*mix(vec2(-1.),vec2(1.),step(vec2(0.),oct));
-  color=mirror?vec4(vec3(value),1.):vec4(floor(value*255.)/255.,oct*.5+.5,fract(value*255.));
-}`;
-export const screenVertex = `#version 300 es
-out vec2 uv;
-void main(){
-  uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
-  gl_Position=vec4(uv*2.-1.,0.,1.);
-}`;
-export const waterFragment = `#version 300 es
-precision highp float;
-precision highp sampler2D;
-${camera}
-uniform sampler2D scene, reflected, depth, ripples;
-uniform bool overlay;
-in vec2 uv;
-out vec4 color;
-float distanceAt(vec2 at) { return .050025/(1.00050025-texture(depth,at).r); }
-float readLight(vec4 v){return min(1.,v.r+v.a/255.);}
-vec3 normalOf(vec2 oct){
-  vec3 n=vec3(oct,1.-abs(oct.x)-abs(oct.y));
-  n.xy-=sign(oct)*max(0.,-n.z);
-  return normalize(n);
-}
-// Fill in sub-probe-scale contacts from the depth and the exact geometric
-// normal. Each tap measures a solid angle at the receiver in world space.
-float contact(vec3 ray,vec3 n,float d) {
-  vec2 pixel=1./vec2(textureSize(scene,0));
-  float occ=0.;
-  vec2 dir=vec2(.999,.033);
-  for(int i=0;i<16;i++) {
-    dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
-    float r=.025+.41*pow((float(i)+.5)/16.,1.55);
-    vec2 shift=round(dir*r/(field*pixel*2.*d))*pixel;
-    float z=distanceAt(uv+shift);
-    vec3 delta=ray*(z-d)+basis*vec3(shift*2.*field*z,0.);
-    float rr=dot(delta,delta);
-    occ+=max(0.,(dot(delta,n)-.004)*inversesqrt(rr+.00001)-.012)*max(0.,1.-rr*2.);
+fn nearest(o:vec3f,d:vec3f,cap:f32,liquid:bool)->Hit {
+  var best=Hit(cap,skyID,vec3f(0));
+  let iv=inv(d); let step=vec3i(sign(d));
+  var i=cell(o);
+  var next=(base+(vec3f(i)+select(vec3f(0),vec3f(1),iv>vec3f(0)))*pitch-o)*iv;
+  for(var it=0;it<86 && inside(i);it++) {
+    let k=offset(i);
+    for(var j=refs[k];j<refs[k+1];j++) {
+      let h=intersect(refs[j],o,d,iv,best.t,liquid);
+      if(h.id!=skyID){best=h;}
+    }
+    let edge=smallest(next);
+    if(best.t<=edge){break;}
+    let cross=next<=vec3f(edge);
+    i+=select(vec3i(0),step,cross);
+    next+=select(vec3f(0),pitch*abs(iv),cross);
   }
-  return max(.50,1.-occ*.071);
+  return best;
 }
-float smoothEdge(vec2 v,float middle){
-  vec2 px=1./vec2(textureSize(scene,0));
-  float a=readLight(texture(scene,v+vec2(px.x,0.))), b=readLight(texture(scene,v-vec2(px.x,0.)));
-  float c=readLight(texture(scene,v+vec2(0.,px.y))), d=readLight(texture(scene,v-vec2(0.,px.y)));
-  float lo=min(min(a,b),min(c,d)), hi=max(max(a,b),max(c,d));
-  if(middle>hi+.25 || middle<lo-.25) return (a+b+c+d)*.25;
-  vec2 grad=vec2(c-d,b-a);
-  float amt=smoothstep(.025,.135,hi-lo);
-  grad*=px*.75/(.02+length(grad));
-  float avg=.5*(readLight(texture(scene,v+grad))+readLight(texture(scene,v-grad)));
-  return mix(middle,avg,amt*.74);
+const eta=1./1.333;
+const extinction=vec3f(1.32,.77,.66);
+fn fresnel(cosI:f32,cosT:f32)->f32 {
+  let rs=(eta*cosI-cosT)/(eta*cosI+cosT);
+  let rp=(cosI-eta*cosT)/(cosI+eta*cosT);
+  return .5*(rs*rs+rp*rp);
 }
-void main(){
-  vec3 ray=basis*vec3((uv*2.-1.)*field,1.);
-  vec4 receiver=texture(scene,uv);
-  float farD=distanceAt(uv);
-  if(!overlay){
-    float dry=smoothEdge(uv,readLight(receiver));
-    if(farD>99.9 && dry>.95) dry=min(dry,mix(.18,1.,smoothstep(.0,.18,ray.y)));
-    if(farD<90.) dry*=contact(ray,normalOf(receiver.gb*2.-1.),farD);
-    color=vec4(vec3(dry),1.);
-    return;
-  }
-  if(ray.y>=0.) discard;
-  float d=(water-eye.y)/ray.y;
-  vec3 p=eye+d*ray;
-  if(any(lessThan(p.xz,bounds.xy)) || any(greaterThan(p.xz,bounds.zw)) || farD<=d) discard;
-  float t=clock*.016;
-  vec2 a=texture(ripples,p.xz*.21+vec2(.9*t,-t)).rg-.5;
-  vec2 b=texture(ripples,p.zx*.33+vec2(.7*t,1.4*t)).gr-.5;
-  vec2 slope=(a+.64*b)*.05;
-  vec3 n=normalize(vec3(slope.x,1.,slope.y));
-  vec3 v=normalize(ray);
-  float f=.025+.975*pow(1.-max(0.,-dot(n,v)),5.);
-  float h=max(.0,(d-farD)*ray.y);
-  vec2 delta=(a+.62*b)*vec2(.008,.021)/field;
-  vec2 q=uv+delta*min(1.,h*4.);
-  vec3 r=texture(reflected,q).rgb;
-  // A single depth correction for Snell's ray, bounded at silhouettes.
-  vec3 bent=refract(v,n,.751);
-  vec3 under=(p-eye+bent*h/(-bent.y))*basis;
-  vec2 shift=under.xy/(under.z*field)*.5+.5-uv;
-  vec2 u=uv+shift/(1.+length(shift)*18.)+delta*min(.5,h);
-  // The displaced pixel needs its own water-plane intersection. Otherwise a
-  // foreground arch can be pulled across the waterline at a shallow angle.
-  vec3 shifted=basis*vec3((u*2.-1.)*field,1.);
-  if(shifted.y>=0. || distanceAt(u)*shifted.y>=water-eye.y) u=uv;
-  vec3 floorLight=vec3(readLight(texture(scene,u)));
-  float travel=min(7.,h/(-bent.y));
-  vec3 filterColor=exp(-vec3(.57,.388,.346)*travel);
-  vec3 scatter=vec3(.062,.103,.119)*floorLight.r;
-  vec3 transmitted=mix(scatter,floorLight,filterColor);
-  color=vec4(sqrt(mix(transmitted*transmitted,r*r,f)),1.);
-}`;
-
-// A single GPU reduction of the *composited* image. Store the adapting stop
-// in two channels so even a long adjustment converges without a readback.
-const film = `
-precision highp sampler2D;
-uniform sampler2D picture, previous;
-vec3 linearLight(vec3 x){ vec3 y=x*x; return .48*y/max(vec3(.035),1.-y); }
-float adapted(){return dot(texelFetch(previous,ivec2(0),0).rg,vec2(1.,1./255.))*4.;}
+fn sky(d:vec3f)->f32 {return (.47+.5*max(d.y,0.))*(1.+.24*pow(max(0.,dot(d,sun)),12.));}
 `;
-export const meterFragment = `#version 300 es
-precision highp float;
-${film}
-uniform float dt;
-out vec4 color;
-void main(){
-  float sum=0., total=0.;
-  for(int i=0;i<24;i++) for(int j=0;j<16;j++) {
-    vec2 q=(vec2(i,j)+.5)/vec2(24.,16.);
-    float w=1.3-2.*dot(q-.5,q-.5);
-    vec3 l=linearLight(textureLod(picture,q,0.).rgb);
-    sum+=w*log2(.008+min(2.,dot(l,vec3(.24,.68,.08))));
-    total+=w;
+
+// The axial probes store cosine-weighted incident radiance, not surface
+// colours. Each edge is a real path to sky or a visible normal on stone.
+// Two nested lattices share one path buffer. Their pitches divide the
+// origin shift exactly; the same point always sees the same quadrature.
+const M = 80,
+  H = 28,
+  outer = 12;
+export const rays = 128,
+  probes = M * M * (H + outer),
+  nearCount = M * M * H;
+export const lighting = /* wgsl */ `
+const M=${M}; const H=${H}; const R=${rays}u; const P=${probes}u;
+const outer=${outer};
+fn scale(far:bool)->f32{return select(1.2,2.4,far);}
+fn spacing(far:bool)->vec3f{return select(vec3f(1.2),vec3f(3.2,2.4,3.2),far);}
+fn anchor(far:bool)->vec3f{return vec3f(-f32(M)*.5,select(-2.,-1.-f32(H),far),-f32(M)*.5);}
+struct Flux {pos:vec3f, air:f32, neg:vec3f, pad:f32}
+fn probe(i:vec3i)->u32 {return u32(i.x+M*(i.z+M*i.y));}
+fn address(id:u32)->vec3i {let i=i32(id);return vec3i(i%M,i/(M*M),(i/M)%M);}
+fn grid(p:vec3f,far:bool)->vec3f {return p/spacing(far)-anchor(far)-.5;}
+fn center(i:vec3i)->vec3f {
+  let far=i.y>=H;return (vec3f(i)+anchor(far)+.5)*spacing(far);
+}
+fn bounded(i:vec3i,far:bool)->bool {
+  return all(i.xz>=vec2i(0)) && all(i.xz<vec2i(M)) &&
+    i.y>=select(0,H,far) && i.y<select(H,H+outer,far);
+}
+// First-order angular moment plus a diagonal quadratic residual. Unlike a
+// blend of six squared cosines, this preserves gradients on round piers.
+fn lobe(n:vec3f, f:Flux)->f32 {
+  return max(0.,.5*(dot(n*n,f.pos+f.neg)+dot(n,f.pos-f.neg)));
+}
+`;
+export const transport =
+  geometry +
+  lighting +
+  /* wgsl */ `
+@group(1) @binding(0) var<storage,read_write> links:array<u32>;
+@group(1) @binding(1) var<storage,read> prev:array<Flux>;
+@group(1) @binding(2) var<storage,read_write> result:array<Flux>;
+@group(1) @binding(3) var<uniform> directions:array<vec4f,R>;
+@group(1) @binding(4) var<uniform> batch:vec4u;
+@compute @workgroup_size(64) fn mark(@builtin(global_invocation_id) gid:vec3u){
+  let id=gid.x; if(id>=P){return;}
+  let p=center(address(id));
+  var valid=false;
+  if(!filled(p)){
+    // No diffuse receiver under open space between buildings.
+    let bed=nearest(p,-up,36.,false);
+    valid=bed.id!=skyID && (p.y-bed.t<6.5 || bed.t<2.65);
+    // The back of a high drum can be visible across a second oculus.
+    if(!valid && p.y>6.5){
+      // A whole facade can lie between two far probe centres. Test the
+      // segment, not the occupancy of the probe at its opposite end.
+      let d=spacing(address(id).y>=H).x*1.6;
+      let x=vec3f(1,0,0);let z=vec3f(0,0,1);
+      valid=nearest(p,x,d,false).id!=skyID || nearest(p,-x,d,false).id!=skyID ||
+            nearest(p,z,d,false).id!=skyID || nearest(p,-z,d,false).id!=skyID;
+    }
   }
-  float goal=clamp(1.54*exp2((log2(.19)-sum/total)*.33),.88,3.8);
-  float old=adapted();
-  float p=mix(old,goal,1.-exp(-dt*(old>goal?2.45:.86)))*.25;
-  color=vec4(floor(p*255.)/255.,fract(p*255.),0.,1.);
-}`;
-export const filmFragment = `#version 300 es
-precision highp float;
-${film}
-in vec2 uv;
-out vec4 color;
-void main(){
-  vec3 L=linearLight(texture(picture,uv).rgb)*adapted();
-  color=vec4(pow(1.-exp(-1.05*L),vec3(.645)),1.);
-}`;
+  result[id]=Flux(vec3f(0),select(0.,1.,valid),vec3f(0),0.);
+}
+fn neighbour(p:vec3f,far:bool)->u32 {
+  let i=vec3i(round(grid(p,far)));
+  if(bounded(i,far) && prev[probe(i)].air>0.){return probe(i);}
+  return P;
+}
+fn direction(id:u32,j:u32)->vec3f {
+  // Interleaved low-discrepancy sets. Period divides rebase.
+  let i=address(id);
+  let cycle=select(8,6,i.y>=H);
+  let angle=f32((i.x+3*i.z+5*i.y)%cycle)*6.2831853/f32(cycle);
+  let v=directions[j].xyz; let c=cos(angle); let s=sin(angle);
+  return vec3f(c*v.x-s*v.z,v.y,s*v.x+c*v.z);
+}
+// Split the diffuse quadrature between reflection and transmission using
+// exact Fresnel probabilities. The static solve uses the mean water normal;
+// the camera and caustic rays resolve the animated slope at the hit.
+fn path(id:u32,p:vec3f,d:vec3f,j:u32)->u32 {
+  var h=nearest(p,d,64.,true);
+  var o=p;var v=d;var submerged=false;
+  if(h.id!=skyID && stone[h.id].shape==POOL){
+    let t=refract(d,up,eta);
+    let cycle=select(8u,6u,address(id).y>=H);
+    let phase=fract((f32(j)+.5)*.618034+f32((id/M)%cycle)/f32(cycle));
+    submerged=phase>=fresnel(-d.y,-t.y);
+    v=select(reflect(d,up),t,submerged);
+    o+=d*h.t+select(.002,-.002,submerged)*up;
+    h=nearest(o,v,64.,false);
+  }
+  var energy=select(0.,sky(v),v.y>0.);
+  var link=P; var face=0u;var transmission=1.;
+  if(h.id!=skyID) {
+    let n=h.n; let q=o+h.t*v+.003*n;
+    energy=0.;
+    var light=q;var toward=sun;
+    if(submerged){
+      toward=-refract(-sun,up,eta);
+      let waterPath=max(0.,o.y-q.y)/toward.y;
+      light+=toward*waterPath;
+      let loss=exp(-extinction*(h.t+waterPath));
+      transmission=dot(loss,vec3f(.22,.69,.09))*(1.-fresnel(sun.y,toward.y));
+      if(nearest(q,toward,waterPath,false).id!=skyID){transmission=0.;}
+    }
+    let cosine=dot(n,toward);
+    if(cosine>0. && nearest(light,sun,48.,false).id==skyID){energy=beam*rho*cosine*transmission;}
+    let far=address(id).y>=H;
+    link=neighbour(q+scale(far)*.51*n,far);
+    if(link==P){link=neighbour(mix(o,q,.8),far);}
+    if(link==P){link=id;}
+    let an=abs(n);
+    let axis=select(select(2u,1u,an.y>an.z),0u,an.x>=max(an.y,an.z));
+    face=axis+select(3u,0u,n[axis]>0.);
+  }
+  // 18 bits probe, 3 bits hemisphere, 3 bits attenuation, 8 bits radiance.
+  return link | (face<<18u) | (u32(transmission*7.+.5)<<21u) | (min(255u,u32(energy*80.+.5))<<24u);
+}
+@compute @workgroup_size(64) fn connect(@builtin(workgroup_id) g:vec3u,@builtin(local_invocation_index) lane:u32){
+  let id=g.x+batch.x;
+  if(id>=P || prev[id].air==0.){return;}
+  let p=center(address(id));
+  for(var j=lane;j<R;j+=64u) {links[(id-batch.y)*R+j]=path(id,p,direction(id,j),j);}
+}
+// Pooling adjacent directional estimates reduces the variance of the
+// sky/sun quadrature. Never filter through a solid or across an empty cell.
+@compute @workgroup_size(64) fn smoothFlux(@builtin(global_invocation_id) g:vec3u){
+  let id=g.x; if(id>=P){return;}
+  let f=prev[id];result[id]=f;
+  if(f.air==0.){return;}
+  let i=address(id); var pos=f.pos*3.;var neg=f.neg*3.;var sum=3.;
+  for(var j=0;j<27;j++){
+    let v=vec3i(j%3,j/9,j/3%3)-1;let a=i+v;
+    if(j==13 || !bounded(a,i.y>=H)){continue;}
+    let u=prev[probe(a)]; if(u.air==0.){continue;}
+    let delta=vec3f(v)*spacing(i.y>=H);
+    if(nearest(center(i),normalize(delta),length(delta),false).id!=skyID){continue;}
+    let w=1./squared(vec3f(v));pos+=w*u.pos;neg+=w*u.neg;sum+=w;
+  }
+  result[id]=Flux(pos/sum,1.,neg/sum,0.);
+}
+var<workgroup> plus:array<vec3f,64>;
+var<workgroup> minus:array<vec3f,64>;
+@compute @workgroup_size(64) fn scatter(@builtin(workgroup_id) g:vec3u,@builtin(local_invocation_index) lane:u32){
+  let id=g.x+g.y*4096u+batch.y;
+  if(id>=batch.z){return;}
+  let valid=prev[id].air;
+  var pos=vec3f(0);var neg=vec3f(0);
+  if(valid>0.){
+    for(var j=lane;j<R;j+=64u) {
+      let edge=links[(id-batch.y)*R+j]; let other=edge&262143u;
+      let axis=(edge>>18u)&7u;
+      let throughput=f32((edge>>21u)&7u)/7.;
+      var e=f32(edge>>24u)/80.;
+      if(other<P) {
+        let f=prev[other];
+        e+=throughput*rho*select(f.neg,f.pos,axis<3u)[axis%3u];
+      }
+      let v=direction(id,j)*e;
+      pos+=max(v,vec3f(0));neg+=max(-v,vec3f(0));
+    }
+  }
+  plus[lane]=pos; minus[lane]=neg;
+  for(var sizeLeft=32u;sizeLeft>0u;sizeLeft>>=1u){
+    workgroupBarrier();
+    if(lane<sizeLeft){plus[lane]+=plus[lane+sizeLeft];minus[lane]+=minus[lane+sizeLeft];}
+  }
+  if(lane==0u){result[id]=Flux(plus[0]*(4./f32(R)),valid,minus[0]*(4./f32(R)),0.);}
+}
+`;
+export const image =
+  geometry +
+  lighting +
+  /* wgsl */ `
+struct Camera {eye:vec3f,time:f32, right:vec3f,dx:f32, head:vec3f,dy:f32, gaze:vec3f,dt:f32, origin:vec4f, rebase:vec4f}
+@group(1) @binding(0) var<storage,read> flux:array<Flux>;
+@group(1) @binding(1) var<uniform> cam:Camera;
+@group(1) @binding(3) var<storage,read> previous:array<Flux>;
+fn sampleFlux(old:bool,p:vec3f,n:vec3f,far:bool)->Flux {
+  let g=grid(p+scale(far)*.55*n,far);let i=vec3i(floor(g));let a=fract(g);
+  var pos=vec3f(0);var neg=vec3f(0);var weight=0.;
+  for(var k=0;k<8;k++){
+    let v=vec3i(k&1,(k>>1)&1,k>>2);let idx=i+v;
+    if(!bounded(idx,far)){continue;}
+    var f:Flux; if(old){f=previous[probe(idx)];}else{f=flux[probe(idx)];}
+    let u=select(1.-a,a,v>vec3i(0));
+    let front=dot(center(idx)-p,n)/scale(far);
+    let w=u.x*u.y*u.z*f.air*smoothstep(-.32,.1,front);
+    pos+=w*f.pos;neg+=w*f.neg;weight+=w;
+  }
+  // A concave corner may have all eight neighbours buried in limestone.
+  // Search towards the room before falling back to distant radiance.
+  if(weight<.12){
+    let j=vec3i(round(g));let missing=.12-weight;
+    for(var k=0;k<27;k++){
+      let u=j+vec3i(k%3,k/9,k/3%3)-1;
+      if(!bounded(u,far)){continue;}
+      let dist=squared(vec3f(u)-g);
+      if(dist>=2.25 || dot(center(u)-p,n)<0.){continue;}
+      var q:Flux; if(old){q=previous[probe(u)];}else{q=flux[probe(u)];}
+      // A nearby probe above a vaulted soffit may actually be on the
+      // roof. The fallback reaches farther than the interpolation cell;
+      // require an unobstructed segment in the current solid frame.
+      if(q.air==0.){continue;}
+      let delta=center(u)-p;
+      let origin=select(p,p-cam.rebase.xyz,old);
+      if(nearest(origin,normalize(delta),length(delta),false).id!=skyID){continue;}
+      let w=missing*(1.-smoothstep(1.,2.25,dist));
+      pos+=w*q.pos;neg+=w*q.neg;weight+=w;
+    }
+  }
+  let skyward=.081+smoothstep(7.,22.,p.y)*(.43+.39*n.y);
+  let blend=smoothstep(.0,.02,weight);let w=blend/max(.0001,weight);
+  let distant=vec3f(skyward*(1.-blend));
+  return Flux(distant+pos*w,1.,distant+neg*w,0.);
+}
+// Interpolate world-space irradiance, never camera pixels. Up to four
+// estimates overlap during an origin shift between the two lattices.
+fn indirect(p:vec3f,n:vec3f)->Flux {
+  var e=Flux();
+  let t=cam.rebase.w;
+  for(var k=0;k<select(4,2,t>=1.);k++){
+    let old=k>=2;let far=(k&1)!=0;
+    let q=select(p,p+cam.rebase.xyz,old);
+    let u=smoothstep(32.,46.,max(abs(q.x),abs(q.z)));
+    let w=select(t,1.-t,old)*select(1.-u,u,far);
+    if(w>0.){let f=sampleFlux(old,q,n,far);e.pos+=w*f.pos;e.neg+=w*f.neg;}
+  }
+  return e;
+}
+// Project the obstruction interval onto the finite solar disc. A signed
+// clearance on the silhouette gives a continuous penumbra at the receiver;
+// tracing takes place in metres, not in a camera or shadow-map texel grid.
+// A ray segment clears a carved block iff the union of the negative
+// intervals covers it. Contract or expand both the slab and its cuts by
+// the radius of the light cone to bound the entire finite sun, including
+// the shoulder between two intersecting barrel vaults.
+fn covers(b:Block,o:vec3f,lo:vec3f,hi:vec3f,inflate:f32)->bool {
+  let pad=inflate/abs(sun);
+  let a=max(0.,largest(lo-pad));let z=smallest(hi+pad);
+  if(z<=a){return false;}
+  let v=o-b.center;
+  if(b.shape==SLOPE) {
+    let n=slopePlane(b);
+    return signedHeight(b,o+sun*a,n)<inflate*length(n);
+  }
+  if(b.shape==COLUMN){
+    let t=clamp(-dot(sun.xz,v.xz)/dot(sun.xz,sun.xz),a,z);
+    return length(v.xz+sun.xz*t)<b.r+inflate;
+  }
+  if(b.shape==DOME || b.shape==GROIN){
+    let sphere=b.shape==DOME;
+    let m=select(vec3f(1,1,0),vec3f(1),sphere);
+    let l=select(vec3f(0,1,1),vec3f(1,0,1),sphere);
+    let u=chord(v*m,sun*m,b.r-inflate);
+    let w=chord(v*l,sun*l,b.hole-inflate);
+    return trim(trim(trim(a,u),w),u)<z;
+  }
+  let m=mask(b.shape);
+  let r=b.r-inflate;
+  return max(squared((v+a*sun)*m),squared((v+z*sun)*m))>r*r;
+}
+fn daylight(o:vec3f)->f32 {
+  var i=cell(o);
+  var edge=(base+(vec3f(i)+vec3f(1,1,0))*pitch-o)/sun;
+  var visibility=1.;var ids=vec4u(skyID);var count=0u;
+  for(var it=0;it<24 && inside(i);it++){
+    let k=offset(i);
+    for(var j=refs[k];j<refs[k+1];j++) {
+      let b=stone[refs[j]];
+      if(b.shape==POOL || b.hi.y<=o.y || any(ids==vec4u(refs[j]))){continue;}
+      let u=(b.lo-o)/sun; let v=(b.hi-o)/sun;
+      let a=max(0.,largest(min(u,v))); let z=smallest(max(u,v));
+      if(z<.001){continue;}
+      // Each pair of slabs contributes two straight silhouette edges.
+      // Measure the distance perpendicular to the projected edge, not
+      // the length of the ray interval (which depends on orientation).
+      let lo=min(u,v);let hi=max(u,v);
+      let scale=abs(sun*sun.yzx)*inverseSqrt(sun*sun+sun.yzx*sun.yzx);
+      let blur=min(.32,.0002+.008*a);
+      var margin=smallest(scale*min(hi-lo.yzx,hi.yzx-lo));
+      if(margin < -blur){continue;}
+      if(b.shape==BOX){
+        if(margin>=blur){return 0.;}
+      }else{
+        let radius=.0002+.0081*max(a,z);
+        if(!covers(b,o,lo,hi,radius)){continue;}
+        if(covers(b,o,lo,hi,-radius)){return 0.;}
+      }
+      // A block can occur in several consecutive bins. Distinguish that
+      // from two silhouettes covering different parts of the same disc.
+      if(count<4u){ids[count]=refs[j];}
+      count++;
+      visibility=min(visibility,smoothstep(-blur,blur,-margin));
+    }
+    let t=smallest(edge);let advance=edge<=vec3f(t);
+    i+=select(vec3i(0),vec3i(1,1,-1),advance);
+    edge+=select(vec3f(0),pitch/abs(sun),advance);
+  }
+  if(count==0u || (count==1u && stone[ids.x].shape==BOX)){return visibility;}
+  // Integrate the UNION of overlapping silhouettes. In particular, there
+  // is no penumbra along the mortar line between two solid stones.
+  let x=normalize(cross(sun,up));let y=cross(x,sun);
+  var clear=0.;
+  const samples=128;
+  for(var k=0;k<samples;k++){
+    let t=f32(k)+.5;let a=t*2.39996323;
+    let d=sun+.008*sqrt(t/f32(samples))*(cos(a)*x+sin(a)*y);
+    // The widened bins already contain the entire light cone. Reuse its
+    // candidates instead of walking the world for each point on the sun.
+    let iv=inv(d);var blocked=false;
+    for(var j=0u;j<min(4u,count);j++){
+      if(intersect(ids[j],o,d,iv,48.,false).id!=skyID){blocked=true;break;}
+    }
+    if(count>4u && !blocked){blocked=nearest(o,d,48.,false).id!=skyID;}
+    if(!blocked){clear+=1./f32(samples);}
+  }
+  return clear;
+}
+fn normalAt(b:Block,p:vec3f,n:vec3f)->vec3f {
+  let r=b.trim.x;
+  if(r==0. || (r<.02 && (b.hi.y-p.y>r || abs(n.x)>.5))){return n;}
+  if(b.shape==COLUMN) {
+    let a=p-b.center;
+    let v=vec2f(length(a.xz)-b.r,max(b.lo.y-p.y,p.y-b.hi.y))+r;
+    if(smallest(vec3f(v,1.))<=0.){return n;}
+    let q=normalize(v);
+    return vec3f(q.x*normalize(a.xz),q.y*sign(n.y+a.y-(b.hi.y-b.lo.y)*.5)).xzy;
+  }
+  let v=max(p-b.hi, b.lo-p)+r;
+  return normalize(max(vec3f(0),v)*sign(p-.5*(b.lo+b.hi))+.00002*n);
+}
+// Finite receiver correction. Probes are set back from the wall. Between the
+// sample and the hit, replace the intercepted fraction of its hemisphere with
+// diffuse exitance of the adjacent face. Integrate d*x / (pi*r^4) first
+// along the normal, then along the finite breadth of the return. Two such
+// integrals bound a rectangle, including receivers beyond the ends of a step.
+fn stripFactor(d:f32,h:f32,edges:vec2f)->f32 {
+  let r=inverseSqrt(d*d+h*h);let a=atan(edges*r);
+  return d*r*(a.y-a.x)*.159154943;
+}
+fn localTransfer(p:vec3f,n:vec3f,shading:vec3f)->f32 {
+  // Resolve both sides of a corner in the same incident directional field.
+  // Offsetting a second lookup through the return can pick up exterior sky.
+  let f=indirect(p,n); let incident=lobe(shading,f);
+  var diffuse=0.;var total=0.;
+  if(!inside(cell(p))){return incident;}
+  let k=offset(cell(p));var factor=0.;var normal=vec3f(0);var site=p;
+  for(var j=refs[k];j<refs[k+1];j++){
+    let b=stone[refs[j]];
+    if(b.shape!=BOX && b.shape!=COLUMN){continue;}
+    let halfSize=.5*(b.hi-b.lo);let delta=.5*(b.hi+b.lo)-p;
+    let radius=dot(halfSize,abs(n));let v=dot(n,delta);
+    if(v+radius<.002 || v-radius>1.2){continue;}
+    var point=clamp(p,b.lo,b.hi);
+    if(b.shape==COLUMN){
+      let a=p.xz-b.center.xz;
+      point=vec3f(b.center.xz+a*min(1.,b.r/max(.0001,length(a))),point.y).xzy;
+    }
+    let gap=p-point;let dist=length(gap);if(dist<.00001 || dist>1.2){continue;}
+    let front=max(0.,v-radius);let back=min(1.8,v+radius);
+    let planar=largest(abs(n))>.99999 && b.shape==BOX;
+    let tangent=gap-n*dot(gap,n);
+    for(var face=0;face<select(1,3,planar);face++){
+      var a=tangent;
+      if(planar){a=vec3f(0);a[face]=tangent[face];}
+      let d=length(a);if(d<.0002){continue;}
+      let axis=a/d;let side=cross(axis,n);
+      let width=dot(halfSize,abs(side));
+      let edges=dot(delta,side)+vec2f(-width,width);
+      let omega=(stripFactor(d,front,edges)-stripFactor(d,back,edges))*(1.-smoothstep(.02,1.2,dist));
+      if(omega<=.0001){continue;}
+      let weight=omega*omega;
+      total+=weight;diffuse+=weight*lobe(axis,f);
+      if(omega>factor){
+        factor=omega;normal=axis;
+        site=point+.003*axis+n*min(.24*(back-front),d*.55);
+      }
+    }
+  }
+  if(factor<.001){return incident;}
+  // Solve the pair of diffuse form factors including their mutual return.
+  // A bright step lights its riser; the same step in shade returns less.
+  let other=diffuse/total;
+  let coupling=factor*rho;
+  let reflected=(other+coupling*incident)*(1.-factor)/(1.-coupling*coupling);
+  var sunlit=0.;
+  if(dot(normal,sun)>0. && !filled(site)){sunlit=beam*dot(normal,sun)*daylight(site)*factor*factor/total;}
+  return mix(incident,rho*(reflected+sunlit),factor);
+}
+fn capillary(x:vec2f,t:f32)->vec2f {
+  let a=vec2f(.94,-.34);let b=vec2f(.57,.82);let c=vec2f(-.28,.96);
+  let u=x+.036*vec2f(sin(11.*dot(x,b)-t*1.4),cos(17.*dot(x,a)+t*1.9));
+  return .008*a*cos(86.*dot(u,a)-t*3.65)+.006*b*cos(117.*dot(u,b)+t*4.26)
+    +.006*c*cos(94.*dot(x,c)+3.*sin(13.*dot(u,b)-t)+t*3.8);
+}
+// One slope spectrum, integrated over the ray footprint. A grazing view
+// sees a much longer strip of water than the refracted solar pencil does.
+fn wave(q:vec2f,footprint:f32)->vec2f {
+  let p=q+cam.origin.xy;let t=cam.time;
+  let a=vec2f(.94,.34);let b=vec2f(-.52,.855);let c=vec2f(.25,-.968);let d=vec2f(-.86,-.51);
+  let u=p+.025*vec2f(sin(dot(p,d)*7.+t),cos(dot(p,a)*9.-t));
+  return a*(.011*cos(6.4*dot(p,a)-t*1.12))+b*(.013*cos(10.7*dot(u,b)+t*1.46))+
+    (1.-smoothstep(.025,.21,footprint))*(c*(.008*cos(17.4*dot(u,c)+t*1.83))+d*(.006*cos(25.8*dot(u,d)-t*2.37)))+
+    (1.-smoothstep(.01,.085,footprint))*(b*(.005*cos(39.*dot(p,b)-t*2.7))+a*(.005*cos(51.*dot(u,a)+t*3.1))+
+    d*(.004*cos(72.*dot(u,d)+t*3.6)))+capillary(p,t)*(1.-smoothstep(.008,.028,footprint));
+}
+fn waterNormal(p:vec2f,t:f32,cosine:f32)->vec3f {
+  let footprint=2.*cam.dy*t/(cam.origin.w*sqrt(max(.025,cosine)));
+  return normalize(vec3f(wave(p,footprint),1.).xzy);
+}
+fn slope(q:vec2f,transmit:bool,footprint:f32)->vec2f {
+  let n=normalize(vec3f(wave(q,footprint),1.).xzy);
+  let d=select(reflect(-sun,n),refract(-sun,n,eta),transmit);
+  return d.xz/abs(d.y);
+}
+// Differential area of a pencil of sun rays. Evaluate at the inverse-mapped
+// water point. A finite disc and finite wave bandwidth bound the fold gain.
+fn focus(p:vec2f,height:f32,transmit:bool)->f32 {
+  let footprint=.015*height;
+  let s=slope(p,transmit,footprint);
+  let u=vec2f(1,0)+(slope(p+vec2f(.008,0),transmit,footprint)-s)*(min(height,2.7)/.008);
+  let v=vec2f(0,1)+(slope(p+vec2f(0,.008),transmit,footprint)-s)*(min(height,2.7)/.008);
+  let area=abs(u.x*v.y-u.y*v.x);
+  return min(3.,1./sqrt(.09+area*area));
+}
+fn rim(b:Block,p:vec2f)->f32 {
+  let v=min(b.hi.xz-p,p-b.lo.xz);return smoothstep(0.,.46,min(v.x,v.y));
+}
+fn air(p:vec3f,d:vec3f,h:Hit)->vec3f {
+  if(h.id==skyID){
+    // A ray escaping above the roof is sky. Long, nearly level paths
+    // instead fade into the same air as distant masonry.
+    if(d.y<=0. || p.y<9.){return vec3f(.084,.09,.097);}
+    return vec3f(3.34,3.66,4.1)*sky(d)+vec3f(8.)*pow(max(0.,dot(d,sun)),340.);
+  }
+  let b=stone[h.id];let n=normalAt(b,p,h.n);let q=p+.003*h.n;
+  let bounce=localTransfer(q,h.n,n);
+  var direct=0.;
+  if(dot(n,sun)>0.){direct=beam*dot(n,sun)*daylight(q);}
+  if(n.y<.9){
+    let toPool=vec3f(sun.x,-sun.y,sun.z);
+    let c=dot(n,toPool);
+    if(c>0.) {
+      let w=nearest(q,toPool,32.,true);
+      if(w.id!=skyID && stone[w.id].shape==POOL){
+        let water=q+toPool*w.t;
+        let light=daylight(water+.002*up)*rim(stone[w.id],water.xz);
+        if(light>0.){
+          let bands=focus(water.xz,w.t*sun.y,false);
+          let gain=fresnel(sun.y,-refract(-sun,up,eta).y);
+          direct+=beam*gain*c*light*mix(bands,1.,smoothstep(2.,14.,w.t))*(1.-smoothstep(16.,32.,w.t));
+        }
+      }
+    }
+  }
+  let stoneLight=rho*(vec3f(1.01,1.,.974)*direct+vec3f(.99,1.,1.005)*bounce);
+  return mix(vec3f(.084,.09,.097),stoneLight,exp(-.0022*h.t)*(1.-smoothstep(103.,122.,h.t)));
+}
+fn lake(p:vec3f,d:vec3f,b:Block,n:vec3f)->vec4f {
+  let v=refract(d,n,eta);
+  let a=nearest(p-.001*up,v,8.,false);
+  let bed=p-.001*up+v*a.t;
+  let source=refract(-sun,up,eta);
+  let height=p.y-bed.y;
+  let point=vec3f(bed.xz-height*slope(bed.xz+height*source.xz/source.y,true,0.),p.y).xzy;
+  // The inverse ray can leave the basin or land inside a submerged pier.
+  // In either case there is no water interface here to focus the light.
+  let valid=all(point.xz>b.lo.xz) && all(point.xz<b.hi.xz) && !filled(point);
+  var light=lobe(a.n,indirect(bed,a.n));
+  if(valid && nearest(point-.001*up,normalize(bed-point),length(bed-point)-.006,false).id==skyID){
+    let spill=daylight(point+.002*up);
+    let gain=mix(1.,focus(point.xz,height,true),rim(b,point.xz)*(1.-smoothstep(8.,21.,distance(cam.eye,bed))));
+    light+=(1.-fresnel(sun.y,-source.y))*beam*spill*max(0.,dot(a.n,-source))*gain;
+  }
+  let transmission=exp(-extinction*(a.t+.43*(p.y-bed.y)));
+  let deep=light*mix(vec3f(.036,.095,.122),vec3f(.845,.925,.939),transmission);
+  let cosI=max(0.,-dot(n,d));let cosT=max(0.,-dot(n,v));
+  return vec4f(deep,fresnel(cosI,cosT));
+}
+@compute @workgroup_size(8,8) fn develop(@builtin(global_invocation_id) gid:vec3u){
+  let dim=textureDimensions(film);if(any(gid.xy>=dim)){return;}
+  let uv=(vec2f(gid.xy)+.5)/vec2f(dim)*2.-1.;
+  var d=normalize(cam.gaze+uv.x*cam.dx*cam.right-uv.y*cam.dy*cam.head);
+  var p=cam.eye;
+  var h=nearest(p,d,124.,true);
+  var transmitted=vec4f(0,0,0,1);
+  if(h.id!=skyID && stone[h.id].shape==POOL){
+    p+=h.t*d;
+    let n=waterNormal(p.xz,h.t,-d.y);
+    transmitted=lake(p,d,stone[h.id],n);
+    d=reflect(d,n);d.y=max(.0002,d.y);
+    p+=.002*up;
+    h=nearest(p,d,124.,false);
+  }
+  let color=mix(transmitted.rgb,air(p+h.t*d,d,h),transmitted.a);
+  textureStore(film,vec2i(gid.xy),vec4f(color,1));
+}
+@group(1) @binding(2) var film:texture_storage_2d<rgba16float,write>;
+`;
+
+export const print = /* wgsl */ `
+@group(0) @binding(0) var film:texture_2d<f32>;
+@group(0) @binding(1) var<storage,read_write> meter:array<f32>;
+@group(0) @binding(2) var<uniform> camera:array<vec4f,5>;
+var<workgroup> samples:array<f32,256>;
+fn luma(c:vec3f)->f32 {return dot(c,vec3f(.22,.69,.09));}
+@compute @workgroup_size(16,16) fn adapt(@builtin(local_invocation_id) p:vec3u,@builtin(local_invocation_index) lane:u32){
+  let size=vec2f(textureDimensions(film));
+  var sum=0.;
+  for(var i=0;i<4;i++){
+    let uv=(vec2f(p.xy)+.25+.5*vec2f(f32(i%2),f32(i/2)))/16.;
+    sum+=log(clamp(luma(textureLoad(film,vec2i(size*uv),0).rgb),.006,4.));
+  }
+  samples[lane]=sum;
+  for(var k=128u;k>0u;k>>=1u){workgroupBarrier();if(lane<k){samples[lane]+=samples[lane+k];}}
+  if(lane==0u){
+    let goal=clamp(.356/pow(exp(samples[0]/1024.),.59),.087,6.5);
+    meter[0]=select(mix(meter[0],goal,1.-exp(-camera[3].w*1.8)),goal,meter[0]==0.);
+  }
+}
+@group(0) @binding(3) var linear:sampler;
+@group(0) @binding(4) var<storage,read> exposure:array<f32>;
+@vertex fn vertex(@builtin(vertex_index) i:u32)->@builtin(position) vec4f {
+  return vec4f(f32((i<<1u)&2u)*2.-1.,f32(i&2u)*2.-1.,0,1);
+}
+fn paperAt(uv:vec2f)->vec3f {return textureSampleLevel(film,linear,uv,0.).rgb*exposure[0];}
+fn tone(c:vec3f)->vec3f {let x=c*1.62; return pow((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),vec3f(.67));}
+@fragment fn fragment(@builtin(position) p:vec4f)->@location(0) vec4f {
+  let s=1./camera[4].zw;let uv=p.xy*s;
+  let c=paperAt(uv);
+  let a=tone(paperAt(uv+vec2f(-s.x,0)));let b=tone(paperAt(uv+vec2f(s.x,0)));
+  let d=tone(paperAt(uv+vec2f(0,s.y)));let e=tone(paperAt(uv-vec2f(0,s.y)));
+  let diff=vec2f(luma(a-b),luma(d-e));
+  var color=tone(c);
+  if(dot(diff,diff)>.00035){
+    let v=normalize(vec2f(diff.y,diff.x))*s*1.14;
+    color=mix(color,(tone(paperAt(uv+v))+tone(paperAt(uv-v)))*.5,.62);
+  }
+  // Limit isolated sub-pixel highlights at critical water/stone angles.
+  let neighbours=(a+b+d+e)*.25;
+  let laplace=abs(luma(color-neighbours));
+  color=mix(color,neighbours,.54*smoothstep(.045,.32,laplace));
+  var glow=vec3f(0);
+  for(var i=0;i<16;i++) {
+    let k=f32(i);let r=1.4+.08*k*k;
+    let v=vec2f(cos(k*2.4),sin(k*2.4));
+    glow+=clamp(paperAt(uv+r*v*s)-1.3,vec3f(0),vec3f(2.));
+  }
+  return vec4f(color+glow*.003*(1.-color),1.);
+}
+`;

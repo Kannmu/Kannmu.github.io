@@ -23,7 +23,7 @@ STASH = json.loads((DOCS / STASH_MANIFEST).read_text(encoding='utf-8'))
 ASSETS = {
     'white_vault_css': 'games/white-vault/game.css',
     'white_vault_runtime': ('games/shared/navigation.js', 'games/shared/world-hash.mjs',
-                            'games/shared/ray-index.mjs', 'games/shared/diffuse-tail.mjs',
+                            'games/shared/diffuse-tail.mjs',
                             *(p.relative_to(DOCS).as_posix() for p in sorted((DOCS / 'games/white-vault').glob('*.mjs')))),
     'about_page_css': 'css/about-page.css',
     'site_css': 'css/site.css',

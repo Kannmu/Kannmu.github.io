@@ -1,70 +1,150 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { field, measure, reflections, route } from '../../../public/games/white-vault/sound.mjs';
+import {
+  field,
+  trace,
+  support,
+  depth,
+  COLUMN,
+  ARCH_Z,
+  GROIN,
+  DOME,
+  POOL,
+  SLOPE,
+} from '../../../public/games/white-vault/field.mjs';
+import { court, world } from '../../../public/games/white-vault/world.mjs';
+import { walker, walk } from '../../../public/games/white-vault/walk.mjs';
+import { measure, reflections, route } from '../../../public/games/white-vault/sound.mjs';
 
-// Exercise the real worker entry point, including structured clone, without
-// building a second, slightly different scene for light and sound tests.
-let tile;
-globalThis.self = {
-  postMessage(data, transfer) {
-    tile = structuredClone(data, { transfer });
-  },
-};
-await import('../../../public/games/white-vault/generate.mjs');
-async function bake(i, j) {
-  await self.onmessage({ data: [i, j] });
-  assert.ifError(tile.error);
-  assert.ok(tile.verts.every(Number.isFinite));
-  return tile;
-}
-const home = await bake(0, 0);
+const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ≠ ${b}`);
+const hall = court(0, 3),
+  home = world(hall.x, hall.z);
+const pos = (x, y, z) => [hall.x + x, hall.level + y, hall.z + z];
 
-test('ordered shared samples match across changes of width, orientation and datum', async () => {
-  function samples(t, dx, dz) {
-    const cut = t.cuts.find((c) => c.dx === dx && c.dz === dz);
-    assert.ok(cut.seam.length > 8);
-    return cut.seam.map((index) => {
-      const [x, y, z, nx, ny, nz] = t.verts.subarray(index - 6, index);
-      return [x + 64 * t.i, y + t.base, z + 64 * t.j, nx, ny, nz].map((v) => Math.round(v * 10000));
-    });
+test('rays starting inside cuts hit the soffit, not the box or sky', () => {
+  for (const shape of [ARCH_Z, GROIN, DOME]) {
+    const f = field(0, 0);
+    f.add(-4, 2, -4, 4, 8, 4, shape, 4, 1.4);
+    const s = f.finish();
+    const hit = trace(s, [2, 3, 2], [0, 1, 0]);
+    const rise = Math.sqrt(shape === DOME ? 8 : 12);
+    close(hit.t, rise - 1);
+    close(hit.n[1], -rise / 4);
+    if (shape === DOME) {
+      assert.equal(trace(s, [0, 3, 0], [0, 1, 0]), null);
+      close(trace(s, [0, 7, 0], [1, 0, 0]).t, 1.4);
+    }
   }
-  for (const [a, dx, dz] of [
-    [home, 0, -1],
-    [home, 1, 0],
-    [await bake(1, 1), 0, -1],
-    [await bake(0, 2), -1, 0],
+});
+
+test('a pier in a pool occludes both kinds of rays, the foot disc stops at its radius', () => {
+  const f = field(0, 0);
+  f.add(-4, -2, -4, 4, 0, 4);
+  f.add(-1, 0, -1, 1, 5, 1, COLUMN, 1);
+  f.add(-3, 0, -3, 3, 0.4, 3, POOL);
+  const s = f.finish();
+  assert.equal(support(s, 1.21, 0, 0), null);
+  assert.equal(support(s, 1.23, 0, 0), 0);
+  close(depth(s, 2, 0, 0), 0.4);
+  close(trace(s, [2, 2, 0], [-1, 0, 0]).t, 1);
+  close(trace(s, [2, 2, 0], [0, -1, 0]).t, 1.6);
+  close(trace(s, [2, 2, 0], [0, -1, 0], 10, false).t, 2);
+  assert.equal(route(s, [2, 2, 0], [0, 0.445, 0]), null);
+  assert.equal(route(s, [2, 2, 0], [-2, 2, 0])?.transmission === 1, false);
+});
+
+test('the inclined coping presents the same section to a foot and to a ray', () => {
+  const f = field(0, 0);
+  f.add(-1, -1, -4, 1, 4, 4, SLOPE, 0, -0.5);
+  f.add(1, -1, -4, 9, 4, 4, SLOPE, 0.5, 0);
+  const s = f.finish();
+  for (const [x, z, height, axis, grade] of [
+    [0, 2, 1, 2, -0.5],
+    [7, 1, 3, 0, 0.5],
   ]) {
-    const b = await bake(a.i + dx, a.j + dz);
-    assert.deepEqual(samples(a, dx, dz), samples(b, -dx, -dz));
+    const h = trace(s, [x, 5, z], [0, -1, 0]);
+    close(5 - h.t, height);
+    close(h.n[axis], -grade / Math.hypot(1, grade));
+    close(support(s, x, height, z, 0), height);
+    close(support(s, x, height, z), height + 0.11);
+  }
+  close(trace(s, [0, 1.5, 3], [0, 0, -1]).t, 2);
+});
+
+test('recentring changes neither exact intersections nor supporting surfaces', () => {
+  const p = pos(0, 1.58, 0),
+    other = world(p[0] - 19, p[2] + 22);
+  assert.notEqual(home.ox, other.ox);
+  for (let k = 0; k < 256; k++) {
+    const y = (k + 0.5) / 128 - 1,
+      r = Math.sqrt(1 - y * y),
+      a = k * 2.399963;
+    const ray = [Math.cos(a) * r, y, Math.sin(a) * r];
+    const u = trace(home, p, ray),
+      v = trace(other, p, ray);
+    assert.equal(u?.kind, v?.kind);
+    if (u) {
+      close(u.t, v.t);
+      u.n.forEach((n, j) => close(n, v.n[j]));
+    }
+  }
+  for (let z = -20; z <= 20; z += 0.13) {
+    const p = pos(0, 0, z),
+      bed = trace(home, pos(0, 1.5, z), [0, -1, 0], 5, false);
+    p[1] += 1.5 - bed.t;
+    close(support(home, ...p), support(other, ...p));
   }
 });
 
-test('the vaulted entrance and open court have different early reflections and decay', () => {
-  const world = field(home, (i, j) => (i || j ? null : home));
+test('actual footfalls cross a bath, street stair and underpass without a camera jump', () => {
+  const p = walker(home),
+    axes = { run: true, forward: 1, side: 0, turn: 0, tilt: 0 };
+  let f = home,
+    fields = 0,
+    immersed = false;
+  for (let i = 0; i < 1300; i++) {
+    const before = p.eye;
+    const { wet } = walk(p, f, axes, 1 / 55);
+    assert(Math.abs(before - p.eye) < 0.09);
+    immersed ||= wet > 0.45;
+    if (Math.abs(p.z - f.oz) > 14) {
+      f = world(p.x, p.z);
+      fields++;
+    }
+  }
+  assert(immersed && fields >= 4 && p.z < court(0, 2).z);
+});
+
+function stair(z) {
+  const [x, y, Z] = pos(0, 4, z);
+  return 4 - trace(home, [x, y, Z], [0, -1, 0], 6).t;
+}
+test('the enclosed street and open water have different echoes and decay', () => {
   function listen(z) {
-    const ear = [0, 1.59, z],
-      space = measure(world, ear);
-    assert.ok(space.high < space.low);
-    const echoes = reflections(world, space, ear, [0, 0.08, z]);
-    const wall = echoes.find((e) => Math.abs(e.dir[0]) > 0.9);
-    return { space, delay: wall.delay };
+    const floor = stair(z),
+      ear = pos(0, floor + 1.58, z),
+      space = measure(home, ear);
+    assert(space.high < space.low);
+    const echoes = reflections(home, space, ear, pos(0, floor + 0.08, z));
+    for (const echo of echoes) {
+      echo.image.forEach((v, i) => close(v, ear[i] + 343 * echo.delay * echo.dir[i]));
+    }
+    return { space, delay: echoes.find((e) => Math.abs(e.dir[0]) > 0.9).delay };
   }
-  const inside = listen(24.5),
+  const inside = listen(29),
     outside = listen(16);
-  assert.ok(inside.delay < 0.02 && outside.delay > 0.06);
-  assert.ok(outside.space.low > 1.5 * inside.space.low);
-  assert.ok(world.cast([0, 1.59, 24.5], [0, 1, 0]));
-  assert.equal(world.cast([0, 0.33, 1], [0, 1, 0]), null);
-  assert.ok(Math.abs(world.cast([0, 0.33, 1], [0, -1, 0]).distance - 0.72) < 0.001);
+  assert(inside.delay < 0.02 && outside.delay > 0.06);
+  assert(outside.space.low > inside.space.low && outside.space.escape > inside.space.escape);
+  assert(trace(home, pos(0, stair(29) + 1.58, 29), [0, 1, 0]));
+  assert.equal(trace(home, pos(0, 1.58, 0), [0, 1, 0]), null);
 });
 
-test('water has a direct path, a quieter filtered path through the opening, or no path', () => {
-  const world = field(home, (i, j) => (i || j ? null : home));
-  const path = (x) => route(world, [0, 1.59, 24.5], [x, -0.32, 11]);
+test('water is direct, filtered around a pier or unreachable', () => {
+  const path = (x) => route(home, pos(0, stair(29) + 1.58, 29), pos(x, -0.03, 13));
   const direct = path(0),
-    around = path(7);
+    around = path(5);
   assert.equal(direct.transmission, 1);
-  assert.ok(around.transmission < 1 && around.transmission > 0 && around.hz < direct.hz);
-  assert.ok(around.d > Math.hypot(7, 1.91, 13.5));
-  assert.equal(path(10), null);
+  assert(around.transmission < 1 && around.transmission > 0 && around.hz < direct.hz);
+  assert(around.d > Math.hypot(5, 1.61 + stair(29), 16));
+  assert.equal(path(4), null);
 });
