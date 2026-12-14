@@ -33,6 +33,20 @@ groups:
     name: 社交推理
     en: Social Deduction
 games:
+- id: white-vault
+  group: exploration
+  subgroup: sandbox
+  name: 白穹
+  updated_at: '2026-12-14'
+  tags: [3D, architecture, exploration, first-person, procedural, 水殿, 建筑, 漫游]
+  copy:
+    name: White Vault
+    description: Follow daylight through stone arcades, high galleries and still pools.
+    access: Walk in your browser
+    zh:
+      name: 白穹
+      description: 穿过幽暗的连拱廊，沿石阶走入洒满天光的水殿。
+      access: 在浏览器中漫游
 - id: infinite-castle
   group: exploration
   subgroup: sandbox

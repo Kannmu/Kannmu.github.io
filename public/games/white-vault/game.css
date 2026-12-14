@@ -1,0 +1,53 @@
+html,
+body,
+main,
+canvas {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+body {
+  background: #171717;
+  color: var(--text-primary);
+  font:
+    1rem/1.6 system-ui,
+    sans-serif;
+}
+canvas {
+  display: block;
+  outline: none;
+  touch-action: none;
+  cursor: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+#access {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  padding: 8vw;
+  background: var(--bg-canvas);
+}
+#access a {
+  color: inherit;
+  margin-right: 2em;
+}
+#access p {
+  max-width: 42em;
+}
+#access img {
+  vertical-align: middle;
+}
+html:has(canvas:focus) #access,
+html:has(canvas:active) #access,
+html.running #access:not(:focus-within) {
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+@media (scripting: enabled) {
+  html:not(.failed) #access:not(:focus-within) {
+    clip-path: inset(50%);
+    pointer-events: none;
+  }
+}
