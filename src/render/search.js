@@ -20,8 +20,9 @@ export default function renderSearchHtml({ document_lang, site } = {}) {
     <search>
       <form>
         <label id="search-label" for="search-input">${document_lang === 'zh-CN' ? `站内搜索` : `Search site`}</label>
-        <input type="search" id="search-input" name="q" autofocus autocomplete="off" maxlength="120" placeholder="${document_lang === 'zh-CN' ? `试试 LaTeX、CalcFlow 或摄影` : `Try LaTeX, CalcFlow, or photography`}">
+        <input type="search" id="search-input" name="q" autofocus autocomplete="off" maxlength="120" placeholder="${document_lang === 'zh-CN' ? `搜索文章、工具或数据集，支持拼音` : `Find articles, tools, or datasets`}">
       </form>
+      <small>${document_lang === 'zh-CN' ? `⌘ / Ctrl K 打开或关闭 · ↑ ↓ 选择 · 回车执行` : `⌘ / Ctrl K toggle · ↑ ↓ select · Enter run`}</small>
     </search>
     <p id="search-status" role="status" aria-atomic="true"></p>
     <button class="btn" type="button" data-search-retry hidden>${document_lang === 'zh-CN' ? `重试` : `Retry`}</button>

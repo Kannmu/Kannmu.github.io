@@ -17,6 +17,7 @@
     "/tools/kannmu-stash/app/assets/timeline.mjs",
     "/tools/kannmu-stash/app/assets/webmcp.mjs",
     "/tools/shared/clipboard-image.mjs",
+    "/tools/shared/local-pipeline.mjs",
     "/tools/shared/svg-render.mjs",
     "/tools/shared/toast.mjs"
   ],

@@ -1,0 +1,13 @@
+name = "kannmu-public-mcp"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+workers_dev = false
+
+routes = [
+  { pattern = "mcp.kannmu.com", custom_domain = true }
+]
+
+[assets]
+directory = "../../../dist"
+binding = "ASSETS"
+run_worker_first = ["/mcp"]

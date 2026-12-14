@@ -1,10 +1,11 @@
 const MARKDOWN_MEDIA_TYPE = 'text/markdown';
+const JSON_MEDIA_TYPE = 'application/json';
 const OFFLINE_MEDIA_TYPE = 'application/vnd.kannmu.offline-html';
 const MARKDOWN_TOKEN_DIVISOR = 4;
 const CONTENT_SIGNAL = 'ai-train=yes, search=yes, ai-input=yes';
 const DISCOVERY_LINK = '</.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json", </developers/openapi.json>; rel="service-desc"; type="application/json", </developers/>; rel="service-doc", </llms.txt>; rel="describedby"; type="text/plain"';
 
-function acceptsMarkdown(header) {
+function preferredType(header) {
   if (!header) return false;
   const ranges = header.split(',').map((part) => {
     const [mediaType, ...parameters] = part.trim().toLowerCase().split(';').map((value) => value.trim());
@@ -13,10 +14,29 @@ function acceptsMarkdown(header) {
     const value = quality === undefined ? 1 : /^(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/.test(q) ? Number(q) : 0;
     return { mediaType, value };
   });
-  const qualityFor = (mediaType) => ranges.find((range) => range.mediaType === mediaType)?.value ?? 0;
-  // Browser navigation includes wildcards. Markdown requires an explicit preference.
-  const htmlQuality = Math.max(qualityFor('text/html'), qualityFor('application/xhtml+xml'));
-  return qualityFor(MARKDOWN_MEDIA_TYPE) > htmlQuality;
+  const quality = type => Math.max(0, ...ranges.filter(r => r.mediaType === type).map(r => r.value));
+  const html = Math.max(quality('text/html'), quality('application/xhtml+xml'));
+  const markdown = quality(MARKDOWN_MEDIA_TYPE), json = quality(JSON_MEDIA_TYPE);
+  if (Math.max(markdown, json) <= html) return null;
+  return json > markdown ? JSON_MEDIA_TYPE : MARKDOWN_MEDIA_TYPE;
+}
+
+function htmlToJson(html, base) {
+  const plain = body => decodeEntities(body.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+  const title = plain(html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? '');
+  const meta = html.match(/<meta\b[^>]*name=["']description["'][^>]*>/i)?.[0] ?? '';
+  const description = decodeEntities(meta.match(/\scontent=(["'])(.*?)\1/i)?.[2] ?? '');
+  const main = visibleContent(html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1] ?? html);
+  const headings = [...main.matchAll(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/gi)].map(([, level, value]) => ({
+    level: Number(level), text: plain(value),
+  }));
+  const links = [];
+  for (const [, attrs, body] of main.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)) {
+    const raw = attrs.match(/\shref\s*=\s*(["'])(.*?)\1/i)?.[2];
+    const href = raw && safeUrl(decodeEntities(raw), base);
+    if (href) links.push({ href, label: plain(body), download: /\sdownload(?:\s|=|$)/i.test(attrs) });
+  }
+  return { url: base, title, description, headings, text: plain(main), links, machine_links: machineLinks(html, base) };
 }
 
 function decodeEntities(value) {
@@ -75,9 +95,9 @@ function machineLinks(html, base) {
     if (!raw || !title || attribute('rel') !== 'alternate' || attribute('hreflang')) continue;
     if (!['text/plain', 'text/csv', 'application/json'].includes(attribute('type'))) continue;
     const url = safeUrl(decodeEntities(raw), base);
-    if (url) links.push(`- [${decodeEntities(title)}](${url})`);
+    if (url) links.push({ title: decodeEntities(title), url, type: attribute('type') });
   }
-  return [...new Set(links)];
+  return [...new Map(links.map(link => [link.url, link])).values()];
 }
 
 function markdownTable(table, base) {
@@ -105,14 +125,18 @@ function markdownTable(table, base) {
       : `Showing the first ${MAX_MARKDOWN_ROWS} of ${count} rows here. See the full data for the remaining rows.`}` : ''}`;
 }
 
-function htmlToMarkdown(html, base) {
-  const links = machineLinks(html, base);
-  let source = html
+function visibleContent(html) {
+  return html
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/<noscript\b[^>]*>([\s\S]*?)<\/noscript>/gi, (_all, body) => /\bdata-tool-fallback\b/.test(body) ? body : '')
     .replace(/<(script|style|template|svg|head|nav|footer|aside)\b[\s\S]*?<\/\1>/gi, '')
     .replace(/<([a-z][\w-]*)\b[^>]*(?:\shidden(?=[\s=>])|\saria-hidden\s*=\s*["']true["'])[^>]*>[\s\S]*?<\/\1\s*>/gi, '');
 
+}
+
+function htmlToMarkdown(html, base) {
+  const links = machineLinks(html, base).map(({ title, url }) => `- [${title}](${url})`);
+  let source = visibleContent(html);
   // Keep one copy of each equation in Markdown, using the original TeX annotation.
   const equations = [];
   source = source.replace(/<math\b([^>]*)>([\s\S]*?)<\/math>/gi, (math, attributes, body) => {
@@ -219,24 +243,28 @@ export async function onRequest(context) {
   const navigation = context.request.headers.get('Sec-Fetch-Mode') === 'navigate';
   const accept = context.request.headers.get('Accept');
   const offline = accept === OFFLINE_MEDIA_TYPE;
-  if (navigation || response.status !== 200 || (!offline && !acceptsMarkdown(accept))) {
+  const format = preferredType(accept);
+  const json = format === JSON_MEDIA_TYPE;
+  if (navigation || response.status !== 200 || (!offline && !format)) {
     return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
   }
 
   // The worker caches the unmodified document, then restores its HTML type on replay.
-  const body = offline ? response.body : htmlToMarkdown(await response.text(), context.request.url);
-  headers.set('Content-Type', offline ? OFFLINE_MEDIA_TYPE : 'text/markdown; charset=utf-8');
+  const source = await response.text();
+  const body = offline ? source : json ? JSON.stringify(htmlToJson(source, context.request.url)) + '\n' : htmlToMarkdown(source, context.request.url);
+  headers.set('Content-Type', offline ? OFFLINE_MEDIA_TYPE : json ? 'application/json; charset=utf-8' : 'text/markdown; charset=utf-8');
   // Keep alternate representations out of the shared and browser HTTP caches.
   headers.set('Cache-Control', 'private, no-store');
   headers.set('CDN-Cache-Control', 'no-store');
   headers.set('Cloudflare-CDN-Cache-Control', 'no-store');
   if (offline) headers.set('X-Content-Type-Options', 'nosniff');
-  else headers.set('X-Markdown-Tokens', String(Math.ceil(new TextEncoder().encode(body).byteLength / MARKDOWN_TOKEN_DIVISOR)));
+  else if (!json) headers.set('X-Markdown-Tokens', String(Math.ceil(new TextEncoder().encode(body).byteLength / MARKDOWN_TOKEN_DIVISOR)));
   headers.delete('Content-Length');
   headers.delete('Content-Encoding');
   headers.delete('ETag');
+  headers.delete('Last-Modified');
   headers.delete('Content-Digest');
   return new Response(body, { status: response.status, statusText: response.statusText, headers });
 }
 
-export { acceptsMarkdown, htmlToMarkdown };
+export { htmlToMarkdown, htmlToJson };

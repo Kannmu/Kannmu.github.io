@@ -1,3 +1,4 @@
+import {receiveBatch, sendButtons} from '../shared/local-pipeline.mjs';
 import {downloadFile} from '../shared/runtime.js';
 import {withPhoto, canvasOf, encodeCanvas} from '../shared/local-photo.mjs';
 import {bindFileDrop, bindFilePicker} from '../shared/file-intake.mjs';
@@ -296,6 +297,17 @@ async function action(task,clipboard = false) {
 }
 el('save').onclick = () => action(async () => downloadFile(await output(records[active]),outname(records[active],active)));
 el('copy-img').onclick = () => action(() => navigator.clipboard.write([new ClipboardItem({'image/png':output(records[active],'image/png')})]),true);
+sendButtons('livecrop', el('zip').parentElement, (_to, send) => action(async () => {
+  async function* crops() {
+    for (const [i, record] of records.entries()) {
+      progress(text.exporting, i+1, records.length);
+      const image = await output(record);
+      yield new File([image], outname(record, i), {type: image.type});
+    }
+  }
+  await send(crops());
+}));
+void receiveBatch('livecrop', add, notice);
 el('zip').onclick = () => action(async () => {
   const {zipStored} = await import('../shared/zip-store.mjs');
   async function* entries() {

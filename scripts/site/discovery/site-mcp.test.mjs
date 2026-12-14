@@ -87,7 +87,14 @@ test('real HTTP initialize, initialized, tool listing and versioned tool call', 
     response = await send(rpc('tools/list'), version);
     const { result } = await response.json();
     assert.equal(response.status, 200);
-    assert.deepEqual(result.tools.map(tool => tool.name), [capability]);
+    assert.deepEqual(result.tools.map(tool => tool.name), [
+      capability,
+      'compare_ai_model_prices',
+      'plan_gguf_size',
+      'search_journal_apc',
+      'search_paper_status',
+      'calculate_china_holidays',
+    ]);
     assert.equal(result.tools[0].annotations.readOnlyHint, true);
     assert.equal(assetRequests.length, 0);
 

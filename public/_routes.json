@@ -18,6 +18,7 @@
     "/ads.txt",
     "/sw.js",
     "/robots.txt",
+    "/llms.txt",
     "/sitemap.xml",
     "/tools/catalog.json",
     "/games/catalog.json",
@@ -35,6 +36,7 @@
     "/gyms/*/examples/*",
     "/gyms/*/spec/*",
     "/gyms/*/results/*",
+    "/tools/*/llms.txt",
     "/tools/*/data.json",
     "/about/profile.json",
     "/*.json"

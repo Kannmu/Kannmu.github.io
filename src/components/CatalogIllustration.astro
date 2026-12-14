@@ -7,10 +7,10 @@ const image = preview && previews[`../assets/catalog/${preview}`];
 if (preview && !image) throw new Error(`Missing preview for ${section}/${id}: ${preview}`);
 ---
 {image ? (
-  <img class="catalog-illustration" data-motif={motif} src={image.src} width={image.width} height={image.height}
+  <img class="catalog-illustration" data-motif={motif} style={`view-transition-name: catalog-cover-${id}`} src={image.src} width={image.width} height={image.height}
     alt="" aria-hidden="true" loading="lazy" decoding="async" />
 ) : (
-  <svg class="catalog-illustration" data-motif={motif} viewBox="0 0 160 96" aria-hidden="true" focusable="false">
+  <svg class="catalog-illustration" data-motif={motif} style={`view-transition-name: catalog-cover-${id}`} viewBox="0 0 160 96" aria-hidden="true" focusable="false">
     <g class="catalog-illustration__drawing" set:html={markup} />
   </svg>
 )}

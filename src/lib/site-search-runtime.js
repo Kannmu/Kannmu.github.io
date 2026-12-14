@@ -19,7 +19,14 @@
     else if (opener !== document.body) button.focus();
   });
   document.addEventListener('keydown', (event) => {
-    if (event.defaultPrevented || document.querySelector('dialog[open]') || event.key !== '/' || event.isComposing ||
+    if (event.defaultPrevented || event.isComposing || event.altKey) return;
+    if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'k') {
+      if (document.querySelector('dialog[open]:not(#searchPage)')) return;
+      event.preventDefault();
+      if (!event.repeat) dialog.open ? dialog.close() : open();
+      return;
+    }
+    if (dialog.open || document.querySelector('dialog[open]') || event.key !== '/' ||
         event.ctrlKey || event.metaKey || event.altKey || event.target.isContentEditable ||
         event.target.closest?.('input, textarea, select')) return;
     event.preventDefault();

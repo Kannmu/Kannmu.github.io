@@ -12,6 +12,7 @@
   function consider(event) {
     if (event.pointerType === 'touch' || event.buttons) return;
     const anchor = event.target?.closest?.('a[href]');
+    if (anchor?.matches('.toolbox-open') && HTMLScriptElement.supports?.('speculationrules') && document.querySelector('script[type="speculationrules"]')) return;
     if (anchor === pending || seen.size >= 3) return;
     cancel();
     if (!anchor || (event.type === 'focusin' && !anchor.matches(':focus-visible')) || anchor.hasAttribute('download') || anchor.target && anchor.target !== '_self' || anchor.relList.contains('nofollow')) return;

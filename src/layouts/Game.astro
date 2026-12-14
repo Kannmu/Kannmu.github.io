@@ -1,4 +1,5 @@
 ---
+import { catalogHeading } from '../lib/catalog-heading.js';
 import seo from '../render/seo-head.js';
 import ads from '../render/ads.js';
 import icons from '../render/site-icons.js';
@@ -38,6 +39,6 @@ const schema = { '@context':'https://schema.org', '@type':'VideoGame', name:page
 </head>
 <body>
   {!page.immersive && <Fragment set:html={header({document_lang:page.lang,page,site},{main_id:page.game_id === 'infinite-castle' ? 'castle' : 'game'})} />}
-  <Fragment set:html={bodyMarkup(page, site)} />
+  <Fragment set:html={catalogHeading(bodyMarkup(page, site), 'games', page.game_id)} />
   <script is:inline data-cfasync="false" type="module" crossorigin="anonymous" src={`${base}${page.game_entry ?? 'app.js'}${runtime ? `?v=${runtime}` : ''}`}></script>
 </body></html>

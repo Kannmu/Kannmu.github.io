@@ -5,6 +5,7 @@ export default function renderPagesToolsTextFileMergerSwJs({ site } = {}) {
     ...toolOfflineShellAssets(site),
     './style.css', './app.mjs', './merge.mjs', './sort.mjs', './viewer.mjs', './offline.mjs',
     './manifest.webmanifest', './icon-192.png', './icon-512.png',
+    '../shared/local-pipeline.mjs',
     '../shared/document-text.mjs', '../shared/document-word-output.mjs',
   ];
   return `importScripts('/js/offline-document.js');

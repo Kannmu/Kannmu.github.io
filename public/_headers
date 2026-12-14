@@ -43,8 +43,22 @@ https://kannmu-github-io.pages.dev/*
   Cache-Control: no-cache
 
 # Machine-readable discovery resources.
+/llms.txt
+  Content-Type: text/plain; charset=utf-8
+  Access-Control-Allow-Origin: *
+  X-Robots-Tag: noindex
+
 /
   Link: </.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json", </developers/openapi.json>; rel="service-desc"; type="application/json", </developers/>; rel="service-doc", </llms.txt>; rel="describedby"; type="text/plain"
+
+/tools/:tool/data.json
+  Access-Control-Allow-Origin: *
+
+/tools/:tool/llms.txt
+  Access-Control-Allow-Origin: *
+
+/tools/shared/local-pipeline.mjs
+  Cache-Control: no-cache
 
 /.well-known/api-catalog
   Content-Type: application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"
