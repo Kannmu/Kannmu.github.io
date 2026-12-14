@@ -817,6 +817,36 @@
     ]
   },
   {
+    "id": "local-pipeline",
+    "kind": "browser",
+    "summary": "基于 OPFS 的同源本地文件管道，将工具组合成有向图。",
+    "keywords": [
+      "OPFS",
+      "File System Access",
+      "pipeline",
+      "graph",
+      "local files",
+      "本地文件",
+      "管道",
+      "工具串联"
+    ],
+    "source": [
+      "public/tools/shared/local-pipeline.mjs",
+      "public/js/local-pipeline-bridge.mjs"
+    ],
+    "usage": "用 graph 声明允许的工具边；发送方调用 sendButtons 或 sendBatch，接收方调用 receiveBatch。批次仅短暂写入当前 origin 的 OPFS，并通过 sessionStorage 传递批次名；业务工具负责把 File 接入自己的现有导入函数。",
+    "examples": [
+      "public/tools/kannmu-culling/app.mjs",
+      "public/tools/livecrop/app.mjs",
+      "public/tools/kannmu-stash/app/assets/app.mjs",
+      "src/render/static-tools/shells/pholo.js"
+    ],
+    "tests": [
+      "scripts/site/reuse/reuse.test.mjs",
+      ".github/workflows/tools-check.yml"
+    ]
+  },
+  {
     "id": "locale",
     "kind": "component",
     "summary": "站点语言路由、无脚本语言链接和偏好。",

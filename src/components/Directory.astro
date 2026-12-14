@@ -68,3 +68,4 @@ const shelves = groups.map(group => {
     </div></div>
   </div>
 </article>
+{(section === 'tools' || section === 'games') && <script is:inline data-cfasync="false" type="speculationrules" set:html={JSON.stringify({prerender: [{where: {and: [{selector_matches: '.toolbox-open'}, {href_matches: `/${section}/*`}]}, eagerness: 'moderate'}]})} />}

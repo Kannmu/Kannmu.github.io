@@ -10,8 +10,8 @@ function setupSearch(dialog) {
   const archiveURL = new URL(archive.href);
   const lang = document.documentElement.lang;
   const zh = lang === 'zh-CN';
-  const types = zh ? { article: '文章', tool: '工具', game: '游戏', gym: '训练场', portfolio: '摄影' } :
-    { article: 'Article', tool: 'Tool', game: 'Game', gym: 'Gym', portfolio: 'Photography' };
+  const types = zh ? { dataset: '下载 JSON', article: '文章', tool: '工具', game: '游戏', gym: '训练场', portfolio: '摄影' } :
+    { dataset: 'Download JSON', article: 'Article', tool: 'Tool', game: 'Game', gym: 'Gym', portfolio: 'Photography' };
   let lookup, request, failed = false, composing = false;
   let updateFrame = null, renderedQuery, renderedState;
 
@@ -21,7 +21,12 @@ function setupSearch(dialog) {
       import(dialog.dataset.jsonModule || './fetch-json.mjs')
         .then(({ fetchJson }) => fetchJson(dialog.dataset.index)),
     ]);
-    const index = buildArticleSearch(entries);
+    const downloads = entries.filter(entry => entry.dataset).map(entry => ({
+      ...entry, type: 'dataset', note: `data:${entry.note}`, url: entry.dataset, has_translation: false,
+      title: `${zh ? '下载' : 'Download'} ${entry.title}`, subtitle: entry.dataset,
+      keywords: `${entry.keywords} 数据集 下载 xiazai shujuji dataset download json`,
+    }));
+    const index = buildArticleSearch([...entries, ...downloads]);
     return (query) => findArticles(index, query, lang);
   }
 
@@ -80,6 +85,7 @@ function setupSearch(dialog) {
       item.className = 'search-result';
       const link = document.createElement('a');
       link.href = entry.url;
+      if (entry.type === 'dataset') link.download = entry.url.split('/').slice(-2).join('-');
       if (entry.has_translation && entry.lang === 'en') {
         const destination = new URL(link.href);
         destination.searchParams.set('lang', 'en');
@@ -130,7 +136,12 @@ function setupSearch(dialog) {
   input.addEventListener('input', (event) => { if (!composing && !event.isComposing) scheduleUpdate(); });
   input.addEventListener('compositionstart', () => { composing = true; cancelUpdate(); });
   input.addEventListener('compositionend', () => { composing = false; scheduleUpdate(); });
-  input.form.addEventListener('submit', (event) => { event.preventDefault(); updateResults({ retrying: true }); });
+  input.form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (composing) return;
+    updateResults({ retrying: true });
+    results.querySelector('a')?.click();
+  });
   retry.addEventListener('click', () => { input.focus(); updateResults({ retrying: true }); });
   dialog.addEventListener('cancel', (event) => { if (composing) event.preventDefault(); });
   dialog.addEventListener('keydown', (event) => {

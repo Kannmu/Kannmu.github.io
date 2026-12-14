@@ -1,3 +1,4 @@
+import { pinyin } from 'pinyin-pro';
 import renderSiteContentArticleTopicSearchHtml from '../site-content/article-topic-search.js';
 import renderSiteContentSearchCatalogEntryJson from '../site-content/search-catalog-entry.js';
 import { entriesOf, fallback, sizeOf } from '../../lib/format.js';
@@ -82,6 +83,21 @@ export default function renderPagesSearchJson({ site } = {}) {
        "title": ${JSON.stringify(portfolio?.title ?? null) ?? ''}, "subtitle": ${JSON.stringify(String(portfolio?.description ?? '').replace(/<[^>]*>/g, '') ?? null) ?? ''},
        "url": ${JSON.stringify(portfolio?.url ?? null) ?? ''}}`;
   }
-  return `[${String(search_entries ?? '').replace(',', '') ?? ''}]
-`;
+  const entries = JSON.parse(`[${search_entries.replace(',', '')}]`);
+  const tools = new Map(items2.map(tool => [tool.id, tool]));
+  for (const entry of entries) {
+    const id = entry.note.split(':')[1];
+    const tool = entry.type === 'tool' && tools.get(id);
+    if (tool?.machine?.data) entry.dataset = `/tools/${id}/${tool.machine.data}`;
+    const aliases = [entry.keywords, id, entry.tags];
+    if (id === 'pholo') aliases.push('拼图 排版 collage');
+    if (id === 'kannmu-culling') aliases.push('选片 筛片');
+    const han = `${entry.title} ${aliases.join(' ')}`.match(/\p{Script=Han}+/gu) ?? [];
+    for (const phrase of new Set(han)) {
+      const words = pinyin(phrase, { toneType: 'none', type: 'array' });
+      aliases.push(words.join(''), words.map(word => word[0]).join(''));
+    }
+    entry.keywords = [...new Set(aliases.filter(Boolean))].join(' ');
+  }
+  return JSON.stringify(entries) + '\n';
 }

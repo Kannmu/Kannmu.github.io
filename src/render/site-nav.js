@@ -55,7 +55,7 @@ export default function renderSiteNavHtml({ document_lang, page, site } = {}) {
         site,
       }, { inline: true })}
 
-      <button class="tool-btn" id="searchOpen" type="button" hidden aria-label="${document_lang === 'zh-CN' ? `站内搜索` : `Search site`}" title="${document_lang === 'zh-CN' ? `站内搜索` : `Search site`}" aria-haspopup="dialog" aria-controls="searchPage">
+      <button class="tool-btn" id="searchOpen" aria-keyshortcuts="Control+K Meta+K" type="button" hidden aria-label="${document_lang === 'zh-CN' ? `站内搜索` : `Search site`}" title="${document_lang === 'zh-CN' ? `站内搜索 (Ctrl/⌘ K)` : `Search site (Ctrl/⌘ K)`}" aria-haspopup="dialog" aria-controls="searchPage">
         ${renderUiIconHtml(
           {
             site,

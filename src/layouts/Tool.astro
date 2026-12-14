@@ -1,4 +1,5 @@
 ---
+import { catalogHeading } from '../lib/catalog-heading.js';
 import Icon from '../components/Icon.astro';
 import meta from '../render/meta.js';
 import ads from '../render/ads.js';
@@ -69,7 +70,7 @@ const context = { page: page, site: site, tool_meta: tool, tool_base: base, tool
 <body class={`kt kt-${page.tool_id}`}>
   <Fragment set:html={header({document_lang:lang,page,site},{main_id:'main'})} />
   <main class="kt-shell kt-main" id="main" tabindex="-1">
-    <Fragment set:html={page.tool_native ? app(context) : bodyMarkup(page,site)} />
+    <Fragment set:html={catalogHeading(page.tool_native ? app(context) : bodyMarkup(page,site), 'tools', page.tool_id)} />
     <Fragment set:html={fallback(context,{force:page.tool_native})} />
   </main>
   <footer class="kt-footer"><div class="kt-shell">

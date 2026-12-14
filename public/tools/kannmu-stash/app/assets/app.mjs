@@ -1,3 +1,4 @@
+import { receiveBatch } from '../../../shared/local-pipeline.mjs';
 import { bindFilePicker } from '../../../shared/file-intake.mjs';
 import { capturedText, prepareCapture } from './capture.mjs';
 import { confirmAction, dialog, make, makeButton, optionMenu, markCopied } from './dom.mjs';
@@ -8,6 +9,7 @@ import { createToast } from '../../../shared/toast.mjs';
 import { playUISound } from '/js/ui-sound.mjs';
 import { writeClipboardPNG } from '../../../shared/clipboard-image.mjs';
 import { renderSVGBlob } from '../../../shared/svg-render.mjs';
+import { sendButtons } from '../../../shared/local-pipeline.mjs';
 
 const pageSize = 36;
 const day = 86_400_000;
@@ -451,6 +453,15 @@ export async function mount({ root, lang, downloadFile, storage, createCopyFeedb
     if (selected.length > 1 && selected.every(originalIsText)) nodes.push(button(t('Merge text', '合并文本'), () => mergeSelected(selected)));
     nodes.push(button(t('Done', '完成'), () => { setBatch(false); selectButton.focus(); }));
     batchbar.replaceChildren(...nodes);
+    const transfer = sendButtons('kannmu-stash', batchbar, async (_to, send) => {
+      if (!selected.length) return;
+      await send(await Promise.all(selected.map(async item => {
+        const blob = await readBlob(item);
+        return new File([blob], item.name || 'stash-item', { type: item.type || blob.type, lastModified: item.updatedAt || item.createdAt || Date.now() });
+      })));
+      setBatch(false);
+    });
+    for (const control of transfer) control.disabled = !selected.length;
   }
 
   function mergeSelected(selected) {
@@ -630,7 +641,11 @@ export async function mount({ root, lang, downloadFile, storage, createCopyFeedb
     });
   }
 
-  bindFilePicker(fileInput, files => ingest(files.map(file => ({ file }))), { triggers: [filesButton] });
+  const takeFiles = files => ingest(files.map(file => ({ file })));
+  void receiveBatch('kannmu-stash', takeFiles, message => {
+    const error = make('p'); error.role = 'alert'; error.textContent = message; root.prepend(error);
+  });
+  bindFilePicker(fileInput, takeFiles, { triggers: [filesButton] });
   bindFilePicker(restoreInput, ([file]) => inspectFile(file));
   const droppable = transfer => !transfer?.types?.includes('application/x-kannmu-stash-favorite') &&
     ['Files', 'text/plain', 'text/html', 'text/uri-list'].some(type => transfer?.types?.includes(type));

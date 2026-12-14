@@ -1,3 +1,4 @@
+import { sendButtons } from '../shared/local-pipeline.mjs';
 import { downloadFile } from '../shared/runtime.js';
 import { bindMarqueeSelection } from '../shared/marquee-selection.mjs';
 import { bindFileDrop, bindFilePicker } from '../shared/file-intake.mjs';
@@ -159,7 +160,26 @@ function mount(root, copy, lang) {
     if (image.loading !== loading) image.loading = loading;
   }
 
+  let sending = false;
+  const transfer = sendButtons('kannmu-culling', selectionCount.parentElement, async (to, send) => {
+    if (sending || !selected.size) return;
+    if (to === 'livecrop' && selected.size > 64) {
+      setText(status, lang === 'zh-CN' ? 'LiveCrop 每批最多 64 张照片。' : 'LiveCrop accepts up to 64 photos per batch.');
+      return;
+    }
+    const photos = [...selected].sort((a, b) => a.index - b.index);
+    const order = new Map(ranked.map((photo, i) => [photo, i]));
+    photos.sort((a, b) => (order.get(a) ?? Infinity) - (order.get(b) ?? Infinity));
+    sending = true;
+    syncSelection();
+    setText(status, lang === 'zh-CN' ? '正在本机暂存所选照片…' : 'Saving selected photos locally…');
+    try { await send(photos.map(photo => photo.blob)); }
+    catch { setText(status, lang === 'zh-CN' ? '本地暂存失败，请检查可用空间或减少照片。' : 'Local storage failed. Check free space or select fewer photos.'); }
+    finally { sending = false; syncSelection(); }
+  });
+
   function syncSelection() {
+    for (const button of transfer) button.disabled = sending || !selected.size;
     for (const { photo, checkbox } of shown) checkbox.checked = selected.has(photo);
     setInactive(remove, !selected.size);
     setText(selectionCount, format('selected', { count: selected.size }));

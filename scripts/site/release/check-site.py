@@ -553,13 +553,13 @@ def check_cloudflare_headers():
         "exclude": [
             "/api/*", "/css/*", "/js/*", "/assets/*", "/img/*", "/tools/*/assets/*",
             "/games/tactile-field/assets/*", "/portfolio/dist/assets/*", "/pwa/*", "/.well-known/*", "/auth.md", "/feed.xml", "/en/feed.xml",
-            "/ads.txt", "/sw.js", "/robots.txt", "/sitemap.xml", "/tools/catalog.json",
+            "/ads.txt", "/sw.js", "/robots.txt", "/sitemap.xml", "/llms.txt", "/tools/catalog.json",
             "/games/catalog.json", "/gyms/catalog.json",
             "/benchmarks", "/benchmarks/*", "/zh/benchmarks", "/zh/benchmarks/*",
             "/tools/ai-benchmark", "/tools/ai-benchmark/*",
             "/tools/benchmark-data-audit", "/tools/benchmark-data-audit/*",
             "/gyms/*/v1/*", "/gyms/*/v2/*",
-            "/gyms/*/examples/*", "/gyms/*/spec/*", "/gyms/*/results/*",
+            "/gyms/*/examples/*", "/gyms/*/spec/*", "/gyms/*/results/*", "/tools/*/llms.txt",
             "/tools/*/data.json", "/about/profile.json", "/*.json",
         ],
     }, "Cloudflare Pages routes must keep static data and assets out of Functions")
@@ -651,13 +651,13 @@ def check_versioned_assets():
     groups['/js/catalog-directory.mjs'] = ('/js/catalog-directory.mjs', '/js/catalog-search.mjs', '/js/catalog-favorites.mjs')
     groups['/tools/camera-prices/app.js'] += ('/tools/shared/csv-export.mjs', '/js/fetch-json.mjs')
     groups['/tools/livecrop/app.mjs'] = (
-        '/tools/livecrop/app.mjs', '/tools/shared/file-intake.mjs', '/tools/shared/sha256.mjs')
+        '/tools/livecrop/app.mjs', '/tools/shared/file-intake.mjs', '/tools/shared/local-pipeline.mjs', '/tools/shared/sha256.mjs')
     for slug, core in (('china-holiday-planner', 'core.mjs'), ('china-photo-light', 'light.mjs')):
         entry = f'/tools/{slug}/app.mjs'
         groups[entry] = (entry, f'/tools/{slug}/{core}', '/tools/shared/civil-date.mjs')
     groups['/tools/kannmu-culling/app.mjs'] = (
         '/tools/kannmu-culling/app.mjs', '/tools/kannmu-culling/rank.mjs', '/tools/shared/marquee-selection.mjs',
-        '/tools/shared/csv-export.mjs', '/tools/shared/file-intake.mjs', '/tools/shared/sha256.mjs')
+        '/tools/shared/csv-export.mjs', '/tools/shared/file-intake.mjs', '/tools/shared/local-pipeline.mjs', '/tools/shared/sha256.mjs')
     for path, routes in examples.items():
         paths = groups.get(path, (path,))
         assets = [output(name) for name in paths]

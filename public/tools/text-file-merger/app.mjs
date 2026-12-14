@@ -5,6 +5,7 @@ import { bindCardDrag } from './sort.mjs';
 import { createViewer } from './viewer.mjs';
 import './offline.mjs';
 import { registerWebMCP, schema } from '../shared/webmcp.mjs';
+import { receiveBatch } from '../shared/local-pipeline.mjs';
 
 const el = id => document.getElementById(`tm-${id}`);
 const board = el('board');
@@ -235,6 +236,11 @@ function addFileList(fileList) {
   const files = Array.from(fileList, file => ({ file, path: file.webkitRelativePath || file.name }));
   if (files.length) addFiles(() => files);
 }
+
+void receiveBatch('text-file-merger', addFileList, message => {
+  el('errors').textContent = message;
+  el('errors').hidden = false;
+});
 
 async function* droppedEntries(entries) {
   for (const entry of entries) {

@@ -55,6 +55,7 @@ ASSETS = {
         '../src/layouts/Tool.astro', '../src/render/site-locale.js', '../src/render/text-file-merger.js',
         '../src/render/pages/tools/text-file-merger/sw.js', '../src/lib/tool-offline-worker.js', 'js/offline-document.js',
         'tools/shared/document-text.mjs', 'tools/shared/document-word-output.mjs', 'js/browser-utils.mjs',
+        'tools/shared/local-pipeline.mjs',
         *(p.relative_to(DOCS).as_posix() for p in sorted((DOCS / 'tools/text-file-merger').iterdir())
           if p.suffix in {'.mjs', '.css', '.webmanifest'}),
     ),
@@ -80,8 +81,8 @@ ASSETS = {
     'kannmu_culling_css': 'tools/kannmu-culling/style.css',
     'kannmu_culling_js': (
         'tools/kannmu-culling/app.mjs', 'tools/kannmu-culling/rank.mjs', 'tools/shared/marquee-selection.mjs',
-        TOOL_CSV_EXPORT, 'tools/shared/file-intake.mjs', 'tools/shared/sha256.mjs'),
-    'livecrop_js': ('tools/livecrop/app.mjs', 'tools/shared/file-intake.mjs', 'tools/shared/sha256.mjs'),
+        TOOL_CSV_EXPORT, 'tools/shared/file-intake.mjs', 'tools/shared/local-pipeline.mjs', 'tools/shared/sha256.mjs'),
+    'livecrop_js': ('tools/livecrop/app.mjs', 'tools/shared/file-intake.mjs', 'tools/shared/local-pipeline.mjs', 'tools/shared/sha256.mjs'),
     'flight_planner_css': 'tools/flight-planner/flight-planner.css',
     'flight_planner_js': tuple(f'tools/flight-planner/{name}.mjs' for name in ('flight-planner', 'planner', 'globe', 'globe-labels')),
     'camera_prices_css': 'tools/camera-prices/style.css',
