@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "cadenceHours": 6,
-  "snapshotAt": "2026-12-12T21:02:55Z",
+  "snapshotAt": "2026-12-14T02:39:33Z",
   "providers": [
     {
       "id": "openai",
@@ -58,8 +58,8 @@
         "zh": "API 弃用时间表"
       },
       "url": "https://developers.openai.com/api/docs/deprecations/",
-      "snapshotAt": "2026-12-12T21:02:55Z",
-      "sha256": "7b346247af4756de4f982702203f7680add62efdf8d54d458cb3da9d4a9336c6"
+      "snapshotAt": "2026-12-14T02:39:33Z",
+      "sha256": "4bbabe5228bdc816f65034ce47e9a89177cb19c596f292409beee701acd2e152"
     },
     {
       "id": "anthropic-privacy",
@@ -195,6 +195,83 @@
     }
   ],
   "events": [
+    {
+      "id": "openai-api-deprecations-2026-12-14-0a83b73e4cca",
+      "documentId": "openai-api-deprecations",
+      "providerId": "openai",
+      "category": "deprecations",
+      "observedAt": "2026-12-14T02:39:33Z",
+      "kind": "observed",
+      "sourceUrl": "https://developers.openai.com/api/docs/deprecations/",
+      "previousSourceUrl": null,
+      "beforeSha256": "7b346247af4756de4f982702203f7680add62efdf8d54d458cb3da9d4a9336c6",
+      "afterSha256": "4bbabe5228bdc816f65034ce47e9a89177cb19c596f292409beee701acd2e152",
+      "counts": {
+        "added": 3,
+        "removed": 1
+      },
+      "hunks": [
+        {
+          "oldStart": 65,
+          "newStart": 65,
+          "lines": [
+            {
+              "type": "context",
+              "text": "For gpt-6.1-terra or gpt-6-luna, follow the migration quickstart.",
+              "oldNumber": 65,
+              "newNumber": 65
+            },
+            {
+              "type": "context",
+              "text": "In Codex, invoke the OpenAI Docs skill with $openai-docs and ask it to migrate your project to the recommended replacement.",
+              "oldNumber": 66,
+              "newNumber": 66
+            },
+            {
+              "type": "remove",
+              "text": "Before switching production traffic, use the same tasks to compare quality, latency, and cost per successful task, including usage from retries and corrections. If the old model has shut down, use saved outputs, timings, and usage as your baseline. If you have no saved results, compare the replacement against your application’s targets.",
+              "oldNumber": 67,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "Before switching production traffic, use the same tasks to compare quality, latency, and cost per successful task, including usage from retries and corrections. If the old model has shut down, use saved outputs, timings, and usage as your baseline.",
+              "oldNumber": null,
+              "newNumber": 67
+            },
+            {
+              "type": "add",
+              "text": "Look for model IDs in your eval assertions, including nested ones. If you replace a grader, check how often the new grader agrees with human labels. Use the same grader and rubric to score saved and new outputs.",
+              "oldNumber": null,
+              "newNumber": 68
+            },
+            {
+              "type": "add",
+              "text": "If you have no saved results or only scores from a different grader, compare the replacement model against your application’s targets.",
+              "oldNumber": null,
+              "newNumber": 69
+            },
+            {
+              "type": "context",
+              "text": "Update to OpenAI’s self-serve fine-tuning",
+              "oldNumber": 68,
+              "newNumber": 70
+            },
+            {
+              "type": "context",
+              "text": "On December 15, 2026, OpenAI will stop accepting new self-serve fine-tuning jobs and remove the Fine-tuning tab from the Platform dashboard. This moves the cutoff for new jobs up from January 6, 2027.",
+              "oldNumber": 69,
+              "newNumber": 71
+            }
+          ]
+        }
+      ],
+      "summary": {
+        "en": "New text: “Before switching production traffic, use the same tasks to compare quality, latency, and cost per successful task,…”",
+        "zh": "新增文字：“Before switching production traffic, use the same tasks to compare quality, latency, and cost per successful task,…”"
+      },
+      "summaryMethod": "diff"
+    },
     {
       "id": "openai-api-deprecations-2026-12-12-4583f6fedb52",
       "documentId": "openai-api-deprecations",

@@ -64,7 +64,9 @@ Check which parameters and tools the recommended replacement supports.
 For gpt-6.2-sol, check the API and model parameters.
 For gpt-6.1-terra or gpt-6-luna, follow the migration quickstart.
 In Codex, invoke the OpenAI Docs skill with $openai-docs and ask it to migrate your project to the recommended replacement.
-Before switching production traffic, use the same tasks to compare quality, latency, and cost per successful task, including usage from retries and corrections. If the old model has shut down, use saved outputs, timings, and usage as your baseline. If you have no saved results, compare the replacement against your application’s targets.
+Before switching production traffic, use the same tasks to compare quality, latency, and cost per successful task, including usage from retries and corrections. If the old model has shut down, use saved outputs, timings, and usage as your baseline.
+Look for model IDs in your eval assertions, including nested ones. If you replace a grader, check how often the new grader agrees with human labels. Use the same grader and rubric to score saved and new outputs.
+If you have no saved results or only scores from a different grader, compare the replacement model against your application’s targets.
 Update to OpenAI’s self-serve fine-tuning
 On December 15, 2026, OpenAI will stop accepting new self-serve fine-tuning jobs and remove the Fine-tuning tab from the Platform dashboard. This moves the cutoff for new jobs up from January 6, 2027.
 Before December 15, submit any new jobs and save any job details, training events, or checkpoint metrics you’ll need. After the shutdown, you won’t be able to check job status or history in the dashboard or through the API.
