@@ -12,6 +12,7 @@ import yaml
 REPO = Path(__file__).resolve().parents[3]
 # Non-content screens, consent disclosures and workspaces for private content.
 AD_FREE = {
+    'games/white-vault/index.html', 'games/white-vault/zh/index.html',
     '404.html', 'zh/404.html', 'offline.html', 'zh/offline.html',
     'feed/index.html', 'zh/feed/index.html', 'gyms/wfc-spatial/runner.html',
     'privacy/index.html', 'zh/privacy/index.html',
