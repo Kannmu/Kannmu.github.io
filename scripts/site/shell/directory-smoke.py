@@ -54,14 +54,15 @@ def check_shared_icons(page):
     check_directory_illustrations(page)
 
 
-def check_footer(page, names, column_counts):
+def check_footer(page, names):
     footer = page.get_by_role("contentinfo")
     menus = [footer.get_by_role("navigation", name=name) for name in names]
-    for menu, link_count, column_count in zip(menus, (10, 4), column_counts):
+    for menu, link_count in zip(menus, (10, 4)):
         links = menu.get_by_role("link")
         expect(links).to_have_count(link_count)
-        assert menu.locator("ul").evaluate("list => getComputedStyle(list).gridTemplateColumns.split(' ').length") == column_count
-        assert links.evaluate_all("links => links.every(a => a.offsetHeight >= 36 && a.scrollWidth <= a.clientWidth)")
+        assert menu.locator("ul").evaluate("list => getComputedStyle(list).display") == "flex"
+        assert links.evaluate_all("links => links.every(a => a.offsetHeight >= 40 && a.offsetWidth >= 40 && a.scrollWidth <= a.clientWidth)")
+        assert menu.locator("ul").evaluate("list => list.scrollWidth <= list.clientWidth")
     assert menus[0].bounding_box()["y"] == menus[1].bounding_box()["y"], "Footer navigation groups are not aligned"
 
 
@@ -289,7 +290,7 @@ def main():
         desktop.keyboard.press('Escape')
         expect(favorites.locator('[data-favorite-empty]')).to_be_hidden()
         check_shared_icons(desktop)
-        check_footer(desktop, ("On this site", "Profiles"), (3, 2))
+        check_footer(desktop, ("On this site", "Profiles"))
         check_jumps(desktop, ("Back to top", "Jump to bottom"), lambda link: link.press("Enter"))
         catalog = desktop.request.get(f"{base}/tools/catalog.json").json()
         expect(desktop.locator("[data-tool-card]")).to_have_count(len(catalog['tools']))
@@ -392,7 +393,7 @@ def main():
         mobile = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
                                   color_scheme="dark", reduced_motion="reduce", service_workers="block")
         mobile.goto(f"{base}/zh/tools/", wait_until="domcontentloaded")
-        check_footer(mobile, ("站内导航", "其他平台"), (2, 1))
+        check_footer(mobile, ("站内导航", "其他平台"))
         mobile.wait_for_function("""() => ['visual', 'generative'].every((group) => {
           const icon = document.querySelector(`#sp-tools-${group} .toolbox-group-icon svg`);
           return icon?.getBBox().width > 0 && icon.getBBox().height > 0;
