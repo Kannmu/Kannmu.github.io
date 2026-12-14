@@ -2,7 +2,8 @@ import renderLocaleControlAssetsHtml from './locale-control-assets.js';
 import renderSiteThemeRuntimeHtml from './site-theme-runtime.js';
 import renderSiteWebmcpHtml from './site-webmcp.js';
 export default function renderSiteChromeAssetsHtml({ site } = {}) {
-  return `<link rel="stylesheet" href="/css/site-chrome.css?v=${site.asset_versions?.site_chrome_css ?? ''}">
+  return `<link rel="stylesheet" href="/css/site-transitions.css?v=${site.asset_versions?.site_transitions_css ?? ''}">
+<link rel="stylesheet" href="/css/site-chrome.css?v=${site.asset_versions?.site_chrome_css ?? ''}">
 ${renderLocaleControlAssetsHtml({
   site,
 })}
