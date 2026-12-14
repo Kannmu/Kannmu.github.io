@@ -13,7 +13,7 @@ export default function whiteVault(context) {
       <dialog id="access" open aria-labelledby="title">
         <h1 id="title">${page.title}</h1>
         <div class="fallback"><p>${page.description}</p>
-          <p>${zh ? '需要启用 JavaScript 和 WebGL 2。' : 'Requires JavaScript and WebGL 2.'}</p>
+          <p>${zh ? '需要启用 JavaScript，并使用支持 WebGPU 的浏览器与 GPU。' : 'Requires JavaScript and a WebGPU-capable browser and GPU.'}</p>
         </div>
         <div class="actions">
           <button type="button" id="resume">${icon('play')}${zh ? '继续漫游' : 'Resume'}</button>
@@ -25,7 +25,7 @@ export default function whiteVault(context) {
           <p hidden id="silent">${zh ? '浏览器无法启动音频。' : 'Audio is unavailable in this browser.'}</p>
         </div>
         <div id="controls">
-          <p>${zh ? 'WASD 移动，Shift 快走。拖动鼠标或按 IJKL 环顾，单击锁定视角。Esc 暂停。' : 'WASD to walk, Shift to hurry. Drag or use IJKL to look. Click for mouse lock. Esc to pause.'}</p>
+          <p>${zh ? 'WASD 或方向键移动，Shift 快走。单击后移动鼠标环顾。未锁定时可拖动或按 IJKL。Esc 暂停。' : 'Walk with WASD or arrows. Hold Shift to hurry. Click to lock the mouse and look around. When unlocked, drag or use IJKL. Esc to pause.'}</p>
           <p>${zh ? '左侧拖动行走，右侧滑动环顾。三指暂停。' : 'Drag on the left to walk, on the right to look. Tap with three fingers to pause.'}</p>
         </div>
         <nav class="site-header">

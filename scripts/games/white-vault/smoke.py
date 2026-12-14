@@ -7,22 +7,49 @@ from playwright.sync_api import sync_playwright
 
 # Observe the camera used by the final pass without adding a debug API to the game.
 PROBE = """
-Element.prototype.requestPointerLock=undefined;
-const p=WebGL2RenderingContext.prototype, u=p.uniform3f, m=p.uniformMatrix3fv;
-p.uniform3f=function(loc,x,y,z){window.eye=[x,y,z];return u.apply(this,arguments)};
-p.uniformMatrix3fv=function(loc,transpose,data){window.axes=data;return m.apply(this,arguments)};
-// Read the actual one-pixel exposure target only on requested snapshots.
-const viewport=p.viewport, draw=p.drawArrays;
-p.viewport=function(x,y,w,h){this.onePixel=w===1&&h===1;return viewport.apply(this,arguments)};
-p.drawArrays=function(){
-  const result=draw.apply(this,arguments);
-  if(this.onePixel && window.sampleExposure){
-    const b=new Uint8Array(4);
-    this.readPixels(0,0,1,1,this.RGBA,this.UNSIGNED_BYTE,b);
-    sampleExposure(4*(b[0]+b[1]/255)/255);
-    window.sampleExposure=null;
+// No native capture: even a headless browser can take over a Windows cursor.
+let target=null;
+window.requests=[];
+window.setLock=node=>{target=node;document.dispatchEvent(new Event('pointerlockchange'))};
+Object.defineProperty(document,'pointerLockElement',{get:()=>target});
+document.exitPointerLock=()=>queueMicrotask(()=>setLock(null));
+window.fakeLock=Element.prototype.requestPointerLock=function(){
+  if(arguments.length)throw Error('Unexpected raw mouse request');
+  requests.push([window.event?.type, navigator.userActivation.isActive]);
+  if(window.cooling)return Promise.reject(new DOMException('Too soon after Esc','SecurityError'));
+  if(!window.allowLock)return Promise.reject(new DOMException('Denied','NotAllowedError'));
+  queueMicrotask(()=>setLock(this));return Promise.resolve();
+};
+// Observe submitted cameras in world coordinates, including changes of origin.
+const queue=GPUQueue.prototype, write=queue.writeBuffer, submit=queue.submit;
+const create=GPUDevice.prototype.createBuffer;
+let device, exposure, pending=false;
+GPUDevice.prototype.createBuffer=function(spec){
+  if(spec.label!=='Exposure')return create.call(this,spec);
+  device=this;
+  return exposure=create.call(this,{...spec,usage:spec.usage|GPUBufferUsage.COPY_SRC});
+};
+queue.writeBuffer=function(b,offset,d,...args){
+  if(b.label==='Camera'){
+    window.eye=[d[0]+d[16],d[1],d[2]+d[17]];
+    window.axes=d.slice(4,7);pending=true;
   }
-  return result;
+  return write.call(this,b,offset,d,...args);
+};
+queue.submit=function(commands){
+  submit.call(this,commands);
+  if(!pending)return;
+  pending=false;
+  this.onSubmittedWorkDone().then(()=>t.push(performance.now()));
+  if(window.sampleExposure){
+    const read=sampleExposure;window.sampleExposure=null;
+    const buffer=device.createBuffer({size:4,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST});
+    const encoder=device.createCommandEncoder();encoder.copyBufferToBuffer(exposure,0,buffer,0,4);
+    submit.call(this,[encoder.finish()]);
+    buffer.mapAsync(GPUMapMode.READ).then(()=>{
+      read(new Float32Array(buffer.getMappedRange())[0]);buffer.destroy();
+    });
+  }
 };
 // Monitor the actual output rather than merely counting source nodes.
 const connect=AudioNode.prototype.connect, start=AudioBufferSourceNode.prototype.start;
@@ -45,7 +72,7 @@ AudioBufferSourceNode.prototype.start=function(){
   return start.apply(this,arguments);
 };
 window.t=[];
-requestAnimationFrame(function frame(now){if(window.eye) t.push(now);requestAnimationFrame(frame)});
+
 """
 
 
@@ -79,6 +106,19 @@ def check_decay(page):
         assert far[2] > near[2] * 10
 
 
+def without_gpu(browser, origin):
+    page = browser.new_page()
+    page.add_init_script("""Element.prototype.requestPointerLock=undefined;
+        Object.defineProperty(navigator,'gpu',{value:undefined});""")
+    for locale in ('', 'zh/'):
+        page.goto(origin.rstrip('/') + '/games/white-vault/' + locale)
+        page.wait_for_selector('html.failed #access .fallback')
+        assert 'WebGPU' in page.locator('.fallback').inner_text()
+        assert not page.locator('#resume').is_visible()
+        assert page.locator('#access nav a').first.is_visible()
+    page.close()
+
+
 def run(browser, mobile, args):
     width, height = (390, 844) if mobile else (1920, 1080)
     page = browser.new_page(
@@ -88,7 +128,19 @@ def run(browser, mobile, args):
         has_touch=mobile,
         color_scheme="dark" if mobile else "light",
     )
-    page.set_default_timeout(13000)
+    page.set_default_timeout(30000)
+
+    # In this context only, permit requests exclusively to the JS stand-in.
+    # Production navigation otherwise prohibits all webdriver capture.
+    def mock_lock(route):
+        response = route.fetch()
+        body = response.text().replace(
+            "allowed: () => nativePointerLockAllowed(win)",
+            "allowed: () => canvas.requestPointerLock === window.fakeLock",
+        )
+        route.fulfill(response=response, body=body)
+
+    page.route("**/games/shared/navigation.js*", mock_lock)
     page.add_init_script(PROBE)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -118,7 +170,8 @@ def run(browser, mobile, args):
             page.screenshot(path=args.frames / f"{slug}-{name}.png")
 
     def loaded():
-        page.wait_for_function("window.t.length>12")
+        page.wait_for_function("window.t?.length>12 || document.documentElement.classList.contains('failed')")
+        assert page.evaluate('window.t?.length>12'), errors
         assert not page.locator('script[src*="adsbygoogle.js"]').count()
         assert page.evaluate(
             "document.activeElement===vault && !access.open && !window.probe"
@@ -131,7 +184,7 @@ def run(browser, mobile, args):
     print(
         slug,
         page.evaluate(
-            """()=>{const g=vault.getContext('webgl2');return [g.getParameter(g.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL),vault.width,vault.height,t[0]]}"""
+            """async()=>{const {info}=await navigator.gpu.requestAdapter();return [info.vendor,info.architecture,vault.width,vault.height,t[0]]}"""
         ),
     )
     capture("start")
@@ -153,36 +206,48 @@ def run(browser, mobile, args):
 
         touch("Start", (90, 630), (266, 460))
         touch("Move", (90, 555), (279, 449))
-        page.wait_for_function("eye[2]<14.7 && axes[2]>.035")
+        page.wait_for_function("eye[2]<217 && axes[2]>.035")
         touch("End")
         capture("two-finger")
     else:
+        assert page.evaluate("getComputedStyle(vault).cursor!=='none'")
         page.keyboard.down("Shift")
         page.keyboard.down("w")
         for gate, name in [
-            ("eye[2]<14.8", "pool"),
-            ("eye[2]<-3", "bridge"),
-            ("eye[2]<-24.25", "well"),
-            ("eye[2]<-30.5", "threshold"),
-            ("eye[2]>29", "across"),
-            ("eye[2]<19.4", "second-door"),
+            ("eye[2]<218 && eye[1]<.2", "pool"),
+            ("eye[2]<185", "door"),
+            ("eye[2]<176", "dark"),
+            ("eye[2]<169", "rise"),
+            ("eye[2]<153", "second-hall"),
+            ("eye[2]<138.5 && eye[1]<2.4", "bridge"),
         ]:
             page.wait_for_function(gate)
             capture(name)
         page.keyboard.up("w")
+        page.keyboard.down("s")
+        page.wait_for_function("eye[2]>151")
+        page.keyboard.up("Shift")
+        page.wait_for_function("eye[2]>154")
+        page.keyboard.up("s")
         page.keyboard.down("d")
-        page.wait_for_function("eye[0]>2.5")
+        page.wait_for_function("eye[0]>15.2")
         page.keyboard.up("d")
         page.keyboard.down("w")
-        page.wait_for_function("eye[2]<12.9")
+        page.wait_for_function("eye[1]>4.2")
+        capture("stairs")
+        page.wait_for_function("eye[2]<138.4 && eye[1]>7.7")
         page.keyboard.up("w")
-        page.keyboard.up("Shift")
-        capture("second-hall")
+        page.keyboard.down("a")
+        page.wait_for_function("eye[0]<5.4")
+        page.keyboard.up("a")
+        capture("above")
         page.mouse.move(950, 560)
         page.mouse.down()
         page.mouse.move(1412, 540, steps=10)
         page.mouse.up()
         page.wait_for_function("axes[2]>.8")
+        assert page.evaluate("requests.length===1 && requests[0].join()==='pointerdown,true' && !document.pointerLockElement")
+        assert page.evaluate("getComputedStyle(vault).cursor!=='none'")
         capture("turn")
         if args.frames:
             print("Exposure", stops)
@@ -196,7 +261,7 @@ def run(browser, mobile, args):
     assert page.evaluate(
         "meter.footsteps>3 && meter.laps>0 && meter.peak>.001 && !meter.clipped"
     )
-    assert page.evaluate("vault.getContext('webgl2').getError()===0")
+    assert not errors, errors
     if mobile:
         touch("Start", (70, 450), (185, 450), (290, 450))
         touch("End")
@@ -221,7 +286,46 @@ def run(browser, mobile, args):
     if mobile:
         page.locator("#resume").tap()
     else:
+        page.evaluate('allowLock=true')
+        page.locator("#resume").click()
+        page.wait_for_function("document.pointerLockElement===vault")
+        assert page.evaluate("requests.at(-1).join()==='click,true'")
+        page.evaluate("setLock(null)")  # user release while locked
+        page.wait_for_function("access.open")
+        page.evaluate('cooling=true')
+        page.locator('#resume').click()
+        assert page.evaluate('!document.pointerLockElement && !access.open')
+        page.evaluate('cooling=false')
+        page.wait_for_function('document.pointerLockElement===vault', timeout=3000)
+        page.evaluate('setLock(null)')
+        page.wait_for_function('access.open')
+        # A second pause cancels the pending retry, even if the player
+        # returns to keyboard movement while activation is still valid.
+        page.evaluate('cooling=true')
+        page.locator('#resume').click()
+        page.keyboard.press('Escape')
+        page.wait_for_function('access.open')
+        page.evaluate('cooling=false')
+        page.keyboard.press('Escape')
+        attempts = page.evaluate('requests.length')
+        page.wait_for_timeout(1450)
+        assert page.evaluate('!document.pointerLockElement && !access.open && requests.length') == attempts
+        page.keyboard.press('Escape')
+        page.wait_for_function('access.open')
         page.keyboard.press("Enter")
+        page.evaluate("setLock(null)")
+        page.wait_for_function("access.open")
+        page.keyboard.press("Escape")
+        page.wait_for_function("!access.open")
+        page.mouse.move(700, 500)
+        page.mouse.down()
+        assert page.evaluate("requests.at(-1).join()==='pointerdown,true'")
+        page.mouse.move(704, 501)
+        page.mouse.up()
+        page.wait_for_function("document.pointerLockElement===vault")
+        previous = page.evaluate("axes[2]")
+        page.mouse.move(860, 501, steps=6)
+        page.wait_for_function("v=>Math.abs(axes[2]-v)>.02", arg=previous)
     page.wait_for_function('!access.open && probe.context.state==="running"')
     page.keyboard.down("s")
     page.wait_for_function("p=>eye.some((v,i)=>Math.abs(v-p[i])>.05)", arg=frozen)
@@ -263,6 +367,7 @@ if __name__ == "__main__":
         browser = p.chromium.launch(
             channel="chromium", args=["--enable-gpu", "--ignore-gpu-blocklist"]
         )
+        without_gpu(browser, args.origin)
         for mobile in (False, True):
             run(browser, mobile, args)
         browser.close()

@@ -36,6 +36,7 @@ function nativePointerLockAllowed(win) {
 // trusted activation, motion, and what an unexpected release (usually Esc) means.
 export function createPointerLock(canvas, {
   signal, allowed = () => true, canHold = () => true, onChange, onError, retryRawOnAnyError = false, legacyTimeout = 0,
+  unadjustedMovement = true,
 } = {}) {
   const doc = canvas.ownerDocument, win = doc.defaultView;
   const locked = () => doc.pointerLockElement === canvas;
@@ -80,10 +81,10 @@ export function createPointerLock(canvas, {
       detachIfDone();
     }
   }
-  function fail(attempt) {
+  function fail(attempt, error) {
     if (request !== attempt) return;
     clearRequest();
-    if (!attempt.cancelled && !destroyed) onError?.();
+    if (!attempt.cancelled && !destroyed) onError?.(error);
     detachIfDone();
   }
   function tryLock(attempt, raw) {
@@ -99,7 +100,7 @@ export function createPointerLock(canvas, {
       if (request !== attempt) return;
       // Void-returning implementations provide no reason on pointerlockerror.
       if (raw && !attempt.cancelled && (legacy || retryRawOnAnyError || error?.name === 'NotSupportedError')) tryLock(attempt, false);
-      else fail(attempt);
+      else fail(attempt, error);
     };
     attempt.reject = reject;
     try {
@@ -145,14 +146,14 @@ export function createPointerLock(canvas, {
     get busy() { return Boolean(request) || releasing || locked(); },
     request() {
       if (destroyed || this.busy || !canHold()) return;
-      tryLock(request = { cancelled: false }, true);
+      tryLock(request = { cancelled: false }, unadjustedMovement);
     },
     release,
   };
 }
 
 export function navigation(canvas, stick, { jump, crouch, sprint, rise, sink }, actions,
-  { signal, capturePointerEnd = false } = {}) {
+  { signal, capturePointerEnd = false, unadjustedMovement = true } = {}) {
   const doc = canvas.ownerDocument, win = doc.defaultView, knob = stick.firstElementChild;
   const listen = (target, type, fn, options) => target.addEventListener(type, fn, signal ? { ...options, signal } : options);
   const buttons = new Set([jump, crouch, sprint, rise, sink].filter(Boolean));
@@ -167,8 +168,8 @@ export function navigation(canvas, stick, { jump, crouch, sprint, rise, sink }, 
   const available = () => inPage && !doc.hidden && foreground;
   const world = () => enabled && !pauseRequested && available();
   const lock = createPointerLock(canvas, {
-    signal, allowed: () => nativePointerLockAllowed(win), canHold: world, retryRawOnAnyError: true,
-    onError: () => actions.lockError?.(),
+    signal, allowed: () => nativePointerLockAllowed(win), canHold: world, retryRawOnAnyError: true, unadjustedMovement,
+    onError: error => actions.lockError?.(error),
     onChange(locked, deliberate) {
       if (locked) {
         if (drag && drag.type !== 'touch') endDrag();
