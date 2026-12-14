@@ -37,7 +37,7 @@ games:
   group: exploration
   subgroup: sandbox
   name: 白穹
-  updated_at: '2026-12-14'
+  updated_at: '2026-12-15'
   tags: [3D, architecture, exploration, first-person, procedural, 水殿, 建筑, 漫游]
   copy:
     name: White Vault

@@ -15,6 +15,9 @@
     "game_versioned_imports": [
       "/games/shared/navigation.js",
       "/games/shared/world-hash.mjs",
+      "/games/shared/ray-index.mjs",
+      "/games/shared/diffuse-tail.mjs",
+      "/games/white-vault/sound.mjs",
       "/games/white-vault/walk.mjs",
       "/games/white-vault/view.mjs",
       "/games/white-vault/shaders.mjs"
@@ -36,6 +39,9 @@
     "game_versioned_imports": [
       "/games/shared/navigation.js",
       "/games/shared/world-hash.mjs",
+      "/games/shared/ray-index.mjs",
+      "/games/shared/diffuse-tail.mjs",
+      "/games/white-vault/sound.mjs",
       "/games/white-vault/walk.mjs",
       "/games/white-vault/view.mjs",
       "/games/white-vault/shaders.mjs"

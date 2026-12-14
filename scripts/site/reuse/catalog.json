@@ -414,6 +414,16 @@
     ]
   },
   {
+    "id": "diffuse-tail",
+    "kind": "browser",
+    "summary": "用实测声程和双频衰减时间构建 Web Audio 无源散射延迟网络，仅输出立体声混响尾音。",
+    "keywords": ["audio", "reverb", "delay", "混响", "声学"],
+    "source": ["public/games/shared/diffuse-tail.mjs"],
+    "usage": "diffuseTail(ctx, delays, low, high) 以秒计，传入至少四个不同的正路径时间和低、高频 RT60。将声源接 input，output 接混音节点，衰减完毕调用 dispose() 断开反馈环路。",
+    "examples": ["public/games/white-vault/sound.mjs"],
+    "tests": ["scripts/games/white-vault/smoke.py"]
+  },
+  {
     "id": "directory-search",
     "kind": "algorithm",
     "summary": "共用目录搜索：拉丁词前缀、汉字片段、变音符归一。",
@@ -1082,6 +1092,16 @@
     "tests": [
       "scripts/site/reuse/qr-code.test.mjs"
     ]
+  },
+  {
+    "id": "ray-index",
+    "kind": "algorithm",
+    "summary": "对静态三角面建立可跨 Worker 传输的包围盒树，查询双面最近交点。",
+    "keywords": ["ray", "BVH", "triangle", "射线", "声学"],
+    "source": ["public/games/shared/ray-index.mjs"],
+    "usage": "rayIndex(flatXYZ) 按每个三角形九个数建树；firstHit(tree, origin, unitDirection, limit, near) 返回 {distance,normal} 或 null。法线朝向来射方向的反向，距离开区间。",
+    "examples": ["public/games/white-vault/generate.mjs", "public/games/white-vault/sound.mjs"],
+    "tests": ["scripts/site/reuse/ray-index.test.mjs"]
   },
   {
     "id": "redirect",

@@ -10,16 +10,17 @@ export function masonry(grid) {
   const solids = [],
     surfaces = [],
     caps = [];
-  // Track the index interval for each approach so a sight line through a
-  // doorway need not submit all the triangles of a second hall.
+  // Shared section vertices keep their order on either bank.
   let passage;
   function mark(cut) {
     passage = cut;
   }
   function frame(swap) {
     const point = swap ? ([x, y, z]) => [z, y, x] : (p) => p;
-    function face(a, b, c, d, n, m = n) {
-      if (grid) surfaces.push([point(a), point(b), point(c), point(d), point(n), point(m), passage]);
+    function face(a, b, c, d, n, m = n, opposite) {
+      if (grid?.solve)
+        surfaces.push([point(a), point(b), point(c), point(d), point(n), point(m), passage, opposite?.map(point)]);
+      else if (grid?.occluder) grid.occluder(point(a), point(b), point(c), point(d));
     }
     function fill(x, X, y, Y, z, Z, value = 0) {
       if (swap) grid?.fill(z, Z, y, Y, x, X, value);
@@ -102,8 +103,8 @@ export function masonry(grid) {
           const t = (j * limit) / rings,
             s = ((j + 1) * limit) / rings;
           const v = (q, t) => p(q, r * cos(t), y + r * sin(t));
-          const n = (t) => p((a + b) / 2, -cos(t), -sin(t));
-          face(v(a, t), v(a, s), v(b, s), v(b, t), n(t), n(s));
+          const n = (q, t) => p(q, -cos(t), -sin(t));
+          face(v(a, t), v(a, s), v(b, s), v(b, t), n(a, t), n(a, s), [n(b, t), n(b, s)]);
         }
         const h = y + r * sin(limit);
         face(p(a, eye, h), p(b, eye, h), p(b, eye, h + 0.9), p(a, eye, h + 0.9), p(a, -1, 0), p(b, -1, 0));
@@ -116,9 +117,11 @@ export function masonry(grid) {
     }
     // Closed backs of the vaults are visible to the sun but never the eye.
     function cap(x, X, y, z, Z) {
-      caps.push([point([x, y, z]), point([X, y, z]), point([X, y, Z]), point([x, y, Z])]);
+      const points = [point([x, y, z]), point([X, y, z]), point([X, y, Z]), point([x, y, Z])];
+      if (grid?.occluder) grid.occluder(...points);
+      else caps.push(points);
     }
-    function parapet(x, X, z, Z, y, Y, base) {
+    function parapet(x, X, z, Z, y, Y, base, endBase = base) {
       const dx = X - x,
         dy = Y - y,
         len = Math.hypot(dx, dy);
@@ -126,17 +129,17 @@ export function masonry(grid) {
       face([x, y, z], [X, Y, z], [X, Y, Z], [x, y, Z], normal);
       const sign = Math.sign(Z - z);
       for (const edge of [z, Z]) {
-        face([x, y, edge], [X, Y, edge], [X, base, edge], [x, base, edge], [0, 0, edge === z ? -sign : sign]);
+        face([x, y, edge], [X, Y, edge], [X, endBase, edge], [x, base, edge], [0, 0, edge === z ? -sign : sign]);
       }
       face([x, base, z], [x, base, Z], [x, y, Z], [x, y, z], [-Math.sign(dx), 0, 0]);
-      face([X, base, z], [X, base, Z], [X, Y, Z], [X, Y, z], [Math.sign(dx), 0, 0]);
-      stair(x, X, z, Z, y, Y, base, '');
+      face([X, endBase, z], [X, endBase, Z], [X, Y, Z], [X, Y, z], [Math.sign(dx), 0, 0]);
+      stair(x, X, z, Z, y, Y, base, '', endBase);
     }
-    function stair(x, X, z, Z, y, Y, base, faces = 'tlrfn') {
+    function stair(x, X, z, Z, y, Y, base, faces = 'tlrfn', endBase = base) {
       const steps = Math.ceil(abs(Y - y) / 0.18);
       for (let i = 0; i < steps; i++) {
         const h = mix(y, Y, (i + 1) / steps);
-        box(mix(x, X, i / steps), mix(x, X, (i + 1) / steps), base, h, z, Z, faces);
+        box(mix(x, X, i / steps), mix(x, X, (i + 1) / steps), mix(base, endBase, i / steps), h, z, Z, faces);
       }
     }
     return { face, solid, fill, box, arch, dome, column, stair, parapet, cap };
@@ -147,8 +150,8 @@ export function masonry(grid) {
       triangles = 0;
     for (const s of surfaces) {
       const [a, b, c, d] = s;
-      const m = Math.max(1, Math.ceil(max(length(a, b), length(d, c)) / 0.56));
-      const n = Math.max(1, Math.ceil(max(length(a, d), length(b, c)) / 0.56));
+      const m = Math.max(1, Math.ceil(max(length(a, b), length(d, c)) / 0.56 - 1e-8));
+      const n = Math.max(1, Math.ceil(max(length(a, d), length(b, c)) / 0.56 - 1e-8));
       total += (m + 1) * (n + 1);
       triangles += m * n * 2;
       s.push(m, n);
@@ -157,11 +160,7 @@ export function masonry(grid) {
       idx = new Uint32Array(3 * triangles + 6 * caps.length);
     let v = 0,
       k = 0;
-    for (const [a, b, c, d, n1, n2, cut, m, n] of surfaces) {
-      if (cut) {
-        cut.offset ??= k;
-        cut.count = (cut.count || 0) + m * n * 6;
-      }
+    for (const [a, b, c, d, n1, n2, cut, opposite, m, n] of surfaces) {
       for (let i = 0; i <= m; i++) {
         const t = i / m,
           nx = mix(n1[0], n2[0], t),
@@ -190,10 +189,17 @@ export function masonry(grid) {
           verts[v++] = px;
           verts[v++] = py;
           verts[v++] = pz;
-          verts[v++] = nx;
-          verts[v++] = ny;
-          verts[v++] = nz;
-          verts[v++] = sample(px, py, pz, nx, ny, nz);
+          // On the dome both longitude and latitude vary across a quad.
+          // Share the analytic normal, not a sector average, across meridians.
+          const normal = (k, value) => (opposite ? mix(value, mix(opposite[0][k], opposite[1][k], t), f) : value);
+          const xN = normal(0, nx),
+            yN = normal(1, ny),
+            zN = normal(2, nz);
+          verts[v++] = xN;
+          verts[v++] = yN;
+          verts[v++] = zN;
+          if (cut && cut.dx * px + cut.dz * pz === 32) (cut.seam ??= []).push(v);
+          verts[v++] = sample(px, py, pz, xN, yN, zN);
         }
       }
     }
@@ -208,5 +214,12 @@ export function masonry(grid) {
     }
     return { verts, idx, visible: triangles * 3 };
   }
-  return { solids, mesh, mark, along: frame(false), across: frame(true) };
+  function boundaries() {
+    // Lighting tessellation doesn't change the planes of the stone. Use the
+    // original quads for acoustics, including curved intrados and dome rings.
+    const triangles = [];
+    for (const [a, b, c, d] of surfaces) triangles.push(...a, ...b, ...c, ...a, ...c, ...d);
+    return triangles;
+  }
+  return { solids, mesh, mark, boundaries, caps, along: frame(false), across: frame(true) };
 }

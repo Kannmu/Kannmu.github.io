@@ -15,8 +15,8 @@ gym_catalog_path: /gyms/catalog.json
 photography_media_origin: https://kannmu-photography.pages.dev
 tool_icon_path: /tools/shared/icons.svg?v=7
 asset_versions:
-  white_vault_css: 'f53bef65f15b'
-  white_vault_runtime: '823664c98f85'
+  white_vault_css: '39707f003b57'
+  white_vault_runtime: 'c4239a9d2a8b'
   about_page_css: '49e1468c1473'
   site_css: '81127e9384ef'
   site_palette: '1b3a9e03c999'

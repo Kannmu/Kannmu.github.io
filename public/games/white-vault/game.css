@@ -1,53 +1,42 @@
-html,
-body,
-main,
-canvas {
-  margin: 0;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-}
-body {
-  background: #171717;
-  color: var(--text-primary);
-  font:
-    1rem/1.6 system-ui,
-    sans-serif;
-}
-canvas {
-  display: block;
-  outline: none;
-  touch-action: none;
-  cursor: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-}
+html,body,main,canvas {margin:0;width:100%;height:100%;overflow:hidden}
+body {background:#171717;color:var(--text-primary);font:1rem/1.6 system-ui,sans-serif}
+canvas {display:block;outline:none;touch-action:none;cursor:none;user-select:none;-webkit-touch-callout:none}
 #access {
-  position: fixed;
-  inset: 0;
-  overflow: auto;
-  padding: 8vw;
-  background: var(--bg-canvas);
+  position:fixed;inset:0;box-sizing:border-box;width:min(24rem,calc(100vw - 2rem));
+  max-height:calc(100dvh - 2rem);overflow:auto;overscroll-behavior:contain;
+  padding:clamp(1.35rem,5vw,2.1rem);margin:auto;
+  background:color-mix(in srgb,var(--bg-surface) 91%,transparent);
+  color:var(--text-primary);border:1px solid color-mix(in srgb,var(--bg-surface),transparent);
+  box-shadow:0 12px 64px #0002;border-radius:20px;backdrop-filter:blur(20px);
 }
-#access a {
-  color: inherit;
-  margin-right: 2em;
+#access::backdrop {background:#14161838;backdrop-filter:blur(5px)}
+#access .workspace-cover,.actions,.running .fallback {display:none}
+.running .actions {display:block}
+@media(scripting:enabled){html:not(.failed) #access:not(:modal){display:none}}
+@media(prefers-reduced-motion:no-preference){
+  #access:modal,#access:modal::backdrop{animation:appear .24s ease-out}
+  @keyframes appear{from{opacity:0}}
 }
-#access p {
-  max-width: 42em;
-}
-#access img {
-  vertical-align: middle;
-}
-html:has(canvas:focus) #access,
-html:has(canvas:active) #access,
-html.running #access:not(:focus-within) {
-  clip-path: inset(50%);
-  pointer-events: none;
-}
-@media (scripting: enabled) {
-  html:not(.failed) #access:not(:focus-within) {
-    clip-path: inset(50%);
-    pointer-events: none;
-  }
-}
+h1{font-size:1.55rem;font-weight:520;letter-spacing:-.025em;margin:0 0 1.15rem}
+:lang(zh-CN) h1{letter-spacing:.18em}
+button,a,label{display:inline-flex;align-items:center;justify-content:center;gap:.55rem;color:inherit;text-decoration:none}
+button,a,input {cursor:pointer;font:inherit;min-height:44px}
+button{background:none;border:none;padding:0}
+#resume{width:100%;background:var(--ink);color:var(--paper-2);border-radius:var(--key-radius);min-height:3rem}
+#resume:hover{background:var(--ink-2)}
+.level,nav{display:flex;align-items:center;justify-content:space-between;gap:1rem;font-size:.925rem}
+.level{margin:1rem 0 .75rem}
+input{width:0;flex:1;accent-color:var(--text-primary);margin:0}
+#sound{width:44px;position:relative}
+#sound::before,#sound::after{content:'';border-radius:20px}
+#sound::before{width:42px;height:24px;background:var(--border-control)}
+#sound::after{position:absolute;background:var(--bg-surface);width:18px;height:18px;left:4px}
+#sound[aria-checked=true]::before{background:var(--text-primary)}
+#sound[aria-checked=true]::after{left:22px}
+p{color:var(--text-secondary);font-size:.91rem;margin:.5rem 0;line-height:1.65}
+#controls p{text-wrap:balance}
+@media not all and (any-pointer:coarse){.running #controls p:last-child{display:none}}
+@media (pointer:coarse){.running #controls p:first-child{display:none}}
+#access nav{background:none;margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border-hairline)}
+a:hover{color:var(--accent-primary)}
+:focus-visible:not(canvas){outline:2px solid currentColor;outline-offset:3px}
