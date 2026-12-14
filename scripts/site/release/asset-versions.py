@@ -26,6 +26,7 @@ ASSETS = {
     'site_palette': 'css/site-palette.css',
     'readability_css': 'css/readability.css',
     'site_chrome_css': 'css/site-chrome.css',
+    'site_transitions_css': 'css/site-transitions.css',
     'locale_control_css': 'css/locale-control.css',
     'site_js': 'js/site.js',
     'sw_registration_js': 'js/sw-registration.js',
