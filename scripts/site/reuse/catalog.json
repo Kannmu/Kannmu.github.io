@@ -1293,6 +1293,28 @@
     ]
   },
   {
+    "id": "site-transitions",
+    "kind": "style",
+    "summary": "跨文档目录卡片到工具或游戏工作区的原生 View Transitions 转场。",
+    "keywords": [
+      "view transition",
+      "跨文档转场",
+      "卡片转场",
+      "navigation"
+    ],
+    "source": [
+      "public/css/site-transitions.css"
+    ],
+    "usage": "由站点共享外壳自动加载。目录卡片与目标工作区使用相同的 view-transition-name，即可获得封面与标题的连续移动。尊重 prefers-reduced-motion，并在不支持 View Transitions 的浏览器中自然退化为普通导航。",
+    "examples": [
+      "src/components/CatalogCard.astro",
+      "src/lib/catalog-heading.js"
+    ],
+    "tests": [
+      "tests/site.test.mjs"
+    ]
+  },
+  {
     "id": "snapshot-query",
     "kind": "browser",
     "summary": "公开数据查询的输入声明、快照读取和分页投影。",

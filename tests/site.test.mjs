@@ -22,3 +22,11 @@ test('story editions publish illustrations, accessible measurements and the read
     assert.ok(!page.includes('import Comic from'));
   }
 });
+
+test('catalog transitions are registered and shared by the site chrome', () => {
+  const stylesheet = readFileSync('public/css/site-transitions.css', 'utf8');
+  const chrome = readFileSync('src/render/site-chrome-assets.js', 'utf8');
+  assert.match(stylesheet, /@view-transition\s*\{\s*navigation:\s*auto/);
+  assert.match(stylesheet, /prefers-reduced-motion:\s*no-preference/);
+  assert.match(chrome, /site-transitions\.css/);
+});
