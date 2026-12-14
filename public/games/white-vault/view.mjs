@@ -218,18 +218,27 @@ export function renderer(canvas) {
       gl.uniform2f(uniform.bounds, room.halfX, room.halfZ);
     }
     const gate = other?.cuts.find((c) => c.dx === tile.i - other.i && c.dz === tile.j - other.j);
+    // Only one half of a shared approach may be straight. From its folded
+    // counterpart, the far pool is visible before the origin changes. Switch
+    // the mirror in the blind turn, keeping waves in the pool's coordinates.
+    let pool = tile;
+    if (gate?.axial) {
+      const near = tile.cuts.find((c) => c.dx === -gate.dx && c.dz === -gate.dz);
+      const lateral = near.dx ? z : x;
+      if (Math.abs(lateral - near.end) < Math.abs(lateral - near.door)) pool = other;
+    }
     function geometry(reflect) {
       camera(stone);
       gl.uniform1f(stone.uniform.exposure, exposure);
       gl.uniform1i(stone.uniform.mirror, reflect);
+      gl.uniform1f(stone.uniform.plane, pool.water);
       tile.draw();
       if (other) {
         camera(stone, other);
-        if (reflect) gl.uniform1f(stone.uniform.water, tile.water);
         other.draw(false, gate.axial ? undefined : gate);
       }
     }
-    if (tile.water > -2) {
+    if (pool.water > -2) {
       begin(mirror);
       geometry(1);
     }
@@ -238,7 +247,7 @@ export function renderer(canvas) {
     gl.disable(gl.DEPTH_TEST);
     gl.bindVertexArray(null);
     gl.bindFramebuffer(fb, null);
-    camera(surface);
+    camera(surface, pool);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   return { upload, draw };

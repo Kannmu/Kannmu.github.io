@@ -410,7 +410,15 @@ export function build(i, j, mason, mix) {
     for (let k = 0; k < count; k++) {
       const front = -Z + k * bay,
         back = front + bay - (k + 1 === count ? 0 : slit);
-      a.arch(0, X, start, H + 0.5, front, back, true, vault);
+      // Embed the end courses in the terminal walls. Coplanar spandrels
+      // would compete with the wall and show sunlit edges from outside.
+      const from = k === 0 ? -Z - 0.12 : front;
+      const to = k + 1 === count ? Z + 0.12 : back;
+      a.arch(0, X, start, H + 0.5, from, to, true, vault);
+      a.cap(-X - 0.12, X + 0.12, H + 0.5, from, to);
+      // The air above the barrel belongs to the sky, not the nave. Skip
+      // outside probes when reconstructing light at the crown of the arch.
+      a.fill(-X, X, H + 0.5, H + 1, from, to, -1);
       for (const side of [-1, 1]) {
         // At the east and west entrances the load is taken by the jambs.
         const z = back - 0.44,
