@@ -1,9 +1,5 @@
 # Agent 配置与计算资源
 
-## 子 Agent 配置
-
-子 Agent 使用 `jisuanyun-gpt/gpt-6.2-sol` 模型。思考强度使用 `high`。
-
 ## Niu-Lab 高性能计算服务器
 
 需要高性能计算/仿真计算时使用局域网内的高性能 GPU 服务器 Niu-Lab。SSH 配置如下：
