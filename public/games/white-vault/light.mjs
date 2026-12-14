@@ -1,9 +1,11 @@
 // One half-metre lattice in the worker. Positive cells are air, zero is stone.
-const N = 130,
+// Continue the transport domain nine metres through each shared arcade.
+// The outer ring must stay solid: it terminates every horizontal DDA ray.
+const N = 166,
   S = N * N,
-  Y = 76,
+  Y = 88,
   O = N >> 1,
-  BASE = 8;
+  BASE = 16;
 const axes = [1, -1, S, -S, N, -N];
 const SUN = [0.38, 1, -0.28];
 const RAYS = 96;
@@ -44,7 +46,7 @@ const sky = Array.from({ length: 16 }, (_, k) =>
   }),
 );
 
-export function lattice() {
+export function lattice(base = 0) {
   const cells = new Int32Array(S * Y);
   cells.fill(-1, S * (Y - 1)); // hemisphere
   function fill(x0, x1, y0, y1, z0, z1, value) {
@@ -70,6 +72,11 @@ export function lattice() {
         top = low + 1;
       }
     }
+    l = Math.max(1, l);
+    t = Math.max(1, t);
+    r = Math.min(N - 1, r);
+    b = Math.min(N - 1, b);
+    if (r <= l || b <= t) return;
     for (let y = low; y < top; y++) {
       for (let p = y * S + t * N; p < y * S + b * N; p += N) cells.fill(value, p + l, p + r);
     }
@@ -85,6 +92,10 @@ export function lattice() {
         probes.push(p);
       }
     }
+    const directions = probes.map((p) => {
+      const y = Math.floor(p / S) + 2 * base;
+      return sky[((p % N) * 5 + (Math.floor(p / N) % N) * 7 + y * 11) & 15];
+    });
     const count = probes.length,
       links = new Uint32Array(count * RAYS);
     const direct = new Float32Array(count * 6),
@@ -92,7 +103,7 @@ export function lattice() {
     field.fill(1, 0, 6);
     for (let i = 1; i < count; i++) {
       const p = probes[i],
-        dirs = sky[(p ^ (p >>> 5)) & 15];
+        dirs = directions[i];
       let n = 0;
       while (cells[p + solar.path[n]] > 0) n++;
       if (cells[p + solar.path[n]] === -1) {
@@ -109,8 +120,7 @@ export function lattice() {
     const next = new Float32Array(field.length);
     for (let pass = 0; pass < 6; pass++) {
       for (let i = 1; i < count; i++) {
-        const p = probes[i],
-          dirs = sky[(p ^ (p >>> 5)) & 15];
+        const dirs = directions[i];
         let a = 0,
           b = 0,
           c = 0,

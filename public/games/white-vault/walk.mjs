@@ -1,7 +1,11 @@
 const { abs, min, max, hypot, sin, cos } = Math;
 const radius = 0.19;
 export function walker() {
-  return { i: 0, j: 0, x: 0, z: 24.5, foot: 0, eye: 1.59, yaw: 0, pitch: 0.082, vx: 0, vz: 0, fall: 0, exposure: 1.78 };
+  return { i: 0, j: 0, x: 0, z: 24.5, foot: 0, eye: 1.59, yaw: 0, pitch: 0.095, vx: 0, vz: 0, fall: 0, distance: 0 };
+}
+export function immersion(room, p) {
+  const pool = room.pools.find(({ x, X, z, Z }) => p.x >= x && p.x <= X && p.z >= z && p.z <= Z);
+  return pool ? max(0, pool.level - p.foot) : 0;
 }
 export function look(p, x, y) {
   p.yaw += x;
@@ -54,8 +58,12 @@ export function walk(p, input, seconds, get) {
     z -= (j - p.j) * 64;
     const tile = get(i, j);
     if (!tile) return;
-    const h = support(tile.solids, x, z, p.foot);
+    const change = room.base - tile.base;
+    const h = support(tile.solids, x, z, p.foot + change);
     if (h === -Infinity) return;
+    p.distance += hypot(x - p.x + (i - p.i) * 64, z - p.z + (j - p.j) * 64);
+    p.foot += change;
+    p.eye += change;
     room = tile;
     p.i = i;
     p.j = j;
@@ -66,7 +74,7 @@ export function walk(p, input, seconds, get) {
   for (let rem = seconds; rem > 0; rem -= 1 / 90) {
     const dt = min(rem, 1 / 90),
       drag = 1 - Math.exp(-dt * 17);
-    const speed = scale * (p.foot < room.water ? 0.64 : 1);
+    const speed = scale * (1 - 0.36 * min(1, immersion(room, p) * 1.4));
     p.vx += ((c * side + s * forward) * speed - p.vx) * drag;
     p.vz += ((s * side - c * forward) * speed - p.vz) * drag;
     if (abs(p.vx) > 0.001) move(p.x + p.vx * dt, p.z);
@@ -77,9 +85,6 @@ export function walk(p, input, seconds, get) {
     p.foot = max(y, p.foot - p.fall * dt);
     if (p.foot <= y) p.fall = 0;
     p.eye += (p.foot + 1.59 - p.eye) * (1 - Math.exp(-dt * 14));
-    const dark = max(abs(p.x) - room.halfX, abs(p.z) - room.halfZ);
-    const target = 1.6 + 0.42 * max(0, min(1, (dark - 1) / 6));
-    p.exposure += (target - p.exposure) * (1 - Math.exp(-dt * 1.65));
   }
   return room;
 }
