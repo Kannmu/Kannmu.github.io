@@ -140,8 +140,9 @@ export function lattice() {
       field.set(next.subarray(6), 6);
     }
     // Diffuse sky irradiance is low frequency along a surface. Denoise only
-    // between adjacent air samples with a common supporting plane.
-    for (let pass = 0; pass < 5; pass++) {
+    // along adjacent faces. For a sloping vault, follow a single step
+    // in the support plane, provided air connects the two samples.
+    for (let pass = 0; pass < 12; pass++) {
       for (let i = 1; i < count; i++) {
         const p = probes[i];
         for (let k = 0; k < 6; k++) {
@@ -151,9 +152,12 @@ export function lattice() {
             w = 2;
           for (let a = 0; a < 6; a++) {
             if (a >> 1 === k >> 1) continue;
-            const q = p + axes[a],
-              id = cells[q];
-            if (id > 1 && cells[q - d] === 0) {
+            const q = p + axes[a];
+            let id = cells[q];
+            if (!id && cells[p + d] > 0) id = cells[q + d];
+            else if (id > 0 && cells[q - d] > 1 && cells[q - 2 * d] === 0) id = cells[q - d];
+            else if (cells[q - d] !== 0) continue;
+            if (id > 1) {
               sum += field[(id - 1) * 6 + k];
               w++;
             }

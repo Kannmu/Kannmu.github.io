@@ -25,6 +25,7 @@ layout(location=1) in vec3 normal;
 layout(location=2) in float energy;
 ${camera}
 uniform bool mirror;
+uniform float plane;
 out vec3 pos, norm;
 out float indirect;
 void main() {
@@ -32,7 +33,7 @@ void main() {
   norm=normal;
   indirect=energy;
   vec3 p=pos;
-  if(mirror) p.y=2.*water-p.y;
+  if(mirror) p.y=2.*plane-p.y;
   vec3 q=(p-eye)*basis;
   gl_Position=vec4(q.xy/field, q.z*1.0010005-.10005, q.z);
 }`;
@@ -43,6 +44,7 @@ precision highp sampler2DShadow;
 ${camera}
 ${sun}
 uniform bool mirror;
+uniform float plane;
 uniform sampler2DShadow shadow;
 uniform sampler2D ripples;
 uniform float exposure;
@@ -50,8 +52,13 @@ in vec3 pos,norm;
 in float indirect;
 out vec4 color;
 float visibility(vec3 p,vec3 n){
-  vec3 s=solar(p+n*.042+sun*.019);
-  vec2 d=vec2(.65/2048.,0.);
+  // Offset along the receiver normal by the projected footprint of all
+  // four bilinear lookups. Vertical faces span more depth than the floor.
+  float texel=1./float(textureSize(shadow,0).x);
+  vec2 a=abs(n.xz);
+  float bias=80.*texel*(a.x+a.y+.65*max(a.x,a.y));
+  vec3 s=solar(p+n*bias+sun*.006);
+  vec2 d=vec2(.65*texel,0.);
   return .25*(texture(shadow,s+vec3(d.xy,0.))+texture(shadow,s-vec3(d.xy,0.))+
               texture(shadow,s+vec3(d.yx,0.))+texture(shadow,s-vec3(d.yx,0.)));
 }
@@ -64,7 +71,7 @@ float caustic(vec3 p,vec3 n){
   return (a+b)*.5-.26;
 }
 void main() {
-  if(mirror && pos.y<water-.002) discard;
+  if(mirror && pos.y<plane-.002) discard;
   vec3 n=normalize(norm);
   float nl=max(dot(n,sun),0.);
   float beam=nl*visibility(pos,n);
