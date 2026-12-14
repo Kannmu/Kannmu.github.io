@@ -1,8 +1,12 @@
-import { fallback, sizeOf } from '../lib/format.js';
+import { fallback, sizeOf, truncate } from '../lib/format.js';
 export default function renderDatasetJsonldHtml({ page, site } = {}, props = {}) {
   let dataset_json, dataset_lang;
   dataset_lang = fallback(page.lang, 'en');
   dataset_json = '';
+  const datasetDescription = truncate(page.description, 200);
+  const creator = site.author?.name
+    ? { '@type': 'Person', name: site.author.name, ...(site.author.url ? { url: site.author.url } : {}) }
+    : null;
   dataset_json += `{
   "@context": "https://schema.org",
   "@type": "Dataset",
@@ -12,9 +16,10 @@ export default function renderDatasetJsonldHtml({ page, site } = {}, props = {})
   `
       : ''
   }"name": ${JSON.stringify(page.title ?? null) ?? ''},
-  "description": ${JSON.stringify(page.description ?? null) ?? ''},
+  "description": ${JSON.stringify(datasetDescription ?? null) ?? ''},
   "inLanguage": ${JSON.stringify(dataset_lang ?? null) ?? ''},
   "url": ${JSON.stringify(new URL(page.url ?? '', site.url).href) ?? ''},
+  "creator": ${JSON.stringify(creator) ?? ''},
   ${
     sizeOf(props.date_modified) > 0
       ? `"dateModified": ${JSON.stringify(props.date_modified ?? null) ?? ''},

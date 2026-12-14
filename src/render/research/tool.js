@@ -25,7 +25,8 @@ export default function renderResearchToolHtml({ page, site } = {}, props = {}) 
     research_source_items,
     research_source_scheme,
     research_source_url,
-    research_source_urls,
+  research_source_urls,
+    research_license_urls,
     research_sources_label,
     research_updated,
     research_updated_label;
@@ -121,6 +122,7 @@ ${!(page.tool_css === research_css_path) ? `<link rel="stylesheet" href="${escap
 
   <details class="research-meta">${panelKey({site},{icon:'book-open',label:research_sources_label})}`;
   research_source_urls = ''.split(',').filter(Boolean);
+  research_license_urls = ''.split(',').filter(Boolean);
   research_source_items = '';
   const items2 = entriesOf(research_snapshot?.sources);
   for (const research_source of items2) {
@@ -130,6 +132,9 @@ ${!(page.tool_css === research_css_path) ? `<link rel="stylesheet" href="${escap
       research_source_urls = [...(research_source_urls ?? []), research_source_url];
       research_license_url = String(research_source?.license_url ?? '').trim();
       research_license_scheme = sliceFrom(research_license_url, 0, 8);
+      if (research_license_scheme === 'https://' && sizeOf(research_license_url) > 8) {
+        research_license_urls = [...(research_license_urls ?? []), research_license_url];
+      }
       research_source_items += `<li>
             <a href="${escapeHtml(research_source_url)}">${escapeHtml(research_source?.name)}</a>
             ${
@@ -174,6 +179,7 @@ ${renderDatasetJsonldHtml(
     identifier: research_id,
     date_modified: research_updated,
     sources: research_source_urls,
+    license_url: research_license_urls[0] ?? '',
   },
 )}
 `

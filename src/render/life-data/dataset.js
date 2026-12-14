@@ -27,6 +27,11 @@ export default function renderLifeDataDatasetHtml({ page, site } = {}, props = {
       }
     }
     life_license_url = String(life_snapshot?.license_url ?? '').trim();
+    if (life_license_url === '') {
+      life_license_url = String(
+        items1.map((life_source) => life_source?.license_url ?? '').find((value) => String(value).trim() !== '') ?? '',
+      ).trim();
+    }
     life_license_scheme = sliceFrom(life_license_url, 0, 8);
     if (!(life_license_scheme === 'https://' && sizeOf(life_license_url) > 8)) {
       life_license_url = '';

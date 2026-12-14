@@ -1,5 +1,8 @@
 User-agent: *
 Allow: /
+# Query strings represent client-side state for tools, archives, and gyms.
+# The clean path is the indexable document and is published in the sitemap.
+Disallow: /*?
 Content-Signal: ai-train=yes, search=yes, ai-input=yes
 
 Sitemap: https://kannmu.com/sitemap.xml

@@ -21,6 +21,8 @@ for (const [family, ids] of Object.entries(tools)) {
       const snapshot = JSON.parse(text(download));
       const sources = [...new Set(snapshot.sources.map(item => item.url.trim()).filter(https))];
       const familyFields = {};
+      const license = snapshot.sources.map(item => item.license_url?.trim()).find(https);
+      if (license) familyFields.license = license;
       if (family === 'research') {
         familyFields.identifier = id;
         familyFields.dateModified = snapshot.updated_at.trim();
@@ -28,8 +30,8 @@ for (const [family, ids] of Object.entries(tools)) {
         const start = snapshot.coverage_start?.trim();
         const end = snapshot.coverage_end?.trim();
         if (start && end) familyFields.temporalCoverage = start === end ? start : `${start}/${end}`;
-        const license = snapshot.license_url?.trim();
-        if (https(license)) familyFields.license = license;
+        const ownLicense = snapshot.license_url?.trim();
+        if (https(ownLicense)) familyFields.license = ownLicense;
       }
       const names = new Set();
       for (const [lang, suffix] of [['en', ''], ['zh-CN', 'zh/']]) {
@@ -45,12 +47,14 @@ for (const [family, ids] of Object.entries(tools)) {
         assert.equal(datasets.length, 1, page);
         const [{ name, description, ...fields }] = datasets;
         assert.ok(name.trim() && description.trim(), page);
+        assert.ok(description.length <= 200, `${page}: Dataset description is too long`);
         names.add(name);
         assert.deepEqual(fields, {
           '@context': 'https://schema.org',
           '@type': 'Dataset',
           inLanguage: lang,
           url: origin + baseurl + page,
+          creator: { '@type': 'Person', name: 'Linhan Fan', url: 'https://kannmu.com/about/' },
           ...(sources.length && { isBasedOn: sources }),
           ...familyFields,
           distribution: { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: origin + baseurl + download },

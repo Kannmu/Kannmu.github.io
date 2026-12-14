@@ -157,7 +157,7 @@ export default function renderWebSlopIndexHtml({ page, site } = {}) {
     last_day = formatDate(Number(formatDate(s?.through, '%s')) + Number(518400), '%Y-%m-%d');
     output += `<script type="application/ld+json">{
     "@context": "https://schema.org", "@type": "Dataset",
-    "name": ${JSON.stringify(c?.heading ?? null) ?? ''}, "description": ${JSON.stringify(page.description ?? null) ?? ''},
+    "name": ${JSON.stringify(c?.heading ?? null) ?? ''}, "description": ${JSON.stringify(String(page.description ?? '').slice(0, 200)) ?? ''},
     "url": ${JSON.stringify(new URL(page.url ?? '', site.url).href) ?? ''}, "inLanguage": "en",
     "temporalCoverage": ${JSON.stringify(String(String(s?.start ?? '') + '/') + String(last_day ?? '')) ?? ''}, "dateModified": ${JSON.stringify(s?.generated_at ?? null) ?? ''},
     "creator": {"@type": "Person", "name": ${JSON.stringify(site.author?.name ?? null) ?? ''}},
