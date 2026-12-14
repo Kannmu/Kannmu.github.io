@@ -44,6 +44,7 @@ def run(browser, mobile, args):
 
     def loaded():
         page.wait_for_function("window.t.length>12")
+        assert not page.locator('script[src*="adsbygoogle.js"]').count()
         assert page.evaluate(
             "document.activeElement===vault && getComputedStyle(access).clipPath!=='none'"
         )
