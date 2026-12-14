@@ -131,6 +131,14 @@ def check(base, browser):
             previous = by_locale.setdefault(zh, pair)
             assert previous == pair, (route, previous, pair)
             assert page.locator('.site-footer a').count() >= 12
+            footer_links = page.locator('.site-footer__links')
+            assert footer_links.count() == 2
+            for group in footer_links.all():
+                assert group.evaluate('el => getComputedStyle(el).display') == 'flex'
+                anchors = group.locator('a')
+                boxes = [anchor.bounding_box() for anchor in anchors.all()]
+                assert all(box['width'] >= 40 and box['height'] >= 40 for box in boxes), (route, boxes)
+                assert group.evaluate('el => el.scrollWidth <= el.clientWidth'), route
 
     visit('/about/?ref=qa#research')
     page.locator('[data-site-language]').click()
