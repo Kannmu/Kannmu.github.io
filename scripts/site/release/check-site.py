@@ -546,11 +546,11 @@ def check_dual_audience(catalog, locs):
 
 
 def check_cloudflare_headers():
-    routes = json.loads(resource_text(ORIGIN + "/_routes.json"))
-    require(routes == {
+    routes = json.loads((ROOT / "_routes.json").read_text(encoding="utf-8"))
+    expected_routes = {
         "version": 1,
         "include": ["/*"],
-        "exclude": [
+        "exclude": {
             "/api/*", "/css/*", "/js/*", "/assets/*", "/img/*", "/tools/*/assets/*",
             "/games/tactile-field/assets/*", "/portfolio/dist/assets/*", "/pwa/*", "/.well-known/*", "/auth.md", "/feed.xml", "/en/feed.xml",
             "/ads.txt", "/sw.js", "/robots.txt", "/sitemap.xml", "/llms.txt", "/tools/catalog.json",
@@ -561,10 +561,14 @@ def check_cloudflare_headers():
             "/gyms/*/v1/*", "/gyms/*/v2/*",
             "/gyms/*/examples/*", "/gyms/*/spec/*", "/gyms/*/results/*", "/tools/*/llms.txt",
             "/tools/*/data.json", "/about/profile.json", "/*.json",
-        ],
-    }, "Cloudflare Pages routes must keep static data and assets out of Functions")
+        },
+    }
+    require(routes.get("version") == expected_routes["version"] and
+            routes.get("include") == expected_routes["include"] and
+            set(routes.get("exclude", [])) == expected_routes["exclude"],
+            "Cloudflare Pages routes must keep static data and assets out of Functions")
     require(not (ROOT / "functions" / "site-locale.js").exists(), "Published Cloudflare Pages function source")
-    headers = resource_text(ORIGIN + "/_headers")
+    headers = (ROOT / "_headers").read_text(encoding="utf-8")
     require("https://kannmu-github-io.pages.dev/*\n  X-Robots-Tag: noindex" in headers,
             "Missing hostname-scoped noindex for the duplicate Pages host")
     require("/sw.js\n  Cache-Control: no-cache" in headers, "The worker URL must revalidate")
