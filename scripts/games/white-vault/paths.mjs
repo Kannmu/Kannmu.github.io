@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { court, gate, world, crossing } from '../../../public/games/white-vault/world.mjs';
-import { support, depth, trace, GROIN } from '../../../public/games/white-vault/field.mjs';
+import { support, depth, trace, inStone, GROIN } from '../../../public/games/white-vault/field.mjs';
 
 // Walk each flight in both directions, with the same foot disc as the camera.
 // Endpoints are in world coordinates. The graph is not a collision oracle.
@@ -9,6 +9,7 @@ let paths = 0,
   bridges = 0,
   wet = 0,
   crossings = 0,
+  plinths = 0,
   bathMouths = 0;
 function check(i, j) {
   const h = court(i, j),
@@ -73,6 +74,18 @@ function check(i, j) {
   // A side bath cuts through a barrel at right angles. Test both the
   // walking path and the transverse crown in each street leaving this hall.
   for (const block of f.blocks) {
+    // Each square foot, including those at the edges of an immersion court,
+    // needs bearing at all four corners. Test one millimetre below the bed.
+    if (block[12] === 0.024 && Math.abs(block[5] - block[1] - 0.24) < 1e-6 &&
+        Math.abs(block[8] + f.ox - x) < 45 && Math.abs(block[10] + f.oz - z) < 45) {
+      for (const u of [block[0] + 0.001, block[4] - 0.001]) {
+        for (const v of [block[2] + 0.001, block[6] - 0.001]) {
+          const seat = [u + f.ox, block[1] - 0.001, v + f.oz];
+          assert(inStone(f, seat), `Unsupported plinth ${i},${j} at ${seat}`);
+        }
+      }
+      plinths++;
+    }
     if (block[3] !== GROIN || block[7] === block[11]) continue;
     const X = f.ox + block[8],
       Z = f.oz + block[10],
@@ -190,4 +203,4 @@ function check(i, j) {
 }
 const range = Number(process.argv[2] ?? 6);
 for (let i = -range; i <= range; i++) for (let j = -range; j <= range; j++) check(i, j);
-console.log({ halls, bridges, crossings, bathMouths, paths, wet });
+console.log({ halls, bridges, crossings, bathMouths, plinths, paths, wet });

@@ -53,8 +53,9 @@ queue.submit=function(commands){
 };
 // Monitor the actual output rather than merely counting source nodes.
 const connect=AudioNode.prototype.connect, start=AudioBufferSourceNode.prototype.start;
-window.meter={peak:0, footsteps:0, laps:0, clipped:0};
+window.meter={peak:0, footsteps:0, hrtf:0, clipped:0};
 AudioNode.prototype.connect=function(node){
+  if(this instanceof PannerNode && this.panningModel==='HRTF')meter.hrtf++;
   if(this.context instanceof AudioContext && node===this.context.destination && !window.probe){
     const a=window.probe=this.context.createAnalyser(), samples=new Float32Array(2048);
     connect.call(this,a);
@@ -68,7 +69,7 @@ AudioNode.prototype.connect=function(node){
 };
 AudioBufferSourceNode.prototype.start=function(){
   if(this.loop) throw Error('Unexpected looping audio');
-  meter[this.buffer.duration>.7?'laps':'footsteps']++;
+  meter.footsteps++;
   return start.apply(this,arguments);
 };
 window.t=[];
@@ -106,6 +107,38 @@ def check_decay(page):
         assert far[2] > near[2] * 10
 
 
+def check_shore(page):
+    # Wait out footsteps and their tails. Sample both output channels during
+    # a stationary listen and turn. A node count cannot detect cut-off audio.
+    page.wait_for_timeout(6600)
+    page.keyboard.down("l")
+    result = page.evaluate("""async()=>{
+      const ctx=probe.context, split=ctx.createChannelSplitter(2);
+      probe.connect(split);
+      const pair=[0,1].map(i=>{
+        const a=ctx.createAnalyser();a.fftSize=4096;
+        split.connect(a,i);return a;
+      });
+      const samples=new Float32Array(4096), ratios=[];
+      let min=1, max=0;
+      for(let i=0;i<64;i++){
+        await new Promise(resolve=>setTimeout(resolve,65));
+        const [l,r]=pair.map(a=>{
+          a.getFloatTimeDomainData(samples);
+          const power=Math.sqrt(samples.reduce((s,x)=>s+x*x,0)/samples.length);
+          min=Math.min(min,power);max=Math.max(max,power);return power;
+        });
+        ratios.push(l/r);
+      }
+      probe.disconnect(split);split.disconnect();
+      return {min,max,left:Math.max(...ratios),right:Math.min(...ratios)};
+    }""")
+    page.keyboard.up("l")
+    print("Shore", result)
+    assert 0.00001 < result["min"] < result["max"] < 0.25
+    assert result["left"] > 1.04 and result["right"] < 0.96
+
+
 def without_gpu(browser, origin):
     page = browser.new_page()
     page.add_init_script("""Element.prototype.requestPointerLock=undefined;
@@ -116,6 +149,44 @@ def without_gpu(browser, origin):
         assert 'WebGPU' in page.locator('.fallback').inner_text()
         assert not page.locator('#resume').is_visible()
         assert page.locator('#access nav a').first.is_visible()
+    page.close()
+
+
+def twin_pools(browser, args):
+    # Change only the starting court and the view. Use the real walker and
+    # renderer, including streaming, deep water and rapid pitch/yaw changes.
+    def spawn(route):
+        response = route.fetch()
+        body = (response.text().replace("court(0, 3)", "court(11, -13)")
+                .replace("hall.length + 6.2", "hall.length - 4")
+                .replace("pitch: 0.025", "pitch: -0.42"))
+        route.fulfill(response=response, body=body)
+
+    page = browser.new_page(viewport={"width": 1920, "height": 1080})
+    page.add_init_script(PROBE)
+    page.route("**/games/white-vault/walk.mjs*", spawn)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda e: errors.append(e.text) if e.type == "error" else None)
+    page.goto(args.origin.rstrip("/") + "/games/white-vault/")
+    page.wait_for_function("window.t?.length>20 && eye[0]>770")
+    if args.frames:
+        page.screenshot(path=args.frames / 'twin-entry.png')
+    page.evaluate('t.length=0')
+    page.keyboard.down('Shift')
+    page.keyboard.down('w')
+    page.wait_for_function('eye[2]<-901')
+    page.keyboard.down('l')
+    page.wait_for_function('eye[1]<.18')
+    if args.frames:
+        page.screenshot(path=args.frames / 'twin-turn.png')
+    page.wait_for_timeout(8200)
+    print('Twin pools', page.evaluate('''()=>{
+      const d=t.slice(1).map((v,i)=>v-t[i]).sort((a,b)=>a-b);
+      return {size:[vault.width,vault.height],eye,frames:d.length,p50:d[d.length>>1],p95:d[Math.floor(d.length*.95)],max:d.at(-1),meter};
+    }'''))
+    assert not errors, errors
+    assert page.evaluate('!meter.clipped && meter.footsteps>8')
     page.close()
 
 
@@ -251,7 +322,7 @@ def run(browser, mobile, args):
         capture("turn")
         if args.frames:
             print("Exposure", stops)
-            assert max(stops.values()) - min(stops.values()) > 0.25
+            assert stops['pool'] + 0.25 < stops['rise'] <= 1.68
     print(
         slug,
         page.evaluate(
@@ -259,8 +330,10 @@ def run(browser, mobile, args):
         ),
     )
     assert page.evaluate(
-        "meter.footsteps>3 && meter.laps>0 && meter.peak>.001 && !meter.clipped"
+        "meter.footsteps>3 && meter.hrtf>meter.footsteps && meter.peak>.001 && !meter.clipped"
     )
+    if mobile:
+        check_shore(page)
     assert not errors, errors
     if mobile:
         touch("Start", (70, 450), (185, 450), (290, 450))
@@ -360,6 +433,7 @@ if __name__ == "__main__":
     cli = ArgumentParser()
     cli.add_argument("origin")
     cli.add_argument("--frames", type=Path)
+    cli.add_argument("--pools", action="store_true", help="Run only the twin-pool stress route")
     args = cli.parse_args()
     if args.frames:
         args.frames.mkdir(exist_ok=True, parents=True)
@@ -367,7 +441,10 @@ if __name__ == "__main__":
         browser = p.chromium.launch(
             channel="chromium", args=["--enable-gpu", "--ignore-gpu-blocklist"]
         )
-        without_gpu(browser, args.origin)
-        for mobile in (False, True):
-            run(browser, mobile, args)
+        if args.pools:
+            twin_pools(browser, args)
+        else:
+            without_gpu(browser, args.origin)
+            for mobile in (False, True):
+                run(browser, mobile, args)
         browser.close()

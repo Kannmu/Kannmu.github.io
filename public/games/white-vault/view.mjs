@@ -72,9 +72,7 @@ export async function renderer(canvas, fail) {
     busy = 0,
     progress = 1;
   async function build(f) {
-    const data = new Float32Array(f.blocks.length * 16);
-    f.blocks.forEach((b, i) => data.set(b, i * 16));
-    const solids = buffer('Solids', data),
+    const solids = buffer('Solids', f.packed),
       refs = buffer('Intervals', f.refs);
     const a = buffer('Incident', probes * 32),
       b = buffer('Exitant', probes * 32);
@@ -85,7 +83,16 @@ export async function renderer(canvas, fail) {
       back = bounce(b, a);
     let encoder = gpu.createCommandEncoder();
     dispatch(encoder, mark, [scene(mark), group(mark, 1, null, null, a)], Math.ceil(probes / 64));
-    // Leave room for frames of the present field while solving the next.
+    // At most one bounded piece of the new solve per animation frame, and
+    // no backlog on a slow adapter. The initial solve has no competing view.
+    async function slice(start, first, end, pipeline, groups, x, y) {
+      if (current) await new Promise(requestAnimationFrame);
+      gpu.queue.writeBuffer(batch, 0, new Uint32Array([start, first, end, 0]));
+      dispatch(encoder, pipeline, groups, x, y);
+      submit(encoder);
+      await gpu.queue.onSubmittedWorkDone();
+      encoder = gpu.createCommandEncoder();
+    }
     const stride = current ? 4096 : 24576;
     // No edge connects the two lattices. Reuse the larger graph's scratch
     // space for the smaller graph instead of keeping both on the device.
@@ -94,29 +101,23 @@ export async function renderer(canvas, fail) {
       [nearCount, probes],
     ]) {
       for (let start = first; start < end; start += stride) {
-        gpu.queue.writeBuffer(batch, 0, new Uint32Array([start, first, end, 0]));
-        dispatch(encoder, connect, emit, Math.min(stride, end - start));
-        submit(encoder);
-        await gpu.queue.onSubmittedWorkDone();
-        encoder = gpu.createCommandEncoder();
+        await slice(start, first, end, connect, emit, Math.min(stride, end - start));
       }
-      for (let k = 0; k < 14; k++) {
-        dispatch(encoder, scatter, k % 2 ? back : forward, 4096, Math.ceil((end - first) / 4096));
-        submit(encoder);
-        await gpu.queue.onSubmittedWorkDone();
-        encoder = gpu.createCommandEncoder();
+      const chunk = current ? 98304 : end - first;
+      for (let k = 0; k < 10; k++) {
+        for (let start = first; start < end; start += chunk) {
+          const stop = Math.min(start + chunk, end);
+          await slice(start, first, stop, scatter, k % 2 ? back : forward, 4096, Math.ceil((stop - start) / 4096));
+        }
       }
     }
-    for (const [src, dst] of [
-      [a, b],
-      [b, a],
-    ]) {
-      dispatch(encoder, smooth, [scene(smooth), group(smooth, 1, null, src, dst)], Math.ceil(probes / 64));
+    const filter = [scene(smooth), group(smooth, 1, null, a, b, null, batch)];
+    const chunk = current ? 16384 : probes;
+    for (let start = 0; start < probes; start += chunk) {
+      await slice(start, 0, probes, smooth, filter, Math.ceil(Math.min(chunk, probes - start) / 64));
     }
-    submit(encoder);
-    await gpu.queue.onSubmittedWorkDone();
-    b.destroy();
-    return { f, solids, refs, light: a, scene: scene(develop) };
+    a.destroy();
+    return { f, solids, refs, light: b, scene: scene(develop) };
   }
   function install(next) {
     previous?.light.destroy();

@@ -30,8 +30,8 @@ const layer = (y) => Math.floor((y - BASE) / PITCH);
 const index = (x, y, z) => x + NX * (z + NX * y);
 const epsilon = 0.0001;
 
-// Bins contain references, never voxel occupancy. A surface can cut through
-// any bin. Sun cones need candidates slightly beyond the central ray.
+// One list per bin. Exact rays only need the inner prefix, the extended
+// neighbourhood is for foot discs, solar cones and finite face exchange.
 export function field(ox, oz) {
   const bins = Array.from({ length: count }, () => []),
     blocks = [],
@@ -54,20 +54,33 @@ export function field(ox, oz) {
     const block = [x, y, z, kind, X, Y, Z, r, (X + x) / 2, y, (Z + z) / 2, hole, bevel, 0, 0, 0];
     blocks.push(block);
     if (kind === POOL) pools.push(block);
+    const x0 = cell(x - epsilon), x1 = cell(X + epsilon),
+      z0 = cell(z - epsilon), z1 = cell(Z + epsilon),
+      y0 = layer(y - epsilon), y1 = layer(Y + epsilon);
     for (let j = clamp(layer(y - 1.22), NY); j <= clamp(layer(Y + 1.22), NY); j++)
       for (let k = clamp(c, NX); k <= clamp(d, NX); k++)
-        for (let i = clamp(a, NX); i <= clamp(b, NX); i++) bins[index(i, j, k)].push(id);
+        for (let i = clamp(a, NX); i <= clamp(b, NX); i++) {
+          const near = i >= x0 && i <= x1 && k >= z0 && k <= z1 && j >= y0 && j <= y1;
+          bins[index(i, j, k)].push(near ? id : ~id);
+        }
   }
   function finish() {
-    let offset = count + 1;
+    let offset = count * 2 + 1;
     const refs = new Uint32Array(offset + bins.reduce((sum, b) => sum + b.length, 0));
     bins.forEach((bin, i) => {
       refs[i] = offset;
-      refs.set(bin, offset);
-      offset += bin.length;
+      let outer = offset + bin.length;
+      for (const id of bin) {
+        if (id < 0) refs[--outer] = ~id;
+        else refs[offset++] = id;
+      }
+      refs[count + 1 + i] = offset;
+      offset = refs[i] + bin.length;
     });
     refs[count] = offset;
-    return { ox, oz, blocks, refs, pools };
+    const packed = new Float32Array(blocks.length * 16);
+    blocks.forEach((b, i) => packed.set(b, i * 16));
+    return { ox, oz, blocks, refs, pools, packed };
   }
   return { add, finish };
 }
@@ -241,7 +254,7 @@ export function trace(f, origin, d, limit = 80, water = true) {
   let best = null;
   while (i[0] >= 0 && i[0] < NX && i[1] >= 0 && i[1] < NY && i[2] >= 0 && i[2] < NX) {
     const bin = index(...i);
-    for (let k = f.refs[bin]; k < f.refs[bin + 1]; k++) {
+    for (let k = f.refs[bin]; k < f.refs[count + 1 + bin]; k++) {
       const hit = intersect(f.blocks[f.refs[k]], o, d, limit, water);
       if (hit) {
         best = hit;

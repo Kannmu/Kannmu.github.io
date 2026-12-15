@@ -160,6 +160,7 @@ function side(put, cross, h, s) {
     // the floor; shafts live in a disjoint strip beside the stairs.
     const l = a + 1.08,
       t = w - 0.24,
+      rail = !!h.pick(61 + s, 3),
       run = (b - 5.4) / 34;
     arch(cross, 0, 1.98, (s * (l + w)) / 2, 2.4, lift, w - l);
     for (const d of [-1, 1]) {
@@ -168,12 +169,13 @@ function side(put, cross, h, s) {
       if (stairs) {
         for (let k = 0; k < 34; k++) {
           const at = 3.2 + k * run;
-          strip(l, -0.02, d > 0 ? at : -at - run, t, lift - k * 0.15, d > 0 ? at + run : -at, BOX, 0, 0, 0.014);
+          const end = 3.2 + (k + 1) * run;
+          strip(rail ? l + 0.2 : l, -0.02, d > 0 ? at : -end, t, lift - k * 0.15, d > 0 ? end : -at, BOX, 0, 0, 0.014);
         }
         const z0 = d > 0 ? 3.2 : 2.2 - b,
           z1 = d > 0 ? b - 2.2 : -3.2;
         coping(strip, t, w, z0, z1, -0.01, d > 0 ? lift + 0.86 : 0.86, d > 0 ? 0.86 : lift + 0.86);
-        if (h.pick(61 + s, 3))
+        if (rail)
           coping(strip, l, l + 0.2, z0, z1, -0.01, d > 0 ? lift + 0.68 : 0.68, d > 0 ? 0.68 : lift + 0.68);
       }
     }
@@ -302,6 +304,14 @@ function ceiling(put, h) {
       put(-a, y, z, a, y + 1.2, z + cut);
       put(-a, y, z + span - cut, a, y + 1.2, z + span);
       aperture(z + cut, z + span - cut, a * (roof === 3 ? 0.84 : 0.695));
+    }
+    // In the tallest split courts, carry the roof across the light well
+    // on the existing pier lines. Each rib springs within both wall heads.
+    if (roof === 3 && y >= 18 && h.pool >= 3) {
+      for (let k = 1; k < bays; k++) {
+        const z = k * bay - b;
+        if (Math.abs(z) < b * 0.61) arch(put, 0, y + 0.32 - a, z, a, y + 1.2, h.pier * 1.6);
+      }
     }
   } else if (roof === 5) {
     // Groins follow the bay divisions. The open bay is a full light well.
@@ -461,7 +471,7 @@ function aqueduct(add, { x, X, z, w, pick }) {
     put(u - 0.64, bank, -2.4, u + 0.64, deck, 2.4);
     if (k < spans) arch(put, u + pitch * 0.5, deck - 0.55 - r, 0, r, deck, 4.8);
     for (const d of [-1, 1]) {
-      const v = d * 2.04;
+      const v = d * 1.8;
       if (covered) {
         shaft(put, u, v, 0.45, deck, 7.15, true);
         put(u - 0.45, 7.15, v - 0.45, u + 0.45, 10.6, v + 0.45);
@@ -471,7 +481,7 @@ function aqueduct(add, { x, X, z, w, pick }) {
       }
     }
   }
-  if (covered) arch(cross, 0, 8.55, L * 0.5, 2.04, 10.9, L);
+  if (covered) arch(cross, 0, 8.55, L * 0.5, 1.8, 10.9, L);
 }
 function avenue(add, h, n) {
   const west = crossing(h.i - 1, h.j),
@@ -513,17 +523,22 @@ function street(add, h, n, turn, segment) {
   const r = turn ? 2.15 : 2.65,
     run = Math.round(Math.abs(Y - y) / 0.15),
     length = b - a;
-  const tread = Math.min(0.39, (length - 4) / Math.max(1, run)),
-    start = (a + b - run * tread) / 2;
+  // The two landings own the first and last nosing. N risers need N-1
+  // intermediate treads, in either direction. Share every cut coordinate.
+  const steps = Math.max(0, run - 1),
+    tread = Math.min(0.39, (length - 4) / Math.max(1, steps)),
+    start = (a + b - steps * tread) / 2,
+    end = start + steps * tread;
   const low = Math.min(y, Y) - 2,
     top = Math.max(y, Y) + 9;
-  put(-r - 0.05, low, a, r + 0.05, y, start);
-  put(-r - 0.05, low, b - (start - a), r + 0.05, Y, b);
-  for (let i = 0; i < run; i++) {
-    const z = start + i * tread;
-    put(-r - 0.05, low, z, r + 0.05, y + ((i + 1) * (Y - y)) / run, z + tread, BOX, 0, 0, 0.014);
+  if (!run) put(-r, low, a, r, y, b);
+  else {
+    put(-r, low, a, r, y, start, BOX, 0, 0, y > Y ? 0.014 : 0);
+    put(-r, low, end, r, Y, b, BOX, 0, 0, Y > y ? 0.014 : 0);
+    for (let i = 1; i <= steps; i++)
+      put(-r, low, start + (i - 1) * tread, r, y + (i * (Y - y)) / run, start + i * tread, BOX, 0, 0, 0.014);
   }
-  const count = Math.max(2, Math.round(length / (4 + h.pick(turn ? 38 : 39, 4)))),
+  const count = Math.max(2, Math.min(Math.floor(length / 4.4), Math.round(length / (4 + h.pick(turn ? 38 : 39, 4))))),
     step = length / count;
   const slit = h.pick(turn ? 44 : 45, 4) === 1;
   const w = r + 1.65 + h.pick(turn ? 41 : 42, 3) * 0.6;
@@ -584,18 +599,9 @@ function street(add, h, n, turn, segment) {
       basin(put, x + 1.4, x + 7.6, gap - 2.7, gap + 2.7, y, 4, low);
       put(x, top - 1.35, gap - 4, x + 9, top, gap + 4, EYE, 2.55);
     }
-    strip(r, w, a, b, Math.min(y, Y));
+    if (!run) strip(r, w, a, b, y);
   }
-  const floorAt = (z) => y + (Y - y) * Math.max(0, Math.min(1, (z - start) / Math.max(0.01, run * tread)));
-  if (run)
-    for (const s of [-1, 1]) {
-      const u = s < 0 ? -w : r,
-        v = s < 0 ? -r : w,
-        end = start + run * tread;
-      put(u, low, a, v, y + 0.89, start);
-      coping(put, u, v, start, end, low, y + 0.89, Y + 0.89, turn);
-      put(u, low, end, v, Y + 0.89, b);
-    }
+  const floorAt = (z) => y + (Y - y) * Math.max(0, Math.min(1, (z - start) / Math.max(0.01, end - start)));
   if (cloister || bath) {
     // At each bath mouth the two voids meet in a groin. A plain barrel
     // would cut a horizontal chord straight across the transverse arch.
@@ -620,10 +626,24 @@ function street(add, h, n, turn, segment) {
         put(1.2, top - 2, z, w, top, z + step);
       }
     }
-    const span = r + 0.02;
+    // The 1 m square foot sits entirely on a level ashlar. The inclined
+    // stone ends at its face, never underneath it or inside an end jamb.
+    const rib = r + 0.16;
     for (const s of [-1, 1]) {
       const strip = (l, L, y, Y, d) => put(s > 0 ? l : -L, y, center - d, s > 0 ? L : -l, Y, center + d);
-      if (garden(s) && i > 0 && i < count - 1) {
+      if (run) {
+        const u = s < 0 ? -w : r,
+          v = s < 0 ? -r : w,
+          from = i ? center - 0.54 : a + 1.6,
+          to = i + 1 < count ? center + 0.54 : b - 1.6;
+        put(u, low, from, v, level + 0.92, to);
+        if (i + 1 < count) {
+          const next = floorAt(center + step),
+            stop = center + step - 0.54;
+          if (next === level) put(u, low, to, v, level + 0.92, stop);
+          else coping(put, u, v, to, stop, low, level + 0.92, next + 0.92, turn);
+        }
+      } else if (garden(s) && i > 0 && i < count - 1) {
         strip(r, w, low, level + 0.92, 0.53);
         if (i === 1 || i === count - 2) {
           const z0 = i === 1 ? z : center;
@@ -633,11 +653,11 @@ function street(add, h, n, turn, segment) {
         const u = center < gap ? center - step * 0.5 : gap + span,
           v = center < gap ? gap - span : center + step * 0.5;
         put(s > 0 ? r : -w, low, u, s > 0 ? w : -r, level + 0.92, v);
-      } else strip(r, w, low, level + 0.92, run ? 0.51 : step * 0.5);
-      shaft(put, s * (span + 0.36), center, 0.36, level + 0.9, level + spring, false);
-      strip(span, w, level + spring, top, 0.38);
+      } else strip(r, w, low, level + 0.92, step * 0.5);
+      shaft(put, s * (rib + 0.36), center, 0.36, level + 0.9, level + spring, false);
+      strip(rib, w, level + spring, top, 0.38);
     }
-    arch(put, 0, level + spring, center, span, top, 0.76);
+    arch(put, 0, level + spring, center, rib, top, 0.76);
   }
   // The step up to the first rib must not open a view under the building.
   for (const [z, level] of [

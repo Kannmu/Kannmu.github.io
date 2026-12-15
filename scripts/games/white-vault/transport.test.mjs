@@ -14,7 +14,7 @@ import {
 } from '../../../public/games/white-vault/field.mjs';
 import { court, world } from '../../../public/games/white-vault/world.mjs';
 import { walker, walk } from '../../../public/games/white-vault/walk.mjs';
-import { measure, reflections, route } from '../../../public/games/white-vault/sound.mjs';
+import { measure, reflections, route, shores } from '../../../public/games/white-vault/acoustic.mjs';
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ≠ ${b}`);
 const hall = court(0, 3),
@@ -134,7 +134,8 @@ test('the enclosed street and open water have different echoes and decay', () =>
   const inside = listen(29),
     outside = listen(16);
   assert(inside.delay < 0.02 && outside.delay > 0.06);
-  assert(outside.space.low > inside.space.low && outside.space.escape > inside.space.escape);
+  assert(outside.space.low > 2 * inside.space.low && outside.space.high > 2 * inside.space.high);
+  assert(outside.space.escape > inside.space.escape && outside.space.diffuse > 3 * inside.space.diffuse);
   assert(trace(home, pos(0, stair(29) + 1.58, 29), [0, 1, 0]));
   assert.equal(trace(home, pos(0, 1.58, 0), [0, 1, 0]), null);
 });
@@ -147,4 +148,29 @@ test('water is direct, filtered around a pier or unreachable', () => {
   assert(around.transmission < 1 && around.transmission > 0 && around.hz < direct.hz);
   assert(around.d > Math.hypot(5, 1.61 + stair(29), 16));
   assert.equal(path(4), null);
+});
+
+test('the same audible wave fronts survive a change of field origin', () => {
+  const ear = pos(1.3, 1.04, 12.7), next = world(ear[0] + 19, ear[2] + 19);
+  const sites = shores(home, ear);
+  assert.equal(sites.length, 3);
+  const fresh = shores(next, ear);
+  for (const [i, site] of sites.entries()) {
+    assert.equal(site.id, fresh[i].id);
+    close(site.gain, fresh[i].gain);
+    assert.equal(trace(home, site.source, [0, -1, 0], 0.06).kind, POOL);
+  }
+});
+
+test('axial and grazing rays stay on a closed barrel across its joint', () => {
+  const f = field(0, 0);
+  for (const z of [-4.8, 0]) f.add(-3, 2, z, 3, 6, z + 4.8, ARCH_Z, 3);
+  const vault = f.finish();
+  for (const z of [-0.000001, 0, 0.000001]) {
+    close(trace(vault, [0, 3, z], [0, 1, 0]).t, 2);
+    const h = trace(vault, [0, 3, z], [0.8, 0.6, 0]);
+    close(Math.hypot(h.t * 0.8, 1 + h.t * 0.6), 3);
+    assert(h.n[0] < 0 && h.n[1] < 0);
+    assert.equal(trace(vault, [0, 3, z], [0, 0, 1]), null);
+  }
 });

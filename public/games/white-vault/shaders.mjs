@@ -21,11 +21,12 @@ const size=vec3i(${NX},${NY},${NX});
 const skyID=0xffffffffu;
 const sun=normalize(vec3f(.29,1.,-.36));
 const beam=3.85;
-const rho=.83;
+const rho=.745;
 const up=vec3f(0,1,0);
 fn cell(p:vec3f)->vec3i {return vec3i(floor((p-base)/pitch));}
 fn inside(i:vec3i)->bool {return all(i>=vec3i(0)) && all(i<size);}
 fn offset(i:vec3i)->i32 {return i.x+size.x*(i.z+size.z*i.y);}
+fn tight(k:i32)->u32 {return refs[${NX * NX * NY + 1}+k];}
 fn largest(v:vec3f)->f32 {return max(v.x,max(v.y,v.z));}
 fn smallest(v:vec3f)->f32 {return min(v.x,min(v.y,v.z));}
 fn inv(d:vec3f)->vec3f {return 1./select(d,vec3f(1e-8),abs(d)<vec3f(1e-8));}
@@ -43,7 +44,7 @@ fn signedHeight(b:Block,p:vec3f,n:vec3f)->f32 {
 fn filled(p:vec3f)->bool {
   if(!inside(cell(p))){return false;}
   let k=offset(cell(p));
-  for(var j=refs[k];j<refs[k+1];j++) {
+  for(var j=refs[k];j<tight(k);j++) {
     let b=stone[refs[j]];
     if (any(p<b.lo) || any(p>b.hi) || b.shape==POOL) {continue;}
     if(b.shape==BOX){return true;}
@@ -58,7 +59,9 @@ fn filled(p:vec3f)->bool {
 // Closest approach formulation avoids a large b² - 4ac cancellation on
 // distant arches. A parallel ray either misses a cylinder or stays inside it.
 fn chord(v:vec3f, d:vec3f, r:f32)->vec2f {
-  let a=1./max(1e-14,squared(d));
+  let speed=squared(d);
+  if(speed<1e-14){return select(vec2f(1e6,-1e6),vec2f(-1e6,1e6),squared(v)<r*r);}
+  let a=1./speed;
   let h=-dot(v,d)*a;
   let delta=(r*r-squared(v+h*d))*a;
   let q=sqrt(max(0.,delta));
@@ -69,9 +72,14 @@ fn intersect(id:u32,o:vec3f,d:vec3f,iv:vec3f,cap:f32,liquid:bool)->Hit {
   let miss=Hit(cap,skyID,vec3f(0));
   let b=stone[id];
   let u=(b.lo-o)*iv;let v=(b.hi-o)*iv;
-  let enter=min(u,v);
-  var t=largest(enter); var end=smallest(max(u,v));
-  if(end<max(.0002,t) || t>=cap){return miss;}
+  let parallel=abs(d)<vec3f(1e-8);
+  let enter=select(min(u,v),vec3f(-1e6),parallel);
+  var t=largest(enter); var end=smallest(select(max(u,v),vec3f(1e6),parallel));
+  // An axial ray on a shared plane belongs to both closed slabs. Allow a
+  // few ulps between the independently computed slab and quadric exits.
+  if(any(parallel & ((o<b.lo) | (o>b.hi))) || end<.0002 || t>=cap){return miss;}
+  end+=.000003+.0000004*abs(end);
+  if(end<t){return miss;}
   if(b.shape==POOL && !(liquid && d.y<0. && t==v.y)){return miss;}
   var n=select(select(vec3f(0,0,1),up,t==enter.y),vec3f(1,0,0),t==enter.x)*-sign(d);
   if(b.shape==SLOPE){
@@ -108,9 +116,10 @@ fn nearest(o:vec3f,d:vec3f,cap:f32,liquid:bool)->Hit {
   let iv=inv(d); let step=vec3i(sign(d));
   var i=cell(o);
   var next=(base+(vec3f(i)+select(vec3f(0),vec3f(1),iv>vec3f(0)))*pitch-o)*iv;
+  next=select(next,vec3f(1e6),abs(d)<vec3f(1e-8));
   for(var it=0;it<86 && inside(i);it++) {
     let k=offset(i);
-    for(var j=refs[k];j<refs[k+1];j++) {
+    for(var j=refs[k];j<tight(k);j++) {
       let h=intersect(refs[j],o,d,iv,best.t,liquid);
       if(h.id!=skyID){best=h;}
     }
@@ -123,13 +132,13 @@ fn nearest(o:vec3f,d:vec3f,cap:f32,liquid:bool)->Hit {
   return best;
 }
 const eta=1./1.333;
-const extinction=vec3f(1.32,.77,.66);
+const extinction=vec3f(1.23,.84,.735);
 fn fresnel(cosI:f32,cosT:f32)->f32 {
   let rs=(eta*cosI-cosT)/(eta*cosI+cosT);
   let rp=(cosI-eta*cosT)/(cosI+eta*cosT);
   return .5*(rs*rs+rp*rp);
 }
-fn sky(d:vec3f)->f32 {return (.47+.5*max(d.y,0.))*(1.+.24*pow(max(0.,dot(d,sun)),12.));}
+fn sky(d:vec3f)->f32 {return (.54+1.14*max(d.y,0.))*(1.+.24*pow(max(0.,dot(d,sun)),12.));}
 `;
 
 // The axial probes store cosine-weighted incident radiance, not surface
@@ -258,10 +267,10 @@ fn path(id:u32,p:vec3f,d:vec3f,j:u32)->u32 {
 // Pooling adjacent directional estimates reduces the variance of the
 // sky/sun quadrature. Never filter through a solid or across an empty cell.
 @compute @workgroup_size(64) fn smoothFlux(@builtin(global_invocation_id) g:vec3u){
-  let id=g.x; if(id>=P){return;}
+  let id=g.x+batch.x; if(id>=P){return;}
   let f=prev[id];result[id]=f;
   if(f.air==0.){return;}
-  let i=address(id); var pos=f.pos*3.;var neg=f.neg*3.;var sum=3.;
+  let i=address(id); var pos=f.pos*9.;var neg=f.neg*9.;var sum=9.;
   for(var j=0;j<27;j++){
     let v=vec3i(j%3,j/9,j/3%3)-1;let a=i+v;
     if(j==13 || !bounded(a,i.y>=H)){continue;}
@@ -275,7 +284,7 @@ fn path(id:u32,p:vec3f,d:vec3f,j:u32)->u32 {
 var<workgroup> plus:array<vec3f,64>;
 var<workgroup> minus:array<vec3f,64>;
 @compute @workgroup_size(64) fn scatter(@builtin(workgroup_id) g:vec3u,@builtin(local_invocation_index) lane:u32){
-  let id=g.x+g.y*4096u+batch.y;
+  let id=g.x+g.y*4096u+batch.x;
   if(id>=batch.z){return;}
   let valid=prev[id].air;
   var pos=vec3f(0);var neg=vec3f(0);
@@ -310,7 +319,7 @@ struct Camera {eye:vec3f,time:f32, right:vec3f,dx:f32, head:vec3f,dy:f32, gaze:v
 @group(1) @binding(1) var<uniform> cam:Camera;
 @group(1) @binding(3) var<storage,read> previous:array<Flux>;
 fn sampleFlux(old:bool,p:vec3f,n:vec3f,far:bool)->Flux {
-  let g=grid(p+scale(far)*.55*n,far);let i=vec3i(floor(g));let a=fract(g);
+  let g=grid(p+scale(far)*.36*n,far);let i=vec3i(floor(g));let a=fract(g);
   var pos=vec3f(0);var neg=vec3f(0);var weight=0.;
   for(var k=0;k<8;k++){
     let v=vec3i(k&1,(k>>1)&1,k>>2);let idx=i+v;
@@ -393,15 +402,32 @@ fn covers(b:Block,o:vec3f,lo:vec3f,hi:vec3f,inflate:f32)->bool {
   let r=b.r-inflate;
   return max(squared((v+a*sun)*m),squared((v+z*sun)*m))>r*r;
 }
+// A fixed quadrature shared by all blockers. OR their coverage so a joint
+// cannot leak sunlight. No overflow path, jitter or extra traversal.
+const disc=array<vec2f,16>(${Array.from({ length: 16 }, (_, i) => {
+    const a = 2.39996323 * i, r = 0.008 * Math.sqrt((i + 0.5) / 16);
+    return `vec2f(${r * Math.cos(a)},${r * Math.sin(a)})`;
+  }).join(',')});
+fn occlude(id:u32,o:vec3f,covered:u32)->u32 {
+  let x=normalize(cross(sun,up));let y=cross(x,sun);
+  var bits=covered;
+  for(var k=0u;k<16u;k++) {
+    let bit=1u<<k;
+    if((bits&bit)!=0u){continue;}
+    let d=sun+disc[k].x*x+disc[k].y*y;
+    if(intersect(id,o,d,1./d,48.,false).id!=skyID){bits|=bit;}
+  }
+  return bits;
+}
 fn daylight(o:vec3f)->f32 {
   var i=cell(o);
   var edge=(base+(vec3f(i)+vec3f(1,1,0))*pitch-o)/sun;
-  var visibility=1.;var ids=vec4u(skyID);var count=0u;
+  var visibility=1.;var first=skyID;var last=skyID;var bits=0u;
   for(var it=0;it<24 && inside(i);it++){
     let k=offset(i);
     for(var j=refs[k];j<refs[k+1];j++) {
       let b=stone[refs[j]];
-      if(b.shape==POOL || b.hi.y<=o.y || any(ids==vec4u(refs[j]))){continue;}
+      if(b.shape==POOL || b.hi.y<=o.y || first==refs[j] || last==refs[j]){continue;}
       let u=(b.lo-o)/sun; let v=(b.hi-o)/sun;
       let a=max(0.,largest(min(u,v))); let z=smallest(max(u,v));
       if(z<.001){continue;}
@@ -420,39 +446,22 @@ fn daylight(o:vec3f)->f32 {
         if(!covers(b,o,lo,hi,radius)){continue;}
         if(covers(b,o,lo,hi,-radius)){return 0.;}
       }
-      // A block can occur in several consecutive bins. Distinguish that
-      // from two silhouettes covering different parts of the same disc.
-      if(count<4u){ids[count]=refs[j];}
-      count++;
-      visibility=min(visibility,smoothstep(-blur,blur,-margin));
+      if(b.shape==BOX && first==skyID && bits==0u){
+        first=refs[j];visibility=smoothstep(-blur,blur,-margin);continue;
+      }
+      if(first!=skyID && bits==0u){bits=occlude(first,o,0u);}
+      last=refs[j];bits=occlude(last,o,bits);
+      if(bits==65535u){return 0.;}
     }
     let t=smallest(edge);let advance=edge<=vec3f(t);
     i+=select(vec3i(0),vec3i(1,1,-1),advance);
     edge+=select(vec3f(0),pitch/abs(sun),advance);
   }
-  if(count==0u || (count==1u && stone[ids.x].shape==BOX)){return visibility;}
-  // Integrate the UNION of overlapping silhouettes. In particular, there
-  // is no penumbra along the mortar line between two solid stones.
-  let x=normalize(cross(sun,up));let y=cross(x,sun);
-  var clear=0.;
-  const samples=128;
-  for(var k=0;k<samples;k++){
-    let t=f32(k)+.5;let a=t*2.39996323;
-    let d=sun+.008*sqrt(t/f32(samples))*(cos(a)*x+sin(a)*y);
-    // The widened bins already contain the entire light cone. Reuse its
-    // candidates instead of walking the world for each point on the sun.
-    let iv=inv(d);var blocked=false;
-    for(var j=0u;j<min(4u,count);j++){
-      if(intersect(ids[j],o,d,iv,48.,false).id!=skyID){blocked=true;break;}
-    }
-    if(count>4u && !blocked){blocked=nearest(o,d,48.,false).id!=skyID;}
-    if(!blocked){clear+=1./f32(samples);}
-  }
-  return clear;
+  return select(1.-f32(countOneBits(bits))/16.,visibility,bits==0u);
 }
 fn normalAt(b:Block,p:vec3f,n:vec3f)->vec3f {
   let r=b.trim.x;
-  if(r==0. || (r<.02 && (b.hi.y-p.y>r || abs(n.x)>.5))){return n;}
+  if(r==0. || (r<.02 && b.hi.y-p.y>r)){return n;}
   if(b.shape==COLUMN) {
     let a=p-b.center;
     let v=vec2f(length(a.xz)-b.r,max(b.lo.y-p.y,p.y-b.hi.y))+r;
@@ -460,8 +469,15 @@ fn normalAt(b:Block,p:vec3f,n:vec3f)->vec3f {
     let q=normalize(v);
     return vec3f(q.x*normalize(a.xz),q.y*sign(n.y+a.y-(b.hi.y-b.lo.y)*.5)).xzy;
   }
-  let v=max(p-b.hi, b.lo-p)+r;
-  return normalize(max(vec3f(0),v)*sign(p-.5*(b.lo+b.hi))+.00002*n);
+  let v=max(p-b.hi,b.lo-p)+r;
+  var outward=max(vec3f(0),v)*sign(p-.5*(b.lo+b.hi));
+  // A tread rounds over the exposed nosing only. The rear joint and
+  // returns against a parapet are internal to the union of stones.
+  if(r<.02){
+    if(outward.x!=0. && n.x==0. && filled(p+vec3f(sign(outward.x)*(r+.001),-.001,0))){outward.x=0.;}
+    if(outward.z!=0. && n.z==0. && filled(p+vec3f(0,-.001,sign(outward.z)*(r+.001)))){outward.z=0.;}
+  }
+  return normalize(outward+.00002*n);
 }
 // Finite receiver correction. Probes are set back from the wall. Between the
 // sample and the hit, replace the intercepted fraction of its hemisphere with
@@ -476,12 +492,17 @@ fn localTransfer(p:vec3f,n:vec3f,shading:vec3f)->f32 {
   // Resolve both sides of a corner in the same incident directional field.
   // Offsetting a second lookup through the return can pick up exterior sky.
   let f=indirect(p,n); let incident=lobe(shading,f);
-  var diffuse=0.;var total=0.;
+  var diffuse=0.;var blocked=0.;var total=0.;
   if(!inside(cell(p))){return incident;}
-  let k=offset(cell(p));var factor=0.;var normal=vec3f(0);var site=p;
+  let k=offset(cell(p));var factor=0.;var sunWeight=0.;var site=p;
   for(var j=refs[k];j<refs[k+1];j++){
-    let b=stone[refs[j]];
-    if(b.shape!=BOX && b.shape!=COLUMN){continue;}
+    var b=stone[refs[j]];
+    if(b.shape!=BOX && b.shape!=COLUMN && b.shape!=SLOPE){continue;}
+    if(b.shape==SLOPE){
+      let h=signedHeight(b,p,slopePlane(b));
+      if(h>=0.){continue;}
+      b.hi.y=p.y-h;
+    }
     let halfSize=.5*(b.hi-b.lo);let delta=.5*(b.hi+b.lo)-p;
     let radius=dot(halfSize,abs(n));let v=dot(n,delta);
     if(v+radius<.002 || v-radius>1.2){continue;}
@@ -504,10 +525,16 @@ fn localTransfer(p:vec3f,n:vec3f,shading:vec3f)->f32 {
       let omega=(stripFactor(d,front,edges)-stripFactor(d,back,edges))*(1.-smoothstep(.02,1.2,dist));
       if(omega<=.0001){continue;}
       let weight=omega*omega;
+      // The missing light comes from the direction subtended by the
+      // return. Retain the rest of the hemisphere, including skylight.
+      let aim=normalize(n*min(d,back*.5)-axis*d);
       total+=weight;diffuse+=weight*lobe(axis,f);
-      if(omega>factor){
-        factor=omega;normal=axis;
-        site=point+.003*axis+n*min(.24*(back-front),d*.55);
+      blocked+=weight*lobe(aim,f);
+      factor=max(factor,omega);
+      let facing=weight*dot(axis,sun);
+      if(facing>sunWeight){
+        sunWeight=facing;
+        site=point+.003*axis+n*min(.45*(back-front),d*.55);
       }
     }
   }
@@ -516,10 +543,11 @@ fn localTransfer(p:vec3f,n:vec3f,shading:vec3f)->f32 {
   // A bright step lights its riser; the same step in shade returns less.
   let other=diffuse/total;
   let coupling=factor*rho;
-  let reflected=(other+coupling*incident)*(1.-factor)/(1.-coupling*coupling);
+  let open=max(incident*(1.-1.45*factor),incident-factor*blocked/total);
+  let reflected=(other*(1.-factor)+coupling*open)/(1.-coupling*coupling);
   var sunlit=0.;
-  if(dot(normal,sun)>0. && !filled(site)){sunlit=beam*dot(normal,sun)*daylight(site)*factor*factor/total;}
-  return mix(incident,rho*(reflected+sunlit),factor);
+  if(sunWeight>.00001 && !filled(site)){sunlit=beam*daylight(site)*sunWeight/total;}
+  return open+coupling*(reflected+sunlit);
 }
 fn capillary(x:vec2f,t:f32)->vec2f {
   let a=vec2f(.94,-.34);let b=vec2f(.57,.82);let c=vec2f(-.28,.96);
@@ -594,20 +622,31 @@ fn lake(p:vec3f,d:vec3f,b:Block,n:vec3f)->vec4f {
   let v=refract(d,n,eta);
   let a=nearest(p-.001*up,v,8.,false);
   let bed=p-.001*up+v*a.t;
+  if(a.id==skyID){return vec4f(0,0,0,1);}
   let source=refract(-sun,up,eta);
   let height=p.y-bed.y;
   let point=vec3f(bed.xz-height*slope(bed.xz+height*source.xz/source.y,true,0.),p.y).xzy;
   // The inverse ray can leave the basin or land inside a submerged pier.
   // In either case there is no water interface here to focus the light.
   let valid=all(point.xz>b.lo.xz) && all(point.xz<b.hi.xz) && !filled(point);
-  var light=lobe(a.n,indirect(bed,a.n));
-  if(valid && nearest(point-.001*up,normalize(bed-point),length(bed-point)-.006,false).id==skyID){
+  let bedNormal=normalAt(stone[a.id],bed,a.n);
+  let diffuse=lobe(bedNormal,indirect(bed,a.n));
+  let incoming=normalize(point-bed);
+  let cosine=dot(bedNormal,incoming);
+  var light=vec3f(diffuse)*exp(-extinction*height);
+  if(valid && cosine>0. && nearest(point-.001*up,-incoming,length(bed-point)-.006,false).id==skyID){
     let spill=daylight(point+.002*up);
-    let gain=mix(1.,focus(point.xz,height,true),rim(b,point.xz)*(1.-smoothstep(8.,21.,distance(cam.eye,bed))));
-    light+=(1.-fresnel(sun.y,-source.y))*beam*spill*max(0.,dot(a.n,-source))*gain;
+    if(spill>0.){
+      let contrast=rim(b,point.xz)*(1.-smoothstep(8.,21.,distance(cam.eye,bed)));
+      var gain=1.;
+      if(contrast>0.){gain=mix(1.,focus(point.xz,height,true),contrast);}
+      light+=exp(-extinction*distance(point,bed))*(1.-fresnel(sun.y,-source.y))*beam*spill*cosine*gain;
+    }
   }
-  let transmission=exp(-extinction*(a.t+.43*(p.y-bed.y)));
-  let deep=light*mix(vec3f(.036,.095,.122),vec3f(.845,.925,.939),transmission);
+  // Attenuate the sun-to-bed and bed-to-eye legs independently. The same
+  // diffuse field drives the small in-scattered component in the latter.
+  let transmission=exp(-extinction*a.t);
+  let deep=mix(diffuse*vec3f(.032,.085,.108),rho*light,transmission);
   let cosI=max(0.,-dot(n,d));let cosT=max(0.,-dot(n,v));
   return vec4f(deep,fresnel(cosI,cosT));
 }
@@ -648,8 +687,9 @@ fn luma(c:vec3f)->f32 {return dot(c,vec3f(.22,.69,.09));}
   samples[lane]=sum;
   for(var k=128u;k>0u;k>>=1u){workgroupBarrier();if(lane<k){samples[lane]+=samples[lane+k];}}
   if(lane==0u){
-    let goal=clamp(.356/pow(exp(samples[0]/1024.),.59),.087,6.5);
-    meter[0]=select(mix(meter[0],goal,1.-exp(-camera[3].w*1.8)),goal,meter[0]==0.);
+    let goal=clamp(.82*exp(-.17*samples[0]/1024.),.84,1.68);
+    let rate=select(1.6,.64,goal>meter[0]);
+    meter[0]=select(mix(meter[0],goal,1.-exp(-camera[3].w*rate)),goal,meter[0]==0.);
   }
 }
 @group(0) @binding(3) var linear:sampler;
@@ -658,7 +698,10 @@ fn luma(c:vec3f)->f32 {return dot(c,vec3f(.22,.69,.09));}
   return vec4f(f32((i<<1u)&2u)*2.-1.,f32(i&2u)*2.-1.,0,1);
 }
 fn paperAt(uv:vec2f)->vec3f {return textureSampleLevel(film,linear,uv,0.).rgb*exposure[0];}
-fn tone(c:vec3f)->vec3f {let x=c*1.62; return pow((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),vec3f(.67));}
+fn tone(c:vec3f)->vec3f {
+  let x=max(vec3f(0),c)*2.72;
+  return pow(x*(x+.11)/(x*(x+.76)+.24),vec3f(.57));
+}
 @fragment fn fragment(@builtin(position) p:vec4f)->@location(0) vec4f {
   let s=1./camera[4].zw;let uv=p.xy*s;
   let c=paperAt(uv);
@@ -674,12 +717,6 @@ fn tone(c:vec3f)->vec3f {let x=c*1.62; return pow((x*(2.51*x+.03))/(x*(2.43*x+.5
   let neighbours=(a+b+d+e)*.25;
   let laplace=abs(luma(color-neighbours));
   color=mix(color,neighbours,.54*smoothstep(.045,.32,laplace));
-  var glow=vec3f(0);
-  for(var i=0;i<16;i++) {
-    let k=f32(i);let r=1.4+.08*k*k;
-    let v=vec2f(cos(k*2.4),sin(k*2.4));
-    glow+=clamp(paperAt(uv+r*v*s)-1.3,vec3f(0),vec3f(2.));
-  }
-  return vec4f(color+glow*.003*(1.-color),1.);
+  return vec4f(color,1.);
 }
 `;
