@@ -9,12 +9,6 @@ For deprecation notice periods and help migrating to a replacement model, see th
 See feature and endpoint deprecations for other upcoming API shutdowns.
 Upcoming deprecations
 Shutdown date | Affected model | Status | Recommended replacement | Notice date
-Dec 11, 2026 | gpt-5, gpt-5-2025-08-07 | Deprecated | gpt-6.2-sol | Jun 11, 2026
-Dec 11, 2026 | gpt-5-mini, gpt-5-mini-2025-08-07 | Deprecated | gpt-6.1-terra | Jun 11, 2026
-Dec 11, 2026 | gpt-5-nano, gpt-5-nano-2025-08-07 | Deprecated | gpt-6-luna | Jun 11, 2026
-Dec 11, 2026 | gpt-5-pro, gpt-5-pro-2025-10-06 | Deprecated | gpt-6.2-sol (reasoning.mode: pro) in the Responses API | Jun 11, 2026
-Dec 11, 2026 | o3, o3-2025-04-16 | Deprecated | gpt-6.2-sol | Jun 11, 2026
-Dec 11, 2026 | o3-pro, o3-pro-2025-06-10 | Deprecated | gpt-6.2-sol (reasoning.mode: pro) in the Responses API | Jun 11, 2026
 Jan 6, 2027 | tts-1 | Deprecated | gpt-realtime-2.1-mini | Oct 1, 2026
 Jan 6, 2027 | tts-1-hd | Deprecated | gpt-realtime-2.1-mini | Oct 1, 2026
 Jan 6, 2027 | gpt-4o-mini-tts, gpt-4o-mini-tts-2025-03-20, gpt-4o-mini-tts-2025-12-15 | Deprecated | gpt-realtime-2.1-mini | Oct 1, 2026
@@ -73,6 +67,7 @@ Before December 15, submit any new jobs and save any job details, training event
 Save the job and file IDs together so you know which files each job used or produced.
 List your jobs. While has_more is true, pass the last job’s id as after to get the next page. If you only need one job and know its ID, retrieve that job instead.
 Save one record per job with id, model (the base model), fine_tuned_model, training_file, validation_file, and the full result_files array. The fine_tuned_model and validation_file fields can be null, and result_files can be empty.
+If you need training history, list each job’s events and save them with the job’s id. While has_more is true, pass the last event’s id as after to get the next page.
 If you use checkpoint models, list the job’s checkpoints and save each fine_tuned_model_checkpoint with the job’s id. To get the next page, pass the last checkpoint’s id as after.
 Use the training, validation, and result file IDs to download any available files you need and are allowed to keep.
 The following endpoints under /v1/fine_tuning will shut down on December 15.
@@ -87,6 +82,12 @@ May 7, 2026 | Organizations that have never run a fine-tuning job can no longer 
 July 2, 2026 | Organizations that haven’t run inference on a fine-tuned model in the past 60 days can no longer create training jobs.
 Dec 15, 2026 | The self-serve fine-tuning API and the Fine-tuning tab in the Platform dashboard are no longer available.
 Shutdown date | Affected model or feature | Listed replacement | Notice date
+Dec 11, 2026 | gpt-5, gpt-5-2025-08-07 | gpt-6.2-sol | Jun 11, 2026
+Dec 11, 2026 | gpt-5-mini, gpt-5-mini-2025-08-07 | gpt-6.1-terra | Jun 11, 2026
+Dec 11, 2026 | gpt-5-nano, gpt-5-nano-2025-08-07 | gpt-6-luna | Jun 11, 2026
+Dec 11, 2026 | gpt-5-pro, gpt-5-pro-2025-10-06 | gpt-6.2-sol (reasoning.mode: pro) in the Responses API | Jun 11, 2026
+Dec 11, 2026 | o3, o3-2025-04-16 | gpt-6.2-sol | Jun 11, 2026
+Dec 11, 2026 | o3-pro, o3-pro-2025-06-10 | gpt-6.2-sol (reasoning.mode: pro) in the Responses API | Jun 11, 2026
 Dec 1, 2026 | gpt-image-1-mini | gpt-image-2.6-sunburst or gpt-image-2.6-flare | Jun 2, 2026
 Dec 1, 2026 | gpt-image-1.5, gpt-image-1.5-2025-12-16 | gpt-image-2.6-sunburst or gpt-image-2.6-flare | Jun 2, 2026
 Dec 1, 2026 | chatgpt-image-latest | gpt-image-2.6-sunburst or gpt-image-2.6-flare | Jun 2, 2026

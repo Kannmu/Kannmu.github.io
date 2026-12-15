@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "cadenceHours": 6,
-  "snapshotAt": "2026-12-14T02:39:33Z",
+  "snapshotAt": "2026-12-15T08:56:16Z",
   "providers": [
     {
       "id": "openai",
@@ -58,8 +58,8 @@
         "zh": "API 弃用时间表"
       },
       "url": "https://developers.openai.com/api/docs/deprecations/",
-      "snapshotAt": "2026-12-14T02:39:33Z",
-      "sha256": "4bbabe5228bdc816f65034ce47e9a89177cb19c596f292409beee701acd2e152"
+      "snapshotAt": "2026-12-15T08:56:15Z",
+      "sha256": "c20df36f43ad1d62915bd2441c2004416894ebede9e6013942f4aea4cd7e1c7f"
     },
     {
       "id": "anthropic-privacy",
@@ -130,8 +130,8 @@
         "zh": "Gemini API 附加服务条款"
       },
       "url": "https://aistudio.google.com/docs/terms",
-      "snapshotAt": "2026-12-07T17:33:02Z",
-      "sha256": "fd8d23be1f01f21b80361b55c77a2af187a8a4e04ac7db2981ff532e74e92c5b"
+      "snapshotAt": "2026-12-15T08:56:16Z",
+      "sha256": "2dd54cc6c40ab170f9ceeba4d8d56fdbb19e3d1ffebf556a53882178c770c164"
     },
     {
       "id": "gemini-api-deprecations",
@@ -195,6 +195,700 @@
     }
   ],
   "events": [
+    {
+      "id": "gemini-api-terms-2026-12-15-d2a792110c40",
+      "documentId": "gemini-api-terms",
+      "providerId": "google",
+      "category": "terms",
+      "observedAt": "2026-12-15T08:56:16Z",
+      "kind": "observed",
+      "sourceUrl": "https://aistudio.google.com/docs/terms",
+      "previousSourceUrl": null,
+      "beforeSha256": "fd8d23be1f01f21b80361b55c77a2af187a8a4e04ac7db2981ff532e74e92c5b",
+      "afterSha256": "2dd54cc6c40ab170f9ceeba4d8d56fdbb19e3d1ffebf556a53882178c770c164",
+      "counts": {
+        "added": 16,
+        "removed": 17
+      },
+      "hunks": [
+        {
+          "oldStart": 7,
+          "newStart": 7,
+          "lines": [
+            {
+              "type": "context",
+              "text": "Effective March 23, 2026",
+              "oldNumber": 7,
+              "newNumber": 7
+            },
+            {
+              "type": "context",
+              "text": "To use Gemini API, Google AI Studio, and the other Google developer services that reference these terms (collectively, the \"APIs\" or \"Services\"), you must accept (1) the Google APIs Terms of Service (the \"API Terms\"), and (2) these Gemini API Additional Terms of Service (the \"Additional Terms\"). Terms that are not defined in these Additional Terms have the meanings given in the API Terms.",
+              "oldNumber": 8,
+              "newNumber": 8
+            },
+            {
+              "type": "remove",
+              "text": "Age Requirements {% id=\"age-requirements\" %}",
+              "oldNumber": 9,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "Age Requirements {#age-requirements}",
+              "oldNumber": null,
+              "newNumber": 9
+            },
+            {
+              "type": "context",
+              "text": "You must be 18 years of age or older to use the APIs. You also will not use the Services as part of a website, application, or other service (collectively, \"API Clients\") that is directed towards or is likely to be accessed by individuals under the age of 18.",
+              "oldNumber": 10,
+              "newNumber": 10
+            },
+            {
+              "type": "remove",
+              "text": "Use Restrictions {% id=\"use-restrictions\" %}",
+              "oldNumber": 11,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "Use Restrictions {#use-restrictions}",
+              "oldNumber": null,
+              "newNumber": 11
+            },
+            {
+              "type": "context",
+              "text": "Use of Google AI Studio and Gemini API is for developers building with Google AI models for professional or business purposes, not for consumer use.",
+              "oldNumber": 12,
+              "newNumber": 12
+            },
+            {
+              "type": "context",
+              "text": "You may only access the Services (or make API Clients available to users) within an available region. You may use only Paid Services when making API Clients available to users in the European Economic Area, Switzerland, or the United Kingdom.",
+              "oldNumber": 13,
+              "newNumber": 13
+            }
+          ]
+        },
+        {
+          "oldStart": 16,
+          "newStart": 16,
+          "lines": [
+            {
+              "type": "context",
+              "text": "The Services include safety features to block harmful content, such as content that violates our Prohibited Use Policy. You may not attempt to bypass these protective measures or use content that violates the API Terms or these Additional Terms. You are responsible for determining the necessary and appropriate safety settings and factuality tools for your use case. Applications with less restrictive safety settings may be subject to Google's review and approval.",
+              "oldNumber": 16,
+              "newNumber": 16
+            },
+            {
+              "type": "context",
+              "text": "You may not use the Services in clinical practice, to provide medical advice, or in any manner that is overseen by or requires clearance or approval from a medical device regulatory agency.",
+              "oldNumber": 17,
+              "newNumber": 17
+            },
+            {
+              "type": "remove",
+              "text": "Use of Generated Content {% id=\"use-generated\" %}",
+              "oldNumber": 18,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "Use of Generated Content {#use-generated}",
+              "oldNumber": null,
+              "newNumber": 18
+            },
+            {
+              "type": "context",
+              "text": "Some of our Services allow you to generate original content. Google won't claim ownership over that content. You acknowledge that Google may generate the same or similar content for others and that we reserve all rights to do so.",
+              "oldNumber": 19,
+              "newNumber": 19
+            },
+            {
+              "type": "context",
+              "text": "As required by the API Terms, you'll comply with applicable law in using generated content, which may require the provision of attribution to your users when returned as part of an API call. Use discretion before relying on generated content, including code. You're responsible for your use of generated content, and for the use of that content by anyone you share it with.",
+              "oldNumber": 20,
+              "newNumber": 20
+            },
+            {
+              "type": "remove",
+              "text": "Unpaid Services {% id=\"unpaid-services\" %}",
+              "oldNumber": 21,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "Unpaid Services {#unpaid-services}",
+              "oldNumber": null,
+              "newNumber": 21
+            },
+            {
+              "type": "context",
+              "text": "Any Services that are offered free of charge like direct interactions with Google AI Studio or unpaid quota in Gemini API are unpaid Services (the \"Unpaid Services\").",
+              "oldNumber": 22,
+              "newNumber": 22
+            },
+            {
+              "type": "remove",
+              "text": "How Google Uses Your Data {% id=\"data-use-unpaid\" %}",
+              "oldNumber": 23,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "How Google Uses Your Data {#data-use-unpaid}",
+              "oldNumber": null,
+              "newNumber": 23
+            },
+            {
+              "type": "context",
+              "text": "When you use Unpaid Services, including, for example, Google AI Studio and the unpaid quota on Gemini API, Google uses the content you submit to the Services and any generated responses to provide, improve, and develop Google products and services and machine learning technologies, including Google's enterprise features, products, and services, consistent with our Privacy Policy.",
+              "oldNumber": 24,
+              "newNumber": 24
+            },
+            {
+              "type": "context",
+              "text": "To help with quality and improve our products, human reviewers may read, annotate, and process your API input and output. Google takes steps to protect your privacy as part of this process. This includes disconnecting this data from your Google Account, API key, and Cloud project before reviewers see or annotate it. Do not submit sensitive, confidential, or personal information to the Unpaid Services.",
+              "oldNumber": 25,
+              "newNumber": 25
+            }
+          ]
+        },
+        {
+          "oldStart": 27,
+          "newStart": 27,
+          "lines": [
+            {
+              "type": "context",
+              "text": "Google only uses content that you import or upload to our model tuning feature for that express purpose. Tuning content may be retained in connection with your tuned models for purposes of re-tuning when supported models change. When you delete a tuned model, the related tuning content is also deleted.",
+              "oldNumber": 27,
+              "newNumber": 27
+            },
+            {
+              "type": "context",
+              "text": "If you're in the European Economic Area, Switzerland, or the United Kingdom, the terms under \"How Google uses Your Data\" in \"Paid Services\" apply to all Services, including Google AI Studio and unpaid quota in the Gemini API, even though they are offered free of charge.",
+              "oldNumber": 28,
+              "newNumber": 28
+            },
+            {
+              "type": "remove",
+              "text": "Paid Services {% id=\"paid-services\" %}",
+              "oldNumber": 29,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "Paid Services {#paid-services}",
+              "oldNumber": null,
+              "newNumber": 29
+            },
+            {
+              "type": "context",
+              "text": "When a Service is being offered for a fee, it is considered to be a paid Service (the \"Paid Services\"). Your access to Google AI Studio is a \"Paid Service\" even when it is offered free of charge, as long as the account you are using to access Google AI Studio has access to a Cloud Project with an associated and active Cloud Billing account or is a Workspace enterprise account. Your access to Gemini API is a \"Paid Service\" only when accessing the API through a Cloud Project associated with an active billing account.",
+              "oldNumber": 30,
+              "newNumber": 30
+            },
+            {
+              "type": "context",
+              "text": "For Paid Services, \"Google\" as used in these Terms has the meaning given here.",
+              "oldNumber": 31,
+              "newNumber": 31
+            },
+            {
+              "type": "remove",
+              "text": "How Google Uses Your Data {% id=\"data-use-paid\" %}",
+              "oldNumber": 32,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "How Google Uses Your Data {#data-use-paid}",
+              "oldNumber": null,
+              "newNumber": 32
+            },
+            {
+              "type": "context",
+              "text": "When you use Paid Services, including, for example, the paid quota of the Gemini API, Google doesn't use your prompts (including associated system instructions, cached content, and files such as images, videos, or documents) or responses to improve our products, and will process your prompts and responses in accordance with the Data Processing Addendum for Products Where Google is a Data Processor. For Paid Services, Google logs prompts and responses for a limited period of time, solely for detecting and preventing violations of the Prohibited Use Policy to maintain the safety and security of the Services, and any required legal or regulatory disclosures. This data may be stored transiently or cached in any country in which Google or its agents maintain facilities.",
+              "oldNumber": 33,
+              "newNumber": 33
+            },
+            {
+              "type": "context",
+              "text": "Other data we collect while providing the Paid Services to you, such as account information and settings, billing history, direct communications and feedback, and usage details (e.g., information about usage including token count per prompt and response, operational status, safety filter triggers, software errors and crash reports, authentication details, quality and performance metrics, and other technical details necessary for Google to operate and maintain Services, which may include device identifiers, identifiers from cookies or tokens, and IP addresses) remains subject to the Google Controller-Controller Data Protection Terms and Google Privacy Policy referenced in the API Terms.",
+              "oldNumber": 34,
+              "newNumber": 34
+            },
+            {
+              "type": "context",
+              "text": "When using Grounding with Google Search, additional data is collected and used, as detailed in the \"Grounding with Google Search\" section below.",
+              "oldNumber": 35,
+              "newNumber": 35
+            },
+            {
+              "type": "remove",
+              "text": "Payment Terms {% id=\"payment-terms\" %}",
+              "oldNumber": 36,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "Payment Terms {#payment-terms}",
+              "oldNumber": null,
+              "newNumber": 36
+            },
+            {
+              "type": "context",
+              "text": "Billing and payments for Paid Services are handled by Cloud Billing in the Google Cloud Platform.",
+              "oldNumber": 37,
+              "newNumber": 37
+            },
+            {
+              "type": "context",
+              "text": "As such, while these Terms govern your use of the Paid Services, the following sections of the Google Cloud Terms of Service as applicable to the Google Cloud Platform (or \"GCP Services\" as defined in the Google Cloud Terms of Service), will govern payments, invoicing, billing, payment disputes, and related issues pertaining to the Paid Services, as if the Paid Services were GCP Services for purposes of those sections:",
+              "oldNumber": 38,
+              "newNumber": 38
+            }
+          ]
+        },
+        {
+          "oldStart": 47,
+          "newStart": 47,
+          "lines": [
+            {
+              "type": "context",
+              "text": "\"Fees\" (as used in the Google Cloud Terms of Service) for Paid Services are as specified on our pricing page. Google may make changes to this pricing from time to time, effective 30 days after they are posted unless otherwise specified (or in the case of new Paid Services, where pricing takes effect immediately unless otherwise specified). Your continued use of the Paid Services constitutes your consent to those changes.",
+              "oldNumber": 47,
+              "newNumber": 47
+            },
+            {
+              "type": "context",
+              "text": "For clarity, these Terms do not govern your direct use of any Google Cloud Platform service (including those listed on the Google Cloud Services Summary).",
+              "oldNumber": 48,
+              "newNumber": 48
+            },
+            {
+              "type": "remove",
+              "text": "Agentic Services {% id=\"agentic-services\" %}",
+              "oldNumber": 49,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "Agentic Services {#agentic-services}",
+              "oldNumber": null,
+              "newNumber": 49
+            },
+            {
+              "type": "context",
+              "text": "When using agentic services, including the Computer Use API, you are solely responsible for the actions and tasks performed by the service, such as determining whether the service is appropriate for your use case, authorizing the service's access and connection to data, applications, and systems, and exercising judgment and supervision when and if the service is used in production environments. You will not automatically bypass any requests for human confirmation.",
+              "oldNumber": 50,
+              "newNumber": 50
+            },
+            {
+              "type": "remove",
+              "text": "Grounding with Google Search {% id=\"grounding-with-google-search\" %}",
+              "oldNumber": 51,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "Grounding with Google Search {#grounding-with-google-search}",
+              "oldNumber": null,
+              "newNumber": 51
+            },
+            {
+              "type": "context",
+              "text": "\"Grounding with Google Search\" is a Service that provides Grounded Results and Search Suggestions and can be used through Google AI Studio (as an Unpaid Service), and via Gemini API as a (Paid Service). \"Grounded Results\" mean responses that Google generates using the prompt from the end user (or from you, when using function calling), contextual information that you may provide (as applicable), and results from Google's search engine. \"Search Suggestions\" mean search suggestions that Google provides with the Grounded Results. If a Grounded Result is clicked on, separate terms (not these terms) govern the destination page. If a Search Suggestion is clicked on the Google Terms of Service govern the google.com destination page. \"Links\" are any other means to fetch web pages (including hyperlinks and URLs), which may be contained in a Grounded Result or Search Suggestion. Links also include titles or labels provided with those means to fetch web pages. Excluding your web domain(s), you will not assert ownership rights in any intellectual property in Search Suggestions or Links in Grounded Results.",
+              "oldNumber": 52,
+              "newNumber": 52
+            },
+            {
+              "type": "remove",
+              "text": "Use Restrictions {% id=\"use-restrictions2\" %}",
+              "oldNumber": 53,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "Use Restrictions {#use-restrictions2}",
+              "oldNumber": null,
+              "newNumber": 53
+            },
+            {
+              "type": "context",
+              "text": "You will only use Grounding with Google Search in an application that is owned and operated by you and will only display the Grounded Results with the associated Search Suggestion(s) to the end user who submitted the prompt.",
+              "oldNumber": 54,
+              "newNumber": 54
+            },
+            {
+              "type": "context",
+              "text": "You will not, and will not allow your end user or any third party to, cache, frame, syndicate, resell, analyze, train on, or otherwise learn from Grounded Results or Search Suggestions. For clarity, Grounded Results, Search Suggestions, and Links are intended to be used in combination to respond to a given end user prompt and it is a violation of these terms to use Grounding with Google Search to extract or collect one or more of these components for another purpose (for example, using programmatic or automated means to collect Links, using Links to build an index, or using Links to identify destination pages for crawling or scraping).",
+              "oldNumber": 55,
+              "newNumber": 55
+            }
+          ]
+        },
+        {
+          "oldStart": 60,
+          "newStart": 60,
+          "lines": [
+            {
+              "type": "context",
+              "text": "You may monitor end user interactions with your application interface; however, you will not track whether those interactions were specifically with a given Search Suggestion or Grounded Result (in each case, in whole or in part, including any specific Link).",
+              "oldNumber": 60,
+              "newNumber": 60
+            },
+            {
+              "type": "context",
+              "text": "Unless permitted by Google in writing, you: (1) will not modify, or intersperse any other content with, the Grounded Results or Search Suggestions; and (2) will not place any interstitial content between any Link or Search Suggestions and the associated destination page, redirect end users away from the destination pages, or minimize, remove, or otherwise inhibit the full and complete display of any destination page.",
+              "oldNumber": 61,
+              "newNumber": 61
+            },
+            {
+              "type": "remove",
+              "text": "Data Collection and How Google Uses Your Data {% id=\"data-collection\" %}",
+              "oldNumber": 62,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "Data Collection and How Google Uses Your Data {#data-collection}",
+              "oldNumber": null,
+              "newNumber": 62
+            },
+            {
+              "type": "context",
+              "text": "In addition to the general terms above (\"How Google Uses Your Data\" under \"Unpaid Services\" and \"Paid Services\"), when using Grounding with Google Search, Google will store prompts, contextual information that you may provide, and output for thirty (30) days for the purposes of creating Grounded Results and Search Suggestions and the stored information can be used for debugging and testing of systems that support Grounding with Google Search. When using Grounding with Google Search via paid quota of Gemini API, this processing for debugging and testing of systems is in accordance with the Data Processing Addendum for Products Where Google is a Data Processor.",
+              "oldNumber": 63,
+              "newNumber": 63
+            },
+            {
+              "type": "context",
+              "text": "This subsection \"Grounding with Google Search\" will survive termination of the Agreement, as applicable.",
+              "oldNumber": 64,
+              "newNumber": 64
+            },
+            {
+              "type": "context",
+              "text": "The Client Application Guidelines apply to your use of Grounding with Google Search. For purposes of the Client Application Guidelines, your applications that are using Grounding with Google Search are considered Approved Applications.",
+              "oldNumber": 65,
+              "newNumber": 65
+            },
+            {
+              "type": "remove",
+              "text": "Grounding with Google Maps {% id=\"grounding-with-google-maps\" %}",
+              "oldNumber": 66,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "Grounding with Google Maps {#grounding-with-google-maps}",
+              "oldNumber": null,
+              "newNumber": 66
+            },
+            {
+              "type": "context",
+              "text": "\"Grounding with Google Maps\" is a Service that provides Google Maps Grounded Results as a feature of Gemini API. \"Google Maps Grounded Results\" mean responses that Google generates using Google Maps Data in response to an end user initiated prompt. \"Google Maps Data\" means the content originating from Google Maps in the Google Maps Grounded Results, including in the output text, in the metadata of the Google Maps Grounded Results, in the Google Maps Links, and content accessed through Google Maps Links. \"Google Maps Links\" mean the URLs that Google provides in a Google Maps Grounded Result and any titles or labels provided with those URLs. If Google Maps Links are clicked on, these separate Google Maps End User Terms and the Google Privacy Policy govern the destination page. Google Maps Data in the text of a Google Maps Grounded Result will be identified via the Google Maps Links. Notwithstanding anything to the contrary in the Agreement, Google and its content providers retain all rights to Google Maps Data.",
+              "oldNumber": 67,
+              "newNumber": 67
+            },
+            {
+              "type": "context",
+              "text": "Use restrictions",
+              "oldNumber": 68,
+              "newNumber": 68
+            }
+          ]
+        },
+        {
+          "oldStart": 80,
+          "newStart": 80,
+          "lines": [
+            {
+              "type": "context",
+              "text": "You acknowledge that it is reasonably necessary for Google to store prompts, contextual information that you may provide, and generated content for thirty (30) days for the purposes of creating Google Maps Grounded Results, and since such information is being stored, you instruct Google that the stored information can be used for debugging and testing of systems that support Grounding with Google Maps. When using Grounding with Google Maps via paid quota of Gemini API, this processing for debugging and testing of systems is in accordance with the Data Processing Addendum for Products Where Google is a Data Processor.",
+              "oldNumber": 80,
+              "newNumber": 80
+            },
+            {
+              "type": "context",
+              "text": "This subsection \"Grounding with Google Maps\" will survive termination of the Agreement, as applicable.",
+              "oldNumber": 81,
+              "newNumber": 81
+            },
+            {
+              "type": "remove",
+              "text": "Hardware Safety {% id=\"hardware-safety\" %}",
+              "oldNumber": 82,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "Hardware Safety {#hardware-safety}",
+              "oldNumber": null,
+              "newNumber": 82
+            },
+            {
+              "type": "context",
+              "text": "The following additional terms apply to models that can be used to control robots or other robotic hardware (\"Robotics Models\").",
+              "oldNumber": 83,
+              "newNumber": 83
+            },
+            {
+              "type": "context",
+              "text": "You acknowledge and agree that the Robotics Models have not been tested with all makes and models of robotics hardware, and therefore, that the performance and safety of the Robotics Models in connection with your hardware is not guaranteed or provided with a warranty of any kind. You therefore agree to operate any hardware or other products that you may use in connection with the Robotics Models in a safe manner, and completely at your own risk. The Robotics Models may act in an unpredictable or unexpected manner when used in connection with robotics hardware. You therefore agree to use discretion before using the Robotics Models in a production, commercial, or public environment, and to not use the Robotics Models for safety-critical applications or work, such as in the following settings: (i) healthcare, (ii) transportation, or (iii) other areas where safety protocols are vital, and a malfunction could reasonably foreseeably lead to death, personal injury, or property damage.",
+              "oldNumber": 84,
+              "newNumber": 84
+            },
+            {
+              "type": "remove",
+              "text": "Disclaimers {% id=\"disclaimers\" %}",
+              "oldNumber": 85,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "Disclaimers {#disclaimers}",
+              "oldNumber": null,
+              "newNumber": 85
+            },
+            {
+              "type": "context",
+              "text": "The Services include experimental technology and may sometimes provide inaccurate or offensive content that doesn't represent Google's views.",
+              "oldNumber": 86,
+              "newNumber": 86
+            },
+            {
+              "type": "context",
+              "text": "Use discretion before relying on, publishing, or otherwise using content provided by the Services.",
+              "oldNumber": 87,
+              "newNumber": 87
+            },
+            {
+              "type": "context",
+              "text": "Don't rely on the Services for medical, mental health, legal, financial, or other professional advice. Any content regarding those topics is provided for informational purposes only, does not constitute medical diagnosis or treatment, and is not a substitute for advice from a qualified professional.",
+              "oldNumber": 88,
+              "newNumber": 88
+            },
+            {
+              "type": "remove",
+              "text": "{% callout type=\"note\" %} Note: Previous versions of these Additional Terms are archived here.",
+              "oldNumber": 89,
+              "newNumber": null
+            },
+            {
+              "type": "remove",
+              "text": "{% /callout %}",
+              "oldNumber": 90,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "Note: Previous versions of these Additional Terms are archived here.",
+              "oldNumber": null,
+              "newNumber": 89
+            }
+          ]
+        }
+      ],
+      "summary": {
+        "en": "New text: “Age Requirements {#age-requirements}”",
+        "zh": "新增文字：“Age Requirements {#age-requirements}”"
+      },
+      "summaryMethod": "diff"
+    },
+    {
+      "id": "openai-api-deprecations-2026-12-15-c8dee392e21c",
+      "documentId": "openai-api-deprecations",
+      "providerId": "openai",
+      "category": "deprecations",
+      "observedAt": "2026-12-15T08:56:15Z",
+      "kind": "observed",
+      "sourceUrl": "https://developers.openai.com/api/docs/deprecations/",
+      "previousSourceUrl": null,
+      "beforeSha256": "4bbabe5228bdc816f65034ce47e9a89177cb19c596f292409beee701acd2e152",
+      "afterSha256": "c20df36f43ad1d62915bd2441c2004416894ebede9e6013942f4aea4cd7e1c7f",
+      "counts": {
+        "added": 7,
+        "removed": 6
+      },
+      "hunks": [
+        {
+          "oldStart": 10,
+          "newStart": 10,
+          "lines": [
+            {
+              "type": "context",
+              "text": "Upcoming deprecations",
+              "oldNumber": 10,
+              "newNumber": 10
+            },
+            {
+              "type": "context",
+              "text": "Shutdown date | Affected model | Status | Recommended replacement | Notice date",
+              "oldNumber": 11,
+              "newNumber": 11
+            },
+            {
+              "type": "remove",
+              "text": "Dec 11, 2026 | gpt-5, gpt-5-2025-08-07 | Deprecated | gpt-6.2-sol | Jun 11, 2026",
+              "oldNumber": 12,
+              "newNumber": null
+            },
+            {
+              "type": "remove",
+              "text": "Dec 11, 2026 | gpt-5-mini, gpt-5-mini-2025-08-07 | Deprecated | gpt-6.1-terra | Jun 11, 2026",
+              "oldNumber": 13,
+              "newNumber": null
+            },
+            {
+              "type": "remove",
+              "text": "Dec 11, 2026 | gpt-5-nano, gpt-5-nano-2025-08-07 | Deprecated | gpt-6-luna | Jun 11, 2026",
+              "oldNumber": 14,
+              "newNumber": null
+            },
+            {
+              "type": "remove",
+              "text": "Dec 11, 2026 | gpt-5-pro, gpt-5-pro-2025-10-06 | Deprecated | gpt-6.2-sol (reasoning.mode: pro) in the Responses API | Jun 11, 2026",
+              "oldNumber": 15,
+              "newNumber": null
+            },
+            {
+              "type": "remove",
+              "text": "Dec 11, 2026 | o3, o3-2025-04-16 | Deprecated | gpt-6.2-sol | Jun 11, 2026",
+              "oldNumber": 16,
+              "newNumber": null
+            },
+            {
+              "type": "remove",
+              "text": "Dec 11, 2026 | o3-pro, o3-pro-2025-06-10 | Deprecated | gpt-6.2-sol (reasoning.mode: pro) in the Responses API | Jun 11, 2026",
+              "oldNumber": 17,
+              "newNumber": null
+            },
+            {
+              "type": "context",
+              "text": "Jan 6, 2027 | tts-1 | Deprecated | gpt-realtime-2.1-mini | Oct 1, 2026",
+              "oldNumber": 18,
+              "newNumber": 12
+            },
+            {
+              "type": "context",
+              "text": "Jan 6, 2027 | tts-1-hd | Deprecated | gpt-realtime-2.1-mini | Oct 1, 2026",
+              "oldNumber": 19,
+              "newNumber": 13
+            }
+          ]
+        },
+        {
+          "oldStart": 74,
+          "newStart": 68,
+          "lines": [
+            {
+              "type": "context",
+              "text": "List your jobs. While has_more is true, pass the last job’s id as after to get the next page. If you only need one job and know its ID, retrieve that job instead.",
+              "oldNumber": 74,
+              "newNumber": 68
+            },
+            {
+              "type": "context",
+              "text": "Save one record per job with id, model (the base model), fine_tuned_model, training_file, validation_file, and the full result_files array. The fine_tuned_model and validation_file fields can be null, and result_files can be empty.",
+              "oldNumber": 75,
+              "newNumber": 69
+            },
+            {
+              "type": "add",
+              "text": "If you need training history, list each job’s events and save them with the job’s id. While has_more is true, pass the last event’s id as after to get the next page.",
+              "oldNumber": null,
+              "newNumber": 70
+            },
+            {
+              "type": "context",
+              "text": "If you use checkpoint models, list the job’s checkpoints and save each fine_tuned_model_checkpoint with the job’s id. To get the next page, pass the last checkpoint’s id as after.",
+              "oldNumber": 76,
+              "newNumber": 71
+            },
+            {
+              "type": "context",
+              "text": "Use the training, validation, and result file IDs to download any available files you need and are allowed to keep.",
+              "oldNumber": 77,
+              "newNumber": 72
+            }
+          ]
+        },
+        {
+          "oldStart": 88,
+          "newStart": 83,
+          "lines": [
+            {
+              "type": "context",
+              "text": "Dec 15, 2026 | The self-serve fine-tuning API and the Fine-tuning tab in the Platform dashboard are no longer available.",
+              "oldNumber": 88,
+              "newNumber": 83
+            },
+            {
+              "type": "context",
+              "text": "Shutdown date | Affected model or feature | Listed replacement | Notice date",
+              "oldNumber": 89,
+              "newNumber": 84
+            },
+            {
+              "type": "add",
+              "text": "Dec 11, 2026 | gpt-5, gpt-5-2025-08-07 | gpt-6.2-sol | Jun 11, 2026",
+              "oldNumber": null,
+              "newNumber": 85
+            },
+            {
+              "type": "add",
+              "text": "Dec 11, 2026 | gpt-5-mini, gpt-5-mini-2025-08-07 | gpt-6.1-terra | Jun 11, 2026",
+              "oldNumber": null,
+              "newNumber": 86
+            },
+            {
+              "type": "add",
+              "text": "Dec 11, 2026 | gpt-5-nano, gpt-5-nano-2025-08-07 | gpt-6-luna | Jun 11, 2026",
+              "oldNumber": null,
+              "newNumber": 87
+            },
+            {
+              "type": "add",
+              "text": "Dec 11, 2026 | gpt-5-pro, gpt-5-pro-2025-10-06 | gpt-6.2-sol (reasoning.mode: pro) in the Responses API | Jun 11, 2026",
+              "oldNumber": null,
+              "newNumber": 88
+            },
+            {
+              "type": "add",
+              "text": "Dec 11, 2026 | o3, o3-2025-04-16 | gpt-6.2-sol | Jun 11, 2026",
+              "oldNumber": null,
+              "newNumber": 89
+            },
+            {
+              "type": "add",
+              "text": "Dec 11, 2026 | o3-pro, o3-pro-2025-06-10 | gpt-6.2-sol (reasoning.mode: pro) in the Responses API | Jun 11, 2026",
+              "oldNumber": null,
+              "newNumber": 90
+            },
+            {
+              "type": "context",
+              "text": "Dec 1, 2026 | gpt-image-1-mini | gpt-image-2.6-sunburst or gpt-image-2.6-flare | Jun 2, 2026",
+              "oldNumber": 90,
+              "newNumber": 91
+            },
+            {
+              "type": "context",
+              "text": "Dec 1, 2026 | gpt-image-1.5, gpt-image-1.5-2025-12-16 | gpt-image-2.6-sunburst or gpt-image-2.6-flare | Jun 2, 2026",
+              "oldNumber": 91,
+              "newNumber": 92
+            }
+          ]
+        }
+      ],
+      "summary": {
+        "en": "Text about model training or service improvement and deprecation or shutdown changed.",
+        "zh": "更新了涉及模型训练或服务改进、弃用或下线的文字。"
+      },
+      "summaryMethod": "diff"
+    },
     {
       "id": "openai-api-deprecations-2026-12-14-0a83b73e4cca",
       "documentId": "openai-api-deprecations",
