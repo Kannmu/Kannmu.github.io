@@ -26,9 +26,10 @@ import {
 } from './field.mjs';
 import { OP, bytes, guard, medium, node, direct, encodeTrims } from './protocol.mjs';
 import { Session, connect, poll, configure, synchronize, readTrims } from './session.mjs';
-import { controls, access, scene, preset, modes } from './controls.mjs';
+import { controls, access, scene, preset } from './controls.mjs';
 import { sample, trackCenter, buildPath, readPath, apertureAt, options } from './path.mjs';
-import { View, scope, slicePoint, waterfall } from './view.mjs';
+import { workspace } from './workspace.mjs';
+import { scope, waterfall } from './view.mjs';
 import { analyze, simulatedCapture, AudioSource } from './signal.mjs';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -78,23 +79,23 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     icon,
   };
   const current = () => ctx.b;
-  const { row, button, pick, select, n, check } = controls(ctx);
-  root.innerHTML = `<div class="cp-bar"><div id="cp-ports"></div>
-    ${row(button('preview', 'Preview|预览', 'play'), button('run', 'Run on device|实机运行', 'activity', true), button('stop', 'Stop|停发', 'square'), button('hard', 'E-stop|急停'))}</div>
-    <div class="cp-line"><strong id="cp-state"></strong><output role="status" id="cp-message"></output></div>
-    <div class="cp-grid">
-      <section class="kt-panel cp-view"><div id="cp-viewtools"></div>
-        <canvas id="cp-map" width="720" height="500" tabindex="0" aria-label="${t('Field preview. Move with arrows and Page Up or Down.', '声场预览，用方向键和翻页键移动。')}"></canvas>
-        <div id="cp-options"></div><output id="cp-metrics"></output></section>
-      <section class="kt-panel cp-settings"><div id="cp-mode">${pick('mode', 'Experiment|实验', modes)}</div><div id="cp-panel"></div></section>
-      <section class="kt-panel cp-monitor"><div class="cp-pair"><div><h2>${t('Aperture', '阵元孔径')}</h2><div id="cp-layer"></div></div><strong id="cp-count"></strong></div>
-        <canvas id="cp-aperture" width="440" height="440" aria-label="${t('84 transmitters and 4 microphones', '84 个换能器与 4 个麦克风')}"></canvas>
-        <output id="cp-probe"></output></section>
-      <section class="kt-panel cp-signal"><h2>${t('Signal monitor', '信号监视')}</h2><div id="cp-trace"></div>
-        <canvas id="cp-scope" width="650" height="200" aria-label="${t('Signal traces', '信号波形')}"></canvas><output id="cp-reading"></output></section>
-      <section class="kt-panel cp-device"><h2>${t('Device status', '设备遥测')}</h2><output id="cp-info"></output></section>
-    </div><input hidden type="file" id="cp-file">`;
-  const view = new View(el('map'), el('aperture'));
+  const { row, button, pick, select } = controls(ctx);
+  const ui = workspace(root, ctx, {
+    edit,
+    refresh,
+    finish() {
+      if (s.draw && drawing.length > 1) {
+        s.draw = false;
+        render();
+      }
+      drawing = [];
+    },
+    preview() {
+      if (session.running) void halt(false);
+      else if (!btn('preview').disabled) btn('preview').click();
+    },
+  });
+  const { view } = ui;
   let playing = false,
     time = 0,
     dirty = true,
@@ -146,6 +147,8 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
             ? t('Device running', '实机运行中')
             : auxiliary || (active.length ? `USB × ${active.length}` : t('Simulation', '仿真')),
     );
+    el('live').hidden = !active.length;
+    el('state').classList.toggle('cp-live-status', !!active.length);
     btn('run').disabled =
       !participants(boards, s).some((b) => b.enabled && b.link) ||
       session.busy ||
@@ -170,7 +173,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
           (['solo', 'commit', 'cal', 'sync'].includes(k) && !current().link)
         );
     }
-    btn('preview').lastChild.textContent = playing ? t('Pause preview', '暂停预览') : t('Preview', '预览');
+    btn('preview').lastChild.textContent = playing ? t('Pause', '暂停') : t('Preview', '预览');
     btn('preview')
       .querySelector('use')
       .setAttribute(
@@ -197,7 +200,8 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
   function render(focusKey) {
     const scroll = el('panel').parentElement.scrollTop;
     const b = current();
-    const { panels } = controls(ctx);
+    const { panels, device } = controls(ctx);
+    const deviceScroll = el('device').scrollTop;
     el('ports').innerHTML = row(
       select(
         'local.board',
@@ -208,26 +212,9 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       boards.length > 1 && !b.link ? button('removeBoard', 'Remove|移除', 'minus') : '',
       b.link ? button('disconnect', 'Disconnect|断开', 'plug') : button('connect', 'Connect|连接', 'plug'),
     );
-    el('viewtools').innerHTML = row(
-      pick('slice', 'View|视角', { XZ: 'XZ', XY: 'XY', YZ: 'YZ', tilt: 'Oblique|斜切', '3D': '3D' }),
-      s.slice === '3D'
-        ? ''
-        : pick('field', 'Field|声场', {
-            db: 'Pressure / dB|声压 dB',
-            linear: 'Pressure|声压幅值',
-            phase: 'arg p',
-            potential: 'Gor’kov U',
-            force: '−∇U',
-          }),
-      n('span', 'Width / mm|宽度 mm', 1),
-    );
-    el('options').innerHTML = row(
-      s.slice === '3D' ? check('viewMove', 'Drag target|拖动目标') : n('offset', 'Offset / mm|偏移 mm'),
-      s.slice === 'tilt' ? n('cutAngle', '°') : '',
-      s.slice === '3D' ? '' : check('iso', 'Contours|等压线'),
-      check('pov', 'POV'),
-      s.slice === '3D' ? '' : check('travel', 'Wave|行波'),
-    );
+    ui.render();
+    el('board').innerHTML = device();
+    el('device').scrollTop = deviceScroll;
     el('layer').innerHTML = pick('layer', 'Layer|图层', {
       drive: 'Drive|发射',
       trim: 'Trims|校准',
@@ -285,7 +272,9 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
         local.group === 'all' ||
         i === index ||
         (local.group === 'ring' && Math.abs(Math.hypot(x, y) - Math.hypot(a, c)) < 220) ||
-        (local.group === 'mirror' && Math.abs(Math.abs(a) - Math.abs(x)) <= 100 && Math.abs(c) === Math.abs(y));
+        (local.group === 'mirror' &&
+          Math.abs(Math.abs(a) - Math.abs(x)) <= 100 &&
+          Math.abs(c) === Math.abs(y));
       local.selected = new Set(ps.flatMap((p, i) => (test(p, i) ? [i] : [])));
     }
     const q = s.mode === 'cal' ? b.draft.channels[index] : b.edits[index];
@@ -296,6 +285,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
   function topology() {
     if (['dual', 'side'].includes(s.layout) && boards.length === 1) boards.push(board(1));
     arrange(boards, s);
+    ui.reset();
     dirty = true;
   }
   const loc = (at = time) => {
@@ -326,10 +316,50 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     const [head, ...parts] = k.split('.'),
       key = parts.pop();
     const object = parts.reduce((v, p) => v[p], ctx[head]);
-    const value = e.type === 'checkbox' ? e.checked : typeof object[key] === 'number' ? Number(e.value) : e.value;
+    const value =
+      e.type === 'checkbox' ? e.checked : typeof object[key] === 'number' ? Number(e.value) : e.value;
     object[key] = value;
     const b = current();
-    if (k === 'local.trace') scope(el('scope'), []);
+    // Camera, slice and display changes never enter the device edit path.
+    if (
+      k === 'local.trace' ||
+      (head === 's' &&
+        parts.length === 0 &&
+        [
+          'slice',
+          'span',
+          'offset',
+          'cutAngle',
+          'field',
+          'gridVisible',
+          'fieldVisible',
+          'arrayVisible',
+          'targetVisible',
+          'section',
+          'cutOffset',
+          'opacity',
+          'cutoff',
+          'iso',
+          'surfaces',
+          'pov',
+          'travel',
+          'layer',
+        ].includes(key))
+    ) {
+      if (k === 'local.trace') scope(el('scope'), []);
+      if (k === 's.slice') {
+        if (value === '3D' && ['potential', 'force'].includes(s.field)) s.field = 'db';
+        s.draw = false;
+        if (value !== '3D') ui.reset();
+        else view.tool = 'orbit';
+        render(k);
+      } else if (k === 's.field' || k === 's.section') {
+        ui.render();
+        field(k).focus({ preventScroll: true });
+      }
+      view.updated = true;
+      return;
+    }
     if (k === 'local.board') {
       useBoard(value);
       return;
@@ -431,7 +461,10 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       s.to = value === 'z' ? 150 : value === 'charge' ? 3 : 128;
       s.increment = value === 'level' ? 8 : 1;
     }
-    if (['s.continuous', 's.baseband', 's.width', 's.count', 's.step', 's.start', 's.fft'].includes(k) && !b.link)
+    if (
+      ['s.continuous', 's.baseband', 's.width', 's.count', 's.step', 's.start', 's.fft'].includes(k) &&
+      !b.link
+    )
       b.cap = null;
     if (k === 's.continuous') local.trace = value ? 'doppler' : 'amplitude';
     if (k === 's.baseband' && value) local.trace = 'amplitude';
@@ -449,7 +482,6 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
         's.wave',
         's.signal',
         's.taper',
-        's.slice',
         's.lm',
         's.paint',
         's.segments',
@@ -473,10 +505,15 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       session.engine.endsWith('Seq') &&
       head === 's' &&
       !(s.engine === 'spaceSeq' && (k.startsWith('s.center') || k.startsWith('s.angles'))) &&
-      !['s.rate', 's.slice', 's.span', 's.field', 's.layer'].includes(k)
+      k !== 's.rate'
     )
       notify(t('Use Hot swap to send edited nodes.', '使用「热切换」发送修改后的节点。'));
   }
+  root.addEventListener('input', ({ target }) => {
+    if (target.type !== 'range') return;
+    target.parentElement.querySelector('b').textContent = target.value + ' ' + target.dataset.unit;
+    change(target);
+  });
   root.addEventListener('change', (e) => {
     try {
       change(e.target);
@@ -681,6 +718,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
         break;
       case 'preview':
         playing = !playing;
+        view.updated = true;
         status();
         if (!playing) previewAudio.close();
         else if (s.signal === 'mic' && !session.running) {
@@ -774,11 +812,14 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
         const c = b.cap;
         if (!c?.rows.length || c.config.baseband || c.broken) throw Error('MIC I/Q ?');
         const ch = local.mic;
-        const row = c.rows.reduce((a, x) => (Math.hypot(a[ch], a[ch + 4]) > Math.hypot(x[ch], x[ch + 4]) ? a : x));
+        const row = c.rows.reduce((a, x) =>
+          Math.hypot(a[ch], a[ch + 4]) > Math.hypot(x[ch], x[ch + 4]) ? a : x,
+        );
         if (!row[ch] && !row[ch + 4]) throw Error('I/Q = 0');
         const phi = (Math.atan2(row[ch + 4], row[ch]) * 128) / Math.PI;
         const radial = ch === 0 ? 0 : 50;
-        b.suggested = Math.round(b.trim + phi - (Math.hypot(s.gap + 7, radial) / wavelength(b.speed)) * 256) & 255;
+        b.suggested =
+          Math.round(b.trim + phi - (Math.hypot(s.gap + 7, radial) / wavelength(b.speed)) * 256) & 255;
         set('phase', `φ ${round((phi * 360) / 256)}°   Δφ / trim ≈ ${b.suggested}`);
         return;
       }
@@ -789,11 +830,16 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       case 'light':
         await link.send(
           OP.RGB,
-          bytes(...illumination({ ...s, color: b.independent ? b.color : s.color, paint: 'fixed' }, 0, 128, 0)),
+          bytes(
+            ...illumination({ ...s, color: b.independent ? b.color : s.color, paint: 'fixed' }, 0, 128, 0),
+          ),
         );
         break;
       case 'coords':
-        csv([['us_tx', 'x_um', 'y_um', 'z_um'], ...b.profile.coordinates.map((p, i) => [i, ...p])], 'coordinates');
+        csv(
+          [['us_tx', 'x_um', 'y_um', 'z_um'], ...b.profile.coordinates.map((p, i) => [i, ...p])],
+          'coordinates',
+        );
         return;
       case 'reverse':
         s.charge *= -1;
@@ -828,6 +874,8 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
         s.draw = !s.draw;
         if (s.draw) {
           if (!['XY', 'XZ', 'YZ'].includes(s.slice)) s.slice = 'XY';
+          ui.reset();
+          ui.show('');
           drawing = [];
         }
         break;
@@ -988,8 +1036,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     const id = e.target.closest('[data-do]')?.dataset.do;
     if (id) void action(id).catch(fail);
   });
-  const map = el('map'),
-    ap = el('aperture');
+  const ap = el('aperture');
   const hit = (e) => {
     const p = mul(point(e, ap), 440);
     return view.hits?.findIndex((q) => length(sub(q, p)) < 18) ?? -1;
@@ -1006,24 +1053,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       render();
     }
   };
-  function drag(e) {
-    if (!map.hasPointerCapture(e.pointerId)) return;
-    const [x, y] = point(e, map);
-    if (s.slice === '3D') {
-      if (e.type === 'pointerdown') return;
-      if ((s.viewMove || e.shiftKey) && view.dragPlane) {
-        const r = map.getBoundingClientRect();
-        s.center = add(s.center, view.dragPlane([(e.movementX * 720) / r.width, (e.movementY * 500) / r.height]));
-        updateXYZ();
-        driveChanged();
-      } else {
-        view.yaw += e.movementX * 0.4;
-        view.pitch += e.movementY * 0.4;
-        dirty = true;
-      }
-      return;
-    }
-    const p = slicePoint(s, x - 0.5, ((0.5 - y) * 500) / 720);
+  function edit(p) {
     if (s.draw) {
       drawing.push(p);
       if (drawing.length > 1) {
@@ -1041,48 +1071,25 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
         refresh('s.path');
       }
     } else {
-      s.center = p.map((v) => round(v, 2));
+      s.center = p.map((v) => round(v, 5));
       s.offset = 0;
       refresh('s.offset');
       updateXYZ();
       driveChanged();
     }
   }
-  map.onpointerdown = (e) => {
-    map.setPointerCapture(e.pointerId);
-    drawing = [];
-    drag(e);
-  };
-  map.onpointermove = drag;
-  map.onpointerup = () => {
-    if (s.draw && drawing.length > 1) {
-      s.draw = false;
-      render();
-    }
-  };
-  map.onkeydown = (e) => {
-    if (e.code === 'Space' && !e.repeat) {
-      e.preventDefault();
-      if (session.running) void halt(false);
-      else if (!btn('preview').disabled) btn('preview').click();
-      return;
-    }
-    const arrow = {
-      ArrowUp: [0, 1, 0],
-      ArrowDown: [0, -1, 0],
-      ArrowLeft: [-1, 0, 0],
-      ArrowRight: [1, 0, 0],
-      PageUp: [0, 0, 1],
-      PageDown: [0, 0, -1],
-    }[e.key];
-    if (!arrow) return;
-    e.preventDefault();
-    s.center = add(s.center, mul(arrow, e.shiftKey ? 0.1 : 1));
-    updateXYZ();
-    driveChanged();
-  };
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !e.repeat) void halt(true);
+    if (e.key === 'Escape' && !e.repeat) {
+      ui.escape();
+      const wasDrawing = s.draw;
+      s.draw = false;
+      drawing = [];
+      if (linked().length || playing || task) void halt(true);
+      else {
+        notify('');
+        if (wasDrawing) render();
+      }
+    }
   });
   window.addEventListener('pagehide', () => {
     if (linked().length) void halt(true);
@@ -1292,7 +1299,11 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       monitor(b, (now - lastScope) / 1000);
       lastScope = now;
     }
-    if (now - lastDraw < 32 || (!dirty && !view.updated && !playing && now - lastDraw < 250)) return;
+    if (
+      now - lastDraw < (view.fast ? 14 : 32) ||
+      (!dirty && !view.updated && !playing && (el('monitor').hidden || now - lastDraw < 250))
+    )
+      return;
     lastDraw = now;
     const visible = session.running ? session.active : participants(boards, s);
     const resident = ['rawSeq', 'phaseSeq'].includes(s.engine);
@@ -1302,15 +1313,18 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       return { b: v, raw, frame: physical(raw, v, s, s.mode === 'cal' ? v.draft : v.trims, location.amp) };
     });
     const { frame, raw } = entries[local.board];
-    view.draw(
-      s,
-      entries.filter((e) => visible.includes(e.b)),
-      path,
-      location,
-      time,
-      dirty,
-    );
-    view.aperture(b, s, frame, local.selected);
+    if (dirty || view.updated || playing) {
+      view.draw(
+        s,
+        entries.filter((e) => visible.includes(e.b)),
+        path,
+        location,
+        time,
+        playing,
+      );
+      ui.hud();
+    }
+    if (!el('monitor').hidden) view.aperture(b, s, frame, local.selected);
     dirty = false;
     const idx = hover ?? local.index,
       tr = (s.mode === 'cal' ? b.draft : b.trims).channels[idx];
@@ -1320,7 +1334,11 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     );
     set('count', `${frame.filter((v) => v[1]).length} / 84`);
     const hz =
-      s.engine === 'env' && s.mode !== 'audio' ? s.amHz : s.engine === 'env' ? s.output : s.frequency * s.rate;
+      s.engine === 'env' && s.mode !== 'audio'
+        ? s.amHz
+        : s.engine === 'env'
+          ? s.output
+          : s.frequency * s.rate;
     set(
       'metrics',
       `${t('Model', '模型')} ${visible.map((x) => x.name).join('+')}   ${s.engine.toUpperCase()}     ${round(hz, 3)} Hz    ${round(s.velocity * s.rate, 3)} m/s    t ${round(time, 3)} s`,
@@ -1393,7 +1411,8 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
   requestAnimationFrame(animate);
   registerWebMCP({
     name: 'caupa_wave_spacing',
-    description: 'Compute the 40 kHz wavelength and standing-wave spacing, in millimetres. No hardware access.',
+    description:
+      'Compute the 40 kHz wavelength and standing-wave spacing, in millimetres. No hardware access.',
     inputSchema: schema({ speed: { type: 'number', minimum: 200, maximum: 500 } }),
     outputSchema: schema({ wavelengthMm: { type: 'number' }, spacingMm: { type: 'number' } }),
     execute: ({ speed }) => ({ wavelengthMm: wavelength(speed), spacingMm: wavelength(speed) / 2 }),

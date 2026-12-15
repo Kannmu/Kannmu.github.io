@@ -1043,6 +1043,16 @@
     ]
   },
   {
+    "id": "orbit-camera",
+    "kind": "algorithm",
+    "summary": "Z 轴向上的三维轨道相机，支持透视与正交投影、平移、指针锚定缩放和屏幕平面拖动。",
+    "keywords": ["3D", "camera", "orbit", "projection", "视口", "投影", "相机"],
+    "source": ["public/tools/shared/orbit-camera.mjs"],
+    "usage": "new OrbitCamera() 后 reset(center, span)，span 为视口高度对应的世界长度。angles(yaw, pitch) 传入度数，project(point, width, height) 返回以左上角为原点的 CSS 像素和相对中心的深度。framing(points) 返回按视口宽高计算取景跨度的函数。axis(point, i, height) 返回沿轴拖动的屏幕方向和距离换算。delta、pan 和 zoom 复用相同的坐标系，缩放上下限由调用方决定。",
+    "examples": ["public/tools/caupa-demo/view.mjs", "public/tools/caupa-demo/workspace.mjs"],
+    "tests": ["scripts/tools/caupa-demo/viewport.test.mjs"]
+  },
+  {
     "id": "panel-key",
     "kind": "component",
     "summary": "原生 details 的图标摘要按键。",

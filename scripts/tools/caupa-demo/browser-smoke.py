@@ -50,6 +50,7 @@ def check(browser, base):
     page.goto(base.rstrip('/') + '/tools/caupa-demo/')
     get = lambda k: page.locator(f'[data-key="{k}"]')
     btn = lambda k: page.locator(f'[data-do="{k}"]').first
+    nav = lambda name: page.locator(f'[data-nav="{name}"]').first
     mode = lambda name: get('s.mode').select_option(name)
     state = page.locator('#cp-state')
     expect(state).to_have_text('Simulation')
@@ -65,7 +66,72 @@ def check(browser, base):
     expect(get('s.field')).to_have_value('db')
     expect(page.locator('[data-offline-ready]')).to_be_visible()
     page.wait_for_function('()=>navigator.serviceWorker.controller?.scriptURL.endsWith("/caupa-demo/sw.js")')
-    page.locator('#cp-map').focus()
+    expect(page.locator('#cp-drawer')).to_be_hidden()
+    expect(btn('run')).to_be_hidden()
+    expect(get('s.slice')).to_have_value('3D')
+    viewport = page.locator('#cp-map')
+    box = viewport.bounding_box()
+    assert box['width'] > 1300 and box['height'] > 700
+    gl = page.locator('#cp-gl')
+    expect(gl).to_be_visible()
+    page.wait_for_function("document.querySelector('#cp-gl').width > 800")
+    assert gl.evaluate("e=>e.getContext('webgl2').getError()") == 0
+    # Camera-only gestures must never edit the model, even in a connected session.
+    def drag(x, y, dx, dy, button='left'):
+        page.mouse.move(x, y)
+        page.mouse.down(button=button)
+        page.mouse.move(x+dx, y+dy, steps=4)
+        page.mouse.up(button=button)
+    x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+    axis = nav('X').bounding_box()
+    drag(x-200,y,80,40)
+    page.wait_for_function("(x)=>Math.abs(document.querySelector('[data-nav=X]').getBoundingClientRect().x-x)>1",arg=axis['x'])
+    drag(x+150,y,50,12,'right')
+    page.mouse.wheel(0,-180)
+    viewport.press('7')
+    viewport.press('5')
+    expect(page.locator('#cp-projection')).not_to_be_checked()
+    viewport.press('Home')
+    expect(page.locator('#cp-projection')).to_be_checked()
+    expect(get('s.center.0')).to_have_value('0')
+    expect(get('s.center.2')).to_have_value('80')
+    viewport.press('f')
+    viewport.press('g')
+    page.wait_for_timeout(240)
+    drag(x,y,48,30)
+    assert float(get('s.center.0').input_value()) != 0
+    # The X handle in a front view constrains even a diagonal drag, including after zooming.
+    viewport.press('1')
+    viewport.press('f')
+    viewport.press('=')
+    page.wait_for_timeout(240)
+    def xyz():
+        return [float(get(f's.center.{i}').input_value()) for i in range(3)]
+    before = xyz()
+    drag(x + 78, y, 40, 25)
+    after = xyz()
+    assert after[0] > before[0] and after[1:] == before[1:], (before, after)
+    nav('display').click()
+    get('s.section').select_option('XZ')
+    get('s.cutOffset').press('ArrowRight')
+    get('s.field').select_option('phase')
+    get('s.fieldVisible').uncheck()
+    expect(page.locator('#cp-legend')).to_be_hidden()
+    get('s.fieldVisible').check()
+    get('s.slice').select_option('YZ')
+    expect(gl).to_be_hidden()
+    get('s.field').select_option('force')
+    get('s.slice').select_option('3D')
+    expect(get('s.field')).to_have_value('db')
+    nav('monitor').click()
+    expect(page.locator('#cp-aperture')).to_be_visible()
+    nav('close').press('Enter')
+    nav('full').click()
+    expect(page.locator('#cp-stage')).to_have_class('cp-full')
+    nav('full').click()
+    mode('tweezers')
+    mode('haptics')
+    viewport.focus()
     page.keyboard.press('Shift+ArrowRight')
     expect(get('s.center.0')).to_have_value('0.1')
     page.keyboard.press('PageDown')
@@ -80,6 +146,7 @@ def check(browser, base):
         mode(name)
         assert page.locator('#cp-panel :invalid').count() == 0, name
         expect(page.locator('#cp-message')).to_be_empty()
+    nav('settings').click()
     for preset in ['rain','texture','circle','swirl','pinch','beat','click','point']:
         get('s.preset').select_option(preset)
         expect(page.locator('#cp-message')).to_be_empty()
@@ -102,6 +169,7 @@ def check(browser, base):
     assert doc.value.suggested_filename == 'caupa-path.csv'
     # Volume introduced a second simulated board. Connect one, then both.
     mode('audio')
+    nav('device').click()
     btn('connect').click()
     expect(state).to_contain_text('USB × 1')
     assert page.evaluate('ports[0].slice(0,4).map(x=>x[0])') == [1,98,2,5]
@@ -118,12 +186,18 @@ def check(browser, base):
     btn('run').click()
     expect(state).to_have_text('Device running')
     assert page.evaluate('ports.every(log=>[40,41,42,43,44].every(x=>log.some(([op])=>op===x)))')
+    viewport.press('Home')
+    viewport.press('5')
+    expect(state).to_have_text('Device running')
+    nav('settings').click()
+    page.locator('[data-part=advanced] > summary').click()
     page.locator('[data-part=timing] summary').click()
     btn('swap').click()
     page.wait_for_function('()=>ports.every(log=>log.filter(([op])=>op===42).length===2)')
     page.keyboard.press('Escape')
     expect(page.locator('#cp-message')).to_have_text('ESTOP')
     assert page.evaluate('ports.every(log=>log.some(([op])=>op===3))')
+    nav('device').click()
     page.locator('[data-part=sync] summary').click()
     get('s.wait').check()
     btn('run').click()
@@ -140,6 +214,7 @@ def check(browser, base):
     btn('hard').click()
     expect(page.locator('#cp-message')).to_have_text('ESTOP')
     mode('sonar')
+    nav('settings').click()
     get('s.probe').select_option('single')
     get('local.index').select_option('83')
     btn('capture').click()
@@ -148,6 +223,7 @@ def check(browser, base):
     btn('cal').click()
     expect(page.locator('#cp-cal')).to_contain_text('OK')
     expect(page.locator('#cp-info')).to_contain_text('Gen 3')
+    nav('device').click()
     btn('disconnect').click()
     expect(state).to_have_text('USB × 1')
     page.locator('#themeToggle').click()
@@ -159,6 +235,9 @@ def check(browser, base):
     expect(state).to_have_text('仿真')
     expect(guide.locator('li')).to_have_count(3)
     expect(guide.locator('summary')).to_contain_text('快速上手')
+    nav('settings').click()
+    expect(viewport).to_be_visible()
+    expect(gl).to_be_visible()
     for name in ['audio','reflect','tweezers','volume','force','sonar','raw','cal','haptics']:
         mode(name)
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), name
@@ -172,12 +251,55 @@ def check(browser, base):
     assert not errors, errors
 
 
+def touch_and_fallback(browser, base):
+    context = browser.new_context(viewport={'width': 360, 'height': 760}, locale='zh-CN', has_touch=True)
+    # The 3D point cloud should remain available on devices without WebGL.
+    context.add_init_script("""const get = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function(name,...args) {
+          return name === 'webgl2' ? null : get.call(this,name,...args);
+        };""")
+    page = context.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(base.rstrip('/') + '/tools/caupa-demo/zh/')
+    viewport = page.locator('#cp-map')
+    expect(viewport).to_be_visible()
+    expect(page.locator('#cp-gl')).to_be_hidden()
+    # Count colored pixels to verify the non-WebGL renderer actually drew the field.
+    page.wait_for_function("""() => {
+        const c=document.querySelector('#cp-map');
+        const p=c.getContext('2d').getImageData(0,0,c.width,c.height/2).data;
+        let pixels=0;
+        for(let i=0;i<p.length;i+=4) if(p[i+1]>90&&p[i+3]>50) pixels++;
+        return pixels>1000;
+    }""")
+    session = context.new_cdp_session(page)
+    def touch(action, *points):
+        session.send('Input.dispatchTouchEvent', {'type': action, 'touchPoints': [
+            {'x': x, 'y': y, 'id': i} for i, (x, y) in enumerate(points)]})
+    touch('touchStart', (100, 345), (260, 345))
+    touch('touchMove', (90, 385), (285, 385))
+    touch('touchEnd')
+    expect(page.locator('#cp-xyz')).to_contain_text('Z 80 mm')
+    touch('touchStart', (110, 450))
+    touch('touchMove', (210, 500))
+    touch('touchEnd')
+    page.locator('[data-nav=reset]').tap()
+    page.locator('[data-nav=display]').tap()
+    expect(page.locator('#cp-display')).to_be_visible()
+    assert viewport.bounding_box()['height'] > 200
+    expect(page.locator('#cp-message')).to_be_empty()
+    assert not errors, errors
+    context.close()
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('base')
     args = parser.parse_args()
     with sync_playwright() as pw:
-        browser = pw.chromium.launch()
+        browser = pw.chromium.launch(args=['--enable-unsafe-swiftshader'])
         check(browser, args.base)
+        touch_and_fallback(browser, args.base)
         browser.close()
     print('CAUPA: preview, files, simulated v8, bilingual offline and directory passed.')

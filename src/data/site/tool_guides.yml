@@ -534,14 +534,14 @@ kannmu-remote:
     - 阅读「已完成哪些测试」。这些是本机台架结果，目前未开放连接，也没有安装包。
 caupa-demo:
   en:
-    intro: See where ultrasound focuses and move the focus through space.
+    intro: Explore the ultrasound field in 3D. Warm colors show stronger pressure.
     steps:
-    - Choose an Experiment. Drag the crosshair on a slice or use the X, Y and Z fields in millimetres.
-    - Select Preview to animate the model. Choose 3D to rotate the view. The field is relative to the slice peak, not measured SPL.
-    - In Chrome or Edge, choose Connect for each UMH-84 v8, then Run on device. Stop fades out. E-stop or Esc sends a stop request to all connected boards.
+    - Drag to rotate. Right-drag to pan. Scroll or pinch to zoom. Press Home to reset the view.
+    - Drag the crosshair to move the focus. Choose a path in Controls and select Preview. Open Display to cut away part of the field.
+    - For hardware, open Device in Chrome or Edge. Connect each board, then select Run on device. Stop fades out. E-stop or Esc sends a stop request to every board.
   zh-CN:
-    intro: 看看超声波在哪里聚焦，再让焦点沿轨迹移动。
+    intro: 转动三维声场，看看超声波在哪里聚焦。暖色区域声压较强。
     steps:
-    - 选择「实验」。在切面上拖动十字标记，或用毫米输入 X、Y、Z 坐标。
-    - 点「预览」观察运动，选 3D 旋转视角。声压以切面峰值为基准，不是实测声压级。
-    - 在 Chrome 或 Edge 中为每块 UMH-84 v8 点「连接」，再点「实机运行」。「停发」淡出，「急停」或 Esc 向所有已连接板卡发送硬停命令。
+    - 拖动旋转，右键拖动平移，滚轮或双指捏合缩放。按 Home 复位视角。
+    - 拖动准星移动焦点。在「参数」里选轨迹，点「预览」看运动。打开「显示」可以剖开声场。
+    - 使用实机时，在 Chrome 或 Edge 打开「设备」，逐块「连接」后点「实机运行」。「停发」淡出，「急停」或 Esc 向所有板卡发送硬停命令。

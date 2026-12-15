@@ -76,7 +76,6 @@ const scenes = {
     layout: 'down',
     center: [0, 0, 20],
     path: 'eight',
-    slice: 'XY',
     paint: 'hue',
     pov: true,
   },
@@ -86,7 +85,6 @@ const scenes = {
     layout: 'dual',
     center: [0, 0, 70],
     path: 'cube',
-    slice: '3D',
     paint: 'height',
     pov: true,
     rise: 20,
@@ -143,7 +141,9 @@ export function preset(s, value) {
       wave: value === 'click' ? 'adsr' : 'heart',
       amHz: 1,
       stepUs:
-        value === 'click' ? Math.round((1000 * (s.attack + s.decay + s.sustain + s.release)) / s.nodes) : 7813,
+        value === 'click'
+          ? Math.round((1000 * (s.attack + s.decay + s.sustain + s.release)) / s.nodes)
+          : 7813,
       loops: value === 'click' ? 1 : 0,
     });
   if (value === 'rain')
@@ -252,10 +252,8 @@ export function controls(ctx) {
           beat: 'Beats|拍频',
         }),
       );
-    if (!['sonar', 'cal'].includes(s.mode))
-      controls.push(pick('engine', 'Playback|驱动方式', s.mode === 'audio' ? { env: 'ENVELOPE' } : engines));
     return (
-      row(...controls) +
+      controls.join('') +
       (s.mode === 'cal'
         ? ''
         : xyz('s.center') +
@@ -266,11 +264,6 @@ export function controls(ctx) {
               : n('gain', 'Gain|增益', 0, 255, 1),
             n('color', 'RGB', '', '', 'any', 'color'),
           )) +
-      (s.engine === 'env'
-        ? `<p>${label('Steer live. Restart to change gain, linearization or aperture mask.|可实时转向。增益、线性化与孔径掩码在重新运行后生效。')}</p>`
-        : s.engine === 'phase'
-          ? `<p>${label('Initial RAW levels stay fixed until restart.|初始 RAW 电平保持到下次重新运行。')}</p>`
-          : '') +
       (s.mode === 'tweezers' ? row(button('park', 'Park|停泊'), button('recall', 'Work|工作位')) : '')
     );
   };
@@ -290,7 +283,13 @@ export function controls(ctx) {
       ) +
         row(
           input('local.phase', 'Phase|相位', 0, 255, 1),
-          input('local.power', s.mode === 'cal' ? 'Gain|增益' : 'Level|电平', 0, s.mode === 'cal' ? 255 : 128, 1),
+          input(
+            'local.power',
+            s.mode === 'cal' ? 'Gain|增益' : 'Level|电平',
+            0,
+            s.mode === 'cal' ? 255 : 128,
+            1,
+          ),
           bool('local.on', 'On|启用'),
         ) +
         row(
@@ -402,7 +401,9 @@ export function controls(ctx) {
           : '') +
         (s.beam === 'mix' ? xyz('s.weights', ['Twin', 'Vortex', 'Bottle']) : '') +
         (s.beam === 'formula'
-          ? `<p>x, y, z, r, theta, idx, t</p>` + txt('phaseExpr', 'Phase|相位') + txt('levelExpr', 'Level|电平')
+          ? `<p>x, y, z, r, theta, idx, t</p>` +
+            txt('phaseExpr', 'Phase|相位') +
+            txt('levelExpr', 'Level|电平')
           : '') +
         row(n('iterations', 'IBP iterations|迭代次数', 0, 100, 1), check('phaseOnly', 'Phase only|仅相位')),
       ['audio', 'tweezers', 'raw', 'force'].includes(s.mode),
@@ -442,7 +443,11 @@ export function controls(ctx) {
         pick('wave', 'Wave|波形', { ...waves, adsr: 'ADSR', custom: 'A(t)' }),
         n('amHz', 'AM / Hz', 0.1),
       ) +
-        row(n('depth', 'Depth / %|深度 %', 0, 100), n('duty', 'Duty / %|占空比 %', 1, 99), n('initial', 'φ / °')) +
+        row(
+          n('depth', 'Depth / %|深度 %', 0, 100),
+          n('duty', 'Duty / %|占空比 %', 1, 99),
+          n('initial', 'φ / °'),
+        ) +
         (s.wave === 'custom' ? txt('amExpression', 'A(t)') : '') +
         (s.wave === 'adsr'
           ? row(
@@ -453,7 +458,6 @@ export function controls(ctx) {
           : '') +
         row(check('lm', 'LM'), n('lmHz', 'LM / Hz', 0.1), n('jitter', '± mm', 0.1)) +
         (s.lm ? xyz('s.axis', ['X', 'Y', 'Z']) + pick('lmWave', 'LM', waves) : ''),
-      s.mode === 'haptics',
     );
   const path = () =>
     section(
@@ -511,7 +515,11 @@ export function controls(ctx) {
     section(
       'timing',
       'Sequence|序列',
-      row(n('nodes', 'Nodes|节点', 1, 4096, 1), n('hz', 'Hz', 1, 10000, 1), n('stepUs', 'Δt / µs', 25, 1e9, 1)) +
+      row(
+        n('nodes', 'Nodes|节点', 1, 4096, 1),
+        n('hz', 'Hz', 1, 10000, 1),
+        n('stepUs', 'Δt / µs', 25, 1e9, 1),
+      ) +
         row(
           pick('interpolation', 'Interpolation|插值', { 0: 'STEP', 1: 'LINEAR', 2: 'SPLINE' }),
           n('loops', 'Loops|循环次数', 0, 99999, 1),
@@ -534,7 +542,11 @@ export function controls(ctx) {
           n('count', 'Gates|门数', 1, 64, 1),
         ) +
         row(
-          pick('probe', 'Probe|探测源', { plane: 'Plane|平面波', focus: 'Focus|聚焦', single: 'Single|单通道' }),
+          pick('probe', 'Probe|探测源', {
+            plane: 'Plane|平面波',
+            focus: 'Focus|聚焦',
+            single: 'Single|单通道',
+          }),
           n('averages', 'Average|平均次数', 1, 64, 1),
           check('differential', '0/180°'),
         ) +
@@ -548,7 +560,11 @@ export function controls(ctx) {
           select('local.mic', 'Mic|麦克风', numOpts([0, 1, 2, 3])),
         ) +
         row(
-          button('capture', s.continuous || s.wait ? 'Capture|采集' : 'Probe & capture|发射并采集', 'activity'),
+          button(
+            'capture',
+            s.continuous || s.wait ? 'Capture|采集' : 'Probe & capture|发射并采集',
+            'activity',
+          ),
           button('micStop', 'Stop mic|停采'),
           button('toHeight', 'Use H|填入 H'),
           button('toGap', 'Use D|填入 D'),
@@ -660,8 +676,7 @@ export function controls(ctx) {
                 }),
               )
               .join('')
-          : '') +
-        `<p>${label('Focus the view. Arrows move XY, PgUp / PgDn move Z. Shift for 0.1 mm. Space stops playback. Esc stops all boards.|聚焦视口后，方向键移动 XY，翻页键升降 Z，按 Shift 微调 0.1 mm。空格停发，Esc 急停所有板卡。')}</p>`,
+          : ''),
     );
   const panels = () =>
     sceneControls() +
@@ -670,7 +685,23 @@ export function controls(ctx) {
     (s.mode === 'audio' ? audio() : '') +
     (s.mode === 'sonar' ? sonar() : '') +
     (s.mode === 'force' ? force() : '') +
-    (s.mode !== 'cal' ? beam() + sources() + (s.mode === 'audio' ? '' : am()) + path() + timing() : '') +
+    (s.mode !== 'cal' ? path() + beam() + sources() : '') +
+    section('advanced', 'Advanced|高级', advanced());
+  const advanced = () =>
+    (!['audio', 'cal'].includes(s.mode) ? am() : '') +
+    (['cal', 'sonar'].includes(s.mode)
+      ? ''
+      : section(
+          'playback',
+          'Playback|驱动方式',
+          pick('engine', 'Engine|引擎', s.mode === 'audio' ? { env: 'ENVELOPE' } : engines) +
+            (s.engine === 'env'
+              ? `<p>${label('Restart to change gain, linearization or aperture mask.|增益、线性化与孔径掩码在重新运行后生效。')}</p>`
+              : s.engine === 'phase'
+                ? `<p>${label('Initial RAW levels stay fixed until restart.|初始 RAW 电平保持到下次重新运行。')}</p>`
+                : ''),
+        )) +
+    (s.mode !== 'cal' ? timing() : '') +
     (s.engine === 'env'
       ? section(
           'env',
@@ -688,9 +719,7 @@ export function controls(ctx) {
       row(check('particle', 'Track|跟随'), n('stiffness', 'f₀ / Hz', 0.01, 1000), n('damping', 'ζ', 0, 10)) +
         `<p>${label('Damped motion about a moving target. Not a stability prediction.|围绕移动目标的阻尼运动，不预测实际悬浮稳定性。')}</p>`,
     ) +
-    boardPanel() +
-    sync() +
-    (s.mode !== 'sonar' ? sonar() : '') +
     pad();
-  return { label, button, row, select, pick, input, n, check, section, panels, layout };
+  const device = () => boardPanel() + sync() + (s.mode !== 'sonar' ? sonar() : '');
+  return { label, button, row, select, pick, input, n, check, section, panels, device, layout };
 }

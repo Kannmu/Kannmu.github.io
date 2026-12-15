@@ -32,6 +32,7 @@
 | 要做的事 | 优先复用 | 留在业务模块 |
 | --- | --- | --- |
 | 布局、主题、语言、返回与键盘导航 | [工具布局](../../src/layouts/Tool.astro)、[外壳资源入口](../../src/render/tool-shell-assets.js)、[语言控件](../../src/render/locale-control.js) | 编辑器、画布、沉浸模式等布局变体 |
+| 三维视角与投影 | [轨道相机](../../public/tools/shared/orbit-camera.mjs) | 取景范围、按键和手势、场景模型与渲染 |
 | 复制、导出、浏览器偏好 | [复制反馈](../../public/tools/shared/copy-feedback.mjs)、[工具运行时](../../public/tools/shared/runtime.js) | 导出格式、字段校验、旧存储键迁移 |
 | 读取 JSON、分享 URL、限流 | [JSON 请求](../../public/js/fetch-json.mjs)、[语言链接状态](../../public/tools/shared/runtime.js#L46)、[请求预算](../../public/tools/shared/request-budget.mjs) | 数据结构校验、允许分享的参数、特定服务的限流策略 |
 | 校验公历日期 | [严格日期校验](../../public/tools/shared/civil-date.mjs) | 支持的年份范围、显示时区和当地零点 |
