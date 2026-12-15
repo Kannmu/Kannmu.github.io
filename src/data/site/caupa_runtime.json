@@ -1,0 +1,26 @@
+{
+  "icons": "/tools/shared/icons.svg",
+  "modules": [
+    "/tools/caupa-demo/app.mjs",
+    "/tools/caupa-demo/controls.mjs",
+    "/tools/caupa-demo/coordinates.mjs",
+    "/tools/caupa-demo/field.mjs",
+    "/tools/caupa-demo/path.mjs",
+    "/tools/caupa-demo/pressure.mjs",
+    "/tools/caupa-demo/protocol.mjs",
+    "/tools/caupa-demo/session.mjs",
+    "/tools/caupa-demo/signal.mjs",
+    "/tools/caupa-demo/view.mjs",
+    "/tools/shared/csv-export.mjs",
+    "/tools/shared/color-values.mjs",
+    "/tools/shared/fft.mjs",
+    "/tools/shared/file-intake.mjs",
+    "/tools/shared/scalar-expression.mjs",
+    "/tools/shared/webmcp.mjs",
+    "/js/csv-export.mjs",
+    "/js/webmcp.mjs"
+  ],
+  "styles": [
+    "/tools/caupa-demo/style.css"
+  ]
+}

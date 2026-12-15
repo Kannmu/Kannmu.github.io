@@ -1,0 +1,531 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { fft } from '../../../public/tools/shared/fft.mjs';
+import { compileScalar } from '../../../public/tools/shared/scalar-expression.mjs';
+import {
+  OP,
+  WAIT_SYNC,
+  NO_ACK,
+  Decoder,
+  Link,
+  bytes,
+  u16,
+  u32,
+  join,
+  decode,
+  packet,
+  position,
+  encodeTrims,
+  sequence,
+  direct,
+  sense,
+} from '../../../public/tools/caupa-demo/protocol.mjs';
+import {
+  source,
+  participants,
+  activeSources,
+  jointFocus,
+  board,
+  defaults,
+  neutral,
+  arrange,
+  pose,
+  transform,
+  rawFrame,
+  physical,
+  targets,
+  formulas,
+  rotate,
+  rotation,
+  add,
+  sub,
+  length,
+  tau,
+} from '../../../public/tools/caupa-demo/field.mjs';
+import {
+  buildPath,
+  readPath,
+  compileSequence,
+  sample,
+  keyframe,
+  trackCenter,
+  apertureAt,
+} from '../../../public/tools/caupa-demo/path.mjs';
+import {
+  AudioSource,
+  Capture,
+  analyze,
+  locate,
+  simulatedCapture,
+} from '../../../public/tools/caupa-demo/signal.mjs';
+import { emitters, pressure, trackParticle } from '../../../public/tools/caupa-demo/view.mjs';
+import { scene, modes, paths } from '../../../public/tools/caupa-demo/controls.mjs';
+import { Session, poll, drive } from '../../../public/tools/caupa-demo/session.mjs';
+const close = (a, b, eps = 1e-8) => assert.ok(Math.abs(a - b) < eps, `${a} ≠ ${b}`);
+const hex = (b) => Buffer.from(b).toString('hex');
+const desc = () =>
+  join(
+    new TextEncoder().encode('UMH-84\0\0'),
+    u16(8),
+    u16(84),
+    u32(40000),
+    u32(1e6),
+    u32(343e6),
+    u32(65536),
+    u32(7),
+    ...board().profile.coordinates.map((p) => position(p.map((x) => x / 1000))),
+  );
+
+test('v8 frames match firmware examples, fragment on all boundaries, recover after noise', () => {
+  const status = packet(OP.STATUS, 1),
+    arm = packet(OP.MIC_START, 2, sense({ ...defaults(), count: 16 }), WAIT_SYNC);
+  assert.equal(hex(status), '4d3802000100000000000000');
+  assert.equal(hex(arm), '4d38400002000000080002000800020002100000');
+  assert.throws(() => packet(OP.DIRECT, 1, bytes(), 2));
+  assert.throws(() => packet(1, 1, new Uint8Array(1089)));
+  const msg = join(
+    bytes(234, 77, 56, 33, 2, 1, 3, 1, 3, 255, 255, 0, 0),
+    status,
+    packet(OP.DESCRIBE, 4, desc()),
+    packet(OP.MIC_DATA, 9, bytes(3)),
+  );
+  for (let i = 0; i < msg.length; i++) {
+    const d = new Decoder();
+    assert.deepEqual(
+      [...d.push(msg.slice(0, i)), ...d.push(msg.slice(i))].map((p) => p.seq),
+      [1, 4, 9],
+    );
+  }
+});
+test('descriptor, calibration, bad-channel bitmap, 64-bit device time and signed drift', () => {
+  const p = decode(OP.DESCRIBE, desc());
+  assert.deepEqual(p.coordinates, board().profile.coordinates);
+  assert.equal(p.generation, 7);
+  const bad = desc();
+  bad[8] = 7;
+  assert.throws(() => decode(OP.DESCRIBE, bad));
+  const t = neutral();
+  t.channels[6].phase = 132;
+  t.rgb[2] = 9;
+  assert.deepEqual(decode(OP.CAL_READ, encodeTrims(t)), t);
+  t.channels[0].enabled = 2;
+  assert.throws(() => encodeTrims(t));
+  const data = new Uint8Array(112);
+  data[110] = 8;
+  data[99] = 99;
+  const cal = decode(OP.CAL_STATUS, data);
+  assert.ok(cal.bad[83]);
+  assert.equal(cal.amplitude[83], 99);
+  const sync = decode(OP.SYNC_GET, new Uint8Array(32).fill(255));
+  assert.equal(sync.drift, -1);
+  assert.equal(sync.age, null);
+  assert.equal(sync.time, '18446744073709551615');
+});
+test('Web Serial loopback: handshake is read-only, rejects failed ACK, separates NO_ACK errors and mic packets', async () => {
+  const seen = [],
+    errors = [],
+    stream = [];
+  let reader;
+  const port = {
+    open: async () => {},
+    close: async () => {},
+    readable: new ReadableStream({
+      start(c) {
+        reader = c;
+      },
+    }),
+    writable: new WritableStream({
+      write(frame) {
+        const d = new DataView(frame.buffer),
+          op = frame[2],
+          seq = d.getUint32(4, true);
+        seen.push(op);
+        const response = packet(
+          op,
+          seq,
+          { 1: desc(), 2: new Uint8Array(28), 5: new Uint8Array(32), 98: encodeTrims(neutral()) }[op],
+        );
+        if (op === OP.RGB) response[3] = 2;
+        if (op === OP.STATUS) reader.enqueue(packet(OP.MIC_DATA, 0, new Uint8Array(12)));
+        reader.enqueue(response.slice(0, 4));
+        reader.enqueue(response.slice(4));
+      },
+    }),
+  };
+  const link = new Link(
+    port,
+    (x) => stream.push(x),
+    (e) => errors.push(e),
+    () => {},
+  );
+  assert.equal((await link.open()).profile.speed, 343);
+  assert.deepEqual(seen, [1, 98, 2, 5]);
+  assert.equal(stream.length, 1);
+  await assert.rejects(link.send(OP.RGB), /BUSY/);
+  await link.send(OP.RGB, bytes(), NO_ACK);
+  await link.send(OP.ESTOP);
+  assert.equal(errors[0].code, 2);
+  await link.close();
+  assert.ok(!port.readable.locked && !port.writable.locked);
+});
+test('world / local transformations include transducer height once and rotate relative sequence offsets in the board basis', () => {
+  const b = board(),
+    s = defaults(),
+    c = board(1);
+  s.layout = 'dual';
+  arrange([b, c], s);
+  assert.equal(pose(b).local([1, 2, 80])[2], 87);
+  close(pose(c).local([0, 0, 80])[2], 67);
+  b.angles = [37, -48, 120];
+  b.origin = [-30, 9, 2];
+  s.angles = [70, 12, -13];
+  const a = pose(b);
+  const point = [7, -6, 13];
+  close(length(sub(a.local(a.world(point)), point)), 0);
+  const wire = new Int32Array(transform(b, s).buffer),
+    offset = Array.from(wire.slice(0, 3), (v) => v / 1000),
+    R = rotation(Array.from(wire.slice(3), (v) => v / 1000));
+  const expected = a.local(add(s.center, rotate(rotation(s.angles), point)));
+  close(length(sub(add(offset, rotate(R, rotate(a.inverse, point))), expected)), 0, 0.002);
+});
+test('single-focus sign and scale, constructive focus, board gain, calibration and bad channel masking', () => {
+  const s = defaults(),
+    b = board(),
+    n = { p: s.center, amp: 128 };
+  const f = rawFrame(s, b, n, 0);
+  assert.deepEqual(f[0], [96, 128]);
+  assert.equal(targets(s, n, b)[0].p[2], 87);
+  const a = emitters(s, [{ b, frame: f }]);
+  const magnitude = (p) => Math.hypot(...pressure(a, p).slice(0, 2));
+  assert.ok(magnitude(s.center) > 5 * magnitude([20, 0, 80]));
+  b.trims.channels[0].enabled = 0;
+  b.trims.channels[1].phase = 23;
+  b.master = 128;
+  s.gain = 127;
+  const final = physical(f, b, s);
+  assert.equal(final[0][1], 0);
+  assert.deepEqual(final[1], [87, 32]);
+  assert.equal(direct(0, f, 5, 255, [0, 0, 0]).length, 176);
+});
+test('max arena sizes, hot swap capacity, phase wrap and split writes', () => {
+  const s = defaults(),
+    b = board();
+  s.nodes = 4096;
+  s.engine = 'spaceSeq';
+  const path = buildPath(s),
+    p = compileSequence(s, b, path);
+  assert.equal(p.size, 65536);
+  assert.equal(p.head.length, 40);
+  let off = 0;
+  for (const c of p.chunks) {
+    assert.equal(new DataView(c.buffer).getUint32(0, true), off);
+    assert.ok(c.length <= 1088);
+    off += c.length - 4;
+  }
+  assert.equal(off, 65536);
+  assert.throws(() => compileSequence(s, b, path, 16));
+  for (const [kind, count] of [
+    [0, 390],
+    [1, 780],
+  ]) {
+    const raw = Array(count).fill(Array(84).fill([255, 128]));
+    const q = sequence(s, kind, [], raw, 7, 65536);
+    assert.equal(q.head.length, 24);
+    assert.equal(q.head[1], 3);
+    assert.equal(q.head[2], 1);
+    assert.equal(q.size, 65520);
+    assert.throws(() => sequence(s, kind, [], [...raw, raw[0]], 7, 65536));
+  }
+  s.stepUs = 1000;
+  assert.deepEqual(keyframe([[[250, 0]], [[6, 128]]], s, 0.0005), [[0, 64]]);
+});
+test('every scene and parametric path can render, including imported coordinates and jump blanking', () => {
+  const s = defaults();
+  for (const mode in modes) {
+    scene(s, mode);
+    const path = buildPath(s);
+    assert.equal(path.length, s.nodes);
+    assert.equal(rawFrame(s, board(), sample(path, s, 0.1), 0.1).length, 84);
+  }
+  s.custom = readPath('x,y,z,jump\n0,1,2,0\n2,1,1,1', 'csv');
+  assert.deepEqual(s.custom[1], [2, 1, 1, 1]);
+  for (const path in paths)
+    if (path !== 'text') {
+      s.path = path;
+      const ps = buildPath(s);
+      assert.ok(ps.every((n) => n.p.every(Number.isFinite)));
+      if (path === 'custom') assert.ok(ps.some((n) => n.jump && !n.rgb.some(Boolean)));
+    }
+  assert.equal(readPath('v 0 0 0\nv 1 0 0\nl 1 2', 'obj').length, 2);
+});
+test('scalar expressions allow numeric variables only and respect exponent associativity', () => {
+  close(compileScalar('-2^2+2^3^2 + sin(pi/2) + max(a,3)', ['a'])({ a: 4 }), 513);
+  for (const src of ['alert(0)', 'a.constructor', 'globalThis', 'this', 'a=7', 'cos(', '1/0', '2**4'])
+    assert.throws(() => compileScalar(src, ['a'])({ a: 1 }));
+  const s = defaults();
+  s.beam = 'formula';
+  s.levelExpr = 'idx';
+  formulas(s);
+  assert.equal(rawFrame(s, board(), { p: s.center, amp: 128 }, 0)[40][1], 40);
+});
+test('FFT sign, windowed I/Q velocity, unwrap, timestamps and discontinuity rejection', () => {
+  assert.throws(() => fft([1, 2, 3]));
+  assert.deepEqual(Array.from(fft([1, 0, 0, 0]).re), [1, 1, 1, 1]);
+  const cfg = { ...defaults(), continuous: true, width: 1 },
+    cap = new Capture(cfg);
+  for (let i = 0; i < 64; i += 16) {
+    const samples = new Int16Array(16 * 8);
+    for (let j = 0; j < 16; j++) {
+      samples[j * 8] = Math.round(100 * Math.cos((tau * (j + i)) / 16));
+      samples[j * 8 + 4] = Math.round(100 * Math.sin((tau * (j + i)) / 16));
+    }
+    cap.append({ first: i, origin: 111, width: 1, flags: 1, count: 16, data: new Uint8Array(samples.buffer) });
+  }
+  const m = analyze(cap, 343, 64);
+  assert.equal(m.doppler, 2500);
+  assert.ok(m.displacement.at(-1) > 16);
+  assert.equal(cap.csv()[2][2], 136);
+  assert.throws(() => cap.append({ first: 64, overflow: 1 }));
+  assert.ok(cap.broken);
+});
+test('audio samples across feeds are continuous and legal for each modulation', () => {
+  for (const mod of ['sr', 'dsb', 'ssb', 'pass']) {
+    const s = { ...defaults(), mode: 'audio', mod },
+      a = new AudioSource(),
+      b = new AudioSource();
+    const samples = join(a.render(s, 41), a.render(s, 1024));
+    assert.deepEqual(samples, b.render(s, 1065));
+    assert.ok(Math.max(...samples) <= 128);
+    assert.ok(new Set(samples).size > 5);
+  }
+});
+function mock() {
+  const b = board(),
+    ops = [];
+  b.link = {
+    async send(op, data, flags) {
+      ops.push({ op, data, flags });
+      if (op === OP.STATUS) return { mode: 0, link: 1 };
+      if (op === OP.SYNC_GET) return { edge: 0 };
+    },
+  };
+  const session = new Session(
+    [b],
+    (e) => {
+      throw e;
+    },
+    () => {},
+  );
+  return { b, ops, session };
+}
+test('joint trigger orders upload, MIC_START, prepared PLAY ACK; no rate change before edge', async () => {
+  const { b, ops, session } = mock(),
+    s = { ...defaults(), engine: 'spaceSeq', withMic: true, continuous: true, wait: true };
+  await session.run(s, buildPath(s));
+  assert.ok(b.armed);
+  const cmds = ops.map((c) => c.op);
+  assert.ok(cmds.indexOf(OP.MIC_START) < cmds.indexOf(OP.SEQ_PLAY));
+  assert.equal(ops.at(-1).flags, WAIT_SYNC);
+  assert.ok(!cmds.includes(OP.SEQ_RATE));
+  b.link.send = async (op) => {
+    ops.push({ op });
+    if (op === OP.STATUS) return { mode: 2 };
+    if (op === OP.SYNC_GET) return { edge: 2 };
+  };
+  await poll(b);
+  assert.equal(ops.at(-1).op, OP.SEQ_RATE);
+  assert.equal(b.armed, false);
+  await session.stop(true);
+  assert.equal(ops.at(-1).op, OP.ESTOP);
+});
+test('E-stop cancels an upload even if an old chunk is acknowledged later', async () => {
+  const { b, ops, session } = mock(),
+    s = { ...defaults(), engine: 'spaceSeq' };
+  const send = b.link.send;
+  let resolve;
+  b.link.send = async (...args) => {
+    const result = await send(...args);
+    if (args[0] === OP.SEQ_WRITE)
+      return new Promise((r) => {
+        resolve = r;
+      });
+    return result;
+  };
+  const running = session.run(s, buildPath(s));
+  await new Promise(setImmediate);
+  await session.stop(true);
+  resolve();
+  await running;
+  assert.equal(ops.at(-1).op, OP.ESTOP);
+  assert.ok(!session.running);
+  assert.ok(!ops.some((p) => p.op === OP.SEQ_PLAY));
+});
+test('fixed-aperture ENV uses calibrated PLANE or SPACE; live steering uses PHASE/SPACE only', () => {
+  const b = board(),
+    s = defaults(),
+    n = { amp: 128, p: s.center, rgb: [1, 2, 3] };
+  s.engine = 'env';
+  s.beam = 'plane';
+  s.linear = true;
+  s.gain = 32;
+  assert.deepEqual([...drive(s, b, n, 0)], [3, 7, 32, 0, 1, 2, 3, 0]);
+  s.theta = 45;
+  const update = drive(s, b, n, 0, true, true);
+  assert.equal(update.length, 92);
+  assert.deepEqual([...update.slice(0, 4)], [1, 1, 255, 0]);
+  s.beam = 'focus';
+  assert.deepEqual([...drive(s, b, n, 0, true, true).slice(0, 4)], [2, 1, 255, 1]);
+  s.engine = 'phase';
+  assert.equal(drive(s, b, n, 0)[0], 0);
+  assert.equal(drive(s, b, n, 0, false, true)[0], 1);
+});
+test('a new PA9 run never treats old mic rows as a trigger', async () => {
+  const { b, session } = mock(),
+    s = { ...defaults(), engine: 'spaceSeq', wait: true };
+  b.cap = { rows: [[1]] };
+  await session.run(s, buildPath(s));
+  await poll(b);
+  assert.equal(b.armed, true);
+  await session.stop(true);
+});
+test('gate reads wait for retry and fade credit, averaging signed phase pairs', async () => {
+  const { b, ops, session } = mock(),
+    s = { ...defaults(), count: 1, pulse: 0, differential: true };
+  let n = 0;
+  const send = b.link.send;
+  b.link.send = async (op, ...args) => {
+    const r = await send(op, ...args);
+    if (op === OP.MIC_READ) {
+      if (!n++) throw Object.assign(Error('NOT_READY'), { code: 5 });
+      return new Uint8Array(new Int16Array(8).fill(n === 2 ? 20 : -10).buffer);
+    }
+    if (op === OP.MIC_ORIGIN) return 7;
+    return r;
+  };
+  await session.measure(b, s, 0);
+  assert.equal(b.cap.rows[0][0], 15);
+  assert.equal(b.cap.origin, 7);
+  assert.equal(ops.filter((x) => x.op === OP.STATUS).length, 2);
+  const phases = ops.filter((x) => x.op === OP.DIRECT).map((x) => x.data[8]);
+  assert.equal((phases[1] - phases[0]) & 255, 128);
+});
+test('fresh scenes restore independent center coordinates', () => {
+  const s = defaults();
+  scene(s, 'volume');
+  s.center[0] = 42;
+  scene(s, 'haptics');
+  scene(s, 'volume');
+  assert.deepEqual(s.center, [0, 0, 70]);
+});
+
+test('single board selection, opposed pair and enabled free array drive exactly the visible ports', async () => {
+  const devices = [mock(), mock(), mock()];
+  const boards = devices.map((x) => x.b);
+  const session = new Session(
+      boards,
+      (e) => {
+        throw e;
+      },
+      () => {},
+    ),
+    s = { ...defaults(), primary: 2 };
+  for (const layout of ['up', 'down', 'side', 'dual', 'free']) {
+    s.layout = layout;
+    arrange(boards, s);
+    boards[1].enabled = layout !== 'free';
+    const ids = layout === 'free' ? [0, 2] : layout === 'up' || layout === 'down' ? [2] : [0, 1];
+    assert.deepEqual(
+      participants(boards, s).filter((b) => b.enabled),
+      ids.map((i) => boards[i]),
+    );
+    await session.run(s, buildPath(s));
+    for (const [i, d] of devices.entries())
+      assert.equal(
+        d.ops.some((c) => c.op === OP.DIRECT),
+        ids.includes(i),
+      );
+    await session.stop(true);
+    for (const d of devices) d.ops.length = 0;
+  }
+});
+test('mic stop during a pending read does not restart capture or stop the emitter', async () => {
+  const { session, b, ops } = mock(),
+    s = { ...defaults(), withMic: true, feedback: 'xyz' };
+  let reject;
+  const send = b.link.send;
+  b.link.send = async (op, ...args) => {
+    if (op === OP.MIC_READ)
+      return new Promise((_, fail) => {
+        reject = fail;
+      });
+    return send(op, ...args);
+  };
+  await session.run(s, buildPath(s));
+  await session.stopMic(b);
+  reject(Error('cancelled read'));
+  await new Promise(setImmediate);
+  assert.equal(b.cap.epoch, null);
+  assert.equal(ops.at(-1).op, OP.MIC_STOP);
+  assert.equal(session.running, true);
+  await session.stop(true);
+});
+test('four receiver propagation through the 7 mm offset and inconsistent delays', () => {
+  const s = { ...defaults(), center: [10, -8, 105], start: 0, width: 1, step: 1, count: 64 };
+  const c = simulatedCapture(s, board(), 0);
+  const m = analyze(c, 343, 512, 0, true);
+  assert.equal(c.simulated, true);
+  close(length(sub(m.position, s.center)), 0, 1.8);
+  assert.equal(locate([20, 90, 80, 100]), null);
+  assert.equal(locate([NaN, 0, 0, 0]), null);
+});
+test('joint focus, independent source motion and switching between audio targets', () => {
+  const boards = [board(), board(1)],
+    s = { ...defaults(), sources: [source(10), source(-10)], iterations: 2, layout: 'dual' };
+  arrange(boards, s);
+  s.sources[0].motion = 'orbit';
+  const n = sample(buildPath(s), s, 0.25);
+  assert.deepEqual(targets(s, n, boards[0])[0].p, [10, 5, 87]);
+  const solved = jointFocus(s, boards, n);
+  assert.equal(solved.size, 2);
+  for (const f of solved.values()) assert.equal(f.length, 84);
+  s.alternate = true;
+  s.mode = 'audio';
+  s.sweepHz = 1;
+  assert.equal(activeSources(s, 1.1)[0], s.sources[1]);
+});
+test('aperture preview matches the exported RAW frames with short arc rounding', () => {
+  const b = board(),
+    s = { ...defaults(), engine: 'rawSeq', path: 'line', nodes: 5, stepUs: 1000 };
+  const path = buildPath(s),
+    bytes = compileSequence(s, b, path).chunks[0].slice(4);
+  for (let i = 0; i < s.nodes; i++)
+    assert.deepEqual(apertureAt(s, b, path, i * 0.001, [b]).flat(), [...bytes.slice(i * 168, (i + 1) * 168)]);
+  assert.equal(keyframe([[[1, 10]], [[0, 20]]], s, 0.0005)[0][0], 0);
+});
+test('step tracking uses µm/s and damped particle motion converges', () => {
+  let q = { p: [0, 0, 0], v: [0, 0, 0] };
+  assert.deepEqual(trackCenter(q, [10, 0, 0], 0.1, { maxSpeed: 10000, maxAccel: 0 }).p, [1, 0, 0]);
+  for (let i = 0; i < 60; i++) q = trackParticle(q, [10, 2, 3], 1 / 60, 50, 0.7);
+  close(length(sub(q.p, [10, 2, 3])), 0);
+});
+test('segment colors and dark jumps survive independent board lighting', () => {
+  const b = board(),
+    s = {
+      ...defaults(),
+      engine: 'spaceSeq',
+      paint: 'segments',
+      path: 'custom',
+      custom: [
+        [0, 0, 0],
+        [1, 0, 0],
+        [0, 1, 0, true],
+      ],
+    };
+  b.independent = true;
+  const path = buildPath(s);
+  const i = path.findIndex((n) => n.jump);
+  assert.ok(i > 0);
+  assert.deepEqual(path[0].rgb, [255, 134, 54]);
+  const c = compileSequence(s, b, path).chunks[0];
+  assert.deepEqual([...c.slice(i * 16 + 17, i * 16 + 20)], [0, 0, 0]);
+});

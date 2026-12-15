@@ -529,6 +529,26 @@
     ]
   },
   {
+    "id": "fft",
+    "kind": "algorithm",
+    "summary": "实数或复数输入的基二快速傅里叶变换。",
+    "keywords": [
+      "fft",
+      "数学",
+      "math"
+    ],
+    "source": [
+      "public/tools/shared/fft.mjs"
+    ],
+    "usage": "fft(real, imag?) 返回未归一化的 {re, im}。数组长度为二的幂。",
+    "examples": [
+      "public/tools/caupa-demo/signal.mjs"
+    ],
+    "tests": [
+      "scripts/tools/caupa-demo/lab.test.mjs"
+    ]
+  },
+  {
     "id": "file-intake",
     "kind": "browser",
     "summary": "复用原生文件选择器、同文件重选和局部拖放状态。",
@@ -1182,6 +1202,26 @@
     "tests": [
       "scripts/tools/research/check.py",
       "scripts/tools/research/journal-tools-smoke.py"
+    ]
+  },
+  {
+    "id": "scalar-expression",
+    "kind": "algorithm",
+    "summary": "仅允许标量数值和白名单函数的数学表达式。",
+    "keywords": [
+      "scalar-expression",
+      "数学",
+      "math"
+    ],
+    "source": [
+      "public/tools/shared/scalar-expression.mjs"
+    ],
+    "usage": "compileScalar(text, names) 返回接收变量对象的求值函数。角度用弧度。",
+    "examples": [
+      "public/tools/caupa-demo/field.mjs"
+    ],
+    "tests": [
+      "scripts/tools/caupa-demo/lab.test.mjs"
     ]
   },
   {

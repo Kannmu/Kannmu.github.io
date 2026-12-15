@@ -82,3 +82,6 @@ screen-recorder:
     You can add microphone or shared audio, then replay and download an MP4 or WebM,
     depending on browser support. The video stays on this device.
   zh-CN: 启用 JavaScript 后，在浏览器弹窗里选择屏幕、应用窗口或标签页。可录入麦克风和共享声音，录完回放并下载浏览器支持的 MP4 或 WebM。视频保留在本机。
+caupa-demo:
+  en: Model a 40 kHz field with 84 elements. Select a pattern or import XYZ points (CSV, JSON), an SVG path or OBJ edges. Export coordinates, mic samples and calibration locally. Connect UMH-84 v8 boards with Web Serial.
+  zh-CN: 模拟 84 阵元的 40 kHz 声场。选择轨迹或导入 CSV、JSON 三维坐标、SVG 路径、OBJ 边线，在本地导出坐标、四麦采样和校准表。实机通过 Web Serial 连接 UMH-84 v8。

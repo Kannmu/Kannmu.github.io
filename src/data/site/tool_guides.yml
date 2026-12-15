@@ -532,3 +532,16 @@ kannmu-remote:
     steps:
     - 阅读「两台设备如何配合」，看看哪台电脑共享屏幕、哪台设备查看屏幕。
     - 阅读「已完成哪些测试」。这些是本机台架结果，目前未开放连接，也没有安装包。
+caupa-demo:
+  en:
+    intro: See where ultrasound focuses and move the focus through space.
+    steps:
+    - Choose an Experiment. Drag the crosshair on a slice or use the X, Y and Z fields in millimetres.
+    - Select Preview to animate the model. Choose 3D to rotate the view. The field is relative to the slice peak, not measured SPL.
+    - In Chrome or Edge, choose Connect for each UMH-84 v8, then Run on device. Stop fades out. E-stop or Esc sends a stop request to all connected boards.
+  zh-CN:
+    intro: 看看超声波在哪里聚焦，再让焦点沿轨迹移动。
+    steps:
+    - 选择「实验」。在切面上拖动十字标记，或用毫米输入 X、Y、Z 坐标。
+    - 点「预览」观察运动，选 3D 旋转视角。声压以切面峰值为基准，不是实测声压级。
+    - 在 Chrome 或 Edge 中为每块 UMH-84 v8 点「连接」，再点「实机运行」。「停发」淡出，「急停」或 Esc 向所有已连接板卡发送硬停命令。

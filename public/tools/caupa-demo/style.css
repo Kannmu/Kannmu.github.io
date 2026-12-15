@@ -1,0 +1,322 @@
+.kt-caupa-demo .kt-main {
+  width: min(1392px, 100% - 32px);
+  padding-top: 18px;
+}
+.kt-caupa-demo .kt-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.kt-caupa-demo #tool-app {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+.cp-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.62fr) minmax(245px, 1fr) minmax(320px, 1.12fr);
+  gap: 12px;
+  align-items: start;
+}
+.cp-grid .kt-panel {
+  min-width: 0;
+  padding: 15px;
+  display: grid;
+  gap: 12px;
+  box-shadow: 0 1px 3px #1619150b;
+}
+.cp-grid h2 {
+  font-size: 16px;
+  margin: 0;
+}
+.cp-view {
+  grid-area: 1/1;
+}
+.cp-monitor {
+  grid-area: 1/2;
+}
+.cp-settings {
+  grid-area: 1/3/3/4;
+}
+.cp-device {
+  grid-area: 2/2;
+}
+.cp-signal {
+  grid-area: 2/1;
+}
+.cp-grid canvas {
+  width: 100%;
+  border-radius: 7px;
+  display: block;
+  background: #101a20;
+  touch-action: pan-y;
+}
+#cp-map {
+  touch-action: none;
+  cursor: crosshair;
+}
+#cp-aperture {
+  cursor: crosshair;
+  max-width: 380px;
+  margin-inline: auto;
+}
+.cp-row,
+.cp-bar,
+.cp-pair,
+.cp-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cp-row {
+  align-items: end;
+}
+.cp-bar,
+.cp-pair {
+  justify-content: space-between;
+}
+.cp-bar {
+  position: sticky;
+  top: 0;
+  background: var(--kt-bg);
+  z-index: 4;
+  padding-block: 8px;
+}
+.cp-line {
+  padding: 6px 1px 13px;
+  color: var(--kt-muted);
+}
+#cp-state {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  color: var(--kt-text);
+}
+#cp-state:before {
+  content: '';
+  height: 8px;
+  width: 8px;
+  background: var(--kt-accent);
+  border-radius: 50%;
+}
+#tool-app .cp-error {
+  color: var(--kt-error);
+}
+#tool-app [data-do='hard'] {
+  color: var(--kt-error);
+  font-weight: 700;
+  border: 1px solid currentColor;
+}
+#tool-app label {
+  display: grid;
+  gap: 4px;
+  color: var(--kt-muted);
+  font-size: 13px;
+  min-width: 0;
+  flex: 1 1 64px;
+}
+#tool-app #cp-ports label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 146px;
+  white-space: nowrap;
+}
+#tool-app #cp-ports select {
+  min-width: 98px;
+}
+#tool-app .kt-field {
+  min-width: 0;
+  padding: 7px 8px;
+  font-size: 14px;
+  min-height: 39px;
+}
+#tool-app select.kt-field {
+  padding-inline-end: 2px;
+}
+#tool-app .kt-button {
+  font-size: 13px;
+  min-height: 39px;
+  padding: 6px 10px;
+}
+#tool-app .cp-bar .kt-button {
+  min-height: 43px;
+  font-size: 14px;
+}
+#tool-app .cp-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 39px;
+  flex: 0 0 auto;
+  color: var(--kt-text);
+  cursor: pointer;
+}
+#tool-app input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+#tool-app input[type='color'] {
+  padding: 3px;
+  cursor: pointer;
+}
+#tool-app output {
+  font:
+    12px/1.72 ui-monospace,
+    Consolas,
+    monospace;
+  white-space: pre-line;
+  color: var(--kt-muted);
+  overflow-wrap: anywhere;
+}
+#tool-app progress {
+  width: 100%;
+}
+#cp-mode select {
+  font-weight: 650;
+  font-size: 16px;
+}
+#cp-panel,
+.cp-section > div {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.cp-section {
+  border-top: 1px solid var(--kt-line);
+  min-width: 0;
+}
+.cp-section > summary {
+  font-size: 14px;
+  font-weight: 600;
+  padding: 11px 0 4px;
+  cursor: pointer;
+}
+.cp-section[open] > summary {
+  padding-bottom: 12px;
+}
+.cp-section p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--kt-muted);
+}
+#cp-panel .cp-section + .cp-section {
+  margin-top: -6px;
+}
+#cp-panel .cp-section[open] + .cp-section {
+  margin-top: 2px;
+}
+#cp-trace label,
+#cp-layer label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+#cp-layer select {
+  min-width: 100px;
+  width: auto;
+}
+#cp-trace select {
+  flex: 1;
+  width: auto;
+}
+#cp-count {
+  font:
+    14px ui-monospace,
+    monospace;
+}
+#cp-layer {
+  margin-top: 5px;
+}
+@media (min-width: 1081px) {
+  .cp-settings {
+    max-height: max(680px, 86vh);
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--kt-line) transparent;
+  }
+  .cp-grid {
+    grid-template-rows: auto 1fr;
+  }
+}
+@media (max-width: 1080px) {
+  .cp-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(305px, 0.83fr);
+  }
+  .cp-view,
+  .cp-settings,
+  .cp-monitor,
+  .cp-signal,
+  .cp-device {
+    grid-area: auto;
+  }
+  .cp-settings {
+    grid-area: 1/2/5/3;
+  }
+  .cp-grid .cp-monitor {
+    grid-area: 2/1;
+  }
+}
+@media (max-width: 740px) {
+  .kt-caupa-demo .kt-main {
+    width: calc(100% - 22px);
+    padding-top: 12px;
+  }
+  .cp-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .cp-grid .kt-panel {
+    width: 100%;
+    padding: 12px;
+    gap: 9px;
+  }
+  .kt-caupa-demo .kt-title {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .kt.kt-caupa-demo .kt-title h1 {
+    font-size: clamp(17px, 5.12vw, 25px);
+    text-wrap: balance;
+  }
+  #tool-app .cp-bar .kt-button {
+    padding: 6px 8px;
+    min-height: 40px;
+    font-size: 13px;
+    gap: 5px;
+  }
+  #tool-app .cp-bar > .cp-row .kt-button svg {
+    display: none;
+  }
+  #tool-app #cp-ports label {
+    min-width: 106px;
+    font-size: 0;
+    gap: 0;
+  }
+  .cp-bar {
+    padding-top: 0;
+  }
+  #cp-ports,
+  .cp-bar > .cp-row {
+    width: 100%;
+  }
+  .cp-bar .kt-button {
+    flex: auto;
+  }
+  .cp-bar > .cp-row {
+    gap: 5px;
+  }
+  #tool-app #cp-viewtools label:nth-child(2) {
+    flex: 1.45 1 95px;
+  }
+  #tool-app #cp-options .cp-check {
+    font-size: 12px;
+  }
+}

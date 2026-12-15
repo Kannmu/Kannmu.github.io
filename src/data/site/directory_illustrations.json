@@ -43,7 +43,8 @@
     "kannmu-culling": "picks.webp",
     "kannmu-remote": "monitor",
     "screen-recorder": "video",
-    "kannmu-stash": "archive"
+    "kannmu-stash": "archive",
+    "caupa-demo": "phased-array"
   },
   "games": {
     "white-vault": "white-vault.webp",

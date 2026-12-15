@@ -20,6 +20,7 @@ FETCH_JSON = 'js/fetch-json.mjs'
 CIVIL_DATE = 'tools/shared/civil-date.mjs'
 STASH_MANIFEST = '../src/data/site/stash_runtime.json'
 STASH = json.loads((DOCS / STASH_MANIFEST).read_text(encoding='utf-8'))
+CAUPA = json.loads((DOCS.parent / 'src/data/site/caupa_runtime.json').read_text(encoding='utf-8'))
 ASSETS = {
     'white_vault_css': 'games/white-vault/game.css',
     'white_vault_runtime': ('games/shared/navigation.js', 'games/shared/world-hash.mjs',
@@ -53,6 +54,9 @@ ASSETS = {
     'research_css': 'tools/shared/research.css',
     'localized_app_css': 'tools/shared/localized-app.css',
     'tool_header_css': 'tools/shared/tool-header.css',
+    'caupa_runtime': ('../src/data/site/caupa_runtime.json', '../src/render/pages/tools/caupa-demo/sw.js',
+                      '../src/lib/tool-offline-worker.js',
+                      *(path.lstrip('/') for path in CAUPA['modules'] + CAUPA['styles'] + [CAUPA['icons']])),
     'tool_boot_js': 'tools/shared/boot.js',
     'stash_runtime': (STASH_MANIFEST, '../src/render/pages/tools/kannmu-stash/sw.js', '../src/lib/tool-offline-worker.js',
                       *(p.lstrip('/') for p in STASH['modules'] + STASH['styles'] + [STASH['icons']])),

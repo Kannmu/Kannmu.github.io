@@ -1,0 +1,480 @@
+import {
+  OP,
+  NO_ACK,
+  WAIT_SYNC,
+  bytes,
+  join,
+  u16,
+  u32,
+  integer,
+  Link,
+  medium,
+  guard,
+  sense,
+  rate,
+  direct,
+  sequence,
+  encodeTrims,
+} from './protocol.mjs';
+import { transform, targets, participants, rawFrame, jointFocus, phase, illumination } from './field.mjs';
+import { compileSequence, options, sample } from './path.mjs';
+import { AudioSource, Capture, unpack, analyze } from './signal.mjs';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const send = (b, ...args) => b.link.send(...args);
+const lighting = (b, s, n) =>
+  b.independent ? illumination({ ...s, color: b.color, paint: 'fixed' }, 0, n.amp, 0) : n.rgb;
+export function drive(s, b, n, t, steer = false, live = false, joint) {
+  const rgb = lighting(b, s, n),
+    env = s.engine === 'env';
+  // Firmware PHASE reuses the last RAW levels. Seed a fresh session with RAW.
+  const plane =
+    env &&
+    !steer &&
+    s.beam === 'plane' &&
+    s.calibrated &&
+    !b.bias &&
+    !s.theta &&
+    !b.angles.some(Boolean) &&
+    s.scan === 'off' &&
+    s.taper === 'none';
+  const kind = plane
+    ? 3
+    : s.engine === 'space' || (env && s.beam === 'focus' && !s.iterations && s.taper === 'none')
+      ? 2
+      : steer || (live && s.engine === 'phase')
+        ? 1
+        : 0;
+  const data = plane ? null : kind === 2 ? targets(s, n, b) : rawFrame(s, b, n, t, joint);
+  return direct(kind, data, steer ? +s.calibrated : options(s), steer ? 255 : s.gain, rgb);
+}
+export async function poll(b) {
+  if (!b.link || b.polling) return;
+  b.polling = true;
+  try {
+    b.status = await send(b, OP.STATUS);
+    b.sync = await send(b, OP.SYNC_GET);
+    if (b.armed && (b.sync.edge & 2 || b.waitCapture?.rows.length)) {
+      b.armed = false;
+      if (b.pendingRate && b.status.mode === 2) await send(b, OP.SEQ_RATE, b.pendingRate);
+      b.pendingRate = null;
+    }
+    if (b.status.mode === 3 && !b.env) b.env = await send(b, OP.ENV_STATUS);
+    if (b.status.mode !== 3) b.env = null;
+    if (b.job || b.status.state) b.cal = await send(b, OP.CAL_STATUS);
+    if (b.job && [5, 6].includes(b.cal.state) && b.status.mode === 0) {
+      if (b.cal.state === 6) {
+        b.job = null;
+        throw Error('CAL FAIL');
+      }
+      if (b.status.generation !== b.job.generation) {
+        await readTrims(b);
+        b.job = null;
+      }
+    }
+    if (b.status.mode !== 2) b.liveBytes = 0;
+  } finally {
+    b.polling = false;
+  }
+}
+export async function readTrims(b) {
+  b.trims = await send(b, OP.CAL_READ);
+  b.draft = structuredClone(b.trims);
+  b.profile.generation = b.status.generation;
+}
+export async function connect(b, port, fail, disconnect) {
+  const link = new Link(
+    port,
+    (packet) => {
+      if (!b.cap?.config.continuous || b.cap.epoch == null || b.cap.broken) return;
+      try {
+        b.cap.append(packet);
+      } catch (e) {
+        void link.send(OP.MIC_STOP).catch(fail);
+        fail(e);
+      }
+    },
+    fail,
+    () => {
+      if (b.link === link) {
+        b.link = null;
+        disconnect();
+      }
+    },
+  );
+  const data = await link.open();
+  Object.assign(b, data, {
+    link,
+    draft: structuredClone(data.trims),
+    speed: data.profile.speed,
+    syncMode: data.sync.mode,
+    trim: data.sync.trim,
+    job: null,
+    liveBytes: 0,
+    armed: false,
+    cap: null,
+    lastGates: null,
+    cal: null,
+    env: null,
+  });
+}
+export async function configure(b) {
+  await send(b, OP.MEDIUM, medium(b));
+  await send(b, OP.GUARD, guard(b));
+}
+export async function synchronize(b) {
+  await send(b, OP.SYNC_SET, bytes(b.syncMode, b.trim, 0, 0));
+  b.sync = await send(b, OP.SYNC_GET);
+}
+export class Session {
+  epoch = 0;
+  active = [];
+  audio = new AudioSource();
+  constructor(boards, error, change) {
+    Object.assign(this, { boards, error, change });
+  }
+  check(id) {
+    if (id !== this.epoch) throw new DOMException('Cancelled', 'AbortError');
+  }
+  async stop(hard = false) {
+    this.epoch++;
+    this.next = null;
+    this.active = [];
+    this.running = false;
+    this.busy = false;
+    this.audio.close();
+    this.change();
+    await Promise.all(
+      this.boards
+        .filter((b) => b.link)
+        .map(async (b) => {
+          b.armed = false;
+          b.waitCapture = null;
+          b.pendingRate = null;
+          b.liveBytes = 0;
+          b.solo = false;
+          b.lastGates = null;
+          if (b.cap) b.cap.epoch = null;
+          if (hard) {
+            b.job = null;
+            await send(b, OP.ESTOP);
+          } else {
+            await send(b, OP.STOP);
+            if (b.cap) await send(b, OP.MIC_STOP);
+          }
+        }),
+    );
+  }
+  async idle(b, id) {
+    this.check(id);
+    if (b.cap) b.cap.epoch = null;
+    await send(b, OP.STOP);
+    this.check(id);
+    await send(b, OP.MIC_STOP);
+    this.check(id);
+    b.solo = false;
+    b.armed = false;
+    b.waitCapture = null;
+    b.pendingRate = null;
+    b.liveBytes = 0;
+    b.lastGates = null;
+    return this.credit(b, id);
+  }
+  async credit(b, id) {
+    for (let i = 0; i < 40; i++) {
+      this.check(id);
+      b.status = await send(b, OP.STATUS);
+      if (!b.status.mode && b.status.link & 1) return;
+      await sleep(5);
+    }
+    throw Error('IDLE / CREDIT');
+  }
+  async calibrate(b, commit) {
+    const data = commit ? encodeTrims(b.draft) : undefined;
+    const id = ++this.epoch;
+    await this.idle(b, id);
+    this.check(id);
+    await send(b, OP.MEDIUM, medium(b));
+    this.check(id);
+    await send(b, commit ? OP.CAL_COMMIT : OP.CAL_START, data);
+    this.check(id);
+    b.job = { generation: b.status.generation };
+  }
+  async run(s, path, hot = false) {
+    if (this.busy) return;
+    const boards = participants(this.boards, s).filter((b) => b.enabled && b.link);
+    if (!boards.length) throw Error('USB');
+    if (hot && this.active.some((b) => b.armed)) throw Error('WAIT_SYNC');
+    const seq = s.engine.endsWith('Seq'),
+      env = s.engine === 'env';
+    if (s.wait && ((!seq && !env) || boards.some((b) => b.sync?.mode)))
+      throw Error('WAIT_SYNC → PA9 0 + SEQ / ENV');
+    const loc = sample(path, s, 0);
+    const first = env ? { ...loc, amp: 128 } : loc;
+    const solved = new Map();
+    const jointAt = (i, n) => {
+      if (!s.iterations || boards.length < 2) return null;
+      if (!solved.has(i)) solved.set(i, jointFocus(s, boards, n));
+      return solved.get(i);
+    };
+    const joint = seq ? null : jointFocus(s, boards, first);
+    const programs = boards.map((b) =>
+      seq
+        ? compileSequence(s, b, path, hot ? b.liveBytes : 0, jointAt)
+        : drive(s, b, first, 0, false, false, joint),
+    );
+    if (env && s.signal === 'file' && !this.audio.samples) throw Error('Audio file ?');
+    if (hot && (boards.length !== this.active.length || boards.some((b) => !this.active.includes(b))))
+      throw Error('SEQ_PLAY: USB');
+    const id = ++this.epoch;
+    this.busy = true;
+    this.active = boards;
+    this.running = false;
+    this.change();
+    const command = (b, ...args) => {
+      this.check(id);
+      return send(b, ...args);
+    };
+    try {
+      if (env) {
+        this.audio.reset(s.seek);
+        if (s.signal === 'mic') {
+          await this.audio.microphone();
+          if (id !== this.epoch) this.audio.close();
+          this.check(id);
+        }
+      }
+      await Promise.all(
+        boards.map(async (b, i) => {
+          if (!hot) await this.idle(b, id);
+          await command(b, OP.MEDIUM, medium(b));
+          await command(b, OP.GUARD, guard(b));
+          const p = programs[i];
+          if (seq) {
+            await command(b, OP.SEQ_BEGIN, p.head);
+            for (const chunk of p.chunks) await command(b, OP.SEQ_WRITE, chunk);
+            if (s.engine === 'spaceSeq') await command(b, OP.SEQ_TRANSFORM, transform(b, s));
+          } else if (env) {
+            b.lastLight = null;
+            const header = join(
+              u32(integer(s.input, 1000, 192000)),
+              u16(s.output),
+              u16(integer(s.prebuffer, 32, 32768)),
+            );
+            await command(b, OP.ENV_BEGIN, join(header, p));
+          }
+        }),
+      );
+      const feed = async (count) => {
+        for (let i = 0; i < count; i += 1088) {
+          const buf = this.audio.render(s, Math.min(count - i, 1088));
+          await Promise.all(boards.map((b) => command(b, OP.ENV_FEED, buf)));
+        }
+      };
+      if (env) await feed(s.prebuffer);
+      if (s.wait) await Promise.all(boards.map((b) => command(b, OP.SYNC_GET)));
+      if (s.withMic) await Promise.all(boards.map((b) => this.armMic(b, s, id)));
+      else if (hot) await Promise.all(boards.filter((b) => b.cap?.epoch != null).map((b) => this.stopMic(b)));
+      await Promise.all(
+        boards.map(async (b, i) => {
+          if (seq || env) {
+            await command(b, seq ? OP.SEQ_PLAY : OP.ENV_PLAY, undefined, s.wait ? WAIT_SYNC : 0);
+            this.check(id);
+            b.armed = s.wait;
+            if (seq) {
+              b.liveBytes = programs[i].size;
+              b.sentRate = rate(s);
+              if (!s.wait) await command(b, OP.SEQ_RATE, rate(s));
+              else b.pendingRate = rate(s);
+            }
+          } else await command(b, OP.DIRECT, programs[i]);
+        }),
+      );
+      this.check(id);
+      this.running = true;
+      this.busy = false;
+      this.engine = s.engine;
+      this.period = seq
+        ? (Math.max(1, programs[0].size / [168, 84, 16][programs[0].head[0]] - Number(s.hold)) * s.stepUs) / 1e6
+        : 0;
+      this.change();
+      if (env) this.pump(id, boards, s, feed).catch((e) => this.fail(id, e));
+      if (s.withMic && !s.continuous)
+        for (const b of boards) this.watchGates(b, s, id).catch((e) => this.fail(id, e));
+    } catch (e) {
+      this.fail(id, e);
+    }
+  }
+  fail(id, e) {
+    if (id !== this.epoch) return;
+    this.stop(true).catch(this.error);
+    this.error(e);
+  }
+  async pump(id, boards, s, feed) {
+    while (id === this.epoch) {
+      const metrics = await Promise.all(boards.map((b) => send(b, OP.ENV_STATUS)));
+      this.check(id);
+      boards.forEach((b, i) => {
+        b.env = metrics[i];
+      });
+      const max = Math.max(...metrics.map((m) => m.buffered));
+      const deficit = Math.max(s.prebuffer, Math.ceil(s.input * 0.028)) - max;
+      if (deficit > 0) await feed(deficit);
+      await sleep(5);
+    }
+  }
+  async live(s, n, t, update = false) {
+    if (!this.running || this.engine !== s.engine) return;
+    if (this.writing) {
+      if (update) this.next = [s, n, t, update];
+      return;
+    }
+    const id = this.epoch;
+    this.writing = true;
+    try {
+      const steering = this.engine === 'env',
+        next = steering ? { ...n, amp: 128 } : n;
+      const joint = this.engine.endsWith('Seq') ? null : jointFocus(s, this.active, next);
+      await Promise.all(
+        this.active.map(async (b) => {
+          if (b.armed) return;
+          if (this.engine.endsWith('Seq')) {
+            if (update && this.engine === 'spaceSeq') await send(b, OP.SEQ_TRANSFORM, transform(b, s), NO_ACK);
+            const nextRate = rate(s);
+            if (update && String(b.sentRate) !== String(nextRate)) {
+              this.check(id);
+              await send(b, OP.SEQ_RATE, nextRate, NO_ACK);
+              b.sentRate = nextRate;
+            }
+          } else {
+            await send(b, OP.DIRECT, drive(s, b, next, t, steering, true, joint), NO_ACK);
+            if (steering) {
+              const rgb = lighting(b, s, n);
+              this.check(id);
+              if (String(b.lastLight) !== String(rgb)) {
+                await send(b, OP.RGB, bytes(...rgb), NO_ACK);
+                b.lastLight = rgb;
+              }
+            }
+          }
+        }),
+      );
+    } catch (e) {
+      this.fail(id, e);
+    } finally {
+      this.writing = false;
+      const next = this.next;
+      this.next = null;
+      if (next && id === this.epoch) void this.live(...next);
+    }
+  }
+  async stopMic(b) {
+    if (b.cap) b.cap.epoch = null;
+    b.lastGates = null;
+    b.waitCapture = null;
+    if (!this.active.includes(b)) b.armed = false;
+    await send(b, OP.MIC_STOP);
+  }
+  async armMic(b, s, id) {
+    this.check(id);
+    b.cap = new Capture(s);
+    b.cap.epoch = id;
+    await send(b, OP.MIC_START, sense(s), s.wait ? WAIT_SYNC : 0);
+    this.check(id);
+    b.armed = s.wait;
+    b.waitCapture = s.wait ? b.cap : null;
+  }
+  async watchGates(b, s, id) {
+    for (;;) {
+      const capture = b.cap;
+      await this.readGates(b, capture, id);
+      if (capture.epoch !== id || b.cap !== capture) return;
+      if (s.wait || !['z', 'xyz', 'gain', 'cutoff'].includes(s.feedback)) return;
+      // Keep the last completed snapshot visible while the next cycle is in flight.
+      b.lastGates = b.cap;
+      await sleep(50);
+      this.check(id);
+      if (!s.withMic || s.continuous || capture.epoch !== id || b.lastGates !== capture || b.cap !== capture)
+        return;
+      await this.armMic(b, s, id);
+    }
+  }
+  async readGates(b, c, id) {
+    for (;;) {
+      this.check(id);
+      if (b.cap !== c || c.epoch !== id) return;
+      try {
+        const data = await send(b, OP.MIC_READ, bytes(0, c.config.count));
+        this.check(id);
+        if (c.epoch !== id || b.cap !== c) return;
+        c.origin = await send(b, OP.MIC_ORIGIN);
+        this.check(id);
+        if (c.epoch !== id || b.cap !== c) return;
+        if (data.length !== c.config.count * (c.config.baseband ? 8 : 16)) throw Error('MIC_READ: bytes');
+        c.rows = unpack(data, c.config.baseband);
+        return c;
+      } catch (e) {
+        if (c.epoch !== id || b.cap !== c) return;
+        if (e.code !== 5) throw e;
+        await sleep(12);
+      }
+    }
+  }
+  async measure(b, s, channel, id = this.epoch) {
+    if (s.continuous || s.wait) {
+      if (s.wait) {
+        this.check(id);
+        await send(b, OP.SYNC_GET);
+      }
+      await this.armMic(b, s, id);
+      if (!s.continuous) await this.readGates(b, b.cap, id);
+      return;
+    }
+    const sum = [],
+      pairs = s.differential ? 2 : 1;
+    const frame = rawFrame(
+      { ...s, mode: 'sonar', beam: s.probe === 'focus' ? 'focus' : 'plane' },
+      b,
+      { p: s.center, amp: s.level },
+      0,
+    );
+    for (let i = 0; i < s.averages * pairs; i++) {
+      const reverse = s.differential && i % 2;
+      const data = frame.map(([p, l], j) => [
+        phase(p + (reverse ? 128 : 0)),
+        s.probe === 'single' && channel !== j ? 0 : l,
+      ]);
+      try {
+        // Two resident RAW frames give the pulse a device clock, not a browser timer.
+        // The silent frame is held until the last gate has been read.
+        if (s.pulse) {
+          const cfg = { ...s, hz: 10000, stepUs: s.pulse * 25, loops: 1, interpolation: 0 };
+          const on = data.map(([p, v]) => [p, Math.round((v * s.gain) / 255)]);
+          const image = sequence(cfg, 0, [], [on, on.map(([p]) => [p, 0])], options(s) | 16, b.profile.arena);
+          this.check(id);
+          await send(b, OP.SEQ_BEGIN, image.head);
+          this.check(id);
+          await send(b, OP.SEQ_WRITE, image.chunks[0]);
+        }
+        await this.armMic(b, s, id);
+        this.check(id);
+        if (s.pulse) await send(b, OP.SEQ_PLAY);
+        else await send(b, OP.DIRECT, direct(0, data, options(s), s.gain, [0, 0, 0]));
+        const cap = await this.readGates(b, b.cap, id);
+        if (!cap) throw new DOMException('Cancelled', 'AbortError');
+        cap.rows.forEach((row, j) => {
+          sum[j] = row.map((x, k) => (sum[j]?.[k] ?? 0) + (reverse ? -x : x) / (s.averages * pairs));
+        });
+      } finally {
+        if (id === this.epoch) {
+          await send(b, OP.STOP);
+          this.check(id);
+          await send(b, OP.MIC_STOP);
+          await this.credit(b, id);
+        }
+      }
+    }
+    this.check(id);
+    b.cap.rows = sum;
+    return analyze(b.cap, b.speed, s.fft);
+  }
+}

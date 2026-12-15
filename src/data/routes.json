@@ -1071,6 +1071,52 @@
     "sitemap": false,
     "snapshot": "china_holiday_planner"
   },
+  "/tools/caupa-demo/": {
+    "image": "/img/share/toolbox.png",
+    "layout": "standalone-tool",
+    "tool_native": true,
+    "tool_compact": true,
+    "no_ads": true,
+    "sitemap": true,
+    "tool_id": "caupa-demo",
+    "lang": "en",
+    "title": "CAUPA Demo — Ultrasound Array",
+    "description": "Explore acoustic fields, haptics and levitation paths with an 84-element ultrasound array. Connect UMH-84 v8 boards via Web Serial.",
+    "tool_js": "/tools/shared/boot.js",
+    "tool_js_version": "tool_boot_js",
+    "tool_offline": true,
+    "tool_manifest": "/tools/caupa-demo/manifest.webmanifest",
+    "tool_entry": "/tools/caupa-demo/app.mjs",
+    "tool_runtime_data": "caupa_runtime",
+    "tool_css": "/tools/caupa-demo/style.css"
+  },
+  "/tools/caupa-demo/zh/": {
+    "image": "/img/share/toolbox.png",
+    "layout": "standalone-tool",
+    "tool_native": true,
+    "tool_compact": true,
+    "no_ads": true,
+    "sitemap": true,
+    "tool_id": "caupa-demo",
+    "lang": "zh-CN",
+    "title": "CAUPA Demo — 超声相控阵",
+    "description": "预览 84 阵元超声相控阵的声场和焦点轨迹，通过 Web Serial 连接 UMH-84 v8 进行实验。",
+    "tool_js": "/tools/shared/boot.js",
+    "tool_js_version": "tool_boot_js",
+    "tool_offline": true,
+    "tool_manifest": "/tools/caupa-demo/manifest.zh.webmanifest",
+    "tool_entry": "/tools/caupa-demo/app.mjs",
+    "tool_runtime_data": "caupa_runtime",
+    "tool_css": "/tools/caupa-demo/style.css"
+  },
+  "/tools/caupa-demo/sw.js": {
+    "sitemap": false,
+    "view": "pages/tools/caupa-demo/sw"
+  },
+  "/tools/caupa-demo/llms.txt": {
+    "sitemap": false,
+    "view": "pages/tools/caupa-demo/llms"
+  },
   "/tools/china-holiday-planner/": {
     "image": {
       "path": "/img/share/toolbox.png",

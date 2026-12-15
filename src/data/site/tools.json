@@ -1376,6 +1376,40 @@
         "context": "llms.txt"
       },
       "id": "kannmu-stash"
+    },
+    {
+      "id": "caupa-demo",
+      "update_paths": ["src/data/site/caupa_runtime.json", "src/render/pages/tools/caupa-demo/"],
+      "name": "CAUPA Demo",
+      "group": "visual",
+      "subgroup": "calculators",
+      "category": "超声相控阵",
+      "mark": "CA",
+      "description": "拖动焦点、查看声场和运动轨迹，连接 UMH-84 进行实验。",
+      "tags": [
+        "ultrasound",
+        "UMH-84",
+        "phased array",
+        "声悬浮",
+        "空中触觉"
+      ],
+      "access": "本地仿真与 Web Serial",
+      "localized_urls": {
+        "zh-CN": "/tools/caupa-demo/zh/"
+      },
+      "copy": {
+        "name": "CAUPA Demo",
+        "description": "Move an ultrasound focus, preview paths and fields, and connect UMH-84 arrays.",
+        "category": "Ultrasound array",
+        "access": "Local simulation and Web Serial",
+        "zh": {
+          "name": "CAUPA Demo"
+        }
+      },
+      "machine": {
+        "summary": "Preview a 40 kHz phased array, compile paths and control UMH-84 v8 boards locally over Web Serial.",
+        "context": "llms.txt"
+      }
     }
   ],
   "unlisted": [

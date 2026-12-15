@@ -2,6 +2,9 @@ import { ink, fill, p, r, c, dot, solid, faint } from './svg.mjs';
 
 export const functional = {
   // Functional samples: editing handles, the listener and three sources, and the sun's path.
+  'phased-array': faint(p('M33 67 80 18 127 67M55 67 80 18 105 67')) +
+    p('M50 54Q80 69 110 54M58 44Q80 55 102 44M67 34Q80 40 93 34',ink) + dot(80,18,6) +
+    solid(r(28,78,104,5,2)) + Array.from({length:9},(_,i)=>r(30+i*11.5,66,8,9,2)).join(''),
   bezier: faint(p('M32 24h96M32 48h96M32 72h96M56 13v70M80 13v70M104 13v70')) +
     p('M29 70C43 70 48 26 80 37S118 70 131 26') +
     `<g stroke-width="1.3" class="${ink}">${p('M48 26l70 24') + c(48,26,3) + c(118,50,3)}</g>` +
