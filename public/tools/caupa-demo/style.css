@@ -578,6 +578,24 @@ html:has(#cp-stage.cp-full) {
 #tool-app #cp-message.cp-error:not(:empty) {
   color: #ffada5;
 }
+#cp-focus-coord {
+  position: absolute;
+  translate: -50% -145%;
+  padding: 5px 7px;
+  border: 1px solid #ffffff38;
+  border-radius: 5px;
+  background: #101b22d9;
+  color: #f5f7ef;
+  font: 11px ui-monospace, Consolas, monospace;
+  white-space: pre;
+  pointer-events: none;
+  transition: opacity 90ms linear;
+}
+#cp-focus-coord[hidden] {
+  display: block;
+  opacity: 0;
+  visibility: hidden;
+}
 @media (max-width: 1100px) {
   #cp-stage {
     --cp-gap: 12px;

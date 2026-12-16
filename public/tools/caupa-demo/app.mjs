@@ -400,7 +400,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       if (value === 'side') s.center = [s.gap / 2, 0, 0];
       if (value === 'dual') s.center = [0, 0, s.gap / 2];
     }
-    if (['layout', 'height', 'gap', 'dx', 'dy', 'tiltX', 'tiltY'].includes(key)) topology();
+    if (['layout', 'height', 'elevation', 'gap', 'dx', 'dy', 'tiltX', 'tiltY'].includes(key)) topology();
     if (k === 'b.enabled' && !value && b.link) void halt(true);
     if (k === 's.engine' && value === 'spaceSeq') for (const q of s.sources) q.motion = 'off';
     if (k === 's.engine' && ['spaceSeq', 'space'].includes(value)) {
