@@ -176,6 +176,10 @@ function enhanceDirectory(toolbox, toc) {
     }
   }
 
+  // Shelves use display: contents. Keep their stable URLs but anchor keyboard
+  // focus, scroll and outline tracking to the first matching card's real box.
+  const anchorBox = target => target.cards?.find(card => !card.element.hidden)?.element ?? target.element;
+
   function scheduleOutline() {
     if (!outlineFrame) outlineFrame = requestAnimationFrame(() => {
       outlineFrame = 0;
@@ -188,7 +192,7 @@ function enhanceDirectory(toolbox, toc) {
       }
       // Keep an explicit shelf/card choice while its start is still visible, including near page end.
       if (anchor && !anchor.element.closest('[hidden]')) {
-        const top = anchor.element.getBoundingClientRect().top;
+        const top = anchorBox(anchor).getBoundingClientRect().top;
         if (top < line - 64 || top >= innerHeight) anchor = null;
       }
       const branch = anchor?.group ?? group ?? visibleGroups[0];
@@ -284,8 +288,9 @@ function enhanceDirectory(toolbox, toc) {
       activeBranch = branch;
       syncBranches();
     }
-    if (focus) target.element.focus({ preventScroll: true });
-    target.element.scrollIntoView({ behavior: 'instant' });
+    const box = anchorBox(target);
+    if (focus) box.focus({ preventScroll: true });
+    box.scrollIntoView({ behavior: 'instant' });
     scheduleOutline();
     return true;
   }
