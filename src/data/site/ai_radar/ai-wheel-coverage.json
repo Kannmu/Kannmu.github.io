@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-wheel-coverage",
-  "updated_at": "2026-12-12T21:03:04.564Z",
+  "updated_at": "2026-12-16T01:33:32.436Z",
   "sources": [
     {
       "name": "PyPA: Platform compatibility tags",
@@ -65,7 +65,7 @@
     },
     {
       "name": "PyPI: tokenizers",
-      "url": "https://pypi.org/project/tokenizers/0.23.3/#files"
+      "url": "https://pypi.org/project/tokenizers/1.0.0/#files"
     },
     {
       "name": "PyPI: torch",
@@ -83,7 +83,7 @@
     },
     {
       "key": "windows_arm64",
-      "value": 8
+      "value": 7
     },
     {
       "key": "any_wheels",
@@ -97,7 +97,7 @@
   "chart": [
     {
       "label": "Linux x86_64",
-      "value": 13
+      "value": 12
     },
     {
       "label": "Linux ARM64",
@@ -105,11 +105,11 @@
     },
     {
       "label": "Windows x64",
-      "value": 13
+      "value": 12
     },
     {
       "label": "Windows ARM64",
-      "value": 8
+      "value": 7
     },
     {
       "label": "macOS Apple Silicon",
@@ -403,22 +403,22 @@
     },
     {
       "id": "tokenizers",
-      "url": "https://pypi.org/project/tokenizers/0.23.3/#files",
+      "url": "https://pypi.org/project/tokenizers/1.0.0/#files",
       "cells": {
         "package": "tokenizers",
         "category": "Tokenization",
-        "version": "0.23.3",
-        "linux_x64": "Platform wheel",
+        "version": "1.0.0",
+        "linux_x64": "No wheel",
         "linux_arm64": "Platform wheel",
-        "windows_x64": "Platform wheel",
-        "windows_arm64": "Platform wheel",
+        "windows_x64": "No wheel",
+        "windows_arm64": "No wheel",
         "mac_arm64": "Platform wheel",
         "mac_intel": "Platform wheel",
         "universal": "None",
-        "linux_tags": "manylinux2014_aarch64, manylinux2014_x86_64, manylinux_2_17_aarch64, manylinux_2_17_x86_64, musllinux_1_2_aarch64, musllinux_1_2_x86_64",
-        "python_abi": "cp310-abi3, cp314-cp314t",
-        "requires_python": ">=3.10",
-        "source_dist": "Available"
+        "linux_tags": "manylinux2014_aarch64, manylinux_2_17_aarch64",
+        "python_abi": "cp311-abi3",
+        "requires_python": ">=3.11",
+        "source_dist": "Not listed"
       }
     },
     {

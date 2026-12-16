@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-status-recovery",
-  "updated_at": "2026-12-14T23:27:25.682Z",
+  "updated_at": "2026-12-16T01:33:32.436Z",
   "sources": [
     {
       "name": "OpenAI",
@@ -27,41 +27,33 @@
   "metrics": [
     {
       "key": "window_utc",
-      "value": "2026-11-15 → 2026-12-14"
+      "value": "2026-11-17 → 2026-12-16"
     },
     {
       "key": "incidents",
-      "value": 49
+      "value": 46
     },
     {
       "key": "recovery_coverage",
-      "value": "46 / 49 (94%)"
+      "value": "42 / 46 (91%)"
     },
     {
       "key": "component_coverage",
-      "value": "36 / 49 (73%)"
+      "value": "35 / 46 (76%)"
     },
     {
       "key": "median_recovery_minutes",
-      "value": 75.198
+      "value": 62.742
     }
   ],
   "chart": [
     {
-      "label": "2026-11-15",
-      "value": 0
-    },
-    {
-      "label": "2026-11-16",
-      "value": 4
-    },
-    {
       "label": "2026-11-17",
-      "value": 3
+      "value": 2
     },
     {
       "label": "2026-11-18",
-      "value": 2
+      "value": 1
     },
     {
       "label": "2026-11-19",
@@ -166,9 +158,59 @@
     {
       "label": "2026-12-14",
       "value": 4
+    },
+    {
+      "label": "2026-12-15",
+      "value": 3
+    },
+    {
+      "label": "2026-12-16",
+      "value": 0
     }
   ],
   "rows": [
+    {
+      "id": "openai:01M9XP3AVEKE64AMNNWTR9T4TC",
+      "url": "https://status.openai.com/incidents/01M9XP3AVEKE64AMNNWTR9T4TC",
+      "cells": {
+        "incident": "Some private plugin skills may not load in ChatGPT",
+        "provider": "OpenAI",
+        "impact": "minor",
+        "components": "Plugins",
+        "status": "identified",
+        "created_at": "2026-12-15T20:25:28.000Z",
+        "resolved_at": null,
+        "recovery_minutes": null
+      }
+    },
+    {
+      "id": "openai:01M9WHGEF3X6GW7EP189WBZ7A3",
+      "url": "https://status.openai.com/incidents/01M9WHGEF3X6GW7EP189WBZ7A3",
+      "cells": {
+        "incident": "Elevated errors with Responses API background mode",
+        "provider": "OpenAI",
+        "impact": "minor",
+        "components": "Responses",
+        "status": "resolved",
+        "created_at": "2026-12-15T09:46:00.000Z",
+        "resolved_at": "2026-12-15T13:48:25.000Z",
+        "recovery_minutes": 242.417
+      }
+    },
+    {
+      "id": "openai:01M9VJT5YX934SDTK57YZT3N62",
+      "url": "https://status.openai.com/incidents/01M9VJT5YX934SDTK57YZT3N62",
+      "cells": {
+        "incident": "Elevated error rates across ChatGPT, Codex",
+        "provider": "OpenAI",
+        "impact": "minor",
+        "components": "Agent|ChatGPT Work|Codex in ChatGPT Desktop|Compliance API|Conversations|Deep Research|Dots|File uploads|Image Generation|Login|Plugins|Search|Sites|Space|Voice mode",
+        "status": "resolved",
+        "created_at": "2026-12-15T00:49:33.000Z",
+        "resolved_at": "2026-12-15T01:43:59.000Z",
+        "recovery_minutes": 54.433
+      }
+    },
     {
       "id": "openai:01M9VE1PE09RNXST33PT0ZTXPT",
       "url": "https://status.openai.com/incidents/01M9VE1PE09RNXST33PT0ZTXPT",
@@ -177,7 +219,7 @@
         "provider": "OpenAI",
         "impact": "minor",
         "components": "Conversations|File uploads",
-        "status": "investigating",
+        "status": "monitoring",
         "created_at": "2026-12-14T23:26:17.000Z",
         "resolved_at": null,
         "recovery_minutes": null
@@ -730,20 +772,6 @@
       }
     },
     {
-      "id": "openai:01M7Q99XRGP8T4DWJN8DSZXA1X",
-      "url": "https://status.openai.com/incidents/01M7Q99XRGP8T4DWJN8DSZXA1X",
-      "cells": {
-        "incident": "Elevated conversation errors for Free and Go users",
-        "provider": "OpenAI",
-        "impact": "minor",
-        "components": "Conversations",
-        "status": "resolved",
-        "created_at": "2026-11-18T12:15:02.000Z",
-        "resolved_at": "2026-11-18T14:13:46.000Z",
-        "recovery_minutes": 118.733
-      }
-    },
-    {
       "id": "anthropic:6prv10gjdpz1",
       "url": "https://stspg.io/qz7tfhb7sl68",
       "cells": {
@@ -772,20 +800,6 @@
       }
     },
     {
-      "id": "openai:01M7N9VNR6X5SEC90M1YCDB36D",
-      "url": "https://status.openai.com/incidents/01M7N9VNR6X5SEC90M1YCDB36D",
-      "cells": {
-        "incident": "Costs API data is delayed",
-        "provider": "OpenAI",
-        "impact": "minor",
-        "components": "Compliance API",
-        "status": "resolved",
-        "created_at": "2026-11-17T17:46:15.000Z",
-        "resolved_at": "2026-11-18T17:15:46.000Z",
-        "recovery_minutes": 1409.517
-      }
-    },
-    {
       "id": "cerebras:09117tynqxw2",
       "url": "https://stspg.io/hvcglcx8f5hd",
       "cells": {
@@ -797,62 +811,6 @@
         "created_at": "2026-11-17T08:00:20.746Z",
         "resolved_at": "2026-11-17T08:00:20.802Z",
         "recovery_minutes": 0.001
-      }
-    },
-    {
-      "id": "mistral:772a24f5-9f93-489e-8d44-68b12ede4f02",
-      "url": "https://status.mistral.ai/incidents/772a24f5-9f93-489e-8d44-68b12ede4f02",
-      "cells": {
-        "incident": "Mistral Small 4 Server-side errors",
-        "provider": "Mistral AI",
-        "impact": "minor",
-        "components": null,
-        "status": "resolved",
-        "created_at": "2026-11-16T16:15:36.000Z",
-        "resolved_at": "2026-11-16T19:37:56.000Z",
-        "recovery_minutes": 202.333
-      }
-    },
-    {
-      "id": "anthropic:b5cq662qf2wm",
-      "url": "https://stspg.io/01qq3kzyyqzl",
-      "cells": {
-        "incident": "Claude Meetings auto-join limited on the Team plan",
-        "provider": "Anthropic",
-        "impact": "minor",
-        "components": "claude.ai",
-        "status": "resolved",
-        "created_at": "2026-11-16T15:10:15.167Z",
-        "resolved_at": "2026-11-19T02:15:05.834Z",
-        "recovery_minutes": 3544.844
-      }
-    },
-    {
-      "id": "mistral:b60ace4c-71c6-451f-95cc-aaf0d0778472",
-      "url": "https://status.mistral.ai/incidents/b60ace4c-71c6-451f-95cc-aaf0d0778472",
-      "cells": {
-        "incident": "OCR 4.1 Server-side errors",
-        "provider": "Mistral AI",
-        "impact": "minor",
-        "components": null,
-        "status": "resolved",
-        "created_at": "2026-11-16T13:33:15.000Z",
-        "resolved_at": "2026-11-16T17:26:05.000Z",
-        "recovery_minutes": 232.833
-      }
-    },
-    {
-      "id": "anthropic:r1b4f9bbnsx1",
-      "url": "https://stspg.io/n18qjkd7dt4q",
-      "cells": {
-        "incident": "Elevated errors for Claude Sonnet 5.5 and Claude Fable 5.2",
-        "provider": "Anthropic",
-        "impact": "major",
-        "components": "Claude API (api.anthropic.com)|Claude Code|Claude Cowork|claude.ai",
-        "status": "resolved",
-        "created_at": "2026-11-16T07:49:55.066Z",
-        "resolved_at": "2026-11-16T09:04:39.778Z",
-        "recovery_minutes": 74.745
       }
     }
   ]

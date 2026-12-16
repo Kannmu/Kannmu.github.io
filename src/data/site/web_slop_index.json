@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-09T19:26:44Z",
+  "generated_at": "2026-12-16T01:33:08Z",
   "start": "2022-01-03",
-  "through": "2026-11-30",
+  "through": "2026-12-07",
   "markers": [
     "advancements",
     "aligns",
@@ -6052,6 +6052,28 @@
             "delved": 1,
             "realm": 2
           }
+        },
+        {
+          "week": "2026-12-07",
+          "texts": 400,
+          "words": 20597,
+          "matches": 0,
+          "pairs": 19212,
+          "unseen": 8187,
+          "rate": 0.0,
+          "index": 0.0,
+          "unseen_rate": 42.613991,
+          "rolling": {
+            "texts": 1596,
+            "words": 83295,
+            "matches": 7,
+            "pairs": 77704,
+            "unseen": 33791,
+            "rate": 0.840386578,
+            "index": 230.1,
+            "unseen_rate": 43.486822
+          },
+          "term_counts": {}
         }
       ]
     },
@@ -14481,6 +14503,34 @@
             "surpassing": 2,
             "underscore": 1,
             "underscoring": 1
+          }
+        },
+        {
+          "week": "2026-12-07",
+          "texts": 240,
+          "words": 49870,
+          "matches": 7,
+          "pairs": 47812,
+          "unseen": 27770,
+          "rate": 1.403649489,
+          "index": 70.6,
+          "unseen_rate": 58.081653,
+          "rolling": {
+            "texts": 960,
+            "words": 198948,
+            "matches": 37,
+            "pairs": 190594,
+            "unseen": 110875,
+            "rate": 1.859782456,
+            "index": 93.6,
+            "unseen_rate": 58.173395
+          },
+          "term_counts": {
+            "aligns": 1,
+            "emphasizing": 1,
+            "showcasing": 1,
+            "surpasses": 3,
+            "surpassing": 1
           }
         }
       ]

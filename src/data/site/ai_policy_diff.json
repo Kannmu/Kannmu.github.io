@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "cadenceHours": 6,
-  "snapshotAt": "2026-12-15T08:56:16Z",
+  "snapshotAt": "2026-12-16T01:33:03Z",
   "providers": [
     {
       "id": "openai",
@@ -58,8 +58,8 @@
         "zh": "API 弃用时间表"
       },
       "url": "https://developers.openai.com/api/docs/deprecations/",
-      "snapshotAt": "2026-12-15T08:56:15Z",
-      "sha256": "c20df36f43ad1d62915bd2441c2004416894ebede9e6013942f4aea4cd7e1c7f"
+      "snapshotAt": "2026-12-16T01:33:03Z",
+      "sha256": "061250f44ad93d72f96138c783a297d86657d689d4ebaba9442c8163ffed8167"
     },
     {
       "id": "anthropic-privacy",
@@ -195,6 +195,65 @@
     }
   ],
   "events": [
+    {
+      "id": "openai-api-deprecations-2026-12-16-a37e75ae3f82",
+      "documentId": "openai-api-deprecations",
+      "providerId": "openai",
+      "category": "deprecations",
+      "observedAt": "2026-12-16T01:33:03Z",
+      "kind": "observed",
+      "sourceUrl": "https://developers.openai.com/api/docs/deprecations/",
+      "previousSourceUrl": null,
+      "beforeSha256": "c20df36f43ad1d62915bd2441c2004416894ebede9e6013942f4aea4cd7e1c7f",
+      "afterSha256": "061250f44ad93d72f96138c783a297d86657d689d4ebaba9442c8163ffed8167",
+      "counts": {
+        "added": 1,
+        "removed": 0
+      },
+      "hunks": [
+        {
+          "oldStart": 77,
+          "newStart": 77,
+          "lines": [
+            {
+              "type": "context",
+              "text": "/alpha/graders/run and /alpha/graders/validate | You can no longer run or validate standalone fine-tuning graders.",
+              "oldNumber": 77,
+              "newNumber": 77
+            },
+            {
+              "type": "context",
+              "text": "/model_limits | You can no longer retrieve training limits through the API.",
+              "oldNumber": 78,
+              "newNumber": 78
+            },
+            {
+              "type": "add",
+              "text": "To revoke a project’s access to a checkpoint after the shutdown, an organization owner can contact Support with the organization ID, checkpoint model ID, owning project ID, and ID of the project losing access.",
+              "oldNumber": null,
+              "newNumber": 79
+            },
+            {
+              "type": "context",
+              "text": "Use GET /v1/models to find fine-tuned models your project can access. You can continue to use each model ID for inference through the Chat Completions and Responses APIs until its base model shuts down.",
+              "oldNumber": 79,
+              "newNumber": 80
+            },
+            {
+              "type": "context",
+              "text": "Date | Update",
+              "oldNumber": 80,
+              "newNumber": 81
+            }
+          ]
+        }
+      ],
+      "summary": {
+        "en": "Text about deprecation or shutdown changed.",
+        "zh": "更新了涉及弃用或下线的文字。"
+      },
+      "summaryMethod": "diff"
+    },
     {
       "id": "gemini-api-terms-2026-12-15-d2a792110c40",
       "documentId": "gemini-api-terms",
