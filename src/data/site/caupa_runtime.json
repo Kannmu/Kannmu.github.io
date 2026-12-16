@@ -4,6 +4,7 @@
     "/tools/caupa-demo/app.mjs",
     "/tools/caupa-demo/controls.mjs",
     "/tools/caupa-demo/coordinates.mjs",
+    "/tools/caupa-demo/depth.mjs",
     "/tools/caupa-demo/field.mjs",
     "/tools/caupa-demo/path.mjs",
     "/tools/caupa-demo/protocol.mjs",

@@ -243,10 +243,41 @@ html:has(#cp-stage.cp-full) {
   font-size: 16px;
 }
 #cp-panel,
+#cp-gates,
 .cp-section > div {
   display: grid;
   gap: 12px;
   grid-template-columns: minmax(0, 1fr);
+}
+#cp-gates,
+#cp-transmit {
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+#cp-cloud,
+#cp-cursor {
+  position: absolute;
+  pointer-events: none;
+  font: 13px/1.6 ui-monospace, Consolas, monospace;
+  color: var(--cp-ink);
+  white-space: pre;
+  background: #0e171dd9;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+#cp-cloud {
+  top: var(--cp-gap);
+  left: var(--cp-gap);
+}
+#cp-cursor {
+  bottom: var(--cp-gap);
+  right: var(--cp-gap);
+  text-align: right;
+}
+#cp-viewport:has(#cp-cursor:not([hidden])) #cp-hint {
+  display: none;
 }
 .cp-section {
   border-top: 1px solid var(--kt-line);
@@ -550,6 +581,9 @@ html:has(#cp-stage.cp-full) {
 }
 #cp-legend[data-field='phase'] i {
   background: linear-gradient(to right, #2371c0, #54f29a, #eece26, #f56045, #a92adb, #2371c0);
+}
+#cp-legend[data-field='depth'] i {
+  background: linear-gradient(to right, hsl(25 86% 68%), hsl(70 86% 68%), hsl(115 86% 68%), hsl(160 86% 68%), hsl(200 86% 68%));
 }
 #cp-hint,
 #tool-app #cp-message {

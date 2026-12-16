@@ -386,7 +386,10 @@ def main():
         expect(leaf).to_be_hidden()
         branch.press("Space")
         leaf.press("Enter")
-        expect(desktop.locator("#sp-tools-data--model-deployment")).to_be_focused()
+        first = desktop.locator("#sp-tools-data--model-deployment [data-tool-card]").first
+        expect(first).to_be_focused()
+        expect(first).to_be_in_viewport()
+        assert desktop.url.endswith("#sp-tools-data--model-deployment")
         expect(toc.locator("[aria-current]")).to_have_attribute("href", "#sp-tools-data--model-deployment")
         assert not errors, errors
 
@@ -411,7 +414,9 @@ def main():
         nav_zh.get_by_role("link", name="会议与论文集").tap()
         expect(categories).not_to_have_attribute("open", "")
         assert mobile.url.endswith("#sp-tools-research--conferences")
-        expect(mobile.locator("#sp-tools-research--conferences")).to_be_in_viewport()
+        first = mobile.locator("#sp-tools-research--conferences [data-tool-card]").first
+        expect(first).to_be_in_viewport()
+        expect(first).to_be_focused()
         assert mobile.evaluate("document.documentElement.scrollWidth === innerWidth")
         toggle.tap()
         search_zh.evaluate("""input => {

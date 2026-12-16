@@ -40,6 +40,7 @@ import {
   add,
   sub,
   length,
+  microphones,
   tau,
 } from '../../../public/tools/caupa-demo/field.mjs';
 import {
@@ -61,6 +62,7 @@ import {
 import { emitters, trackParticle } from '../../../public/tools/caupa-demo/view.mjs';
 import { pressure } from '../../../public/tools/caupa-demo/pressure.mjs';
 import { scene, modes, paths } from '../../../public/tools/caupa-demo/controls.mjs';
+import { depthPlan, echoes } from '../../../public/tools/caupa-demo/depth.mjs';
 import { Session, poll, drive } from '../../../public/tools/caupa-demo/session.mjs';
 const close = (a, b, eps = 1e-8) => assert.ok(Math.abs(a - b) < eps, `${a} ≠ ${b}`);
 const hex = (b) => Buffer.from(b).toString('hex');
@@ -410,6 +412,124 @@ test('gate reads wait for retry and fade credit, averaging signed phase pairs', 
   assert.equal(ops.filter((x) => x.op === OP.STATUS).length, 2);
   const phases = ops.filter((x) => x.op === OP.DIRECT).map((x) => x.data[8]);
   assert.equal((phases[1] - phases[0]) & 255, 128);
+});
+test('3D scan uses local steering and 64 continuous gates at the actual sound speed', () => {
+  const s = defaults(), b = board();
+  scene(s, 'depth');
+  b.angles = [23, 71, 8]; // World pose must not rotate a board-local scan.
+  for (const [rings, count] of [[1, 7], [2, 19], [3, 37], [6, 127]]) {
+    const { rays } = depthPlan({ ...s, rings }, b);
+    if (rings === 6) assert.deepEqual(rays.slice(0, 37), depthPlan(s, b).rays);
+    assert.equal(rays.length, count);
+    assert.equal(new Set(rays.map(({ dir }) => dir.join())).size, count);
+    assert.deepEqual(rays[0].dir, [0, 0, 1]);
+    for (const { dir, frame } of rays) {
+      assert.ok(Math.abs(length(dir) - 1) < 1e-10 && dir[2] > 0.97);
+      frame.forEach(([phase, level], i) => {
+        const [x, y] = b.profile.coordinates[i];
+        assert.equal(phase, Math.round((x * dir[0] + y * dir[1]) * 256 / 8575) & 255);
+        assert.equal(level, 80);
+      });
+    }
+  }
+  for (const speed of [200, 343, 500]) {
+    const { gates, metres } = depthPlan({ ...s, near: 0.5, far: 10 }, { ...b, speed });
+    assert.equal(gates.width, gates.step);
+    assert.equal(gates.count, 64);
+    assert.ok(gates.width <= 64 && gates.width * gates.count * metres >= 9.5);
+  }
+  assert.equal(depthPlan({ ...s, near: 4, far: 5 }, b).gates.pulse, 12);
+  assert.throws(() => depthPlan({ ...s, near: 7 }, b), RangeError);
+});
+test('3D echoes require two receivers, retain multiple ranges, reject clutter and respect the far clip', () => {
+  const s = defaults();
+  scene(s, 'depth');
+  const plan = depthPlan({ ...s, refine: false }, board());
+  const rows = Array.from({ length: 64 }, () => [5, 0, 12, 40, 0, 0, 0, 0]);
+  const ray = plan.rays.at(-1), { dir } = ray;
+  const read = () => echoes(plan, ray, { rows, origin: 9876, config: plan.gates });
+  rows[2][1] = 4000;
+  rows[2][3] = 60;
+  rows[63][0] = rows[63][2] = 1000;
+  assert.deepEqual(read(), []);
+  for (const k of [11, 36]) {
+    rows[k][0] = 35;
+    rows[k][6] = 72;
+  }
+  const points = read();
+  assert.equal(points.length, 2);
+  for (const [i, { range, xyz, db, origin }] of points.entries()) {
+    assert.ok(Math.abs(range - [4.12, 5.30][i]) < 0.01);
+    assert.ok(Math.abs(db - 10 * Math.log10(1 + (72 / 12) ** 2)) < 1e-9);
+    assert.deepEqual(xyz, dir.map((x) => x * range));
+    assert.equal(origin, 9876);
+  }
+});
+test('interleaved gates recover a bistatic range, ignore phase flips and remove vanished echoes', () => {
+  const s = defaults();
+  scene(s, 'depth');
+  const plan = depthPlan(s, board());
+  const ray = plan.rays.at(-1), target = 5.238;
+  const xyz = ray.dir.map((v) => target * v);
+  const arrivals = microphones.map(([x, y]) =>
+    (target + length(sub(xyz, [x / 1000, y / 1000, -0.007]))) / (2 * plan.metres) + plan.lag);
+  const { start, width } = plan.gates;
+  assert.equal(width, 11);
+  assert.equal(plan.shift, 5);
+  for (let i = 0; i < 7; i++) {
+    const config = { start: start + (i % 2) * plan.shift };
+    const rows = Array.from({ length: 64 }, (_, k) => {
+      const t = config.start + (k + 0.5) * width;
+      return [...arrivals.map((u, ch) => {
+        const power = ch === 1 || i === 6 ? 0 : 40000 * Math.exp(-(((t - u) / 7) ** 2));
+        return (i & 2 ? -1 : 1) * Math.sqrt(100 + power);
+      }), 0, 0, 0, 0];
+    });
+    const points = echoes(plan, ray, { rows, origin: i * 1e6, config });
+    assert.equal(points.length, i === 6 ? 0 : 1);
+    if (i > 0 && i < 6) close(points[0].range, target, 0.004);
+    assert.ok(ray.profiles.length <= 2);
+  }
+});
+test('depth preloads calibrated 500 µs shots with silent tails; ESTOP prevents the next beam', async () => {
+  const { b, session, ops } = mock();
+  const s = { ...defaults(), calibrated: false, linear: true };
+  scene(s, 'depth');
+  const plan = depthPlan(s, b);
+  const send = b.link.send;
+  b.link.send = async (op, ...args) => {
+    const result = await send(op, ...args);
+    if (op === OP.STATUS && ops.some((x) => x.op === OP.SEQ_PLAY)) return { ...result, mode: 2 };
+    if (op === OP.MIC_READ) return new Uint8Array(1024);
+    if (op === OP.MIC_ORIGIN) return 3456;
+    return result;
+  };
+  await assert.rejects(session.depth(b, plan, () => { void session.stop(true); }), { name: 'AbortError' });
+  assert.equal(plan.shots, 1);
+  const first = ops.findIndex(({ op }) => op === OP.SEQ_BEGIN);
+  assert.deepEqual(ops.slice(first).map(({ op }) => op), [OP.SEQ_BEGIN, OP.SEQ_WRITE, OP.MIC_START,
+    OP.SEQ_PLAY, OP.SEQ_BEGIN, OP.SEQ_WRITE, OP.STATUS, OP.MIC_READ, OP.MIC_ORIGIN, OP.ESTOP]);
+  const head = ops[first].data;
+  assert.equal(head[1], 17);
+  assert.equal(new DataView(head.buffer).getUint32(12, true), 500);
+  const data = ops[first + 1].data;
+  for (let i = 5; i < 173; i += 2) {
+    assert.equal(data[i], 80);
+    assert.equal(data[i + 168], 0);
+  }
+});
+test('depth aborts on a changed EEPROM generation before playing any staged beam', async () => {
+  const { b, session, ops } = mock(), s = defaults();
+  scene(s, 'depth');
+  const send = b.link.send;
+  b.link.send = async (op, ...args) => {
+    const result = await send(op, ...args);
+    if (op === OP.STATUS && ops.some((x) => x.op === OP.SEQ_PLAY)) return { ...result, mode: 2, generation: 1 };
+    return result;
+  };
+  await assert.rejects(session.depth(b, depthPlan(s, b), assert.fail), /CAL/);
+  assert.equal(ops.filter((x) => x.op === OP.SEQ_PLAY).length, 1);
+  assert.equal(ops.filter((x) => x.op === OP.SEQ_BEGIN).length, 2);
 });
 test('fresh scenes restore independent center coordinates', () => {
   const s = defaults();

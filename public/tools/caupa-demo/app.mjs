@@ -33,6 +33,7 @@ import { sample, trackCenter, buildPath, readPath, apertureAt, options } from '.
 import { workspace } from './workspace.mjs';
 import { scope, waterfall } from './view.mjs';
 import { analyze, simulatedCapture, AudioSource } from './signal.mjs';
+import { depthPlan } from './depth.mjs';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const flags = (x, list) =>
@@ -93,6 +94,10 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       drawing = [];
     },
     preview() {
+      if (s.mode === 'depth') {
+        if (task) void halt(false);
+        return;
+      }
       if (session.running) void halt(false);
       else if (!btn('preview').disabled) btn('preview').click();
     },
@@ -106,6 +111,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     hover = null,
     scanId = 0,
     grid = null,
+    depth = null,
     measurement,
     task = false;
   let drawing = [],
@@ -149,7 +155,9 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
           ? t('Uploading…', '上传中…')
           : session.running
             ? t('Device running', '实机运行中')
-            : auxiliary || (active.length ? `USB × ${active.length}` : t('Simulation', '仿真')),
+            : auxiliary || (s.mode === 'depth'
+              ? current().link ? `USB ${current().name}` : t('Not connected', '未连接')
+              : active.length ? `USB × ${active.length}` : t('Simulation', '仿真')),
     );
     el('live').hidden = !active.length;
     el('state').classList.toggle('cp-live-status', !!active.length);
@@ -158,7 +166,12 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       session.busy ||
       calibrating ||
       task ||
-      ['sonar', 'cal'].includes(s.mode);
+      ['sonar', 'cal', 'depth'].includes(s.mode);
+    btn('depth').disabled = !!(task || session.running || session.busy || calibrating);
+    if (el('gates')) {
+      el('gates').disabled = el('transmit').disabled = task;
+      if (!depth?.shots) btn('points').disabled = true;
+    }
     btn('run').lastChild.textContent = session.running
       ? t('Apply & restart', '重新运行')
       : t('Run on device', '实机运行');
@@ -199,6 +212,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     local.board = i;
     s.primary = i;
     grid = null;
+    depth = null;
     measurement = null;
     selectTx(0);
     render();
@@ -345,6 +359,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
           'cutOffset',
           'opacity',
           'cutoff',
+          'contrast',
           'iso',
           'surfaces',
           'pov',
@@ -376,6 +391,15 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       return;
     }
     const oldEngine = s.engine;
+    if (s.mode === 'depth' && k !== 's.mode') {
+      if (k === 'b.speed' && !b.link) b.scanSpeed = b.speed;
+      if (head === 's' || k === 'b.speed') {
+        depth = null;
+        ui.reset();
+        render(k);
+      }
+      return;
+    }
     if (k === 's.layout' && (session.active.length || task)) void halt(true);
     if (k === 's.mode') {
       if (session.active.length || task || linked().some((b) => b.cap || b.solo || b.job)) void halt(true);
@@ -383,6 +407,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       scanId++;
       previewAudio.close();
       scene(s, value);
+      depth = null;
       previewAudio.reset();
       local.open = {};
       local.trace = value === 'audio' || value === 'haptics' ? 'audio' : 'amplitude';
@@ -390,6 +415,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       time = 0;
       playing = false;
       topology();
+      if (value === 'depth') ui.show('settings');
       selectTx(0);
       notify('');
     }
@@ -542,6 +568,8 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     previewAudio.close();
     try {
       await session.stop(hard);
+      // Publish the last completed beam before announcing that the cloud is frozen.
+      if (s.mode === 'depth' && depth?.shots && !task) drawDepth();
       notify(hard ? 'ESTOP' : 'STOP');
     } catch (e) {
       fail(e);
@@ -594,6 +622,63 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     }
   });
   const csv = (rows, name) => downloadFile(serializeCsv(rows), `caupa-${name}.csv`, 'text/csv');
+
+  const cloud = () => depth.rays.flatMap(({ points }) => points.filter((p) => p.db >= s.contrast));
+  async function detect(b) {
+    if (task || session.running || session.busy || s.mode !== 'depth') return;
+    if (!b.enabled || !b.master) throw Error(t('Enable transmission and master gain in Device.', '请在「设备」中勾选参与发射并设置总增益。'));
+    const token = ++scanId;
+    task = true;
+    status();
+    let started = false;
+    try {
+      if (!b.link) await action('connect');
+      if (token !== scanId || b !== current() || document.hidden) return;
+      const state = await b.link.send(OP.STATUS);
+      if (token !== scanId || document.hidden) return;
+      if (state.mode || b.job || state.state === 7) throw Error('UMH-84 BUSY');
+      depth = depthPlan(s, b);
+      started = dirty = true;
+      await session.depth(b, depth, () => (dirty = true));
+    } catch (e) {
+      if (token !== scanId) return;
+      if (started && !b.link) throw Error(`USB ${b.name} ×`);
+      if (started) await halt(true);
+      throw e;
+    } finally {
+      if (token === scanId) {
+        task = false;
+        dirty = true;
+        status();
+      }
+    }
+  }
+
+  function drawDepth() {
+    if (!depth && !(current().speed >= 200 && current().speed <= 500)) {
+      view.clear();
+      set('cloud', '200–500 m/s');
+      dirty = false;
+      return;
+    }
+    depth ??= depthPlan(s, current());
+    const { shots, rays, gates, metres, seconds, shift } = depth;
+    const points = cloud();
+    const peak = points.reduce((best, p) => !best || p.db > best.db ? p : best, null);
+    const progress = shots ? 1 + (shots - 1) % rays.length : 0;
+    set('cloud', `${points.length} ${t('points', '点')}   ${progress}/${rays.length}` +
+      (seconds ? `   ${seconds.toFixed(2)} ${t('s/sweep', '秒/轮')}` : ''));
+    const spacing = (gates.width * metres * 100).toFixed(1);
+    const interleaved = shift && shots >= 2 * rays.length;
+    set('depth-stats', `${t('Beam rate', '逐束刷新')}   ${seconds ? (rays.length / seconds).toFixed(1) : '—'} ${t('beams/s', '束/秒')}\n` +
+      (shift ? `${t('Full sweeps combined', '已合成整轮')}   ${Math.min(4, Math.floor(shots / rays.length))}/4\n` : '') +
+      `${t('Range sampling', '距离采样间距')}   ${interleaved ? `≈ ${(gates.width * metres * 50).toFixed(1)}` : spacing} cm\n` +
+      `${t('Strongest', '最强回波')}   ${peak ? `${peak.range.toFixed(2)} m   +${peak.db.toFixed(1)} dB` : '—'}`);
+    btn('points').disabled = !points.length;
+    view.drawDepth(s, depth, points, task);
+    ui.hud();
+    dirty = false;
+  }
 
   async function capture(b, gridMode) {
     const id = session.epoch,
@@ -671,6 +756,11 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     if (['stop', 'hard'].includes(id)) return halt(id === 'hard');
     notify('');
     switch (id) {
+      case 'depth':
+        return detect(b);
+      case 'points':
+        return csv([['x_m', 'y_m', 'z_m', 'range_m', 'contrast_db', 'origin_us'],
+          ...cloud().map((p) => [...p.xyz, p.range, p.db, p.origin])], 'points');
       case 'connect': {
         if (!navigator.serial)
           throw Error(
@@ -698,6 +788,9 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
           await b.link.close();
           return;
         }
+        if (s.mode === 'depth' && b.scanSpeed != null) b.speed = b.scanSpeed;
+        delete b.scanSpeed;
+        depth = null;
         selectTx(0);
         break;
       }
@@ -709,6 +802,10 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
         break;
       case 'addBoard':
         boards.push(board(boards.length));
+        if (s.mode === 'depth') {
+          topology();
+          return useBoard(boards.length - 1);
+        }
         if (boards.length > 2) s.layout = 'free';
         else s.layout = 'dual';
         topology();
@@ -1117,6 +1214,9 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     if (linked().length) void halt(true);
     previewAudio.close();
   });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && s.mode === 'depth' && task) void halt(true);
+  });
   function gamepad(dt) {
     const pad = Array.from(navigator.getGamepads?.() ?? []).find((g) => g?.mapping === 'standard');
     if (!pad) return;
@@ -1293,6 +1393,14 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
   function tick(now) {
     const dt = Math.max(0, (now - last) / 1000);
     last = now;
+    if (s.mode === 'depth') {
+      if (now - lastScope >= 250) {
+        telemetry(current());
+        lastScope = now;
+      }
+      if (dirty || view.updated) drawDepth();
+      return;
+    }
     if (s.pad) gamepad(dt);
     if (playing && !session.active.some((v) => v.armed)) {
       previousRate = ramp > 0 ? previousRate + (s.rate - previousRate) * Math.min(1, dt / ramp) : s.rate;
@@ -1386,6 +1494,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     try {
       tick(now);
     } catch (e) {
+      if (s.mode === 'depth' && task) void halt(true);
       if (session.running) session.fail(session.epoch, e);
       else fail(e);
       playing = false;
@@ -1394,7 +1503,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
   }
   setInterval(() => {
     for (const b of linked()) {
-      if (b.polling || session.busy) continue;
+      if (b.polling || session.busy || (s.mode === 'depth' && task && current() === b)) continue;
       const epoch = session.epoch,
         prev = b.profile.generation;
       poll(b).then(

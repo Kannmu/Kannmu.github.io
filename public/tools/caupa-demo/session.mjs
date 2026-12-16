@@ -19,8 +19,15 @@ import {
 import { transform, targets, participants, rawFrame, jointFocus, phase, illumination, spatialDrive } from './field.mjs';
 import { compileSequence, options, sample } from './path.mjs';
 import { AudioSource, Capture, unpack, analyze } from './signal.mjs';
+import { echoes } from './depth.mjs';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const send = (b, ...args) => b.link.send(...args);
+// Two resident RAW frames: the board times the burst and holds silence
+// through the last gate, even when the browser stalls or USB disconnects.
+function burst(b, s, on) {
+  const timing = { hz: 10000, stepUs: s.pulse * 25, loops: 1, interpolation: 0 };
+  return sequence(timing, 0, [], [on, on.map(([p]) => [p, 0])], options(s) | 16, b.profile.arena);
+}
 const lighting = (b, s, n) =>
   b.independent ? illumination({ ...s, color: b.color, paint: 'fixed' }, 0, n.amp, 0) : n.rgb;
 export function drive(s, b, n, t, steer = false, live = false, joint) {
@@ -192,6 +199,14 @@ export class Session {
     }
     throw Error('IDLE / CREDIT');
   }
+  async stage(b, id, image) {
+    this.check(id);
+    await send(b, OP.SEQ_BEGIN, image.head);
+    for (const chunk of image.chunks) {
+      this.check(id);
+      await send(b, OP.SEQ_WRITE, chunk);
+    }
+  }
   async calibrate(b, commit) {
     const data = commit ? encodeTrims(b.draft) : undefined;
     const id = ++this.epoch;
@@ -256,8 +271,7 @@ export class Session {
           await command(b, OP.GUARD, guard(b));
           const p = programs[i];
           if (seq) {
-            await command(b, OP.SEQ_BEGIN, p.head);
-            for (const chunk of p.chunks) await command(b, OP.SEQ_WRITE, chunk);
+            await this.stage(b, id, p);
             if (s.engine === 'spaceSeq') await command(b, OP.SEQ_TRANSFORM, transform(b, s));
           } else if (env) {
             b.lastLight = null;
@@ -404,25 +418,83 @@ export class Session {
       await this.armMic(b, s, id);
     }
   }
-  async readGates(b, c, id) {
+  async readGates(b, c, id, deadline = Infinity) {
     for (;;) {
       this.check(id);
       if (b.cap !== c || c.epoch !== id) return;
       try {
-        const data = await send(b, OP.MIC_READ, bytes(0, c.config.count));
-        this.check(id);
-        if (c.epoch !== id || b.cap !== c) return;
-        c.origin = await send(b, OP.MIC_ORIGIN);
+        // CDC dispatches requests in order. Queue the timestamp behind the
+        // read, without another host round-trip on the scan's critical path.
+        const read = send(b, OP.MIC_READ, bytes(0, c.config.count));
+        if (!Number.isFinite(deadline)) {
+          await read;
+          this.check(id);
+          if (c.epoch !== id || b.cap !== c) return;
+        }
+        const [data, origin] = await Promise.all([read, send(b, OP.MIC_ORIGIN)]);
         this.check(id);
         if (c.epoch !== id || b.cap !== c) return;
         if (data.length !== c.config.count * (c.config.baseband ? 8 : 16)) throw Error('MIC_READ: bytes');
+        c.origin = origin;
         c.rows = unpack(data, c.config.baseband);
         return c;
       } catch (e) {
         if (c.epoch !== id || b.cap !== c) return;
-        if (e.code !== 5) throw e;
-        await sleep(12);
+        if (e.code !== 5 || performance.now() >= deadline) throw e;
+        await sleep(Number.isFinite(deadline) ? 2 : 12);
       }
+    }
+  }
+  async ping(b, s, id, directFrame, prepare) {
+    await this.armMic(b, s, id);
+    this.check(id);
+    const cap = b.cap;
+    const due = performance.now() + (s.start + (s.count - 1) * s.step + s.width) / 40;
+    if (directFrame) await send(b, OP.DIRECT, directFrame);
+    else await send(b, OP.SEQ_PLAY);
+    this.check(id);
+    if (prepare) await prepare();
+    // The timer only reduces USB polling. MIC_READ determines readiness.
+    const remaining = due - performance.now();
+    if (remaining > 0) await sleep(remaining);
+    if (!await this.readGates(b, cap, id, due + 500)) throw new DOMException('Cancelled', 'AbortError');
+    return cap;
+  }
+  async depth(b, plan, update) {
+    const id = ++this.epoch;
+    const { rays, gates, shift } = plan;
+    await this.idle(b, id);
+    this.check(id);
+    const { generation, missed } = b.status;
+    await configure(b);
+    const images = rays.map(({ frame }) => burst(b, gates, frame));
+    await this.stage(b, id, images[0]);
+    let start = performance.now();
+    for (;;) {
+      const i = plan.shots % rays.length;
+      const odd = Math.floor(plan.shots / rays.length) % 2;
+      const config = odd && shift ? { ...gates, start: gates.start + shift } : gates;
+      const cap = await this.ping(b, config, id, null, async () => {
+        // v8 has independent live/staging banks. Upload during the silent
+        // tail, but never arm or PLAY until the current read has succeeded.
+        await sleep(2);
+        await this.stage(b, id, images[(i + 1) % rays.length]);
+        this.check(id);
+        b.status = await send(b, OP.STATUS);
+        this.check(id);
+        if (b.status.mode !== 2 || b.status.generation !== generation || b.status.link & 32 || b.status.missed !== missed)
+          throw Error('SEQ / CAL / RX');
+      });
+      this.check(id);
+      const ray = rays[i];
+      ray.points = echoes(plan, ray, cap);
+      plan.shots++;
+      if (i + 1 === rays.length) {
+        const now = performance.now();
+        plan.seconds = (now - start) / 1000;
+        start = now;
+      }
+      update();
     }
   }
   async measure(b, s, channel, id = this.epoch) {
@@ -449,35 +521,16 @@ export class Session {
         phase(p + (reverse ? 128 : 0)),
         s.probe === 'single' && channel !== j ? 0 : l,
       ]);
+      let cap;
       try {
-        // Two resident RAW frames give the pulse a device clock, not a browser timer.
-        // The silent frame is held until the last gate has been read.
-        if (s.pulse) {
-          const cfg = { ...s, hz: 10000, stepUs: s.pulse * 25, loops: 1, interpolation: 0 };
-          const on = data.map(([p, v]) => [p, Math.round((v * s.gain) / 255)]);
-          const image = sequence(cfg, 0, [], [on, on.map(([p]) => [p, 0])], options(s) | 16, b.profile.arena);
-          this.check(id);
-          await send(b, OP.SEQ_BEGIN, image.head);
-          this.check(id);
-          await send(b, OP.SEQ_WRITE, image.chunks[0]);
-        }
-        await this.armMic(b, s, id);
-        this.check(id);
-        if (s.pulse) await send(b, OP.SEQ_PLAY);
-        else await send(b, OP.DIRECT, direct(0, data, options(s), s.gain, [0, 0, 0]));
-        const cap = await this.readGates(b, b.cap, id);
-        if (!cap) throw new DOMException('Cancelled', 'AbortError');
-        cap.rows.forEach((row, j) => {
-          sum[j] = row.map((x, k) => (sum[j]?.[k] ?? 0) + (reverse ? -x : x) / (s.averages * pairs));
-        });
+        if (s.pulse) await this.stage(b, id, burst(b, s, data.map(([p, v]) => [p, Math.round((v * s.gain) / 255)])));
+        cap = await this.ping(b, s, id, s.pulse ? null : direct(0, data, options(s), s.gain, [0, 0, 0]));
       } finally {
-        if (id === this.epoch) {
-          await send(b, OP.STOP);
-          this.check(id);
-          await send(b, OP.MIC_STOP);
-          await this.credit(b, id);
-        }
+        if (id === this.epoch && b.link) await this.idle(b, id);
       }
+      cap.rows.forEach((row, j) => {
+        sum[j] = row.map((x, k) => (sum[j]?.[k] ?? 0) + (reverse ? -x : x) / (s.averages * pairs));
+      });
     }
     this.check(id);
     b.cap.rows = sum;

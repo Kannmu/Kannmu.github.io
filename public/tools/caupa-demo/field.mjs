@@ -35,6 +35,7 @@ export const microphones = [
 ];
 export const centerMic = 2;
 export const wavelength = (speed) => speed / 40;
+export const planePhase = (dir, x, y, z, k) => (dot(dir, [x, y, z - 7]) * k * 256) / tau;
 export const neutral = () => ({
   channels: Array.from({ length: 84 }, () => ({ phase: 0, gain: 255, enabled: 1 })),
   rgb: [255, 255, 255],
@@ -458,7 +459,7 @@ export function rawFrame(s, b, location, t, joint) {
         ph = 2 * b.bias - ph;
         break;
       case 'plane':
-        ph = (dot(dir, [x, y, z - 7]) * k * 256) / tau + b.bias;
+        ph = planePhase(dir, x, y, z, k) + b.bias;
         level = location.amp;
         break;
       case 'bessel':

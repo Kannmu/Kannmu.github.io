@@ -7,6 +7,7 @@ export const modes = {
   volume: 'Volumetric POV|双板体显示',
   force: 'Radiation force|声辐射压',
   sonar: 'Four-mic sonar|四麦声呐',
+  depth: '3D detection|3D 探测',
   raw: 'Wavefront lab|波前合成',
   cal: 'Calibration|校准与诊断',
 };
@@ -92,6 +93,7 @@ const scenes = {
   },
   force: { layout: 'down', center: [0, 0, 0] },
   sonar: { beam: 'plane' },
+  depth: { beam: 'plane', near: 3.6, far: 6.5, rings: 3, depthLevel: 80, contrast: 10, refine: true },
   raw: { beam: 'vortex' },
   cal: { layer: 'trim' },
 };
@@ -685,7 +687,20 @@ export function controls(ctx) {
               .join('')
           : ''),
     );
-  const panels = () =>
+  const depth = () =>
+    `<p>${label('Start sends 40 kHz bursts from the selected array. Choose its USB port if prompted.|启动后，所选阵列将发射 40 kHz 短脉冲。未连接时请在弹窗中选择设备串口。')}</p>` +
+    `<fieldset id="cp-gates">` +
+    row(n('near', 'Near / m|近端 m', 0.5, +(s.far - 1).toFixed(1), 0.1),
+      n('far', 'Far / m|远端 m', +(s.near + 1).toFixed(1), 10, 0.1)) +
+    pick('rings', 'Beams per sweep|每轮波束', {
+      1: '7　±4.4°', 2: '19　±8.9°', 3: '37　±13.4°', 6: '127　±13.4°',
+    }) +
+    row(n('depthLevel', 'TX / 128|发射电平 / 128', 1, 128, 1), input('b.speed', 'Sound / m/s|声速 m/s', 200, 500)) +
+    check('refine', 'Refine static echoes over 4 sweeps|静态精测（最近 4 轮）') +
+    `</fieldset><output id="cp-depth-stats" aria-live="off"></output>` +
+    button('points', 'Point cloud CSV|点云 CSV', 'download') +
+    `<p>${label('Use fewer beams for faster sweeps. Turn off refinement for motion. Reflections can produce false points. Stop freezes the cloud.|减少波束可加快整轮刷新。测量移动物体时关闭静态精测。多次反射会产生虚点。停发后保留点云。')}</p>`;
+  const panels = () => s.mode === 'depth' ? depth() :
     sceneControls() +
     (s.mode === 'cal' ? cal() : '') +
     (['raw', 'cal'].includes(s.mode) ? channel() : '') +
@@ -727,6 +742,8 @@ export function controls(ctx) {
         `<p>${label('Damped motion about a moving target. Not a stability prediction.|围绕移动目标的阻尼运动，不预测实际悬浮稳定性。')}</p>`,
     ) +
     pad();
-  const device = () => boardPanel() + sync() + (s.mode !== 'sonar' ? sonar() : '');
+  const device = () => s.mode === 'depth'
+    ? `<fieldset id="cp-transmit">${row(bool('b.enabled', 'Transmit|参与发射'), input('b.master', 'Master|总增益', 0, 255, 1))}</fieldset>`
+    : boardPanel() + sync() + (s.mode !== 'sonar' ? sonar() : '');
   return { label, button, row, select, pick, input, n, check, section, panels, device, layout };
 }
