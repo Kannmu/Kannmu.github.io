@@ -1,4 +1,4 @@
-import { defaults, source } from './field.mjs';
+import { defaults, source, spatialDrive } from './field.mjs';
 export const modes = {
   haptics: 'Mid-air haptics|空中触觉',
   audio: 'Directional audio|定向音频',
@@ -83,7 +83,6 @@ const scenes = {
   volume: {
     engine: 'spaceSeq',
     layout: 'dual',
-    height: 0,
     center: [0, 0, 70],
     path: 'cube',
     paint: 'height',
@@ -91,7 +90,7 @@ const scenes = {
     rise: 20,
     span: 256,
   },
-  force: { layout: 'down', center: [0, 0, 0], height: 100 },
+  force: { layout: 'down', center: [0, 0, 0] },
   sonar: { beam: 'plane' },
   raw: { beam: 'vortex' },
   cal: { layer: 'trim' },
@@ -101,6 +100,7 @@ export function scene(s, mode) {
   for (const k of [
     'primary',
     'pairName',
+    'height',
     'custom',
     'pad',
     'bindings',
@@ -312,9 +312,10 @@ export function controls(ctx) {
     section(
       'calibration',
       'Mirror calibration|镜面回波自校准',
-      `<p>${label('Emits probe pulses|发射探测脉冲')} · 40–250 mm / ≈ 57 s</p>` +
+      `<p>${label('Emits probe pulses and saves successful results to EEPROM.|发射探测脉冲，成功后自动写入 EEPROM。')} · 40–250 mm</p>` +
         row(button('cal', 'Calibrate|开始校准', 'focus'), button('hard', 'Abort|中止', 'square')) +
         `<progress id="cp-progress" max="100" value="0"></progress><output id="cp-cal"></output>` +
+        row(button('calHeight', 'Use measured reflector H|用实测距离设置反射板 H')) +
         row(button('red', 'R'), button('green', 'G'), button('blue', 'B'), button('dark', 'Off|熄灯')) +
         row(
           button('read', 'Read trims|读取校准表'),
@@ -556,6 +557,9 @@ export function controls(ctx) {
           ? select('local.index', 'us_tx', numOpts(Array.from({ length: 84 }, (_, i) => i)))
           : '') +
         row(n('pulse', 'Cycles · 0 = CW|脉冲周期 · 0 为连续波', 0, 65532, 4), check('coherent', 'TDoA + φ')) +
+        (s.probe === 'single' && !s.continuous && !s.wait
+          ? `<p>${label('For pulsed probes, H assumes a parallel reflector and needs three clear echo onsets.|脉冲探测的 H 按平行反射板估算，需至少三路清晰的回波前沿。')}</p>`
+          : '') +
         row(button('background', 'Subtract background|扣除背景'), button('clearBg', 'Clear|清除')) +
         row(
           pick('fft', 'FFT', numOpts([64, 128, 256, 512, 1024, 2048, 4096, 8192])),
@@ -634,6 +638,7 @@ export function controls(ctx) {
           input('b.color', 'RGB', '', '', 'any', 'color'),
         ) +
         row(check('linear', 'LINEARIZE'), check('calibrated', 'CALIBRATED')) +
+        (spatialDrive(s) ? `<p>${label('SPACE always applies stored trims.|SPACE 始终应用已存校准表。')}</p>` : '') +
         row(
           button('apply', 'Apply board|应用到板卡'),
           button('light', 'RGB test|试灯'),

@@ -1,5 +1,5 @@
 import { fft } from '../shared/fft.mjs';
-import { amplitude, tau, byte, wrap, wavelength, microphones } from './field.mjs';
+import { amplitude, tau, byte, wrap, wavelength, microphones, centerMic } from './field.mjs';
 
 // Audio clock and filter history persist across ENV_FEED packet boundaries.
 export class AudioSource {
@@ -236,8 +236,8 @@ export class Capture {
 // Four coplanar receivers. Approximate the outgoing range by the ray from
 // the face centre. Reject inconsistent arrivals rather than inventing a depth.
 export function locate(paths) {
-  const L = paths[0];
-  if (!paths.every((v) => v > 0) || L <= 7) return null;
+  const L = paths[centerMic];
+  if (!(L > 7)) return null;
   let x,
     y,
     z = (L - 7) / 2;
@@ -248,7 +248,8 @@ export function locate(paths) {
       xy = 0,
       xr = 0,
       yr = 0;
-    for (let j = 1; j < 4; j++) {
+    for (let j = 0; j < 4; j++) {
+      if (j === centerMic || !(paths[j] > 0)) continue;
       const [a, b] = microphones[j],
         delta = paths[j] - L;
       if (Math.abs(delta) > Math.hypot(a, b)) return null;
@@ -259,35 +260,64 @@ export function locate(paths) {
       xr += a * rhs;
       yr += b * rhs;
     }
-    x = (yy * xr - xy * yr) / (xx * yy - xy * xy);
-    y = (xx * yr - xy * xr) / (xx * yy - xy * xy);
+    const det = xx * yy - xy * xy;
+    if (det < 1) return null;
+    x = (yy * xr - xy * yr) / det;
+    y = (xx * yr - xy * xr) / det;
     z = Math.sqrt(d0 * d0 - x * x - y * y) - 7;
     if (!(z >= 0)) return null;
   }
   return [x, y, z];
 }
-function arrivals(rows, traces, config, lambda, coherent) {
+function arrivals(rows, traces, peaks, config, lambda, coherent) {
   const { width, start, step } = config;
+  // Do not turn the peak of an unresponsive receiver into a range.
+  const floor = Math.max(...peaks) * 0.05;
   const phases = [];
   const ranges = traces.map((values, j) => {
-    const peak = Math.max(...values),
+    const peak = peaks[j],
       i = values.indexOf(peak);
-    if (!peak) return NaN;
+    if (peak <= floor) return NaN;
     const l = values[i - 1] || 0,
       r = values[i + 1] || 0;
     const offset = i > 0 && i + 1 < values.length ? (l - r) / (2 * (l - 2 * peak + r) || 1) : 0;
-    phases.push(Math.atan2(rows[i][j + 4], rows[i][j]));
+    phases[j] = Math.atan2(rows[i][j + 4], rows[i][j]);
     return (start + (i + offset) * step + width / 2) * lambda;
   });
-  if (coherent && phases.length === 4)
-    for (let j = 1; j < 4; j++) {
-      const fine = (lambda * (phases[j] - phases[0])) / tau;
-      ranges[j] = ranges[0] + fine + lambda * Math.round((ranges[j] - ranges[0] - fine) / lambda);
+  const ref = ranges[centerMic];
+  if (coherent && Number.isFinite(ref))
+    for (let j = 0; j < 4; j++) {
+      if (!Number.isFinite(ranges[j]) || j === centerMic) continue;
+      const fine = (lambda * (phases[j] - phases[centerMic])) / tau;
+      ranges[j] = ref + fine + lambda * Math.round((ranges[j] - ref - fine) / lambda);
     }
   return ranges;
 }
+// For a single TX facing a parallel plane, each RX sees the image of that TX.
+// Use the leading half-height crossing, not the pulse-duration-dependent peak.
+function mirrorRange({ tx, config: { start, step, width } }, traces, peaks, speed) {
+  const heights = [];
+  const floor = Math.max(4, Math.max(...peaks) * 0.1);
+  for (const [j, a] of traces.entries()) {
+    if (peaks[j] < floor) continue;
+    const half = peaks[j] / 2;
+    const i = a.findIndex((v) => v >= half);
+    if (i < 1 || i === a.length - 1) continue;
+    const g = i - 1 + (half - a[i - 1]) / (a[i] - a[i - 1]);
+    // Firmware's 95 µs t50 lag refers to the start of a 25 µs gate.
+    const us = (start + g * step + (width - 1) / 2) * 25 - 95;
+    const [x, y] = microphones[j];
+    const lateral = Math.hypot(tx[0] / 1000 - x, tx[1] / 1000 - y);
+    const path = us * speed / 1000;
+    if (path > lateral) heights.push((Math.sqrt(path * path - lateral * lateral) - tx[2] / 1000) / 2);
+  }
+  if (heights.length < 3) return;
+  heights.sort((a, b) => a - b);
+  const middle = (heights.length - 1) / 2;
+  return (heights[Math.floor(middle)] + heights[Math.ceil(middle)]) / 2;
+}
 export function analyze(c, speed, N = 512, ch = 0, coherent = false, background) {
-  const { baseband, continuous, width, start, step } = c.config;
+  const { baseband, continuous, width } = c.config;
   const rows = c.rows.slice(-N),
     n = rows.length;
   if (!continuous && background?.length === n)
@@ -314,11 +344,15 @@ export function analyze(c, speed, N = 512, ch = 0, coherent = false, background)
     const strength = rows.map((_, i) => traces.reduce((sum, y) => sum + y[i], 0));
     const peak = strength.indexOf(Math.max(...strength));
     if (strength[peak] > 0) {
-      result.paths = arrivals(rows, traces, c.config, lambda, coherent);
-      result.position = locate(result.paths);
-      const path = Number.isFinite(result.paths[0]) ? result.paths[0] : (start + peak * step + width / 2) * lambda;
-      result.tof = (1000 * path) / speed;
-      result.distance = (path - 7) / 2;
+      const peaks = traces.map((a) => Math.max(...a));
+      result.paths = arrivals(rows, traces, peaks, c.config, lambda, coherent);
+      const path = result.paths[centerMic];
+      if (Number.isFinite(path)) result.tof = (1000 * path) / speed;
+      if (c.tx) result.distance = mirrorRange(c, traces, peaks, speed);
+      else {
+        result.position = locate(result.paths);
+        if (Number.isFinite(path)) result.distance = (path - 7) / 2;
+      }
       result.strength = strength[peak];
     }
   } else if (n === N) {

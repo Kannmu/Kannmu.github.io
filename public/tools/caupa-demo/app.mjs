@@ -14,6 +14,8 @@ import {
   jointFocus,
   physical,
   wavelength,
+  microphones,
+  centerMic,
   pose,
   rotate,
   add,
@@ -57,7 +59,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       phase: 0,
       power: 128,
       on: true,
-      mic: 0,
+      mic: centerMic,
       trace: 'amplitude',
     };
   scene(s, 'haptics');
@@ -120,6 +122,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
   };
   const session = new Session(boards, fail, status);
   const linked = () => boards.filter((b) => b.link);
+  const canUseHeight = (b) => b.link && b.cal?.state === 5 && b.cal.distance >= 40 && b.cal.distance <= 250;
   let liveTimer;
   function status() {
     const active = linked(),
@@ -130,7 +133,8 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       clearInterval(liveTimer);
       liveTimer = null;
     }
-    const auxiliary = active.some((b) => b.job)
+    const calibrating = active.some((b) => b.job || b.status?.mode === 4 || b.status?.state === 7);
+    const auxiliary = calibrating
       ? t('Calibration', '校准中')
       : active.some((b) => b.solo)
         ? 'DIRECT'
@@ -152,6 +156,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     btn('run').disabled =
       !participants(boards, s).some((b) => b.enabled && b.link) ||
       session.busy ||
+      calibrating ||
       task ||
       ['sonar', 'cal'].includes(s.mode);
     btn('run').lastChild.textContent = session.running
@@ -169,10 +174,11 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
         btn(k).disabled = !!(
           session.busy ||
           task ||
-          current().job ||
+          calibrating ||
           (['solo', 'commit', 'cal', 'sync'].includes(k) && !current().link)
         );
     }
+    if (btn('calHeight')) btn('calHeight').disabled = calibrating || !canUseHeight(current());
     btn('preview').lastChild.textContent = playing ? t('Pause', '暂停') : t('Preview', '预览');
     btn('preview')
       .querySelector('use')
@@ -182,8 +188,8 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
           .querySelector('use')
           .getAttribute('href'),
       );
-    for (const k of ['sync', 'read', 'apply', 'red', 'green', 'blue', 'dark', 'light', 'micStop'])
-      if (btn(k)) btn(k).disabled = !current().link;
+    for (const k of ['read', 'apply', 'red', 'green', 'blue', 'dark', 'light', 'micStop'])
+      if (btn(k)) btn(k).disabled = calibrating || !current().link;
     if (btn('swap')) btn('swap').disabled = !session.running || !s.engine.endsWith('Seq') || s.wait;
     if (btn('target')) btn('target').disabled = !session.running || s.engine !== 'spaceSeq' || s.nodes !== 1;
     for (const k of ['addBoard', 'removeBoard', 'connect', 'disconnect'])
@@ -817,7 +823,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
         );
         if (!row[ch] && !row[ch + 4]) throw Error('I/Q = 0');
         const phi = (Math.atan2(row[ch + 4], row[ch]) * 128) / Math.PI;
-        const radial = ch === 0 ? 0 : 50;
+        const radial = Math.hypot(...microphones[ch]);
         b.suggested =
           Math.round(b.trim + phi - (Math.hypot(s.gap + 7, radial) / wavelength(b.speed)) * 256) & 255;
         set('phase', `φ ${round((phi * 360) / 256)}°   Δφ / trim ≈ ${b.suggested}`);
@@ -888,6 +894,14 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       case 'pathOut':
         csv([['x', 'y', 'z', 'jump'], ...path.map((v) => [...v.p, +v.jump])], 'path');
         return;
+      case 'calHeight':
+        if (!canUseHeight(b)) return;
+        s.height = round(b.cal.distance, 1);
+        s.layout = 'down';
+        s.center = [0, 0, s.height / 2];
+        topology();
+        notify(`H = ${s.height} mm`);
+        break;
       case 'read':
         await readTrims(b);
         selectTx(local.index);
@@ -911,7 +925,14 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
           await halt(true);
           session.check(before + 1);
         }
-        await session.calibrate(b, id === 'commit');
+        task = true;
+        status();
+        try {
+          await session.calibrate(b, id === 'commit');
+        } finally {
+          task = false;
+          status();
+        }
         break;
       }
       case 'edit':
@@ -992,6 +1013,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
         if (session.active.length) await halt(true);
         measurement = b.cap && analyze(b.cap, b.speed, s.fft, local.mic, s.coherent, b.background);
         if (id === 'toGap') {
+          if (b.cap?.tx) throw Error('D: PA9 / WAIT_SYNC');
           const gap = round((measurement?.tof * b.speed) / 1000 - 7, 1);
           if (!(gap >= 30 && gap <= 600)) throw Error('D: 30–600 mm');
           s.gap = gap;
@@ -1258,7 +1280,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
           ? 'D0–D3'
           : cap.config.continuous
             ? `${round(m.doppler)} Hz   ${round(m.velocity, 4)} m/s   ΔZ ${round(m.displacement.at(-1), 4)} mm`
-            : `${round(m.tof)} µs   ${round(m.distance)} mm`) +
+            : `${t('Peak', '峰值')} ${round(m.tof)} µs   ${cap.tx ? t('Mirror H', '镜面 H') : '≈'} ${round(m.distance)} mm`) +
         (m.position ? `  XYZ ≈ ${m.position.map((x) => round(x, 1)).join(' / ')} mm` : '') +
         (b.background ? '  − BG' : ''),
     );
@@ -1377,9 +1399,12 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
         prev = b.profile.generation;
       poll(b).then(
         () => {
-          if (b.profile.generation !== prev && b === current()) {
-            selectTx(local.index);
-            render();
+          if (b.profile.generation !== prev) {
+            dirty = true;
+            if (b === current()) {
+              selectTx(local.index);
+              render();
+            }
           }
           if (
             epoch === session.epoch &&
@@ -1401,6 +1426,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
         (error) => {
           if (epoch === session.epoch && session.active.includes(b)) session.fail(epoch, error);
           else fail(error);
+          status();
         },
       );
     }

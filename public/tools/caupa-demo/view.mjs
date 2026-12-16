@@ -1,5 +1,6 @@
 import {
   tau,
+  phase,
   rad,
   add,
   sub,
@@ -114,7 +115,10 @@ export function emitters(s, entries, includeSilent = false) {
       k = tau / wavelength(b.speed);
     frame.forEach(([ph, l], i) => {
       if ((!l && !includeSilent) || !b.enabled) return;
-      const q = [...tx[i], ...normal, k, (ph * tau) / 256, Math.sin((l * Math.PI) / 256)];
+      // Drive includes the requested correction. The stored correction estimates
+      // the inverse transmitter lag, even when bypassed or previewing a draft.
+      const acoustic = phase(ph - b.trims.channels[i].phase);
+      const q = [...tx[i], ...normal, k, (acoustic * tau) / 256, Math.sin((l * Math.PI) / 256)];
       sources.push(q);
       if (s.layout === 'down') sources.push(q.map((v, j) => (j === 2 || j === 5 ? -v : v)));
     });
@@ -187,20 +191,12 @@ export class View {
   constructor(canvas, aperture, glCanvas, onGpuError = () => {}) {
     this.c = canvas.getContext('2d');
     this.a = aperture.getContext('2d');
-    this.tmp = document.createElement('canvas');
-    this.glCanvas = glCanvas;
     this.camera = new OrbitCamera();
     this.tool = 'orbit';
-    this.id = 0;
     this.pan = [0, 0];
-    this.gl = renderer(glCanvas, (error) => {
-      this.gpuError = error;
-      onGpuError(error);
-      this.updated = true;
-    });
+    this.gl = renderer(glCanvas, onGpuError);
     glCanvas.addEventListener('caupa-webgpu-ready', () => {
       this.updated = true;
-      this.onGpuReady?.();
     });
     new ResizeObserver(() => {
       // Keep relative zoom when a mobile bottom sheet or a side panel opens.
@@ -274,18 +270,15 @@ export class View {
   }
   solve(s, entries, loc, t, w, h) {
     const orbit = s.slice === '3D';
-    if (orbit && !s.fieldVisible) {
-      this.computeInput = null;
-      return;
-    }
-    const sources = emitters(s, entries, orbit);
+    const hidden = orbit && !s.fieldVisible;
+    const sources = hidden ? [] : emitters(s, entries);
     // Relative plots are invariant to a common nonzero gain (e.g. AM).
     const peak = sources.reduce((v, a) => Math.max(v, a[8]), 0);
     if (peak) for (const a of sources) a[8] /= peak;
     const [u, v, o] = axes(s, this.pan);
     const W = Math.max(1, Math.round(Math.min(256, (w / h) * 240)));
     const input = orbit
-      ? { sources, box: fieldBox(s, entries, loc, t), n: 49 }
+      ? { sources, box: fieldBox(s, entries, loc, t), n: hidden ? 1 : 49 }
       : {
           sources,
           energy: ['potential', 'force'].includes(s.field),
@@ -296,9 +289,17 @@ export class View {
           W,
           H: Math.max(1, Math.round((W * h) / w)),
         };
-    const key = JSON.stringify(input);
-    if (key === this.key) return;
-    this.key = key;
+    // Rotating the camera and changing display layers reuse the pressure texture.
+    const prev = this.computeInput;
+    const same = (a, b) => a.every((v, i) => v === b[i]);
+    if (
+      prev && input.n === prev.n &&
+      (orbit
+        ? same(input.box.min, prev.box.min) && same(input.box.size, prev.box.size)
+        : input.energy === prev.energy && input.span === prev.span && input.W === prev.W && input.H === prev.H &&
+          same(u, prev.u) && same(v, prev.v) && same(o, prev.o)) &&
+      sources.length === prev.sources.length && sources.every((a, i) => same(a, prev.sources[i]))
+    ) return;
     this.computeInput = input;
     this.updated = true;
   }
@@ -329,11 +330,8 @@ export class View {
           return [w / 2 + x * scale, h / 2 - y * scale];
         };
     this.solve(s, entries, loc, t, w, h);
-    this.glCanvas.hidden = !this.gl;
-    if (orbit) {
-      this.gl(cam, s, entries, loc, t, null, step, w, h, playing || this.fast, null, this.computeInput);
-    } else {
-      this.gl(cam, s, entries, loc, t, null, step, w, h, playing || this.fast, null, this.computeInput);
+    this.gl(cam, s, entries, loc, t, step, w, h, playing || this.fast, this.computeInput);
+    if (!orbit) {
       const [ox, oy] = map([0, 0, 0]);
       if (s.gridVisible) {
         const d = step * scale;
@@ -380,9 +378,13 @@ export class View {
           );
         }
       }
+      const axis = { XY: 2, XZ: 1, YZ: 0 }[s.slice];
       if (s.arrayVisible)
         for (const { b, frame } of entries)
-          pose(b).tx.forEach((p, i) => dot(c, map(p), Math.max(2, 3.7 * scale), channel(...frame[i])));
+          pose(b).tx.forEach((p, i) => {
+            if (Math.abs(p[axis] - o[axis]) <= 5)
+              dot(c, map(p), Math.max(2, 3.7 * scale), channel(...frame[i]));
+          });
     }
     if (orbit && s.gridVisible) {
       const origin = entries[0]?.b.origin ?? [0, 0, 0];
@@ -394,7 +396,7 @@ export class View {
           dot(c, q, 2.5, '#78bbff');
           text(c, `${z} mm`, q[0] + 6, q[1] - 4, '#cfe6ff');
         }
-        text(c, 'Z+', end[0] + 7, end[1] - 8, '#78bbff');
+        text(c, 'Z+', end[0] - 22, end[1] - 8, '#78bbff');
       }
     }
     const period = Math.max(1, path.length - Number(s.hold));
@@ -517,7 +519,7 @@ export class View {
     dot(c, [220, 220], 211, '#334750', 1);
     this.hits = b.profile.coordinates.map(([x, y], i) => {
       const p = [220 + x * 0.0039, 220 - y * 0.0039],
-        tr = b.draft.channels[i];
+        tr = (s.mode === 'cal' ? b.draft : b.trims).channels[i];
       const [ph, l] =
         s.layer === 'trim'
           ? [tr.phase, tr.enabled ? tr.gain / 2 : 0]

@@ -303,10 +303,11 @@ test('audio samples across feeds are continuous and legal for each modulation', 
 function mock() {
   const b = board(),
     ops = [];
+  b.profile.generation = 0;
   b.link = {
     async send(op, data, flags) {
       ops.push({ op, data, flags });
-      if (op === OP.STATUS) return { mode: 0, link: 1 };
+      if (op === OP.STATUS) return { mode: 0, link: 1, generation: 0 };
       if (op === OP.SYNC_GET) return { edge: 0 };
     },
   };
@@ -330,7 +331,7 @@ test('joint trigger orders upload, MIC_START, prepared PLAY ACK; no rate change 
   assert.ok(!cmds.includes(OP.SEQ_RATE));
   b.link.send = async (op) => {
     ops.push({ op });
-    if (op === OP.STATUS) return { mode: 2 };
+    if (op === OP.STATUS) return { mode: 2, generation: 0 };
     if (op === OP.SYNC_GET) return { edge: 2 };
   };
   await poll(b);
@@ -529,4 +530,100 @@ test('segment colors and dark jumps survive independent board lighting', () => {
   assert.deepEqual(path[0].rgb, [255, 134, 54]);
   const c = compileSequence(s, b, path).chunks[0];
   assert.deepEqual([...c.slice(i * 16 + 17, i * 16 + 20)], [0, 0, 0]);
+});
+
+test('phase trims correct the command, not the predicted acoustic wavefront', () => {
+  const s = defaults(), b = board(), n = { p: s.center, amp: 128 };
+  b.sync = { phase: 245 };
+  b.bias = 33;
+  const raw = rawFrame(s, b, n, 0);
+  const model = (trims) => emitters(s, [{ b, frame: physical(raw, b, s, trims) }]);
+  const ideal = model();
+  for (const [i, c] of b.trims.channels.entries()) c.phase = i % 2 ? 249 : 121;
+  assert.notDeepEqual(physical(raw, b, s), raw);
+  for (const engine of ['direct', 'phase', 'rawSeq', 'phaseSeq', 'space', 'spaceSeq', 'env']) {
+    s.engine = engine;
+    s.calibrated = true;
+    assert.deepEqual(model(), ideal, engine);
+    s.calibrated = false;
+    if (['space', 'spaceSeq', 'env'].includes(engine)) assert.deepEqual(model(), ideal);
+    else assert.ok(Math.hypot(...pressure(model(), n.p).slice(0, 2)) < 0.1);
+  }
+  s.engine = 'direct';
+  s.calibrated = true;
+  const draft = structuredClone(b.trims);
+  draft.channels[0].phase += 8;
+  draft.channels[1].gain = 64;
+  draft.channels[2].enabled = 0;
+  const changed = model(draft);
+  assert.equal(changed.length, 83);
+  close(changed[0][7], ideal[0][7] + tau / 32);
+  assert.ok(changed[1][8] < ideal[1][8]);
+  assert.deepEqual(model(), ideal);
+});
+
+test('EEPROM generation, not a CAL_STATUS race or just a browser job, controls trim refresh', async () => {
+  const { b, session } = mock();
+  let generation = 0, state = 0, reads = 0;
+  b.link.send = async (op) => {
+    if (op === OP.STATUS) return { mode: 0, link: 1, generation, state };
+    if (op === OP.CAL_STATUS) return { state };
+    if (op === OP.CAL_READ) {
+      reads++;
+      const trims = neutral();
+      trims.channels[0].phase = generation;
+      return trims;
+    }
+  };
+  await session.calibrate(b, false);
+  state = 5;
+  await poll(b);
+  assert.ok(b.job);
+  assert.equal(reads, 0);
+  generation++;
+  await poll(b);
+  assert.equal(b.job, null);
+  assert.equal(b.trims.channels[0].phase, 1);
+  b.draft.channels[0].phase = 99;
+  await poll(b);
+  assert.equal(b.draft.channels[0].phase, 99);
+  generation++; // panel job, no CAL_START from the page
+  await poll(b);
+  assert.equal(b.draft.channels[0].phase, 2);
+  await session.calibrate(b, true);
+  state = 6;
+  await assert.rejects(poll(b), /CAL FAIL/);
+  assert.equal(b.job, null);
+  assert.equal(reads, 2);
+});
+
+test('wire-order RX2 is central, and one near-silent peripheral must not corrupt XYZ', () => {
+  const r = Math.hypot(10, -8, 95);
+  const ranges = [[-43.305, 24.994], [43.298, 24.994], [0, 0], [-0.004, -49.994]]
+    .map(([x, y]) => r + Math.hypot(x - 10, y + 8, 102));
+  close(length(sub(locate(ranges), [10, -8, 95])), 0, 1e-5);
+  const c = simulatedCapture({ ...defaults(), center: [10, -8, 95], width: 1, step: 1 }, board(), 0);
+  for (const row of c.rows) { row[1] = 1; row[5] = 0; }
+  const m = analyze(c, 343, 512, 2, true);
+  assert.ok(Number.isNaN(m.paths[1]));
+  close(length(sub(m.position, [10, -8, 95])), 0, 2);
+  assert.equal(locate([0, NaN, 197, 200]), null);
+});
+
+test('single-TX mirror distance uses the leading edge and TX offset, not pulse peak time', () => {
+  const cfg = { ...defaults(), start: 8, step: 1, width: 1 };
+  const cap = new Capture(cfg);
+  cap.tx = [-26000, -5000, 7000];
+  const delays = [[-43.305, 24.994], [43.298, 24.994], [0, 0], [-0.004, -49.994]]
+    .map(([x, y]) => Math.hypot(x + 26, y + 5, 197) / 0.343 + 95);
+  for (let i = 0; i < 48; ++i) {
+    const t = (cfg.start + i) * 25;
+    const echo = delays.map((us, j) => j === 1 ? 1 : Math.max(0, Math.min(100, 50 + (t - us) / 3)));
+    cap.rows.push([...echo, 0, 0, 0, 0]);
+  }
+  const m = analyze(cap, 343);
+  close(m.distance, 95, 0.2);
+  assert.ok(m.tof > 800);
+  for (const row of cap.rows) row[0] = 0;
+  assert.equal(analyze(cap, 343).distance, undefined);
 });

@@ -16,7 +16,7 @@ import {
   sequence,
   encodeTrims,
 } from './protocol.mjs';
-import { transform, targets, participants, rawFrame, jointFocus, phase, illumination } from './field.mjs';
+import { transform, targets, participants, rawFrame, jointFocus, phase, illumination, spatialDrive } from './field.mjs';
 import { compileSequence, options, sample } from './path.mjs';
 import { AudioSource, Capture, unpack, analyze } from './signal.mjs';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -39,7 +39,7 @@ export function drive(s, b, n, t, steer = false, live = false, joint) {
     s.taper === 'none';
   const kind = plane
     ? 3
-    : s.engine === 'space' || (env && s.beam === 'focus' && !s.iterations && s.taper === 'none')
+    : spatialDrive(s)
       ? 2
       : steer || (live && s.engine === 'phase')
         ? 1
@@ -50,36 +50,40 @@ export function drive(s, b, n, t, steer = false, live = false, joint) {
 export async function poll(b) {
   if (!b.link || b.polling) return;
   b.polling = true;
+  const job = b.job;
   try {
-    b.status = await send(b, OP.STATUS);
+    const status = await send(b, OP.STATUS);
+    b.status = status;
     b.sync = await send(b, OP.SYNC_GET);
     if (b.armed && (b.sync.edge & 2 || b.waitCapture?.rows.length)) {
       b.armed = false;
-      if (b.pendingRate && b.status.mode === 2) await send(b, OP.SEQ_RATE, b.pendingRate);
+      if (b.pendingRate && status.mode === 2) await send(b, OP.SEQ_RATE, b.pendingRate);
       b.pendingRate = null;
     }
-    if (b.status.mode === 3 && !b.env) b.env = await send(b, OP.ENV_STATUS);
-    if (b.status.mode !== 3) b.env = null;
-    if (b.job || b.status.state) b.cal = await send(b, OP.CAL_STATUS);
-    if (b.job && [5, 6].includes(b.cal.state) && b.status.mode === 0) {
-      if (b.cal.state === 6) {
+    if (status.mode === 3 && !b.env) b.env = await send(b, OP.ENV_STATUS);
+    if (status.mode !== 3) b.env = null;
+    const changed = status.generation !== b.profile.generation;
+    if (job || changed || (status.state && (status.mode === 4 || status.state !== b.cal?.state)))
+      b.cal = await send(b, OP.CAL_STATUS);
+    // The panel can calibrate without a browser job. STATUS and CAL_STATUS
+    // can also straddle a commit, so only a changed generation authorizes reload.
+    if (changed) await readTrims(b, status.generation);
+    if (job && b.job === job && !status.mode) {
+      if (b.profile.generation !== job.generation) b.job = null;
+      else if (b.cal.state === 6) {
         b.job = null;
         throw Error('CAL FAIL');
       }
-      if (b.status.generation !== b.job.generation) {
-        await readTrims(b);
-        b.job = null;
-      }
     }
-    if (b.status.mode !== 2) b.liveBytes = 0;
+    if (status.mode !== 2) b.liveBytes = 0;
   } finally {
     b.polling = false;
   }
 }
-export async function readTrims(b) {
+export async function readTrims(b, generation = b.status.generation) {
   b.trims = await send(b, OP.CAL_READ);
   b.draft = structuredClone(b.trims);
-  b.profile.generation = b.status.generation;
+  b.profile.generation = generation;
 }
 export async function connect(b, port, fail, disconnect) {
   const link = new Link(
@@ -195,9 +199,11 @@ export class Session {
     this.check(id);
     await send(b, OP.MEDIUM, medium(b));
     this.check(id);
+    const generation = b.status.generation;
     await send(b, commit ? OP.CAL_COMMIT : OP.CAL_START, data);
     this.check(id);
-    b.job = { generation: b.status.generation };
+    b.cal = null;
+    b.job = { generation };
   }
   async run(s, path, hot = false) {
     if (this.busy) return;
@@ -475,6 +481,7 @@ export class Session {
     }
     this.check(id);
     b.cap.rows = sum;
+    if (s.probe === 'single' && s.pulse) b.cap.tx = b.profile.coordinates[channel];
     return analyze(b.cap, b.speed, s.fft);
   }
 }

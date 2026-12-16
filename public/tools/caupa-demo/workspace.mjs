@@ -93,12 +93,18 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
   const map = el('map'),
     stage = el('stage'),
     drawer = el('drawer');
-  const view = new View(map, el('aperture'), el('gl'), (error) => {
+  const view = new View(map, el('aperture'), el('gl'), (error, reason) => {
     const message = el('message');
-    if (message) {
-      message.textContent = t('WebGPU is required for the acoustic workspace.', '声场工作区需要支持 WebGPU 的浏览器。');
-      message.classList.add('cp-error');
-    }
+    const detail = error.message?.split('\n')[0].slice(0, 160);
+    message.textContent = {
+      insecure: t('WebGPU requires HTTPS or localhost.', 'WebGPU 需要 HTTPS 或 localhost。'),
+      api: t('WebGPU is unavailable in this browser.', '当前浏览器未提供 WebGPU。'),
+      adapter: t('No WebGPU adapter. Check graphics acceleration and drivers.', '未找到 WebGPU 适配器，请检查图形加速和显卡驱动。'),
+      lost: t('WebGPU device lost. Reload the page.', 'WebGPU 设备已丢失，请重新加载页面。'),
+      render: t('WebGPU rendering failed', 'WebGPU 渲染失败') + (detail ? t(`: ${detail}`, `：${detail}`) : ''),
+    }[reason];
+    message.classList.add('cp-error');
+    console.error('CAUPA WebGPU:', error);
   }),
     cam = view.camera;
   const orbit = () => s.slice === '3D';
@@ -156,11 +162,9 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
           slider('opacity', 'Opacity|不透明度', 5, 100, '%') +
           `<label class="cp-check"><input type="checkbox" id="cp-projection" ${cam.perspective ? 'checked' : ''}>${t('Perspective', '透视')}</label>` +
           check('fieldVisible', 'Sound field|声场') +
-          (view.gl
-            ? (s.field === 'phase' ? '' : check('surfaces', 'Pressure surfaces|等压面')) +
-              pick('section', 'Cutaway|剖开声场', { none: 'Off|关闭', XY: 'XY', XZ: 'XZ', YZ: 'YZ' }) +
-              (s.section === 'none' ? '' : slider('cutOffset', 'From focus|距焦点', -100, 100, 'mm'))
-            : '')
+          (s.field === 'phase' ? '' : check('surfaces', 'Pressure surfaces|等压面')) +
+          pick('section', 'Cutaway|剖开声场', { none: 'Off|关闭', XY: 'XY', XZ: 'XZ', YZ: 'YZ' }) +
+          (s.section === 'none' ? '' : slider('cutOffset', 'From focus|距焦点', -100, 100, 'mm'))
         : row(
             n('span', 'Width / mm|宽度 mm', 1),
             n('offset', 'Offset / mm|偏移 mm'),
@@ -171,7 +175,7 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
       check('arrayVisible', 'Array|阵列') +
       check('targetVisible', 'Focus|焦点') +
       check('pov', 'Light trail|光轨') +
-      `<p>${t('Pressure is relative to the peak in this volume or slice.', '声压以当前体积或切片的峰值为基准。')}</p>`;
+      `<p>${t('Pressure is relative to the peak in this volume or slice. The model assumes stored phase trims cancel channel errors. Drive shows the command.', '声压以当前体积或切片的峰值为基准。模型假定已存相位补偿抵消阵元误差，发射图层显示驱动指令。')}</p>`;
     if (three)
       el('projection').onchange = (e) => {
         cam.perspective = e.target.checked;
@@ -432,11 +436,7 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
     changed(!!arrow);
   };
   reset();
-  // The CSS fallback makes the immersive workspace available immediately.
-  // Browsers that require a user gesture will reject requestFullscreen and keep
-  // the same in-page full-window presentation until the user presses the button.
+  // Enter native fullscreen only in response to the user's button press.
   full(true);
-  if (stage.requestFullscreen && !document.fullscreenElement)
-    stage.requestFullscreen().catch(() => {});
   return { view, show, render, reset, hud, escape };
 }

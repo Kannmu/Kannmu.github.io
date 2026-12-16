@@ -18,7 +18,7 @@ Object.defineProperty(navigator,'serial',{value:{async requestPort(){
       const h=(i,x)=>d.setUint16(i,x,true),w=(i,x)=>d.setUint32(i,x,true);
       if(op===1){a.set(new TextEncoder().encode('UMH-84'),12);h(8,8);h(10,84);w(12,40000);w(16,1e6);w(20,343e6);w(24,65536);w(28,gen);
         for(let i=0;i<84;i++){w(32+12*i,(i%9-4)*10000);w(36+12*i,(Math.floor(i/9)-4)*10000);w(40+12*i,7000);}}
-      if(op===98){for(let i=0;i<84;i++)a.set([i,255,1],12+i*3);a.set([255,255,255],264);}
+      if(op===98){for(let i=0;i<84;i++)a.set([gen===2?0:(i%2?132:4),255,1],12+i*3);a.set([255,255,255],264);}
       if(op===2){w(8,gen);a[32]=mode;a[33]=25;a[37]=1;}
       if(op===4){role=q[12];trim=q[13];}
       if(op===5){a[28]=role;a[30]=trim;}
@@ -31,7 +31,7 @@ Object.defineProperty(navigator,'serial',{value:{async requestPort(){
       if(op===66){for(let i=0;i<4;i++) h(16*Math.min(gates-1,5)+i*2,100);}
       if(op===68)w(0,1234);
       if(op===96||op===99)gen++;
-      if(op===97){a[12]=5;a[13]=100;}
+      if(op===97){a[12]=5;a[13]=100;d.setFloat32(4,95.5,true);}
       if(op===3||op===35) mode=0;
       if(!(flags&1)){rx.enqueue(a.slice(0,7));rx.enqueue(a.slice(7));}
     }})};return port;
@@ -81,11 +81,8 @@ def check(browser, base):
     assert box['width'] > 1300 and box['height'] > 700
     gl = page.locator('#cp-gl')
     expect(gl).to_be_visible()
-    page.wait_for_function("()=>['ready','error'].includes(document.querySelector('#cp-gl')?.dataset.webgpu) || !!document.querySelector('#cp-message')?.textContent.trim()", timeout=15000)
-    if page.locator('#cp-gl').evaluate('e=>e.dataset.webgpu === "ready"'):
-        assert gl.evaluate("e=>!!e.getContext('webgpu')")
-    else:
-        expect(gl).to_have_attribute('data-webgpu', 'error')
+    expect(gl).to_have_attribute('data-webgpu', 'ready', timeout=15000)
+    assert gl.evaluate("e=>!!e.getContext('webgpu')")
     # Camera-only gestures must never edit the model, even in a connected session.
     def drag(x, y, dx, dy, button='left'):
         page.mouse.move(x, y)
@@ -230,9 +227,29 @@ def check(browser, base):
     btn('capture').click()
     expect(page.locator('#cp-reading')).to_contain_text('1234 µs')
     mode('cal')
+    get('s.slice').select_option('XY')
+    # Compare actual pixels around the focus. The mock changes every drive
+    # phase, alternating by a half cycle, without changing the target field.
+    def focal_slice():
+        page.wait_for_timeout(200)
+        box = gl.bounding_box()
+        return page.screenshot(clip={'x': box['x'] + box['width']/2 - 90,
+                                     'y': box['y'] + box['height']/2 - 90,
+                                     'width': 180, 'height': 180})
+    before = focal_slice()
     btn('cal').click()
     expect(page.locator('#cp-cal')).to_contain_text('OK')
     expect(page.locator('#cp-info')).to_contain_text('Gen 3')
+    expect(get('local.phase')).to_have_value('4')
+    assert focal_slice() == before, 'stored compensation changed the predicted wavefront'
+    btn('neutral').click()
+    assert focal_slice() != before, 'draft or GPU field not updating'
+    btn('read').click()
+    expect(get('local.phase')).to_have_value('4')
+    assert focal_slice() == before
+    btn('calHeight').click()
+    expect(get('s.height')).to_have_value('95.5')
+    expect(gl).to_have_attribute('data-webgpu', 'ready')
     nav('device').click()
     btn('disconnect').click()
     expect(state).to_have_text('USB × 1')
@@ -245,6 +262,7 @@ def check(browser, base):
         page.locator('[data-nav="full"]').first.click()
     page.locator('a[data-tool-language]').click(force=True)
     expect(state).to_have_text('仿真')
+    expect(gl).to_have_attribute('data-webgpu', 'ready', timeout=15000)
     expect(guide.locator('li')).to_have_count(3)
     expect(guide.locator('summary')).to_contain_text('快速上手')
     nav('settings').click()
@@ -274,7 +292,7 @@ def touch_and_webgpu(browser, base):
     viewport = page.locator('#cp-map')
     expect(viewport).to_be_visible()
     expect(page.locator('#cp-gl')).to_be_visible()
-    page.wait_for_function("()=>['ready','error'].includes(document.querySelector('#cp-gl')?.dataset.webgpu) || !!document.querySelector('#cp-message')?.textContent.trim()")
+    expect(page.locator('#cp-gl')).to_have_attribute('data-webgpu', 'ready', timeout=15000)
     session = context.new_cdp_session(page)
     def touch(action, *points):
         session.send('Input.dispatchTouchEvent', {'type': action, 'touchPoints': [
@@ -290,19 +308,35 @@ def touch_and_webgpu(browser, base):
     page.locator('[data-nav=display]').tap()
     expect(page.locator('#cp-display')).to_be_visible()
     assert viewport.bounding_box()['height'] > 200
-    if page.locator('#cp-gl').get_attribute('data-webgpu') != 'error':
-        expect(page.locator('#cp-message')).to_be_empty()
+    expect(page.locator('#cp-gl')).to_have_attribute('data-webgpu', 'ready')
+    expect(page.locator('#cp-message')).to_be_empty()
     assert not errors, errors
     context.close()
+
+
+def gpu_errors(browser, base):
+    for stub, message in [
+        ("Object.defineProperty(navigator, 'gpu', {value: undefined})", 'unavailable'),
+        ("Object.defineProperty(navigator, 'gpu', {value: {requestAdapter: async()=>null}})", 'adapter'),
+        ("GPUDevice.prototype.createRenderPipelineAsync = async()=>{throw Error('WGSL test')}", 'WGSL test'),
+    ]:
+        page = browser.new_page()
+        page.add_init_script(stub)
+        page.goto(base.rstrip('/') + '/tools/caupa-demo/')
+        expect(page.locator('#cp-gl')).to_have_attribute('data-webgpu', 'error')
+        expect(page.locator('#cp-message')).to_contain_text(message)
+        page.close()
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('base')
+    parser.add_argument('--channel', default='chrome', help='Installed WebGPU browser channel')
     args = parser.parse_args()
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(args=['--enable-unsafe-swiftshader'])
+        browser = pw.chromium.launch(channel=args.channel, headless=True)
         check(browser, args.base)
         touch_and_webgpu(browser, args.base)
+        gpu_errors(browser, args.base)
         browser.close()
-    print('CAUPA: preview, files, simulated v8, bilingual offline and directory passed.')
+    print('CAUPA: WebGPU, focus pixels, errors, files, simulated v8, bilingual offline and directory passed.')

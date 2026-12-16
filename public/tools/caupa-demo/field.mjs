@@ -26,12 +26,14 @@ export function rotation([x, y, z]) {
     [-d, c * b, c * a],
   ];
 }
+// Firmware us_calibration.c, in MIC_READ / MIC_DATA wire order.
 export const microphones = [
+  [-43.305, 24.994],
+  [43.298, 24.994],
   [0, 0],
-  [0, -50],
-  [43.3, 25],
-  [-43.3, 25],
+  [-0.004, -49.994],
 ];
+export const centerMic = 2;
 export const wavelength = (speed) => speed / 40;
 export const neutral = () => ({
   channels: Array.from({ length: 84 }, () => ({ phase: 0, gain: 255, enabled: 1 })),
@@ -488,14 +490,15 @@ export function rawFrame(s, b, location, t, joint) {
     return edit && s.mode === 'raw' ? [edit.phase, edit.enabled ? edit.level : 0] : [phase(ph), byte(level, 128)];
   });
 }
+// SPACE always applies board trims, including a spatial ENV aperture.
+export const spatialDrive = (s) =>
+  s.engine === 'space' || s.engine === 'spaceSeq' ||
+  (s.engine === 'env' && s.beam === 'focus' && !s.iterations && s.taper === 'none');
 export function physical(frame, b, s, trims = b.trims, envelope = s.level) {
   const gain = byte(((['rawSeq', 'phaseSeq', 'spaceSeq'].includes(s.engine) ? 255 : s.gain) * b.master) / 255);
+  const cal = s.calibrated || spatialDrive(s);
   return frame.map(([ph, l], i) => {
-    const cal =
-        s.calibrated ||
-        ['space', 'spaceSeq'].includes(s.engine) ||
-        (s.engine === 'env' && s.beam === 'focus' && !s.iterations && s.taper === 'none'),
-      c = trims.channels[i];
+    const c = trims.channels[i];
     if (s.engine === 'phaseSeq') l = 128;
     let level = cal ? (c.enabled ? byte((l * c.gain) / 255, 128) : 0) : l;
     if (s.engine === 'env') level = level ? envelope : 0;
