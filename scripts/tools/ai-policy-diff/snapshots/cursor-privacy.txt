@@ -55,7 +55,7 @@ When personal data is no longer needed, Anysphere and its service providers will
 We implement commercially reasonable technical and organizational measures designed to protect personal data from loss, misuse, and unauthorized access, disclosure, alteration, or destruction. However, please remember that no method of transmission over the Internet or method of electronic storage is completely secure. You should use caution when deciding what information to share with the Service. We are not responsible for any circumvention of privacy settings or security features on the Service or on third-party websites linked through the Service.
 6. Your rights and choices
 Depending on where you live and the laws that apply in your country of residence, you may have certain rights in relation to your personal data. These may include the right to access, delete, correct, or transfer your personal data; to object to or restrict how we process it; or to withdraw your consent where processing is based on consent. You may also have the right to lodge a complaint with your local data protection authority.
-To exercise any of these rights, you or your authorized agent may contact us at hi@cursor.com. We may request information to verify your identity before processing your request. If we deny your request, you may appeal by emailing the same address. Anysphere will not discriminate against you for exercising any privacy rights available under applicable law.
+To exercise any of these rights, you or your authorized agent may contact us at privacy@spacexsi.com. We may request information to verify your identity before processing your request. If we deny your request, you may appeal by emailing the same address. Anysphere will not discriminate against you for exercising any privacy rights available under applicable law.
 The rights available to you may include:
 Right to know what categories of personal data we collect, the purposes for which we use it, and the types of third parties with whom we share it.
 Access and portability, meaning you can request a copy of the personal data we hold about you and, where applicable, ask us to provide it in a portable format.
@@ -82,4 +82,4 @@ Limited Use. Grok Bot's use and transfer to any other app of information receive
 8. Privacy policy changes
 We may update this Privacy Policy from time to time. When we do, we will publish an updated version and effective date at the top of this page, unless another type of notice is legally required. Your continued use of this site after any change in this Privacy Policy will constitute your acceptance of such change.
 9. Contacting us
-We encourage you to contact us at hi@cursor.com if you have any questions about this Privacy Policy.
+We encourage you to contact us at privacy@spacexsi.com if you have any questions about this Privacy Policy.

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "cadenceHours": 6,
-  "snapshotAt": "2026-12-16T05:14:05Z",
+  "snapshotAt": "2026-12-16T20:25:51Z",
   "providers": [
     {
       "id": "openai",
@@ -154,8 +154,8 @@
         "zh": "隐私政策"
       },
       "url": "https://cursor.com/privacy",
-      "snapshotAt": "2026-11-29T14:46:37Z",
-      "sha256": "67e1341155301107f4eb57610a195c783530f27e02647724bf0e936905e6a2e8"
+      "snapshotAt": "2026-12-16T20:25:51Z",
+      "sha256": "418a47117cc886ac73bf3af909be76813f6ec0a4f12dce4b4f6f100293eac909"
     },
     {
       "id": "cursor-terms",
@@ -195,6 +195,101 @@
     }
   ],
   "events": [
+    {
+      "id": "cursor-privacy-2026-12-16-ee3edb9dab5f",
+      "documentId": "cursor-privacy",
+      "providerId": "cursor",
+      "category": "privacy",
+      "observedAt": "2026-12-16T20:25:51Z",
+      "kind": "observed",
+      "sourceUrl": "https://cursor.com/privacy",
+      "previousSourceUrl": null,
+      "beforeSha256": "67e1341155301107f4eb57610a195c783530f27e02647724bf0e936905e6a2e8",
+      "afterSha256": "418a47117cc886ac73bf3af909be76813f6ec0a4f12dce4b4f6f100293eac909",
+      "counts": {
+        "added": 2,
+        "removed": 2
+      },
+      "hunks": [
+        {
+          "oldStart": 56,
+          "newStart": 56,
+          "lines": [
+            {
+              "type": "context",
+              "text": "6. Your rights and choices",
+              "oldNumber": 56,
+              "newNumber": 56
+            },
+            {
+              "type": "context",
+              "text": "Depending on where you live and the laws that apply in your country of residence, you may have certain rights in relation to your personal data. These may include the right to access, delete, correct, or transfer your personal data; to object to or restrict how we process it; or to withdraw your consent where processing is based on consent. You may also have the right to lodge a complaint with your local data protection authority.",
+              "oldNumber": 57,
+              "newNumber": 57
+            },
+            {
+              "type": "remove",
+              "text": "To exercise any of these rights, you or your authorized agent may contact us at hi@cursor.com. We may request information to verify your identity before processing your request. If we deny your request, you may appeal by emailing the same address. Anysphere will not discriminate against you for exercising any privacy rights available under applicable law.",
+              "oldNumber": 58,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "To exercise any of these rights, you or your authorized agent may contact us at privacy@spacexsi.com. We may request information to verify your identity before processing your request. If we deny your request, you may appeal by emailing the same address. Anysphere will not discriminate against you for exercising any privacy rights available under applicable law.",
+              "oldNumber": null,
+              "newNumber": 58
+            },
+            {
+              "type": "context",
+              "text": "The rights available to you may include:",
+              "oldNumber": 59,
+              "newNumber": 59
+            },
+            {
+              "type": "context",
+              "text": "Right to know what categories of personal data we collect, the purposes for which we use it, and the types of third parties with whom we share it.",
+              "oldNumber": 60,
+              "newNumber": 60
+            }
+          ]
+        },
+        {
+          "oldStart": 83,
+          "newStart": 83,
+          "lines": [
+            {
+              "type": "context",
+              "text": "We may update this Privacy Policy from time to time. When we do, we will publish an updated version and effective date at the top of this page, unless another type of notice is legally required. Your continued use of this site after any change in this Privacy Policy will constitute your acceptance of such change.",
+              "oldNumber": 83,
+              "newNumber": 83
+            },
+            {
+              "type": "context",
+              "text": "9. Contacting us",
+              "oldNumber": 84,
+              "newNumber": 84
+            },
+            {
+              "type": "remove",
+              "text": "We encourage you to contact us at hi@cursor.com if you have any questions about this Privacy Policy.",
+              "oldNumber": 85,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "We encourage you to contact us at privacy@spacexsi.com if you have any questions about this Privacy Policy.",
+              "oldNumber": null,
+              "newNumber": 85
+            }
+          ]
+        }
+      ],
+      "summary": {
+        "en": "New text: “To exercise any of these rights, you or your authorized agent may contact us at privacy@spacexsi.com. We may reque…”",
+        "zh": "新增文字：“To exercise any of these rights, you or your authorized agent may contact us at privacy@spacexsi.com. We may reque…”"
+      },
+      "summaryMethod": "diff"
+    },
     {
       "id": "openai-privacy-2026-12-16-9dd87c5227f3",
       "documentId": "openai-privacy",
