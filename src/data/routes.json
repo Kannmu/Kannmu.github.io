@@ -20,7 +20,11 @@
       "/games/white-vault/world.mjs",
       "/games/white-vault/acoustic.mjs",
       "/games/white-vault/water.mjs",
+      "/games/white-vault/water-state.mjs",
       "/games/white-vault/sound.mjs",
+      "/games/white-vault/topology.mjs",
+      "/games/white-vault/implicit.mjs",
+      "/games/white-vault/radiance.mjs",
       "/games/white-vault/walk.mjs",
       "/games/white-vault/view.mjs",
       "/games/white-vault/shaders.mjs"
@@ -47,7 +51,11 @@
       "/games/white-vault/world.mjs",
       "/games/white-vault/acoustic.mjs",
       "/games/white-vault/water.mjs",
+      "/games/white-vault/water-state.mjs",
       "/games/white-vault/sound.mjs",
+      "/games/white-vault/topology.mjs",
+      "/games/white-vault/implicit.mjs",
+      "/games/white-vault/radiance.mjs",
       "/games/white-vault/walk.mjs",
       "/games/white-vault/view.mjs",
       "/games/white-vault/shaders.mjs"

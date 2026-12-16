@@ -1,5 +1,8 @@
 import { mixUint32 } from '../shared/world-hash.mjs';
 import { field, BOX, COLUMN, ARCH_X, ARCH_Z, EYE, DOME, GROIN, POOL, SLOPE, PITCH } from './field.mjs';
+import { createPortalGraph, validatePortalGraph } from './topology.mjs';
+import { bakeRadiancePage } from './radiance.mjs';
+import { buildDistancePage } from './implicit.mjs';
 
 // A street line belongs to the whole city. Adjoining buildings need neither a
 // shared edge profile nor a tile seam: a stair street runs from door to door.
@@ -686,7 +689,17 @@ export function* buildWorld(x, z) {
     }
     yield;
   }
-  return f.finish();
+  const result = f.finish();
+  const graph = createPortalGraph(x, z, 3);
+  if (!validatePortalGraph(graph)) throw Error('Invalid White Vault portal graph');
+  result.graph = graph;
+  result.radiance = bakeRadiancePage(graph);
+  const radianceMean = result.radiance.reduce((sum, value, index) => sum + (index % 4 === 0 ? value : 0), 0) / (result.radiance.length / 4);
+  result.radianceGain = 1 + (radianceMean - 0.45) * 0.35;
+  // Keep the runtime page sparse. Higher-resolution pages are available to
+  // offline validation and can be promoted by a streaming worker later.
+  result.distancePage = buildDistancePage(result, { nx: 4, ny: 2, nz: 4, span: 76 });
+  return result;
 }
 
 export function world(x, z) {

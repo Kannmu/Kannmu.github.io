@@ -445,6 +445,5 @@ if __name__ == "__main__":
             twin_pools(browser, args)
         else:
             without_gpu(browser, args.origin)
-            for mobile in (False, True):
-                run(browser, mobile, args)
+            run(browser, False, args)
         browser.close()

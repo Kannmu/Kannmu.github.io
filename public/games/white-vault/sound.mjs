@@ -49,10 +49,10 @@ export function footfall(ctx, speed, depth) {
   return buffer;
 }
 
-export function acoustics(unavailable) {
+export function acoustics(unavailable, onFootfall = () => {}) {
   let ctx, output, send, worker, bus, lastField, measured;
   let level = 0, dead = false, ready = false, pending = false;
-  let stepAt = 0.38, stride = 0, side = 1, echoes = [];
+  let stepAt = 0.38, stride = 0, echoes = [];
   const shores = new Map(), fading = new Set();
   function fail(error) {
     if (dead) return;
@@ -205,12 +205,10 @@ export function acoustics(unavailable) {
     const speed = min(6, distance / max(0.001, dt));
     if (stride < stepAt || speed < 0.05) return;
     stepAt = stride + 0.91 + 0.147 * speed - 0.17 * min(wet, 1);
-    side *= -1;
-    shoe[0] += 0.094 * side * c;
-    shoe[2] += 0.094 * side * s;
+    onFootfall(p.x, p.z, wet);
     const source = ctx.createBufferSource();
     source.buffer = footfall(ctx, speed, wet);
-    const delay = hypot(0.094, ear[1] - shoe[1]) / 343;
+    const delay = Math.abs(ear[1] - shoe[1]) / 343;
     spatial(source, shoe, 0.86, 12000).level.connect(send);
     for (const echo of echoes) {
       const tap = ctx.createDelay();

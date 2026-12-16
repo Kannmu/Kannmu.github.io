@@ -50,7 +50,7 @@ export async function renderer(canvas, fail) {
   const directions = buffer('Hemispheres', dirs, UNIFORM),
     edges = buffer('Light paths', nearCount * rays * 4);
   const batch = buffer('Range', 16, UNIFORM),
-    bounds = buffer('Camera', 96, UNIFORM),
+    bounds = buffer('Camera', 128, UNIFORM),
     exposure = buffer('Exposure', 4);
   const sampler = gpu.createSampler({ minFilter: 'linear', magFilter: 'linear' });
   function dispatch(encoder, pipeline, groups, x, y = 1) {
@@ -73,7 +73,8 @@ export async function renderer(canvas, fail) {
     progress = 1;
   async function build(f) {
     const solids = buffer('Solids', f.packed),
-      refs = buffer('Intervals', f.refs);
+      refs = buffer('Intervals', f.refs),
+      radiance = buffer('Static radiance page', f.radiance);
     const a = buffer('Incident', probes * 32),
       b = buffer('Exitant', probes * 32);
     const scene = (p) => group(p, 0, solids, refs);
@@ -117,7 +118,7 @@ export async function renderer(canvas, fail) {
       await slice(start, 0, probes, smooth, filter, Math.ceil(Math.min(chunk, probes - start) / 64));
     }
     a.destroy();
-    return { f, solids, refs, light: b, scene: scene(develop) };
+    return { f, solids, refs, radiance, light: b, scene: scene(develop) };
   }
   function install(next) {
     previous?.light.destroy();
@@ -126,12 +127,13 @@ export async function renderer(canvas, fail) {
       previous = { ox, oz, light: current.light };
       current.solids.destroy();
       current.refs.destroy();
+      current.radiance.destroy();
       progress = 0;
     }
     current = next;
     render = null;
   }
-  function draw(player, time, dt) {
+  function draw(player, time, dt, waterSignal = [0, 0, 0, 0]) {
     if (busy >= 2) return;
     const { ox, oz } = current.f;
     const w = canvas.clientWidth,
@@ -163,7 +165,15 @@ export async function renderer(canvas, fail) {
       previous = null;
       render = null;
     }
-    render ??= group(develop, 1, current.light, bounds, film.createView(), previous?.light ?? current.light);
+    render ??= group(
+      develop,
+      1,
+      current.light,
+      bounds,
+      film.createView(),
+      previous?.light ?? current.light,
+      current.radiance,
+    );
     const anchor = previous ?? current.f;
     const { x, eye, z, yaw, pitch } = player;
     const c = Math.cos(yaw),
@@ -199,6 +209,14 @@ export async function renderer(canvas, fail) {
         0,
         oz - anchor.oz,
         progress,
+        waterSignal[0] - ox,
+        waterSignal[1] - oz,
+        waterSignal[2],
+        waterSignal[3],
+        current.f.radianceGain ?? 0.24,
+        0,
+        0,
+        0,
       ]),
     );
     const encoder = gpu.createCommandEncoder();

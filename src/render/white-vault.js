@@ -26,7 +26,6 @@ export default function whiteVault(context) {
         </div>
         <div id="controls">
           <p>${zh ? 'WASD 或方向键移动，Shift 快走。单击后移动鼠标环顾。未锁定时可拖动或按 IJKL。Esc 暂停。' : 'Walk with WASD or arrows. Hold Shift to hurry. Click to lock the mouse and look around. When unlocked, drag or use IJKL. Esc to pause.'}</p>
-          <p>${zh ? '左侧拖动行走，右侧滑动环顾。三指暂停。' : 'Drag on the left to walk, on the right to look. Tap with three fingers to pause.'}</p>
         </div>
         <nav class="site-header">
           <a href="${zh ? '/zh' : ''}/games/">${icon('arrow-left')}${zh ? '游戏目录' : 'Games'}</a>

@@ -314,10 +314,16 @@ export const image =
   geometry +
   lighting +
   /* wgsl */ `
-struct Camera {eye:vec3f,time:f32, right:vec3f,dx:f32, head:vec3f,dy:f32, gaze:vec3f,dt:f32, origin:vec4f, rebase:vec4f}
+struct Camera {eye:vec3f,time:f32, right:vec3f,dx:f32, head:vec3f,dy:f32, gaze:vec3f,dt:f32, origin:vec4f, rebase:vec4f, water:vec4f, radiance:vec4f}
 @group(1) @binding(0) var<storage,read> flux:array<Flux>;
 @group(1) @binding(1) var<uniform> cam:Camera;
 @group(1) @binding(3) var<storage,read> previous:array<Flux>;
+@group(1) @binding(4) var<storage,read> staticRadiance:array<vec4f>;
+fn pageRadiance(p:vec3f)->vec3f {
+  let uv=clamp((p.xz+vec2f(38.))/76.,vec2f(0.),vec2f(.999));
+  let cell=vec2u(uv*32.);
+  return staticRadiance[cell.x+32u*cell.y].rgb;
+}
 fn sampleFlux(old:bool,p:vec3f,n:vec3f,far:bool)->Flux {
   let g=grid(p+scale(far)*.36*n,far);let i=vec3i(floor(g));let a=fract(g);
   var pos=vec3f(0);var neg=vec3f(0);var weight=0.;
@@ -353,7 +359,7 @@ fn sampleFlux(old:bool,p:vec3f,n:vec3f,far:bool)->Flux {
   }
   let skyward=.081+smoothstep(7.,22.,p.y)*(.43+.39*n.y);
   let blend=smoothstep(.0,.02,weight);let w=blend/max(.0001,weight);
-  let distant=vec3f(skyward*(1.-blend));
+  let distant=mix(vec3f(skyward*(1.-blend)),pageRadiance(p)*.16, .24);
   return Flux(distant+pos*w,1.,distant+neg*w,0.);
 }
 // Interpolate world-space irradiance, never camera pixels. Up to four
@@ -368,7 +374,7 @@ fn indirect(p:vec3f,n:vec3f)->Flux {
     let w=select(t,1.-t,old)*select(1.-u,u,far);
     if(w>0.){let f=sampleFlux(old,q,n,far);e.pos+=w*f.pos;e.neg+=w*f.neg;}
   }
-  return e;
+  return Flux(e.pos * cam.radiance.x, e.air, e.neg * cam.radiance.x, e.pad);
 }
 // Project the obstruction interval onto the finite solar disc. A signed
 // clearance on the silhouette gives a continuous penumbra at the receiver;
@@ -558,13 +564,15 @@ fn capillary(x:vec2f,t:f32)->vec2f {
 // One slope spectrum, integrated over the ray footprint. A grazing view
 // sees a much longer strip of water than the refracted solar pencil does.
 fn wave(q:vec2f,footprint:f32)->vec2f {
-  let p=q+cam.origin.xy;let t=cam.time;
+  let p=q+vec2f(cam.origin.x,cam.origin.z);let t=cam.time;
   let a=vec2f(.94,.34);let b=vec2f(-.52,.855);let c=vec2f(.25,-.968);let d=vec2f(-.86,-.51);
   let u=p+.025*vec2f(sin(dot(p,d)*7.+t),cos(dot(p,a)*9.-t));
+  let impulse=exp(-distance(p,cam.water.xy)*.52)*cam.water.z;
   return a*(.011*cos(6.4*dot(p,a)-t*1.12))+b*(.013*cos(10.7*dot(u,b)+t*1.46))+
     (1.-smoothstep(.025,.21,footprint))*(c*(.008*cos(17.4*dot(u,c)+t*1.83))+d*(.006*cos(25.8*dot(u,d)-t*2.37)))+
     (1.-smoothstep(.01,.085,footprint))*(b*(.005*cos(39.*dot(p,b)-t*2.7))+a*(.005*cos(51.*dot(u,a)+t*3.1))+
-    d*(.004*cos(72.*dot(u,d)+t*3.6)))+capillary(p,t)*(1.-smoothstep(.008,.028,footprint));
+    d*(.004*cos(72.*dot(u,d)+t*3.6)))+capillary(p,t)*(1.-smoothstep(.008,.028,footprint))+
+    vec2f(cos(distance(p,cam.water.xy)*5.-t*4.),sin(distance(p,cam.water.xy)*5.-t*4.))*impulse*.018;
 }
 fn waterNormal(p:vec2f,t:f32,cosine:f32)->vec3f {
   let footprint=2.*cam.dy*t/(cam.origin.w*sqrt(max(.025,cosine)));

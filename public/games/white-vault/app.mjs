@@ -3,13 +3,17 @@ import { startPoint, walker, look, walk } from './walk.mjs';
 import { renderer } from './view.mjs';
 import { world, buildWorld } from './world.mjs';
 import { acoustics } from './sound.mjs';
+import { shallowWater } from './water-state.mjs';
 
 const canvas = document.querySelector('#vault');
 const menu = document.querySelector('#access');
 const volume = menu.querySelector('#volume'),
   sound = menu.querySelector('#sound');
+const waterField = shallowWater();
 const audio = acoustics(() => {
   menu.querySelector('#silent').hidden = false;
+}, (x, z, wet) => {
+  if (wet > 0.02) waterField.impulse(x, z, 0.045 + 0.08 * Math.min(1, wet));
 });
 let player;
 let releasedAt = -Infinity,
@@ -17,7 +21,7 @@ let releasedAt = -Infinity,
 let paused = false,
   failed = false,
   muted = false;
-// The shared two-thumb input accepts a detached stick: no HUD, even on touch.
+// The shared navigation contract is used with its visual controls detached.
 const stick = document.createElement('div');
 stick.append(document.createElement('i'));
 const input = navigation(
@@ -118,23 +122,6 @@ canvas.addEventListener(
   },
   { capture: true },
 );
-canvas.addEventListener(
-  'touchend',
-  () => {
-    if (!paused && !failed) audio.start();
-  },
-  { passive: true },
-);
-canvas.addEventListener(
-  'touchstart',
-  (event) => {
-    if (event.touches.length >= 3) {
-      event.preventDefault();
-      pause();
-    }
-  },
-  { passive: false },
-);
 canvas.addEventListener('keydown', (event) => {
   if (event.code === 'Tab') {
     event.preventDefault();
@@ -184,7 +171,8 @@ async function start() {
       const { f } = scene;
       const step = walk(player, f, input.axes(), dt);
       audio.update(player, f, step, dt);
-      view.draw(player, clock, dt);
+      waterField.step(dt);
+      view.draw(player, clock, dt, waterField.signal());
       if (!baking && Math.max(Math.abs(player.x - f.ox), Math.abs(player.z - f.oz)) > 14) refresh().catch(fail);
     }
     requestAnimationFrame(frame);

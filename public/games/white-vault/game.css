@@ -35,8 +35,7 @@ input{width:0;flex:1;accent-color:var(--text-primary);margin:0}
 #sound[aria-checked=true]::after{left:22px}
 p{color:var(--text-secondary);font-size:.91rem;margin:.5rem 0;line-height:1.65}
 #controls p{text-wrap:balance}
-@media not all and (any-pointer:coarse){.running #controls p:last-child{display:none}}
-@media (pointer:coarse){.running #controls p:first-child{display:none}}
+#controls p:last-child{display:none}
 #access nav{background:none;margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border-hairline)}
 a:hover{color:var(--accent-primary)}
 :focus-visible:not(canvas){outline:2px solid currentColor;outline-offset:3px}
