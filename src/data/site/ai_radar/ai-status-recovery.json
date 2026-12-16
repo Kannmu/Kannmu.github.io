@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-status-recovery",
-  "updated_at": "2026-12-16T01:33:32.436Z",
+  "updated_at": "2026-12-16T16:19:27.790Z",
   "sources": [
     {
       "name": "OpenAI",
@@ -35,7 +35,7 @@
     },
     {
       "key": "recovery_coverage",
-      "value": "42 / 46 (91%)"
+      "value": "44 / 46 (96%)"
     },
     {
       "key": "component_coverage",
@@ -43,7 +43,7 @@
     },
     {
       "key": "median_recovery_minutes",
-      "value": 62.742
+      "value": 70.994
     }
   ],
   "chart": [
@@ -177,10 +177,10 @@
         "provider": "OpenAI",
         "impact": "minor",
         "components": "Plugins",
-        "status": "identified",
+        "status": "resolved",
         "created_at": "2026-12-15T20:25:28.000Z",
-        "resolved_at": null,
-        "recovery_minutes": null
+        "resolved_at": "2026-12-16T06:57:32.000Z",
+        "recovery_minutes": 632.067
       }
     },
     {
@@ -219,10 +219,10 @@
         "provider": "OpenAI",
         "impact": "minor",
         "components": "Conversations|File uploads",
-        "status": "monitoring",
+        "status": "resolved",
         "created_at": "2026-12-14T23:26:17.000Z",
-        "resolved_at": null,
-        "recovery_minutes": null
+        "resolved_at": "2026-12-16T05:50:02.000Z",
+        "recovery_minutes": 1823.75
       }
     },
     {

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-sdk-release-gap",
-  "updated_at": "2026-12-16T01:33:32.436Z",
+  "updated_at": "2026-12-16T16:19:27.790Z",
   "sources": [
     {
       "name": "npm: replicate",
@@ -57,7 +57,7 @@
     },
     {
       "name": "PyPI: openai",
-      "url": "https://pypi.org/pypi/openai/3.69.1/json"
+      "url": "https://pypi.org/pypi/openai/3.71.0/json"
     },
     {
       "name": "npm: @google/genai",
@@ -99,11 +99,11 @@
     },
     {
       "key": "js_leading",
-      "value": 6
+      "value": 7
     },
     {
       "key": "python_leading",
-      "value": 5
+      "value": 4
     },
     {
       "key": "median_gap_days",
@@ -129,7 +129,7 @@
     },
     {
       "label": "Mistral AI",
-      "value": 12.29818
+      "value": 1.686111
     },
     {
       "label": "Pinecone",
@@ -137,7 +137,7 @@
     },
     {
       "label": "OpenAI",
-      "value": 0.01847664
+      "value": 0.007562581
     },
     {
       "label": "Google Gen AI",
@@ -219,17 +219,17 @@
     },
     {
       "id": "mistral",
-      "url": "https://www.npmjs.com/package/@mistralai/mistralai/v/4.1.0",
+      "url": "https://www.npmjs.com/package/@mistralai/mistralai/v/4.2.0",
       "cells": {
         "provider": "Mistral AI",
         "js_package": "@mistralai/mistralai",
-        "js_version": "4.1.0",
-        "js_published": "2026-12-02T08:01:18.186Z",
+        "js_version": "4.2.0",
+        "js_published": "2026-12-16T07:38:41.034Z",
         "python_package": "mistralai",
         "python_version": "3.12.0",
         "python_published": "2026-12-14T15:10:41.042850Z",
-        "leading": "Python",
-        "gap_days": 12.29818
+        "leading": "JavaScript",
+        "gap_days": 1.686111
       }
     },
     {
@@ -249,17 +249,17 @@
     },
     {
       "id": "openai",
-      "url": "https://www.npmjs.com/package/openai/v/7.74.1",
+      "url": "https://www.npmjs.com/package/openai/v/7.76.0",
       "cells": {
         "provider": "OpenAI",
         "js_package": "openai",
-        "js_version": "7.74.1",
-        "js_published": "2026-12-14T22:35:21.972Z",
+        "js_version": "7.76.0",
+        "js_published": "2026-12-16T07:03:42.954Z",
         "python_package": "openai",
-        "python_version": "3.69.1",
-        "python_published": "2026-12-14T22:08:45.590718Z",
+        "python_version": "3.71.0",
+        "python_published": "2026-12-16T06:52:49.547025Z",
         "leading": "JavaScript",
-        "gap_days": 0.01847664
+        "gap_days": 0.007562581
       }
     },
     {

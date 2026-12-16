@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-modality-map",
-  "updated_at": "2026-12-16T01:33:32.436Z",
+  "updated_at": "2026-12-16T16:19:27.790Z",
   "sources": [
     {
       "name": "OpenRouter Models API",
@@ -15,7 +15,7 @@
   "metrics": [
     {
       "key": "routes",
-      "value": 772
+      "value": 774
     },
     {
       "key": "output_modalities",
@@ -23,7 +23,7 @@
     },
     {
       "key": "tool_routes",
-      "value": 413
+      "value": 414
     },
     {
       "key": "structured_routes",
@@ -41,7 +41,7 @@
     },
     {
       "label": "decisions",
-      "value": 51
+      "value": 53
     },
     {
       "label": "speech",
@@ -4032,10 +4032,10 @@
       }
     },
     {
-      "id": "meta/muse-ember-1.1:free",
-      "url": "https://openrouter.ai/meta/muse-ember-1.1:free",
+      "id": "meta/muse-ember-1.1",
+      "url": "https://openrouter.ai/meta/muse-ember-1.1",
       "cells": {
-        "route": "meta/muse-ember-1.1:free",
+        "route": "meta/muse-ember-1.1",
         "input_modalities": "audio|file|image|text|video",
         "output_modalities": "text",
         "context_tokens": 1048576,
@@ -5481,6 +5481,34 @@
         "input_modalities": "audio",
         "output_modalities": "transcription",
         "context_tokens": null,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "nvidia/nemotron-3.5-decision-8b",
+      "url": "https://openrouter.ai/nvidia/nemotron-3.5-decision-8b",
+      "cells": {
+        "route": "nvidia/nemotron-3.5-decision-8b",
+        "input_modalities": "text",
+        "output_modalities": "decisions",
+        "context_tokens": 131072,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "nvidia/nemotron-3.5-decision-8b:free",
+      "url": "https://openrouter.ai/nvidia/nemotron-3.5-decision-8b:free",
+      "cells": {
+        "route": "nvidia/nemotron-3.5-decision-8b:free",
+        "input_modalities": "text",
+        "output_modalities": "decisions",
+        "context_tokens": 131072,
         "tool_calling": "not_listed",
         "structured_parameters": "not_listed",
         "catalog_status": "listed",
@@ -8435,7 +8463,7 @@
         "input_modalities": "image|text|video",
         "output_modalities": "text",
         "context_tokens": 262144,
-        "tool_calling": "not_listed",
+        "tool_calling": "tools",
         "structured_parameters": "structured_outputs|response_format",
         "catalog_status": "listed",
         "expires_on": null
