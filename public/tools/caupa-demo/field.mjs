@@ -100,7 +100,11 @@ export function arrange(boards, s) {
       b.angles = [0, 0, 0];
       return;
     }
-    b.origin = down ? [0, 0, s.height] : side ? [i * s.gap, i * s.dx, i * s.dy] : [i * s.dx, i * s.dy, i * s.gap];
+    b.origin = down
+      ? [0, 0, s.height]
+      : side
+        ? [i * s.gap, i * s.dx, (s.elevation ?? 0) + i * s.dy]
+        : [i * s.dx, i * s.dy, (s.elevation ?? 0) + i * s.gap];
     b.angles = down ? [180, 0, 0] : side ? [0, i ? -90 : 90, 0] : [i ? 180 : 0, 0, 0];
     if (i && !down) b.angles = add(b.angles, [s.tiltX, s.tiltY, 0]);
   });
@@ -125,6 +129,7 @@ export function defaults() {
     engine: 'direct',
     layout: 'up',
     height: 90,
+    elevation: 0,
     gap: 140,
     dx: 0,
     dy: 0,

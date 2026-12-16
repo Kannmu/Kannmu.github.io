@@ -17,9 +17,7 @@ import {
 } from './field.mjs';
 import { sample } from './path.mjs';
 import { OrbitCamera } from '../shared/orbit-camera.mjs';
-import { renderer, hardware } from './volume.mjs';
-import { heat, pressure, volume } from './pressure.mjs';
-export { pressure };
+import { renderer } from './webgpu.mjs';
 const warm = '#ff914c',
   ice = '#7cddd7',
   white = '#f5f7ef';
@@ -48,10 +46,44 @@ function text(c, msg, x, y, color = white) {
   c.font = '12px ui-monospace, monospace';
   c.fillText(msg, x, y);
 }
+function ruler(c, s, map, scale, step, w, h, u, v, o) {
+  if (!s.gridVisible) return;
+  const d = step * scale;
+  c.save();
+  c.font = '10px ui-monospace, monospace';
+  c.fillStyle = '#dce7eab8';
+  c.textAlign = 'center';
+  for (let x = ((w / 2) % d) + d; x < w - 12; x += d) {
+    const value = ((x - w / 2) / scale).toFixed(step < 1 ? 1 : 0);
+    c.fillText(`${value} mm`, x, 15);
+    c.fillStyle = '#ffffff34';
+    c.fillRect(x, 20, 1, 5);
+    c.fillStyle = '#dce7eab8';
+  }
+  c.textAlign = 'right';
+  for (let y = ((h / 2) % d) + d; y < h - 14; y += d) {
+    const value = ((h / 2 - y) / scale).toFixed(step < 1 ? 1 : 0);
+    c.fillText(`${value} mm`, w - 8, y - 3);
+    c.fillStyle = '#ffffff34';
+    c.fillRect(w - 25, y, 5, 1);
+    c.fillStyle = '#dce7eab8';
+  }
+  c.restore();
+  const boardOrigin = o;
+  const end = add(boardOrigin, [0, 0, Math.max(step * 5, 10)]);
+  const a = map(boardOrigin), b = map(end);
+  if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 8) {
+    stroke(c, [a, b], '#78bbffdd', 2);
+    const length = Math.max(step * 5, 10);
+    for (let z = step; z <= length; z += step) {
+      const q = map(add(boardOrigin, [0, 0, z]));
+      dot(c, q, 2.5, '#78bbff');
+      text(c, `${z} mm`, q[0] + 6, q[1] - 4, '#cfe6ff');
+    }
+    text(c, 'Z+', b[0] + 7, b[1] - 8, '#78bbff');
+  }
+}
 export function axes(s, pan = [0, 0]) {
-  const a = s.cutAngle * rad,
-    co = Math.cos(a),
-    si = Math.sin(a);
   if (s.slice === 'XY')
     return [
       [1, 0, 0],
@@ -63,16 +95,6 @@ export function axes(s, pan = [0, 0]) {
       [0, 1, 0],
       [0, 0, 1],
       [s.center[0] + s.offset, pan[0], pan[1]],
-    ];
-  if (s.slice === 'tilt')
-    return [
-      [1, 0, 0],
-      [0, si, co],
-      [
-        pan[0],
-        s.center[1] + s.offset + si * (pan[1] - s.center[2]),
-        s.center[2] + co * (pan[1] - s.center[2]),
-      ],
     ];
   return [
     [1, 0, 0],
@@ -113,56 +135,6 @@ function color(v) {
     i = Math.floor(t);
   return palette[i].map((x, j) => x + (palette[i + 1][j] - x) * (t - i));
 }
-function drawHeat(c, s, h, t, canvas, width, height) {
-  const { W, H, max, low, minIndex, data, energy } = h;
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext('2d'),
-    img = ctx.createImageData(W, H);
-  data.forEach(([m, a], i) => {
-    const relative = max ? m / max : 0,
-      angle = a - (s.travel ? tau * t : 0);
-    const val = energy
-      ? (m - low) / (max - low || 1)
-      : s.field === 'db'
-        ? 1 + Math.log10(relative || 1e-9) / 1.6
-        : relative;
-    let rgb =
-      s.field === 'phase'
-        ? [0, 2, 4].map((k) => (140 + 105 * Math.cos(angle + k)) * Math.min(1, relative * 6))
-        : color(s.travel && !energy ? val * (0.65 + 0.35 * Math.cos(angle)) : val);
-    if (
-      s.iso &&
-      !energy &&
-      s.field !== 'phase' &&
-      max &&
-      i > W &&
-      [0.708, 0.251].some((a) => m >= a * max && (data[i - 1][0] < a * max || data[i - W][0] < a * max))
-    )
-      rgb = [215, 243, 238];
-    img.data.set([...rgb, 255], 4 * i);
-  });
-  ctx.putImageData(img, 0, 0);
-  c.save();
-  c.scale(width / (5 * W), height / (5 * H));
-  c.drawImage(canvas, 0, 0, 5 * W, 5 * H);
-  if (energy && low < 0) dot(c, [(minIndex % W) * 5, Math.floor(minIndex / W) * 5], 7, white, 2);
-  if (s.field === 'force')
-    for (let j = 4; j < H - 1; j += 6)
-      for (let i = 4; i < W - 1; i += 6) {
-        const k = j * W + i,
-          x = i * 5,
-          y = j * 5,
-          dx = data[k - 1][0] - data[k + 1][0],
-          dy = data[k - W][0] - data[k + W][0];
-        const d = Math.hypot(dx, dy);
-        if (d < (max - low) * 0.001 || !d) continue;
-        const end = [x + (dx * 11) / d, y + (dy * 11) / d];
-        stroke(c, [[x, y], end], white);
-        dot(c, end, 1.8, white);
-      }
-  c.restore();
-}
 // Backward Euler for a unit-mass, damped spring. Stable for irregular display dt.
 export function trackParticle(prev, target, dt, frequency, damping) {
   if (!prev || dt < 0 || dt > 0.25) return { p: target.slice(), v: [0, 0, 0] };
@@ -178,13 +150,17 @@ export function trackParticle(prev, target, dt, frequency, damping) {
 export function fieldBox(s, entries, loc, t) {
   const side = s.layout === 'side',
     mirror = s.layout === 'down';
-  const min = [-72, -72, side ? -72 : 0],
-    max = [72, 72, side ? 72 : 144];
+  const elevation = s.elevation ?? 0;
+  const min = [-72, -72, side ? elevation - 72 : s.layout === 'dual' ? elevation : 0],
+    max = [72, 72, side ? elevation + 72 : s.layout === 'dual' ? elevation + s.gap : 144];
   if (side) {
     min[0] = 0;
     max[0] = s.gap;
   }
-  if (mirror || s.layout === 'dual') max[2] = mirror ? s.height : s.gap;
+  if (mirror) {
+    min[2] = 0;
+    max[2] = s.height;
+  }
   const include = (p, pad) =>
     p.forEach((v, i) => {
       if (v - pad < min[i] - 1e-6) min[i] = 32 * Math.floor((v - pad) / 32);
@@ -199,10 +175,6 @@ export function fieldBox(s, entries, loc, t) {
   if (side || s.layout === 'dual') for (const { b } of entries) for (const p of pose(b).tx) include(p, 0);
   const r = rotation(s.angles);
   for (const src of activeSources(s, t)) include(add(loc.p, rotate(r, sourcePoint(src, t))), 20);
-  if (mirror) {
-    min[2] = 0;
-    max[2] = s.height;
-  }
   return { min, size: sub(max, min) };
 }
 const colors = ['#ff8576', '#89d9a1', '#78bbff'];
@@ -211,49 +183,8 @@ const spacing = (scale) => {
   return +(base * (scale * base < 15 ? 5 : scale * base < 36 ? 2 : 1)).toPrecision(3);
 };
 
-// Without WebGL, project the same worker's voxels as a depth-sorted point cloud.
-function cloud(c, s, entries, loc, data, map, scale, step, t) {
-  if (s.gridVisible)
-    for (let j = -12; j <= 12; j++) {
-      const v = j * step;
-      stroke(c, [map([-12 * step, v, 0]), map([12 * step, v, 0])], '#91c2d125');
-      stroke(c, [map([v, -12 * step, 0]), map([v, 12 * step, 0])], '#91c2d125');
-    }
-  const points = [];
-  if (s.arrayVisible) {
-    const objects = hardware(s, entries, loc);
-    for (let i = 0; i < objects.length; i += 15) {
-      const p = map(objects.slice(i, i + 3)),
-        r = objects[i + 9] * scale;
-      if (objects[i + 11] === 2)
-        points.push([p, r, `rgb(${objects.slice(i + 12, i + 15).map((v) => v * 255)})`]);
-    }
-  }
-  if (data && s.fieldVisible) {
-    const { n, box, voxels } = data,
-      cut = 10 ** (s.cutoff / 20);
-    for (let k = 0; k < n ** 3; k++) {
-      const m = voxels[4 * k] / 255;
-      if (m <= cut) continue;
-      const f = Math.log(m / cut) / Math.log(1 / cut);
-      const p = map(box.min.map((v, i) => v + box.size[i] * (((Math.floor(k / n ** i) % n) + 0.5) / n)));
-      const a = Math.atan2(voxels[4 * k + 2] - 128, voxels[4 * k + 1] - 128) - (s.travel ? tau * t : 0);
-      const rgb =
-        s.field === 'phase'
-          ? [0, 2, 4].map((v) => 140 + 105 * Math.cos(v + a))
-          : color(s.field === 'linear' ? m : f);
-      points.push([
-        p,
-        ((scale * box.size[0]) / n) * 0.66,
-        `rgba(${rgb},${((f * f * s.opacity) / 100) * (s.travel ? 0.65 + 0.35 * Math.cos(a) : 1)})`,
-      ]);
-    }
-  }
-  for (const [p, r, fill] of points.sort(([a], [b]) => a[2] - b[2])) dot(c, p, r, fill);
-}
-
 export class View {
-  constructor(canvas, aperture, glCanvas) {
+  constructor(canvas, aperture, glCanvas, onGpuError = () => {}) {
     this.c = canvas.getContext('2d');
     this.a = aperture.getContext('2d');
     this.tmp = document.createElement('canvas');
@@ -262,22 +193,15 @@ export class View {
     this.tool = 'orbit';
     this.id = 0;
     this.pan = [0, 0];
-    const init = () => {
-      try {
-        this.gl = renderer(glCanvas);
-      } catch (error) {
-        console.warn(error);
-        this.gl = null;
-      }
-      this.updated = true;
-    };
-    init();
-    glCanvas.addEventListener('webglcontextlost', (e) => {
-      e.preventDefault();
-      this.gl = null;
+    this.gl = renderer(glCanvas, (error) => {
+      this.gpuError = error;
+      onGpuError(error);
       this.updated = true;
     });
-    glCanvas.addEventListener('webglcontextrestored', init);
+    glCanvas.addEventListener('caupa-webgpu-ready', () => {
+      this.updated = true;
+      this.onGpuReady?.();
+    });
     new ResizeObserver(() => {
       // Keep relative zoom when a mobile bottom sheet or a side panel opens.
       if (this.fit) {
@@ -287,31 +211,15 @@ export class View {
       }
       this.updated = true;
     }).observe(canvas);
-    try {
-      this.worker = new Worker(import.meta.resolve('./pressure.mjs'), { type: 'module' });
-      this.worker.onmessage = ({ data }) => {
-        if (data.id !== this.id) return;
-        this.pending = false;
-        this.result = data;
-        this.updated = true;
-      };
-      this.worker.onerror = () => {
-        this.worker.terminate();
-        this.worker = null;
-        this.pending = false;
-        this.key = null;
-        this.updated = true;
-      };
-    } catch {
-      this.worker = null;
-    }
   }
   reset(s, focus = false, boards = []) {
     const w = this.c.canvas.clientWidth || 1,
       h = this.c.canvas.clientHeight || 1;
     const extent = s.layout === 'dual' || s.layout === 'side' ? s.gap : s.layout === 'down' ? s.height : 90;
     const side = s.layout === 'side';
-    let center = side ? [extent / 2, 0, 0] : [0, 0, extent * (s.layout === 'up' ? 0.605 : 0.5)];
+    let center = side
+      ? [extent / 2, 0, s.elevation ?? 0]
+      : [0, 0, (s.elevation ?? 0) + extent * (s.layout === 'up' ? 0.605 : 0.5)];
     const height = extent + (side ? 128 : 108),
       width = side ? extent + 80 : 145;
     const points = [
@@ -340,7 +248,7 @@ export class View {
       const p = focus ? s.center : center;
       this.pan = [
         s.slice === 'YZ' ? p[1] : p[0],
-        s.slice === 'XY' ? p[1] : s.slice === 'tilt' ? s.center[2] : p[2],
+        s.slice === 'XY' ? p[1] : p[2],
       ];
       if (!focus) s.span = Math.max(148, ((extent + 64) * w) / h);
       s.offset = 0;
@@ -366,7 +274,10 @@ export class View {
   }
   solve(s, entries, loc, t, w, h) {
     const orbit = s.slice === '3D';
-    if (this.pending || (orbit && !s.fieldVisible)) return;
+    if (orbit && !s.fieldVisible) {
+      this.computeInput = null;
+      return;
+    }
     const sources = emitters(s, entries, orbit);
     // Relative plots are invariant to a common nonzero gain (e.g. AM).
     const peak = sources.reduce((v, a) => Math.max(v, a[8]), 0);
@@ -374,7 +285,7 @@ export class View {
     const [u, v, o] = axes(s, this.pan);
     const W = Math.max(1, Math.round(Math.min(256, (w / h) * 240)));
     const input = orbit
-      ? { sources, box: fieldBox(s, entries, loc, t), refine: !!this.gl }
+      ? { sources, box: fieldBox(s, entries, loc, t), n: 49 }
       : {
           sources,
           energy: ['potential', 'force'].includes(s.field),
@@ -388,13 +299,8 @@ export class View {
     const key = JSON.stringify(input);
     if (key === this.key) return;
     this.key = key;
-    if (this.worker) {
-      this.pending = true;
-      this.worker.postMessage({ ...input, id: ++this.id });
-    } else
-      this.result = orbit
-        ? volume({ ...input, n: 21, reuse: true })
-        : heat(input, 120, Math.round((120 * h) / w));
+    this.computeInput = input;
+    this.updated = true;
   }
   draw(s, entries, path, loc, t, playing) {
     this.updated = false;
@@ -423,13 +329,11 @@ export class View {
           return [w / 2 + x * scale, h / 2 - y * scale];
         };
     this.solve(s, entries, loc, t, w, h);
-    this.glCanvas.hidden = !orbit || !this.gl;
+    this.glCanvas.hidden = !this.gl;
     if (orbit) {
-      const data = this.result?.voxels ? this.result : null;
-      if (this.gl) this.gl(cam, s, entries, loc, t, data, step, w, h, playing || this.fast);
-      else cloud(c, s, entries, loc, data, map, scale, step, t);
+      this.gl(cam, s, entries, loc, t, null, step, w, h, playing || this.fast, null, this.computeInput);
     } else {
-      if (this.result?.data) drawHeat(c, s, this.result, t, this.tmp, w, h);
+      this.gl(cam, s, entries, loc, t, null, step, w, h, playing || this.fast, null, this.computeInput);
       const [ox, oy] = map([0, 0, 0]);
       if (s.gridVisible) {
         const d = step * scale;
@@ -452,6 +356,7 @@ export class View {
             '#e6f0ef22',
           );
       }
+      ruler(c, s, map, scale, step, w, h, u, v, entries[0] ? entries[0].b.origin : [0, 0, 0]);
       if (s.layout === 'down' && s.slice !== 'XY') {
         stroke(
           c,
@@ -475,9 +380,22 @@ export class View {
           );
         }
       }
-      if (s.arrayVisible && (s.slice !== 'XY' || s.layout === 'side'))
+      if (s.arrayVisible)
         for (const { b, frame } of entries)
           pose(b).tx.forEach((p, i) => dot(c, map(p), Math.max(2, 3.7 * scale), channel(...frame[i])));
+    }
+    if (orbit && s.gridVisible) {
+      const origin = entries[0]?.b.origin ?? [0, 0, 0];
+      const start = map(origin), end = map(add(origin, [0, 0, Math.max(step * 5, 10)]));
+      if (Math.hypot(end[0] - start[0], end[1] - start[1]) > 8) {
+        stroke(c, [start, end], '#78bbffdd', 2);
+        for (let z = step; z <= Math.max(step * 5, 10); z += step) {
+          const q = map(add(origin, [0, 0, z]));
+          dot(c, q, 2.5, '#78bbff');
+          text(c, `${z} mm`, q[0] + 6, q[1] - 4, '#cfe6ff');
+        }
+        text(c, 'Z+', end[0] + 7, end[1] - 8, '#78bbff');
+      }
     }
     const period = Math.max(1, path.length - Number(s.hold));
     const segments = Math.min(2048, path.length * (s.interpolation === 2 ? 4 : 1));
@@ -526,6 +444,7 @@ export class View {
           [x, y] = map(target);
         if (!Number.isFinite(x)) continue;
         this.handles.push({ x, y, point: target });
+        this.focusScreen = [x, y];
         if (s.particle) {
           const q = (this.particles[i] = trackParticle(
             this.particles[i],

@@ -58,7 +58,8 @@ import {
   locate,
   simulatedCapture,
 } from '../../../public/tools/caupa-demo/signal.mjs';
-import { emitters, pressure, trackParticle } from '../../../public/tools/caupa-demo/view.mjs';
+import { emitters, trackParticle } from '../../../public/tools/caupa-demo/view.mjs';
+import { pressure } from '../../../public/tools/caupa-demo/pressure.mjs';
 import { scene, modes, paths } from '../../../public/tools/caupa-demo/controls.mjs';
 import { Session, poll, drive } from '../../../public/tools/caupa-demo/session.mjs';
 const close = (a, b, eps = 1e-8) => assert.ok(Math.abs(a - b) < eps, `${a} ≠ ${b}`);

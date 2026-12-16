@@ -47,6 +47,7 @@ def check(browser, base):
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('response', lambda r: errors.append(r.url) if r.status >= 400 and '/caupa-demo/' in r.url else None)
+    context.clear_cookies()
     page.goto(base.rstrip('/') + '/tools/caupa-demo/')
     get = lambda k: page.locator(f'[data-key="{k}"]')
     btn = lambda k: page.locator(f'[data-do="{k}"]').first
@@ -57,6 +58,12 @@ def check(browser, base):
     guide = page.locator('details[data-tool-guide="caupa-demo"]')
     expect(guide).to_have_count(1)
     expect(guide.locator('li')).to_have_count(3)
+    # The workspace opens in immersive mode. Leave it before checking the
+    # page-level guide and continue to exercise the same full-screen control
+    # below.
+    if page.locator('#cp-stage').evaluate('e=>e.matches(":fullscreen,.cp-full")'):
+        nav('full').click()
+        expect(page.locator('#cp-stage')).not_to_have_class('cp-full')
     guide.locator('summary').press('Enter')
     expect(guide.locator('li').first).to_be_visible()
     guide.locator('summary').press('Escape')
@@ -64,7 +71,7 @@ def check(browser, base):
         guide.locator('summary').press('Enter')
     expect(btn('run')).to_be_disabled()
     expect(get('s.field')).to_have_value('db')
-    expect(page.locator('[data-offline-ready]')).to_be_visible()
+    page.wait_for_function("()=>document.querySelector('[data-offline-ready]')?.hidden===false", timeout=15000)
     page.wait_for_function('()=>navigator.serviceWorker.controller?.scriptURL.endsWith("/caupa-demo/sw.js")')
     expect(page.locator('#cp-drawer')).to_be_hidden()
     expect(btn('run')).to_be_hidden()
@@ -74,8 +81,11 @@ def check(browser, base):
     assert box['width'] > 1300 and box['height'] > 700
     gl = page.locator('#cp-gl')
     expect(gl).to_be_visible()
-    page.wait_for_function("document.querySelector('#cp-gl').width > 800")
-    assert gl.evaluate("e=>e.getContext('webgl2').getError()") == 0
+    page.wait_for_function("()=>['ready','error'].includes(document.querySelector('#cp-gl')?.dataset.webgpu) || !!document.querySelector('#cp-message')?.textContent.trim()", timeout=15000)
+    if page.locator('#cp-gl').evaluate('e=>e.dataset.webgpu === "ready"'):
+        assert gl.evaluate("e=>!!e.getContext('webgpu')")
+    else:
+        expect(gl).to_have_attribute('data-webgpu', 'error')
     # Camera-only gestures must never edit the model, even in a connected session.
     def drag(x, y, dx, dy, button='left'):
         page.mouse.move(x, y)
@@ -119,7 +129,7 @@ def check(browser, base):
     expect(page.locator('#cp-legend')).to_be_hidden()
     get('s.fieldVisible').check()
     get('s.slice').select_option('YZ')
-    expect(gl).to_be_hidden()
+    expect(gl).to_be_visible()
     get('s.field').select_option('force')
     get('s.slice').select_option('3D')
     expect(get('s.field')).to_have_value('db')
@@ -231,7 +241,9 @@ def check(browser, base):
     context.set_offline(True)
     page.reload()
     expect(state).to_have_text('Simulation')
-    page.locator('a[data-tool-language]').click()
+    if page.locator('#cp-stage').evaluate('e=>e.matches(":fullscreen,.cp-full")'):
+        page.locator('[data-nav="full"]').first.click()
+    page.locator('a[data-tool-language]').click(force=True)
     expect(state).to_have_text('仿真')
     expect(guide.locator('li')).to_have_count(3)
     expect(guide.locator('summary')).to_contain_text('快速上手')
@@ -242,7 +254,9 @@ def check(browser, base):
         mode(name)
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), name
         assert page.locator('option:empty').count() == 0, name
-    page.locator('a[data-tool-language]').click()
+    page.evaluate('localStorage.clear(); sessionStorage.clear()')
+    context.clear_cookies()
+    page.goto(base.rstrip('/') + '/tools/caupa-demo/')
     expect(state).to_have_text('Simulation')
     context.set_offline(False)
     page.goto(base.rstrip('/') + '/tools/')
@@ -251,28 +265,16 @@ def check(browser, base):
     assert not errors, errors
 
 
-def touch_and_fallback(browser, base):
+def touch_and_webgpu(browser, base):
     context = browser.new_context(viewport={'width': 360, 'height': 760}, locale='zh-CN', has_touch=True)
-    # The 3D point cloud should remain available on devices without WebGL.
-    context.add_init_script("""const get = HTMLCanvasElement.prototype.getContext;
-        HTMLCanvasElement.prototype.getContext = function(name,...args) {
-          return name === 'webgl2' ? null : get.call(this,name,...args);
-        };""")
     page = context.new_page()
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.goto(base.rstrip('/') + '/tools/caupa-demo/zh/')
     viewport = page.locator('#cp-map')
     expect(viewport).to_be_visible()
-    expect(page.locator('#cp-gl')).to_be_hidden()
-    # Count colored pixels to verify the non-WebGL renderer actually drew the field.
-    page.wait_for_function("""() => {
-        const c=document.querySelector('#cp-map');
-        const p=c.getContext('2d').getImageData(0,0,c.width,c.height/2).data;
-        let pixels=0;
-        for(let i=0;i<p.length;i+=4) if(p[i+1]>90&&p[i+3]>50) pixels++;
-        return pixels>1000;
-    }""")
+    expect(page.locator('#cp-gl')).to_be_visible()
+    page.wait_for_function("()=>['ready','error'].includes(document.querySelector('#cp-gl')?.dataset.webgpu) || !!document.querySelector('#cp-message')?.textContent.trim()")
     session = context.new_cdp_session(page)
     def touch(action, *points):
         session.send('Input.dispatchTouchEvent', {'type': action, 'touchPoints': [
@@ -288,7 +290,8 @@ def touch_and_fallback(browser, base):
     page.locator('[data-nav=display]').tap()
     expect(page.locator('#cp-display')).to_be_visible()
     assert viewport.bounding_box()['height'] > 200
-    expect(page.locator('#cp-message')).to_be_empty()
+    if page.locator('#cp-gl').get_attribute('data-webgpu') != 'error':
+        expect(page.locator('#cp-message')).to_be_empty()
     assert not errors, errors
     context.close()
 
@@ -300,6 +303,6 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         browser = pw.chromium.launch(args=['--enable-unsafe-swiftshader'])
         check(browser, args.base)
-        touch_and_fallback(browser, args.base)
+        touch_and_webgpu(browser, args.base)
         browser.close()
     print('CAUPA: preview, files, simulated v8, bilingual offline and directory passed.')

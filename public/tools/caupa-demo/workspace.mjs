@@ -62,7 +62,7 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
     <div id="cp-viewport">
       <canvas id="cp-gl" aria-hidden="true"></canvas>
       <canvas id="cp-map" tabindex="0" aria-label="${t('Acoustic field. Drag to rotate. Arrows move the focus. Home resets the view.', '三维声场。拖动旋转，方向键移动焦点，Home 复位视角。')}"></canvas>
-      <div id="cp-slice">${menu('layers', pick('slice', 'View|视角', { '3D': '3D', XY: 'XY', XZ: 'XZ', YZ: 'YZ', tilt: 'Oblique|斜切' }))}</div>
+      <div id="cp-slice">${menu('layers', pick('slice', 'View|视角', { '3D': '3D', XY: 'XY', XZ: 'XZ', YZ: 'YZ' }))}</div>
       <div id="cp-axes">${['X', 'Y', 'Z'].map((a, i) => `<button type="button" data-nav="${a}" title="${label(['Side|侧视', 'Front|前视', 'Top|俯视'][i])}">${a}</button>`).join('')}</div>
       <div class="cp-rail">
         <div>${key('orbit', 'orbit', 'Rotate (R)|旋转 (R)')}${key('pan', 'hand', 'Pan (H)|平移 (H)')}${key('move', 'move', 'Move focus (G)|移动焦点 (G)')}</div>
@@ -70,6 +70,7 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
         <div>${key('help', ...panels.help)}</div>
       </div>
       <div id="cp-hint"></div><output role="status" id="cp-message"></output>
+      <output id="cp-focus-coord" aria-live="polite"></output>
       <div id="cp-legend"><div><span></span><span></span></div><i></i></div>
       <button id="cp-xyz" type="button" data-nav="settings" title="${t('Edit coordinates', '编辑坐标')}"></button>
     </div>
@@ -92,7 +93,13 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
   const map = el('map'),
     stage = el('stage'),
     drawer = el('drawer');
-  const view = new View(map, el('aperture'), el('gl')),
+  const view = new View(map, el('aperture'), el('gl'), (error) => {
+    const message = el('message');
+    if (message) {
+      message.textContent = t('WebGPU is required for the acoustic workspace.', '声场工作区需要支持 WebGPU 的浏览器。');
+      message.classList.add('cp-error');
+    }
+  }),
     cam = view.camera;
   const orbit = () => s.slice === '3D';
   let open = '',
@@ -157,7 +164,7 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
         : row(
             n('span', 'Width / mm|宽度 mm', 1),
             n('offset', 'Offset / mm|偏移 mm'),
-            s.slice === 'tilt' ? n('cutAngle', '°') : '',
+            '',
           ) + (['linear', 'db'].includes(s.field) ? check('iso', 'Contours|等压线') : '')) +
       (['potential', 'force'].includes(s.field) ? '' : check('travel', 'Slow waves|慢放行波')) +
       check('gridVisible', 'Grid|网格') +
@@ -177,6 +184,20 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
   function hud() {
     const xyz = s.center.map((v, i) => `${'XYZ'[i]} ${+v.toFixed(2)}`).join('   ') + ' mm';
     if (el('xyz').textContent !== xyz) el('xyz').textContent = xyz;
+    const focus = el('focus-coord');
+    if (focus) {
+      const age = view.focusActivity ? performance.now() - view.focusActivity : Infinity;
+      if (view.focusScreen && age < 950) {
+        const opacity = age < 130 ? Math.min(1, age / 90) : age < 280 ? 1 : Math.max(0, 1 - (age - 280) / 670);
+        focus.hidden = false;
+        focus.style.left = `${Math.min(86, Math.max(14, (view.focusScreen[0] / Math.max(1, map.clientWidth)) * 100))}%`;
+        focus.style.top = `${Math.min(82, Math.max(18, (view.focusScreen[1] / Math.max(1, map.clientHeight)) * 100))}%`;
+        focus.style.opacity = String(opacity);
+        focus.textContent = s.center.map((v, i) => `${'XYZ'[i]} ${+v.toFixed(2)}`).join('   ') + ' mm';
+      } else {
+        focus.hidden = true;
+      }
+    }
     if (orbit())
       for (const [i, id] of ['X', 'Y', 'Z'].entries()) {
         const a = nav(id),
@@ -208,12 +229,13 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
       legend.querySelector('span:last-child').textContent = b;
     }
   }
-  function changed() {
+  function changed(focus = false) {
     if (!hideHint) {
       hideHint = true;
       updateTools();
     }
     view.updated = view.fast = true;
+    if (focus) view.focusActivity = performance.now();
     clearTimeout(settle);
     settle = setTimeout(() => {
       view.fast = false;
@@ -344,13 +366,13 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
     pointers.set(e.pointerId, [x, y]);
     if (drag.mode === 'pan') view.shift(s, dx, dy);
     else if (drag.mode === 'orbit') cam.angles(cam.yaw - dx * 0.4, cam.pitch + dy * 0.4);
-    else if (orbit() && drag.axis) {
+    else if (drag.axis) {
       const p = [...drag.origin];
       p[drag.axis.i] += drag.axis.distance(x - drag.x, y - drag.y);
       edit(p);
     } else if (orbit()) edit(add(s.center, cam.delta(dx, dy, map.clientHeight, drag.z)));
     else slice(x, y);
-    changed();
+    changed(drag?.mode === 'move');
   };
   map.onpointerup =
     map.onpointercancel =
@@ -369,7 +391,7 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
     if (!orbit() || view.tool === 'move') return;
     const [x, y] = point(e);
     view.shift(s, map.clientWidth / 2 - x, map.clientHeight / 2 - y);
-    changed();
+      changed(true);
   };
   map.onkeydown = (e) => {
     if (e.ctrlKey || e.metaKey) return;
@@ -407,8 +429,14 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
     } else if (id) command(id);
     else return;
     e.preventDefault();
-    changed();
+    changed(!!arrow);
   };
   reset();
+  // The CSS fallback makes the immersive workspace available immediately.
+  // Browsers that require a user gesture will reject requestFullscreen and keep
+  // the same in-page full-window presentation until the user presses the button.
+  full(true);
+  if (stage.requestFullscreen && !document.fullscreenElement)
+    stage.requestFullscreen().catch(() => {});
   return { view, show, render, reset, hud, escape };
 }

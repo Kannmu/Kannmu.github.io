@@ -83,6 +83,7 @@ const scenes = {
   volume: {
     engine: 'spaceSeq',
     layout: 'dual',
+    height: 0,
     center: [0, 0, 70],
     path: 'cube',
     paint: 'height',
@@ -223,11 +224,12 @@ export function controls(ctx) {
         side: 'Opposed X|左右对置',
         free: 'Free 6-DoF|自由位姿',
       }),
-      s.layout === 'down'
-        ? n('height', 'H / mm', 10, 500, 0.1)
-        : ['dual', 'side'].includes(s.layout)
-          ? n('gap', 'D / mm', 30, 600, 0.1)
-          : '',
+      ['down', 'dual', 'side'].includes(s.layout)
+        ? row(
+            n(s.layout === 'down' ? 'height' : 'elevation', 'H / mm', 0, 500, 0.1),
+            ['dual', 'side'].includes(s.layout) ? n('gap', 'D / mm', 30, 600, 0.1) : '',
+          )
+        : '',
     ) +
     (['dual', 'side'].includes(s.layout)
       ? row(n('dx', 'dX / mm'), n('dy', 'dY / mm')) + row(n('tiltX', 'Δ Roll / °'), n('tiltY', 'Δ Pitch / °'))
