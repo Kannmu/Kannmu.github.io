@@ -37,8 +37,8 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
     ['Pan|平移', 'Right drag / Shift + drag|右键拖动 / Shift + 拖动'],
     ['Zoom|缩放', 'Scroll / pinch|滚轮 / 双指捏合'],
     ['Center here|此处归中', 'Double-click|双击'],
-    ['Move focus|移动焦点', 'Drag crosshair|拖动准星'],
-    ['Move along axis|沿轴移动', 'G → drag X, Y, Z|G → 拖动 X、Y、Z'],
+    ['Move focus|移动焦点', 'Drag crosshair|拖动准星', true],
+    ['Move along axis|沿轴移动', 'G → drag X, Y, Z|G → 拖动 X、Y、Z', true],
     ['Orbit / pan|旋转 / 平移', 'R / H'],
     ['Frame focus|焦点归中', 'F'],
     ['Reset view|复位视角', 'Home / 0'],
@@ -47,21 +47,22 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
     ['Orbit by 10°|旋转 10°', 'Alt + ← ↑ ↓ →'],
     ['Pan|平移', 'Alt + Shift + ← ↑ ↓ →'],
     ['Zoom|缩放', '+ / −'],
-    ['XY / Z · 1 mm', '← ↑ ↓ → / PgUp PgDn'],
-    ['Fine step|微调', 'Shift · 0.1 mm'],
-    ['Preview / stop|预览 / 停发', 'Space|空格'],
+    ['XY / Z · 1 mm', '← ↑ ↓ → / PgUp PgDn', true],
+    ['Fine step|微调', 'Shift · 0.1 mm', true],
+    ['Preview / stop|预览 / 停发', 'Space|空格', true],
     ['E-stop|急停', 'Esc'],
   ];
   root.innerHTML = `<div id="cp-stage">
     <div class="cp-bar">
       <div class="cp-cluster" id="cp-mode">${menu('cube', pick('mode', 'Experiment|实验', modes))}
-        ${button('preview', 'Preview|预览', 'play', true)}<strong id="cp-state"></strong></div>
+        ${button('preview', 'Preview|预览', 'play', true)}${button('depth', 'Start|启动', 'play', true)}<strong id="cp-state"></strong></div>
       <div class="cp-cluster" id="cp-live" hidden>${button('run', 'Run on device|实机运行', 'activity', true)}${button('stop', 'Stop|停发', 'square')}${button('hard', 'E-stop|急停')}</div>
       <div class="cp-cluster cp-tabs">${['settings', 'display', 'monitor', 'device'].map((id) => key(id, ...panels[id], true)).join('')}${key('full', 'expand', 'Full screen|全屏')}</div>
     </div>
     <div id="cp-viewport">
       <canvas id="cp-gl" aria-hidden="true"></canvas>
       <canvas id="cp-map" tabindex="0" aria-label="${t('Acoustic field. Drag to rotate. Arrows move the focus. Home resets the view.', '三维声场。拖动旋转，方向键移动焦点，Home 复位视角。')}"></canvas>
+      <div id="cp-cloud" hidden></div><div id="cp-cursor" hidden></div>
       <div id="cp-slice">${menu('layers', pick('slice', 'View|视角', { '3D': '3D', XY: 'XY', XZ: 'XZ', YZ: 'YZ' }))}</div>
       <div id="cp-axes">${['X', 'Y', 'Z'].map((a, i) => `<button type="button" data-nav="${a}" title="${label(['Side|侧视', 'Front|前视', 'Top|俯视'][i])}">${a}</button>`).join('')}</div>
       <div class="cp-rail">
@@ -87,13 +88,15 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
         <output id="cp-metrics"></output>
       </section>
       <section id="cp-device" hidden><div id="cp-ports"></div><div id="cp-board"></div><h3>${t('Device status', '设备遥测')}</h3><output id="cp-info"></output></section>
-      <section id="cp-help" hidden><dl>${shortcuts.map(([a, b]) => `<dt>${label(a)}</dt><dd>${label(b)}</dd>`).join('')}</dl></section>
+      <section id="cp-help" hidden><dl></dl></section>
     </aside>
     </div><input hidden type="file" id="cp-file">`;
   const map = el('map'),
     stage = el('stage'),
     drawer = el('drawer');
+  const fieldLabel = map.getAttribute('aria-label');
   const view = new View(map, el('aperture'), el('gl'), (error, reason) => {
+    if (s.mode === 'depth') return;
     const message = el('message');
     const detail = error.message?.split('\n')[0].slice(0, 160);
     message.textContent = {
@@ -132,7 +135,9 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
     el('axes').hidden = !orbit();
     for (const k of ['orbit', 'move', 'pan']) nav(k).setAttribute('aria-pressed', String(k === view.tool));
     map.dataset.tool = view.tool;
-    el('hint').textContent = s.draw
+    el('hint').textContent = s.mode === 'depth'
+      ? t('Drag to rotate. Hover over an echo to read its position.', '拖动旋转，悬停在回波上查看坐标')
+      : s.draw
       ? t('Draw a path', '拖动绘制轨迹')
       : view.tool === 'move'
         ? t('Drag to move focus', '拖动移动焦点')
@@ -148,9 +153,21 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
   }
   function render() {
     const three = orbit();
+    const depth = s.mode === 'depth';
+    for (const e of [el('slice'), el('gl'), nav('move'), nav('monitor'),
+      root.querySelector('[data-do="run"]'), root.querySelector('[data-do="preview"]')]) e.hidden = depth;
+    root.querySelector('[data-do="depth"]').hidden = el('cloud').hidden = !depth;
+    el('help').firstElementChild.innerHTML = shortcuts.filter(([, , fieldOnly]) => !depth || !fieldOnly)
+      .map(([a, b]) => `<dt>${label(a)}</dt><dd>${label(b)}</dd>`).join('');
+    el('cursor').hidden = true;
+    map.setAttribute('aria-label', depth ? t('3D ultrasound echoes. Drag to rotate. Home resets the view.', '三维超声回波。拖动旋转，Home 复位。') : fieldLabel);
     const slider = (k, l, lo, hi, unit) =>
       `<label class="cp-range"><span>${label(l)} <b>${s[k]} ${unit}</b></span><input type="range" min="${lo}" max="${hi}" step="1" data-key="s.${k}" value="${s[k]}" data-unit="${unit}"></label>`;
-    el('options').innerHTML =
+    const projection = `<label class="cp-check"><input type="checkbox" id="cp-projection" ${cam.perspective ? 'checked' : ''}>${t('Perspective', '透视')}</label>`;
+    el('options').innerHTML = depth ?
+      slider('contrast', 'Min. echo contrast|最低回波对比度', 7, 20, 'dB') + projection +
+      check('gridVisible', 'Range grid|距离网格') +
+      `<p>${t('Two receivers must exceed the threshold. Color shows range. Larger dots have higher contrast.', '至少两路超过阈值才显示。颜色表示距离，点越大，回波对比度越高。')}</p>` :
       pick('field', 'Field|声场', {
         db: 'Pressure / dB|声压 dB',
         linear: 'Magnitude|声压幅值',
@@ -160,7 +177,7 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
       (three
         ? slider('cutoff', 'Show above|显示阈值', -40, -3, 'dB') +
           slider('opacity', 'Opacity|不透明度', 5, 100, '%') +
-          `<label class="cp-check"><input type="checkbox" id="cp-projection" ${cam.perspective ? 'checked' : ''}>${t('Perspective', '透视')}</label>` +
+          projection +
           check('fieldVisible', 'Sound field|声场') +
           (s.field === 'phase' ? '' : check('surfaces', 'Pressure surfaces|等压面')) +
           pick('section', 'Cutaway|剖开声场', { none: 'Off|关闭', XY: 'XY', XZ: 'XZ', YZ: 'YZ' }) +
@@ -181,7 +198,7 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
         cam.perspective = e.target.checked;
         view.updated = true;
       };
-    el('xyz').hidden = s.mode === 'cal';
+    el('xyz').hidden = depth || s.mode === 'cal';
     refresh('s.slice');
     updateTools();
   }
@@ -216,13 +233,14 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
     const legend = el('legend'),
       cut = orbit() ? s.cutoff : -32;
     legend.hidden = orbit() && !s.fieldVisible;
-    const id = s.field + cut + orbit();
+    const depth = s.mode === 'depth';
+    const id = depth ? `depth${s.near}/${s.far}` : s.field + cut + orbit();
     if (legend.dataset.key !== id) {
       legend.dataset.key = id;
-      legend.dataset.field = s.field;
+      legend.dataset.field = depth ? 'depth' : s.field;
       legend.classList.toggle('cp-slice', !orbit());
       const [a, b] =
-        s.field === 'db'
+        depth ? [`${s.near} m`, `${s.far} m`] : s.field === 'db'
           ? [`${cut}`, '0 dB']
           : s.field === 'linear'
             ? ['0', '1']
@@ -234,6 +252,7 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
     }
   }
   function changed(focus = false) {
+    el('cursor').hidden = true;
     if (!hideHint) {
       hideHint = true;
       updateTools();
@@ -263,6 +282,7 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
   }
   document.addEventListener('fullscreenchange', () => full(document.fullscreenElement === stage));
   function command(id, source) {
+    if (s.mode === 'depth' && id === 'move') return;
     if (panels[id] || id === 'close') return show(id === open || id === 'close' ? '' : id, source);
     if (id === 'full') {
       if (document.fullscreenElement) void document.exitFullscreen();
@@ -321,6 +341,7 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
     edit(slicePoint(s, x / w - 0.5, (h / 2 - y) / w, view.pan));
   }
   map.oncontextmenu = (e) => e.preventDefault();
+  map.onpointerleave = () => (el('cursor').hidden = true);
   map.onwheel = (e) => {
     e.preventDefault();
     view.zoom(s, Math.exp(clamp(e.deltaY * (e.deltaMode ? 16 : 1) * 0.0015, -0.5, 0.5)), ...point(e));
@@ -328,6 +349,7 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
   };
   map.onpointerdown = (e) => {
     if (e.button > 2) return;
+    el('cursor').hidden = true;
     e.preventDefault();
     map.focus({ preventScroll: true });
     map.setPointerCapture(e.pointerId);
@@ -351,6 +373,14 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
     const prev = pointers.get(e.pointerId),
       [x, y] = point(e);
     if (!prev) {
+      if (s.mode === 'depth') {
+        const hit = view.returns?.findLast(({ screen: [u, v] }) => Math.hypot(x - u, y - v) < 10);
+        const cursor = el('cursor');
+        cursor.hidden = !hit;
+        if (hit) cursor.textContent = hit.xyz.map((v, i) => `${'XYZ'[i]} ${v.toFixed(2)}`).join('  ') +
+          ` m\nR ${hit.range.toFixed(2)} m   +${hit.db.toFixed(1)} dB`;
+        return;
+      }
       const near = (p) => Math.hypot(x - p.x, y - p.y) < 18;
       map.classList.toggle('cp-hit', !!(view.arrows?.some(near) || view.handles?.some(near)));
       return;
@@ -429,7 +459,7 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
       if (e.altKey) {
         if (e.shiftKey || !orbit()) view.shift(s, arrow[0] * 24, -arrow[1] * 24);
         else cam.angles(cam.yaw + arrow[0] * 10, cam.pitch + arrow[1] * 10);
-      } else edit(add(s.center, mul(arrow, e.shiftKey ? 0.1 : 1)));
+      } else if (s.mode !== 'depth') edit(add(s.center, mul(arrow, e.shiftKey ? 0.1 : 1)));
     } else if (id) command(id);
     else return;
     e.preventDefault();

@@ -8,7 +8,7 @@ window.ports=[];
 Object.defineProperty(navigator,'serial',{value:{async requestPort(){
   const log=[];ports.push(log);
   let rx,mode=0,role=0,trim=0,gen=2,gates=0,buffer=0;
-  const port={async open(){},async close(){},readable:new ReadableStream({start(c){rx=c}}),
+  const port={async open(){},async close(){},readable:new ReadableStream({start(c){rx=c;window.unplug=()=>c.close()}}),
     writable:new WritableStream({write(q){
       const u=new DataView(q.buffer,q.byteOffset,q.byteLength),op=q[2],flags=q[10];
       if(u.getUint16(0,true)!==0x384d||q.length!==12+u.getUint16(8,true)) throw Error('header');
@@ -268,8 +268,12 @@ def check(browser, base):
     nav('settings').click()
     expect(viewport).to_be_visible()
     expect(gl).to_be_visible()
-    for name in ['audio','reflect','tweezers','volume','force','sonar','raw','cal','haptics']:
+    for name in ['audio','reflect','tweezers','volume','force','sonar','depth','raw','cal','haptics']:
         mode(name)
+        if name == 'depth':
+            expect(btn('depth')).to_have_text('启动')
+            expect(page.locator('#cp-cloud')).to_contain_text('0 点')
+            expect(gl).to_be_hidden()
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), name
         assert page.locator('option:empty').count() == 0, name
     page.evaluate('localStorage.clear(); sessionStorage.clear()')
@@ -280,6 +284,68 @@ def check(browser, base):
     page.goto(base.rstrip('/') + '/tools/')
     expect(page.locator('a[href="/tools/caupa-demo/"]').first).to_be_visible()
     context.close()
+    assert not errors, errors
+
+
+def depth_scan(browser, base):
+    page = browser.new_page(service_workers='block')
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.add_init_script(MOCK)
+    page.goto(base.rstrip('/') + '/tools/caupa-demo/')
+    mode = page.locator('[data-key="s.mode"]')
+    mode.select_option('depth')
+    start = page.locator('[data-do=depth]')
+    points = page.locator('[data-do=points]')
+    cloud = page.locator('#cp-cloud')
+    expect(start).to_have_text('Start')
+    expect(points).to_be_disabled()
+    assert page.evaluate('ports.length') == 0
+    page.locator('[data-key="s.rings"]').select_option('1')
+    speed = page.locator('[data-key="b.speed"]')
+    speed.fill('344')
+    speed.press('Tab')
+    start.press('Enter')
+    expect(start).to_be_disabled()
+    expect(speed).to_have_value('344')
+    expect(page.locator('#cp-depth-stats')).to_contain_text('≈ 2.4 cm')
+    expect(page.locator('#cp-depth-stats')).to_contain_text('4/4')
+    expect(cloud).to_contain_text('7 points')
+    expect(cloud).to_contain_text('s/sweep')
+    expect(page.locator('[data-key="s.refine"]')).to_be_disabled()
+    assert page.evaluate('ports[0].filter(([op])=>op===35).length') == 1
+    expect(page.locator('[data-key="s.near"]')).to_be_disabled()
+    page.locator('#cp-map').press('7')
+    page.locator('[data-do=stop]').click()
+    expect(page.locator('#cp-message')).to_have_text('STOP')
+    frozen = cloud.inner_text()
+    with page.expect_download() as export:
+        points.click()
+    rows = export.value.path().read_text(encoding='utf-8-sig').splitlines()
+    assert rows[0] == 'x_m,y_m,z_m,range_m,contrast_db,origin_us' and len(rows) == 8, rows
+    assert all(r.endswith(',1234') for r in rows[1:])
+    assert cloud.inner_text() == frozen
+    page.locator('[data-key="s.refine"]').uncheck()
+    expect(points).to_be_disabled()
+    start.click()
+    expect(points).to_be_enabled()
+    page.keyboard.press('Escape')
+    expect(page.locator('#cp-message')).to_have_text('ESTOP')
+    start.click()
+    expect(points).to_be_enabled()
+    mode.select_option('sonar')
+    expect(page.locator('#cp-gl')).to_be_visible()
+    page.wait_for_timeout(200)
+    assert page.evaluate('ports[0].filter(([op])=>op===42||op===3).at(-1)[0]') == 3
+    mode.select_option('depth')
+    page.locator('[data-key="s.rings"]').select_option('6')
+    expect(cloud).to_contain_text('0/127')
+    start.click()
+    expect(points).to_be_enabled()
+    page.evaluate('unplug()')
+    expect(start).to_be_enabled()
+    expect(page.locator('#cp-state')).to_have_text('Not connected')
+    page.close()
     assert not errors, errors
 
 
@@ -336,6 +402,7 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=args.channel, headless=True)
         check(browser, args.base)
+        depth_scan(browser, args.base)
         touch_and_webgpu(browser, args.base)
         gpu_errors(browser, args.base)
         browser.close()

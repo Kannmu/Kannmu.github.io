@@ -534,14 +534,14 @@ kannmu-remote:
     - 阅读「已完成哪些测试」。这些是本机台架结果，目前未开放连接，也没有安装包。
 caupa-demo:
   en:
-    intro: Explore the ultrasound field in 3D. Warm colors show stronger pressure.
+    intro: Preview sound fields or measure 3D echoes with an ultrasound array.
     steps:
-    - Drag to rotate. Right-drag to pan. Scroll or pinch to zoom. Press Home to reset the view.
-    - Drag the crosshair to move the focus. Choose a path in Controls and select Preview. Open Display to cut away part of the field.
-    - For hardware, open Device in Chrome or Edge. Connect each board, then select Run on device. Stop fades out. E-stop or Esc sends a stop request to every board.
+    - Drag to rotate. Scroll or pinch to zoom. Home resets the view. In simulation, drag the crosshair and select Preview.
+    - For real echoes in Chrome or Edge, select 3D detection, then Start and choose the USB port. The array emits bursts. Colors show range.
+    - Stop freezes the cloud. Drag to inspect it or save Point cloud CSV. E-stop or Esc sends a hard stop to all connected boards.
   zh-CN:
-    intro: 转动三维声场，看看超声波在哪里聚焦。暖色区域声压较强。
+    intro: 预览声场，或用实机测量三维回波。
     steps:
-    - 拖动旋转，右键拖动平移，滚轮或双指捏合缩放。按 Home 复位视角。
-    - 拖动准星移动焦点。在「参数」里选轨迹，点「预览」看运动。打开「显示」可以剖开声场。
-    - 使用实机时，在 Chrome 或 Edge 打开「设备」，逐块「连接」后点「实机运行」。「停发」淡出，「急停」或 Esc 向所有板卡发送硬停命令。
+    - 拖动旋转，滚轮或双指捏合缩放。按 Home 复位视角。仿真时可拖动准星，再点「预览」。
+    - 在 Chrome 或 Edge 选择「3D 探测」，点「启动」并选择 USB 串口。阵列会发射短脉冲，点的颜色表示距离。
+    - 点「停发」保留点云，旋转查看或导出「点云 CSV」。「急停」或 Esc 向所有已连接板卡发送硬停命令。

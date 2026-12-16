@@ -19,6 +19,7 @@ import {
 import { sample } from './path.mjs';
 import { OrbitCamera } from '../shared/orbit-camera.mjs';
 import { renderer } from './webgpu.mjs';
+import { apertureRadius } from './depth.mjs';
 const warm = '#ff914c',
   ice = '#7cddd7',
   white = '#f5f7ef';
@@ -211,6 +212,22 @@ export class View {
   reset(s, focus = false, boards = []) {
     const w = this.c.canvas.clientWidth || 1,
       h = this.c.canvas.clientHeight || 1;
+    if (s.mode === 'depth') {
+      this.handles = this.arrows = [];
+      this.focusScreen = null;
+      const center = [0, 0, (s.near + s.far) / 2];
+      if (focus) this.camera.center = center;
+      else {
+        this.camera.reset(center, s.far - s.near);
+        this.camera.perspective = false;
+        const points = [s.near, s.far].flatMap((r) => rangeRing(r, apertureRadius(s.rings)));
+        const measure = this.camera.framing(points, 1.28);
+        this.camera.span = measure(w, h);
+        this.fit = { measure, span: this.camera.span };
+      }
+      this.updated = true;
+      return;
+    }
     const extent = s.layout === 'dual' || s.layout === 'side' ? s.gap : s.layout === 'down' ? s.height : 90;
     const side = s.layout === 'side';
     let center = side
@@ -255,7 +272,8 @@ export class View {
     const { clientWidth: w, clientHeight: h } = this.c.canvas;
     if (s.slice === '3D') {
       const cam = this.camera;
-      cam.zoom(clamp(cam.span * factor, 8, 4000) / cam.span, w, h, x, y);
+      const span = cam.span * factor;
+      cam.zoom((s.mode === 'depth' ? clamp(span, 0.1, 100) : clamp(span, 8, 4000)) / cam.span, w, h, x, y);
     } else {
       const next = clamp(s.span * factor, 1, 4000);
       this.pan[0] += (((x ?? w / 2) - w / 2) * (s.span - next)) / w;
@@ -303,7 +321,7 @@ export class View {
     this.computeInput = input;
     this.updated = true;
   }
-  draw(s, entries, path, loc, t, playing) {
+  clear() {
     this.updated = false;
     const c = this.c,
       canvas = c.canvas,
@@ -317,6 +335,48 @@ export class View {
     }
     c.setTransform(ratio, 0, 0, ratio, 0, 0);
     c.clearRect(0, 0, w, h);
+    return { c, w, h };
+  }
+  drawDepth(s, plan, points, live) {
+    const canvas = this.clear();
+    if (!canvas) return;
+    const { c, w, h } = canvas;
+    const map = (p) => this.camera.project(p, w, h);
+    const { near, far, rays, shots } = plan;
+    const line = (dir, color) => stroke(c, [map(mul(dir, near)), map(mul(dir, far))], color);
+    if (s.gridVisible) {
+      const radius = apertureRadius(s.rings);
+      const ranges = [near, far];
+      for (let r = Math.ceil(near + 0.2); r < far - 0.2; r++) ranges.push(r);
+      const rings = ranges.map((r) => rangeRing(r, radius).map(map));
+      for (let i = 0; i < 72; i += 12) stroke(c, [rings[0][i], rings[1][i]], '#91bec437');
+      line([0, 0, 1], '#91bec447');
+      rings.forEach((ring, i) => {
+        stroke(c, ring, i < 2 ? '#b8d7de66' : '#b8d7de36');
+        const [x, y] = ring.reduce((right, p) => p[0] > right[0] ? p : right);
+        text(c, `${ranges[i]} m`, x + 8, y + 4, '#aac1cb');
+      });
+      for (const { dir } of rays) {
+        const [x, y] = map(mul(dir, far));
+        stroke(c, [[x - 2, y], [x + 2, y]], '#a0bec26b');
+        stroke(c, [[x, y - 2], [x, y + 2]], '#a0bec26b');
+      }
+    }
+    if (live && shots) line(rays[(shots - 1) % rays.length].dir, '#ffb176a0');
+    this.returns = points.map((p) => ({ ...p, screen: map(p.xyz) })).sort((a, b) => a.screen[2] - b.screen[2]);
+    for (const { range, db, screen } of this.returns) {
+      const size = clamp(3.5 + (db - 10) * 0.35, 2.5, 8);
+      const color = `hsl(${25 + 175 * (range - near) / (far - near)} 86% 68%)`;
+      c.globalAlpha = 0.15;
+      dot(c, screen, size * 2.2, color);
+      c.globalAlpha = 1;
+      dot(c, screen, size, color);
+    }
+  }
+  draw(s, entries, path, loc, t, playing) {
+    const canvas = this.clear();
+    if (!canvas) return;
+    const { c, w, h } = canvas;
     const orbit = s.slice === '3D',
       cam = this.camera,
       scale = orbit ? h / cam.span : w / s.span;
@@ -542,6 +602,14 @@ export class View {
 }
 const channel = (p, l) =>
   l ? `hsl(${((p * 360) / 256 + 155) % 360} 65% ${22 + clamp(l, 0, 128) * 0.34}%)` : '#273338';
+function rangeRing(r, radius) {
+  const z = r * Math.sqrt(1 - radius * radius);
+  return Array.from({ length: 73 }, (_, i) => {
+    const angle = (tau * i) / 72;
+    return [r * radius * Math.cos(angle), r * radius * Math.sin(angle), z];
+  });
+}
+
 export function scope(canvas, lines, iq, grid) {
   const c = canvas.getContext('2d'),
     w = canvas.width,
