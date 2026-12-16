@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "cadenceHours": 6,
-  "snapshotAt": "2026-12-16T01:33:03Z",
+  "snapshotAt": "2026-12-16T05:14:05Z",
   "providers": [
     {
       "id": "openai",
@@ -34,8 +34,8 @@
         "zh": "隐私政策"
       },
       "url": "https://openai.com/policies/privacy-policy/",
-      "snapshotAt": "2026-11-29T23:20:20Z",
-      "sha256": "505e8075163a70c4c245fb24d812a5f87954f52a00cdbd10f9b79963cd6a6987"
+      "snapshotAt": "2026-12-16T05:14:05Z",
+      "sha256": "de3b4a6b9ab9aac493fd2a25ad99fe2590ed02e368f546ef3c700676f28bde06"
     },
     {
       "id": "openai-terms",
@@ -46,8 +46,8 @@
         "zh": "使用条款"
       },
       "url": "https://openai.com/policies/terms-of-use/",
-      "snapshotAt": "2026-11-29T14:46:26Z",
-      "sha256": "3f1567f93bfe3de741d0456b7ac8083f2e1a9b7b502b61a92cc1ce8e8cf194f2"
+      "snapshotAt": "2026-12-16T05:14:05Z",
+      "sha256": "65a19bb09a3298f6ceb61473e3352fc6f230501e53efc3a6689602a8d870a05f"
     },
     {
       "id": "openai-api-deprecations",
@@ -195,6 +195,154 @@
     }
   ],
   "events": [
+    {
+      "id": "openai-privacy-2026-12-16-9dd87c5227f3",
+      "documentId": "openai-privacy",
+      "providerId": "openai",
+      "category": "privacy",
+      "observedAt": "2026-12-16T05:14:05Z",
+      "kind": "observed",
+      "sourceUrl": "https://openai.com/policies/privacy-policy/",
+      "previousSourceUrl": null,
+      "beforeSha256": "505e8075163a70c4c245fb24d812a5f87954f52a00cdbd10f9b79963cd6a6987",
+      "afterSha256": "de3b4a6b9ab9aac493fd2a25ad99fe2590ed02e368f546ef3c700676f28bde06",
+      "counts": {
+        "added": 1,
+        "removed": 1
+      },
+      "hunks": [
+        {
+          "oldStart": 1,
+          "newStart": 1,
+          "lines": [
+            {
+              "type": "remove",
+              "text": "…",
+              "oldNumber": 1,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "English (United States)العربيةአማርኛհայերենবাংলাbosanskiбългарскиမြန်မာcatalàhrvatskičeštinadanskNederlandseestiفارسیsuomifrançais (Canada)français (France)ქართულიDeutschΕλληνικάગુજરાતીहिन्दीmagyaríslenskaIndonesiaGaeilgeitaliano日本語ಕನ್ನಡқазақ тілі한국어latviešulietuviųмакедонскиമലയാളംMaltiमराठीмонголnorsk bokmålpolskiportuguês (Brasil)português (Portugal)românăрусскийslovenčinaslovenščinaсрпскиSoomaaliespañol (Latinoamérica)español (España)KiswahilisvenskaFilipinoதமிழ்తెలుగుไทยTürkçeукраїнськаاردوTiếng Việt中文 (中国)中文 (台灣)中文 (中國香港特別行政區)",
+              "oldNumber": null,
+              "newNumber": 1
+            },
+            {
+              "type": "context",
+              "text": "Updated: September 10, 2026",
+              "oldNumber": 2,
+              "newNumber": 2
+            },
+            {
+              "type": "context",
+              "text": "US privacy policy",
+              "oldNumber": 3,
+              "newNumber": 3
+            }
+          ]
+        }
+      ],
+      "summary": {
+        "en": "New text: “English (United States)العربيةአማርኛհայերենবাংলাbosanskiбългарскиမြန်မာcatalàhrvatskičeštinadanskNederlandseestiفارس…”",
+        "zh": "新增文字：“English (United States)العربيةአማርኛհայերենবাংলাbosanskiбългарскиမြန်မာcatalàhrvatskičeštinadanskNederlandseestiفارس…”"
+      },
+      "summaryMethod": "diff"
+    },
+    {
+      "id": "openai-terms-2026-12-16-5b3068e4e765",
+      "documentId": "openai-terms",
+      "providerId": "openai",
+      "category": "terms",
+      "observedAt": "2026-12-16T05:14:05Z",
+      "kind": "observed",
+      "sourceUrl": "https://openai.com/policies/terms-of-use/",
+      "previousSourceUrl": null,
+      "beforeSha256": "3f1567f93bfe3de741d0456b7ac8083f2e1a9b7b502b61a92cc1ce8e8cf194f2",
+      "afterSha256": "65a19bb09a3298f6ceb61473e3352fc6f230501e53efc3a6689602a8d870a05f",
+      "counts": {
+        "added": 2,
+        "removed": 2
+      },
+      "hunks": [
+        {
+          "oldStart": 1,
+          "newStart": 1,
+          "lines": [
+            {
+              "type": "remove",
+              "text": "…",
+              "oldNumber": 1,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "English (United States)العربيةአማርኛհայերենবাংলাbosanskiбългарскиမြန်မာcatalàhrvatskičeštinadanskNederlandseestisuomifrançais (Canada)français (France)ქართულიDeutschΕλληνικάગુજરાતીहिन्दीmagyaríslenskaIndonesiaGaeilgeitaliano日本語ಕನ್ನಡқазақ тілі한국어latviešulietuviųмакедонскиമലയാളംMaltiमराठीмонголnorsk bokmålpolskiportuguês (Brasil)português (Portugal)românăрусскийslovenčinaslovenščinaSoomaaliespañol (Latinoamérica)español (España)KiswahilisvenskaFilipinoதமிழ்తెలుగుไทยTürkçeукраїнськаاردوTiếng Việt中文 (中国)中文 (台灣)中文 (中國香港特別行政區)",
+              "oldNumber": null,
+              "newNumber": 1
+            },
+            {
+              "type": "context",
+              "text": "Published: January 1, 2026",
+              "oldNumber": 2,
+              "newNumber": 2
+            },
+            {
+              "type": "context",
+              "text": "Terms of Use",
+              "oldNumber": 3,
+              "newNumber": 3
+            }
+          ]
+        },
+        {
+          "oldStart": 31,
+          "newStart": 31,
+          "lines": [
+            {
+              "type": "context",
+              "text": "Ownership of content. As between you and OpenAI, and to the extent permitted by applicable law, you (a) retain your ownership rights in Input and (b) own the Output. We hereby assign to you all our right, title, and interest, if any, in and to Output.",
+              "oldNumber": 31,
+              "newNumber": 31
+            },
+            {
+              "type": "context",
+              "text": "Similarity of content. Due to the nature of our Services and artificial intelligence generally, output may not be unique and other users may receive similar output from our Services. Our assignment above does not extend to other users’ output or any Third Party Output.",
+              "oldNumber": 32,
+              "newNumber": 32
+            },
+            {
+              "type": "remove",
+              "text": "Our use of content. We may use Content to provide, maintain, develop, and improve our Services, comply with applicable law, enforce our terms and policies, and keep our Services safe. If you're using ChatGPT through Apple's integrations, see this Help Center article for how we handle your Content.",
+              "oldNumber": 33,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "Our use of content. We may use Content to provide, maintain, develop, and improve our Services, comply with applicable law, enforce our terms and policies, and keep our Services safe. If you’re using ChatGPT through Apple's integrations, see this Help Center article for how we handle your Content.",
+              "oldNumber": null,
+              "newNumber": 33
+            },
+            {
+              "type": "context",
+              "text": "Opt out. If you do not want us to use your Content to train our models, you can opt out by following the instructions in this article. Please note that in some cases this may limit the ability of our Services to better address your specific use case.",
+              "oldNumber": 34,
+              "newNumber": 34
+            },
+            {
+              "type": "context",
+              "text": "Accuracy. Artificial intelligence and machine learning are rapidly evolving fields of study. We are constantly working to improve our Services to make them more accurate, reliable, safe, and beneficial. Given the probabilistic nature of machine learning, use of our Services may, in some situations, result in Output that does not accurately reflect real people, places, or facts.",
+              "oldNumber": 35,
+              "newNumber": 35
+            }
+          ]
+        }
+      ],
+      "summary": {
+        "en": "Text about model training or service improvement changed.",
+        "zh": "更新了涉及模型训练或服务改进的文字。"
+      },
+      "summaryMethod": "diff"
+    },
     {
       "id": "openai-api-deprecations-2026-12-16-a37e75ae3f82",
       "documentId": "openai-api-deprecations",
