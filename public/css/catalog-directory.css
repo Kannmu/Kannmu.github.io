@@ -167,6 +167,12 @@ html:not(.js) .toolbox :is(.toolbox-favorites, .toolbox-search, .toolbox-favorit
 .toolbox[data-toolbox] .toolbox-card { display: grid; container-type: inline-size; }
 .toolbox[data-toolbox] .catalog-illustration { max-width: min(10.5rem, 80%); }
 .toolbox[data-toolbox='articles'] .toolbox-open { padding-block: .375rem .25rem; }
+/* Subgroup wrappers keep their anchors, while their cards share one continuous
+   group grid. This prevents short subgroups from reserving empty columns. */
+.toolbox[data-toolbox] .toolbox-shelves { display: grid; grid-template-columns: repeat(var(--tool-columns), minmax(0, 1fr)); }
+.toolbox[data-toolbox] .toolbox-shelf,
+.toolbox[data-toolbox] .toolbox-shelf > .toolbox-grid { display: contents; }
+.toolbox[data-toolbox] .toolbox-shelf > h3 { display: none; }
 /* An isolated result gets one horizontal key, including the first calculator. */
 .toolbox-shelves:has(> .toolbox-shelf:only-child [data-tool-card]:only-child) {
   --tool-columns: 1;
