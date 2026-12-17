@@ -1,5 +1,6 @@
 import { controls, modes } from './controls.mjs';
 import { add, mul, clamp } from './field.mjs';
+import { depthLimits } from './depth.mjs';
 import { View, slicePoint } from './view.mjs';
 
 // Only the active inspector is shown. Hardware actions are deliberately separate
@@ -165,9 +166,12 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
       `<label class="cp-range"><span>${label(l)} <b>${s[k]} ${unit}</b></span><input type="range" min="${lo}" max="${hi}" step="1" data-key="s.${k}" value="${s[k]}" data-unit="${unit}"></label>`;
     const projection = `<label class="cp-check"><input type="checkbox" id="cp-projection" ${cam.perspective ? 'checked' : ''}>${t('Perspective', '透视')}</label>`;
     el('options').innerHTML = depth ?
-      slider('contrast', 'Min. echo contrast|最低回波对比度', 7, 20, 'dB') + projection +
-      check('gridVisible', 'Range grid|距离网格') +
-      `<p>${t('Two receivers must exceed the threshold. Color shows range. Larger dots have higher contrast.', '至少两路超过阈值才显示。颜色表示距离，点越大，回波对比度越高。')}</p>` :
+      slider('contrast', 'Min. echo contrast|最低回波对比度', 7, 26, 'dB') +
+      check('isolate', 'Isolate a range layer|截取距离层') +
+      (s.isolate ? slider('layerMm', 'Center|中心', Math.round(s.near * 1000), Math.round(s.far * 1000), 'mm') +
+        slider('thickness', 'Thickness|层厚', 1, 50, 'cm') : '') +
+      projection + check('gridVisible', 'Range grid|距离网格') +
+      `<p>${t('Color shows range. Brighter points have higher contrast. CSV includes only visible returns.', '颜色表示距离，越亮对比度越高。CSV 只包含筛选后的回波。')}</p>` :
       pick('field', 'Field|声场', {
         db: 'Pressure / dB|声压 dB',
         linear: 'Magnitude|声压幅值',
@@ -234,13 +238,14 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
       cut = orbit() ? s.cutoff : -32;
     legend.hidden = orbit() && !s.fieldVisible;
     const depth = s.mode === 'depth';
-    const id = depth ? `depth${s.near}/${s.far}` : s.field + cut + orbit();
+    const [low, high] = depth ? depthLimits(s) : [];
+    const id = depth ? `depth${low}/${high}` : s.field + cut + orbit();
     if (legend.dataset.key !== id) {
       legend.dataset.key = id;
       legend.dataset.field = depth ? 'depth' : s.field;
       legend.classList.toggle('cp-slice', !orbit());
       const [a, b] =
-        depth ? [`${s.near} m`, `${s.far} m`] : s.field === 'db'
+        depth ? [`${low} m`, `${high} m`] : s.field === 'db'
           ? [`${cut}`, '0 dB']
           : s.field === 'linear'
             ? ['0', '1']
@@ -377,8 +382,8 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
         const hit = view.returns?.findLast(({ screen: [u, v] }) => Math.hypot(x - u, y - v) < 10);
         const cursor = el('cursor');
         cursor.hidden = !hit;
-        if (hit) cursor.textContent = hit.xyz.map((v, i) => `${'XYZ'[i]} ${v.toFixed(2)}`).join('  ') +
-          ` m\nR ${hit.range.toFixed(2)} m   +${hit.db.toFixed(1)} dB`;
+        if (hit) cursor.textContent = hit.xyz.map((v, i) => `${'XYZ'[i]} ${v.toFixed(3)}`).join('  ') +
+          ` m\nR ${hit.range.toFixed(3)} m   +${hit.db.toFixed(1)} dB`;
         return;
       }
       const near = (p) => Math.hypot(x - p.x, y - p.y) < 18;
