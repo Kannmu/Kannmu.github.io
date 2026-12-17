@@ -87,8 +87,10 @@ def check(base, browser):
     # Visiting a page (and even opening an empty search) should not load search data or helpers.
     visit('/')
     search_assets = ('/js/article-search.mjs', '/js/fetch-json.mjs', '/search.json')
+    assert '/js/site-search.js' not in requests, requests
     assert not any(asset in requests for asset in search_assets), requests
-    page.locator('#searchOpen').click()
+    with page.expect_request('**/js/site-search.js*'):
+        page.locator('#searchOpen').click()
     expect(page.locator('#search-input')).to_be_focused()
     assert not any(asset in requests for asset in search_assets), requests
     page.route('**/search.json', lambda route: route.fulfill(status=503), times=1)
@@ -109,6 +111,7 @@ def check(base, browser):
     opener = page.locator('#searchOpen')
     expect(opener).to_be_focused()
     opener.press('Enter')
+    assert requests.count('/js/site-search.js') == 1
     search.get_by_role('button', name='Close search').press('Space')
     expect(search).to_be_hidden()
     expect(opener).to_be_focused()
@@ -238,7 +241,7 @@ def check(base, browser):
     about_source = early.request.get(base + '/about/').text()
     assert '<script data-cfasync="false" data-locale-endpoint=' in about_source
     for path, assets in (
-        ('/about/', ('/js/site-search.js', '/js/site-chrome.js', '/js/site-sound.mjs', '/js/site-prefetch.js')),
+        ('/about/', ('/js/site-chrome.js', '/js/site-sound.mjs', '/js/site-prefetch.js')),
         ('/portfolio/', ('/js/site-portfolio.mjs',)),
         ('/games/strata-courts/', ('/js/site-locale.js',)),
     ):
@@ -457,6 +460,23 @@ def game_search_language(base, browser):
         expect(page).to_have_url(base + target)
         expect(page.locator('html')).to_have_attribute('lang', 'zh-CN' if zh else 'en')
         context.close()
+
+
+def search_module_retry(base, browser):
+    with browser.new_context(service_workers='block') as context:
+        context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
+        page = context.new_page()
+        page.route('**/js/site-search.js*', lambda route: route.abort(), times=1)
+        page.goto(base + '/zh/about/')
+        page.keyboard.press('Control+k')
+        field = page.locator('#search-input')
+        field.fill('无限城')
+        expect(page.locator('#search-status')).to_have_text('暂时无法搜索。')
+        page.locator('[data-search-retry]').click()
+        expect(page.locator('#search-results a')).to_have_count(1)
+        expect(field).to_be_focused()
+        page.keyboard.press('Escape')
+        expect(page.locator('#searchPage')).to_be_hidden()
 
 
 def search_timeout(base, browser):
@@ -767,9 +787,14 @@ def portfolio_dialog(base, browser):
     context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
     context.route('**/catalog.json', lambda route: route.abort())
     page = context.new_page()
+    # Isolate abort → preview → retry from CDN latency. The gallery performance suite
+    # separately checks live WebP bytes, resolution selection and decoding.
+    fixture = context.request.get(base + '/img/Kannmu-Avatar.webp')
+    assert fixture.ok
+    context.route('**/photos/*.webp', lambda route: route.fulfill(response=fixture))
     page.goto(base + '/portfolio/', wait_until='domcontentloaded')
     opener = page.locator('[data-pf-tile] [data-pf-photo]').last
-    full_url, preview_url = opener.evaluate('link => [link.href, new URL(link.dataset.thumbPath, link.href).href]')
+    full_url, preview_url = opener.evaluate('link => [link.href, link.querySelector("img").src]')
     assert preview_url != full_url
     page.route(full_url, lambda route: route.abort())
     opener.press('Enter')
@@ -1035,9 +1060,8 @@ def games_and_tool_themes(base, browser):
     context.close()
 
 
-def readable_game_guides(base, browser):
-    contrast = '''el => {
-      const lane = el.closest('.rd-lane');
+CONTRAST = '''el => {
+      const lane = el.closest('.rd-lane, .band--paper');
       const canvas = document.createElement('canvas');
       const context = canvas.getContext('2d');
       const rgb = color => {
@@ -1054,6 +1078,28 @@ def readable_game_guides(base, browser):
       const a = luminance(style.color), b = luminance(background);
       return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
     }'''
+
+
+def readable_profile(base, browser):
+    for scheme, width in [('light', 390), ('dark', 1280)]:
+        with browser.new_context(viewport={'width': width, 'height': 800}, color_scheme=scheme,
+                                 service_workers='block', reduced_motion='reduce') as context:
+            context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
+            page = context.new_page()
+            for path, role in [('/about/', 'Ph.D. Student in Design'), ('/zh/about/', '东南大学设计学博士研究生')]:
+                page.goto(base + path + '#overview', wait_until='domcontentloaded')
+                expect(page.locator('html')).to_have_attribute('data-theme', scheme)
+                line = page.locator('#overview .profile-role')
+                expect(line).to_be_visible()
+                expect(line).to_contain_text(role)
+                expect(line).to_have_css('color', page.locator('.statement p').last.evaluate('p => getComputedStyle(p).color'))
+                for node in [line, line.locator('a')]:
+                    ratio = node.evaluate(CONTRAST)
+                    assert ratio >= 4.5, (scheme, path, ratio)
+                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+
+
+def readable_game_guides(base, browser):
     prefix = urlsplit(base).path
     for theme, js in (('dark', True), ('light', True), ('dark', False)):
         context = browser.new_context(viewport={'width': 390, 'height': 780}, color_scheme=theme,
@@ -1088,7 +1134,7 @@ def readable_game_guides(base, browser):
                 expect(back).to_have_attribute('href', prefix + root if not js else base + root + '?' + urlencode(expected))
                 for selector in ('.rd-title', '.rd-prose h2', '.rd-prose p:nth-of-type(2)',
                                  '.rd-game-back', '.rd-prose kbd'):
-                    ratio = page.locator(selector).first.evaluate(contrast)
+                    ratio = page.locator(selector).first.evaluate(CONTRAST)
                     assert ratio >= 4.5, (route, theme, js, selector, ratio)
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), route
                 if js:
@@ -1334,10 +1380,12 @@ def main():
             search_backdrop(base, browser)
             expanded_search_and_feeds(args.url.rstrip('/'), browser)
             game_search_language(args.url.rstrip('/'), browser)
+            search_module_retry(base, browser)
             search_timeout(args.url.rstrip('/'), browser)
             workbench_and_intent(base, browser)
             search_input_updates(base, browser)
             portfolio_dialog(args.url.rstrip('/'), browser)
+            readable_profile(base, browser)
             about_profile_links(args.url.rstrip('/'), browser)
             theme_preferences(args.url.rstrip('/'), browser)
             sound_feedback(args.url.rstrip('/'), browser)

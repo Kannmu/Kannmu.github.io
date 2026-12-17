@@ -6,8 +6,10 @@ export async function GET({props}){
   const {page}=props;
   const types={json:'application/json',xml:'application/xml',js:'text/javascript',txt:'text/plain',html:'text/html',md:'text/markdown'};
   const mime=types[page.url.split('.').pop()] ?? 'application/octet-stream';
-  const site = await siteContent();
+  let site = await siteContent();
   if (page.url === '/feed.xml') {
+    // Expanded feed HTML belongs to this response, not the shared article index.
+    site = { ...site, posts: site.posts.map(post => ({ ...post })) };
     const [{ getEntry, render }, { experimental_AstroContainer }] = await Promise.all([import('astro:content'),import('astro/container')]);
     const {default: mdx} = await import('@astrojs/mdx/server.js');
     const container = await experimental_AstroContainer.create({renderers:[{name:'astro:jsx',ssr:mdx}]});
@@ -23,6 +25,6 @@ export async function GET({props}){
       page.layout === 'moved' ? await import('../layouts/Moved.astro') : await import('../layouts/Space.astro');
     const container = await experimental_AstroContainer.create();
     content = await container.renderToString(Layout, {props:{page,site}, request:new Request(new URL(page.url,site.url))});
-  } else content = bodyMarkup(page,site);
+  } else content = await bodyMarkup(page,site);
   return new Response(content,{headers:{'Content-Type':mime+'; charset=utf-8'}});
 }

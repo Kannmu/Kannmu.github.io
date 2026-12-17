@@ -1,4 +1,6 @@
 ---
+import { localizedPages } from '../lib/localized-pages.js';
+import { versioned } from '../lib/asset-url.js';
 import { catalogHeading } from '../lib/catalog-heading.js';
 import Illustration from '../components/CatalogIllustration.astro';
 import ads from '../render/ads.js';
@@ -15,10 +17,9 @@ const id = page.game_id;
 const base = `/games/${id}/`;
 const lang = page.lang ?? 'en';
 const zh = lang === 'zh-CN';
-const locales = [...site.pages].filter(p => p.game_id === id && p.lang);
+const locales = localizedPages(site, page);
 const alternate = language => locales.find(p => p.lang === language)?.url ?? `${base}${language === 'zh-CN' ? 'zh/' : ''}`;
 const versions = site.asset_versions;
-const versioned = (path, version) => version ? `${path}?v=${version}` : path;
 const entry = page.game_entry ?? `${base}app.js`;
 const renderer = page.game_js ? versioned(page.game_js, versions[page.game_js_version]) : null;
 ---
@@ -34,7 +35,7 @@ const renderer = page.game_js ? versioned(page.game_js, versions[page.game_js_ve
   <link rel="alternate" hreflang="x-default" href={new URL(alternate('en'),site.url)} />
   <link rel="alternate" type="application/json" href={new URL(site.game_catalog_path,site.url)} title="Kannmu Games" />
   <link rel="stylesheet" href={`/css/site.css?v=${versions.site_css ?? ''}`} />
-  <Fragment set:html={siteChrome({site})} /><Fragment set:html={icons({page,site})} /><Fragment set:html={locale({page,site})} />
+  <Fragment set:html={siteChrome({site})} /><Fragment set:html={icons({page,site})} /><Fragment set:html={locale({page,site},{shared_chrome:true})} />
   {page.game_versioned_imports && <Fragment set:html={importMap({page,site},{files:page.game_versioned_imports,fingerprint:versions[page.game_js_version]})} />}
   <Fragment set:html={ads({page,site})} />
   {page.game_manifest && <link rel="manifest" href={page.game_manifest} />}
@@ -47,8 +48,8 @@ const renderer = page.game_js ? versioned(page.game_js, versions[page.game_js_ve
 <body class={`kt kt-${id}`}>
   <Fragment set:html={header({document_lang:lang,page,site},{main_id:'main'})} />
   <main class="kt-shell kt-main" id="main" tabindex="-1">
-    {page.game_native && <><header class="kt-title"><h1 style={`view-transition-name:catalog-title-${id}`}><Illustration section="games" {id} />{page.title}</h1></header><section id="game-app" data-game-id={id} data-game-entry={entry} data-game-icons={versioned(site.game_icon_path ?? '/games/shared/game-icons.svg',versions.game_icons)} aria-label={zh ? '游戏工作区' : 'Game workspace'}></section><p class="kt-status" id="game-status" role="status"></p></>}
-    {!page.game_native && <Fragment set:html={catalogHeading(bodyMarkup(page,site), 'games', page.game_id)} />}
+    {page.game_native && <><header class="kt-title"><h1 style={`view-transition-name:catalog-title-${id}`}><Illustration section="games" {id} workspace />{page.title}</h1></header><section id="game-app" data-game-id={id} data-game-entry={entry} data-game-icons={versioned(site.game_icon_path ?? '/games/shared/game-icons.svg',versions.game_icons)} aria-label={zh ? '游戏工作区' : 'Game workspace'}></section><p class="kt-status" id="game-status" role="status"></p></>}
+    {!page.game_native && <Fragment set:html={await catalogHeading(bodyMarkup(page,site), 'games', page.game_id)} />}
   </main>
   {page.game_offline && <script is:inline data-cfasync="false" src={versioned('/js/sw-registration.js',versions.sw_registration_js)} data-worker-url={`${base}sw.js`} defer></script>}
   {(renderer || page.game_native) && <script is:inline data-cfasync="false" crossorigin="anonymous" type="module" src={renderer ?? versioned(page.game_js,versions[page.game_js_version]) ?? '/games/shared/game-app-boot.mjs'}></script>}

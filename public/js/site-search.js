@@ -2,6 +2,7 @@ const dialog = document.getElementById('searchPage');
 if (dialog && typeof dialog.showModal === 'function') setupSearch(dialog);
 
 function setupSearch(dialog) {
+  dialog.dataset.searchReady = '';
   const input = dialog.querySelector('#search-input');
   const results = dialog.querySelector('#search-results');
   const status = dialog.querySelector('#search-status');
@@ -12,7 +13,7 @@ function setupSearch(dialog) {
   const zh = lang === 'zh-CN';
   const types = zh ? { dataset: '下载 JSON', article: '文章', tool: '工具', game: '游戏', gym: '训练场', portfolio: '摄影' } :
     { dataset: 'Download JSON', article: 'Article', tool: 'Tool', game: 'Game', gym: 'Gym', portfolio: 'Photography' };
-  let lookup, request, failed = false, composing = false;
+  let lookup, request, failed = false, composing = dialog.hasAttribute('data-composing');
   let updateFrame = null, renderedQuery, renderedState;
 
   async function loadLookup() {

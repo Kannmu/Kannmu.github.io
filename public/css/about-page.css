@@ -258,20 +258,17 @@
   letter-spacing: 0.22em;
 }
 
-.about-hero__role {
-  margin: clamp(20px, 2.4vw, 28px) 0 0;
-  color: rgba(255, 255, 255, 0.78);
+.profile-role {
+  margin: 0 0 1em;
+  color: var(--ink-2);
   font-size: clamp(15px, 1.4vw, 17px);
-  letter-spacing: 0.01em;
+  line-height: 1.7;
 }
 
-.about-hero__role a {
-  color: #fff;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.32);
-}
-
-.about-hero__role a:hover {
-  border-color: #fff;
+.profile-role a {
+  color: var(--accent-primary);
+  text-decoration: underline;
+  text-underline-offset: .18em;
 }
 
 /* Portrait */
@@ -1476,9 +1473,8 @@ html:not(.js) .page-about :is(.pub-filters, [data-copy]) { display: none; }
 
 .page-about .about-hero { background: var(--bg-canvas); color: var(--ink); }
 .page-about .about-hero h1 { font: 650 clamp(1.8rem, 4vw, 3.4rem)/1.1 var(--ui-sans); color: var(--ink); }
-.page-about .about-hero :is(.about-hero__zh, .about-hero__role, .about-links a) { color: var(--ink-2); }
+.page-about .about-hero :is(.about-hero__zh, .about-links a) { color: var(--ink-2); }
 .page-about .about-hero .about-links a { border-color: var(--line); background: var(--key-face); box-shadow: var(--key-relief); }
-.page-about .about-hero__role a { color: var(--accent-primary); border-color: currentColor; }
 .page-about :is(.about-body, .about-hero .shell, #sp-about-contact .shell) { max-width:56rem; }
 @media (min-width: 48rem) { html:has(.page-about) { scrollbar-gutter:stable; } }
 .page-about .about-body { display:block; }

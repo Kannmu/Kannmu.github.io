@@ -2,6 +2,10 @@
   const button = document.getElementById('searchOpen');
   const dialog = document.getElementById('searchPage');
   if (typeof dialog?.showModal !== 'function') return;
+  const input = dialog.querySelector('#search-input');
+  // Composition can start while the results module is still in flight.
+  input.addEventListener('compositionstart', () => { dialog.dataset.composing = ''; });
+  input.addEventListener('compositionend', () => { delete dialog.dataset.composing; });
   let opener;
   function open(trigger = document.activeElement) {
     if (dialog.open) return;
@@ -14,6 +18,7 @@
   button.addEventListener('click', () => open(button));
   dialog.addEventListener('close', () => {
     if (dialog.open) return;
+    delete dialog.dataset.composing;
     document.body.classList.remove('no-scroll');
     if (opener && opener !== document.body && opener.getClientRects().length) opener.focus();
     else if (opener !== document.body) button.focus();

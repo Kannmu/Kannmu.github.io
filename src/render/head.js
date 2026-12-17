@@ -1,68 +1,62 @@
-import renderAdsHtml from './ads.js';
-import renderModuleFingerprintsHtml from './module-fingerprints.js';
-import renderSeoHeadHtml from './seo-head.js';
-import renderSiteChromeAssetsHtml from './site-chrome-assets.js';
-import renderSiteIconsHtml from './site-icons.js';
-import renderSiteLocaleHtml from './site-locale.js';
-import renderSitePaletteHtml from './site-palette.js';
-import renderSiteThemeHtml from './site-theme.js';
-import renderSiteVerificationHtml from './site-verification.js';
-export default function renderHeadHtml({ page, site } = {}) {
-  let output = '';
-  output += `
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    ${renderSiteThemeHtml({})}
-    ${renderSiteVerificationHtml({})}
-    ${renderSeoHeadHtml({
-      page,
-      site,
-    })}
-    ${renderAdsHtml({
-      page,
-      site,
-    })}
-    ${
-      page.translation_key
-        ? `${renderSiteLocaleHtml(
-            {
-              page,
-              site,
-            },
-            {
-              early: true,
-            },
-          )}`
-        : ''
-    }
-    <link rel="manifest" href="/pwa/manifest.json">
-    ${renderSiteIconsHtml({})}
-    `;
-  if (page.catalog_directory) {
-    const directoryModules = ['/js/catalog-directory.mjs', '/js/catalog-search.mjs', '/js/catalog-favorites.mjs'];
-    const fingerprint = site.asset_versions?.catalog_directory_js ?? '';
-    output += `${renderModuleFingerprintsHtml(
-      {},
-      {
-        files: directoryModules,
-        fingerprint,
-      },
-    )}
-    ${directoryModules.map(file => `<link rel="modulepreload" href="${file}?v=${fingerprint}">`).join('\n    ')}
-    `;
-  }
-  output += `
-    <link rel="stylesheet" href="/css/site.css?v=${site.asset_versions?.site_css ?? ''}">
-    ${page.catalog_directory ? `<link rel="stylesheet" href="/css/catalog-directory.css?v=${site.asset_versions?.catalog_directory_css ?? ''}">` : ''}
-    ${page.extra_css ? `<link rel="stylesheet" href="${page.extra_css}${page.extra_css === '/css/about-page.css' ? `?v=${site.asset_versions.about_page_css}` : ''}">` : ''}
-    <link rel="stylesheet" href="/css/readability.css?v=${site.asset_versions?.readability_css ?? ''}">
-    ${renderSiteChromeAssetsHtml({
-      site,
-    })}
-    ${renderSitePaletteHtml({
-      site,
-    })}
+import { versioned } from '../lib/asset-url.js';
+import { escapeHtml } from '../lib/format.js';
+import renderAds from './ads.js';
+import renderModuleFingerprints from './module-fingerprints.js';
+import renderSeo from './seo-head.js';
+import renderChrome from './site-chrome-assets.js';
+import renderIcons from './site-icons.js';
+import renderLocale from './site-locale.js';
+import renderPalette from './site-palette.js';
+import renderTheme from './site-theme.js';
+import renderVerification from './site-verification.js';
+import renderIcon from './ui-icon.js';
 
-`;
-  return output;
+const directoryModules = ['/js/catalog-directory.mjs', '/js/catalog-search.mjs', '/js/catalog-favorites.mjs'];
+// Constrain wide article content even before the shared typography sheet arrives.
+const readingFit = `<style id="reading-fit">
+.rd-prose{min-inline-size:0;overflow-wrap:break-word}
+.rd-prose :where(pre,.rd-tablewrap,div.highlighter-rouge>div.highlight,.katex-display){overflow-x:auto}
+.rd-prose :where(img,iframe,video){max-inline-size:100%}
+.rd-prose :where(img,video){height:auto}
+</style>`;
+
+export default function renderHead(context, { reading = false } = {}) {
+  const { page, site } = context;
+  const versions = site.asset_versions;
+  const section = page['sp-page'] || page.sp_page || page.layout;
+  const portfolio = reading && section === 'portfolio';
+  const article = reading && ['post', 'page'].includes(page.layout);
+  const style = (path, key) => `<link rel="stylesheet" href="${escapeHtml(versioned(path, versions[key]))}">`;
+  return [
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',
+    renderTheme(),
+    reading && '<meta name="theme-color" content="#F2F1EB" media="(prefers-color-scheme: light)">',
+    reading && '<meta name="theme-color" content="#131714" media="(prefers-color-scheme: dark)">',
+    renderVerification(),
+    renderSeo(context),
+    renderAds(context),
+    page.translation_key && renderLocale(context, { early: true }),
+    '<link rel="manifest" href="/pwa/manifest.json">',
+    renderIcons(),
+    portfolio && site.photography_media_origin?.startsWith('https://') &&
+      `<link rel="preconnect" href="${escapeHtml(site.photography_media_origin)}">`,
+    page.catalog_directory && renderModuleFingerprints(context, {
+      files: directoryModules, fingerprint: versions.catalog_directory_js, preload: true,
+    }),
+    reading ? style('/assets/space/css/space.css', 'space_css') : style('/css/site.css', 'site_css'),
+    page.catalog_directory && style('/css/catalog-directory.css', 'catalog_directory_css'),
+    (portfolio || (reading && section === 'error')) && style('/assets/space/css/pages.css', 'space_pages_css'),
+    portfolio && style('/assets/space/css/portfolio-viewer.css', 'portfolio_viewer_css'),
+    article && readingFit,
+    article && style('/assets/space/css/prose.css', 'prose_css'),
+    page.extra_css && style(page.extra_css, page.extra_css === '/css/about-page.css' ? 'about_page_css' : undefined),
+    reading && style('/css/reading.css', 'reading_css'),
+    style('/css/readability.css', 'readability_css'),
+    renderChrome(context),
+    renderPalette(context),
+    article && page.layout === 'post' && !page['no-catalog'] && style('/assets/space/css/post-contents.css', 'post_contents_css'),
+    article && `<template id="rd-heading-icon">${renderIcon(context, { name: 'link' })}</template>`,
+    article && `<script data-cfasync="false" defer src="${versioned('/js/article-reader.js', versions.article_reader_js)}"></script>`,
+  ].filter(Boolean).join('\n');
 }

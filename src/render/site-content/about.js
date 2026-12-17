@@ -4,48 +4,18 @@ import renderSiteContentAboutCopyHtml from './about-copy.js';
 import renderSiteContentArticleDateHtml from './article-date.js';
 import renderSiteContentIconHtml from './icon.js';
 import renderToolPathHtml from '../tool-path.js';
-import { entriesOf, escapeHtml, fallback, formatDate, ordered, sizeOf } from '../../lib/format.js';
+import { entriesOf, escapeHtml, fallback, formatDate, ordered } from '../../lib/format.js';
 export default function renderSiteContentAboutHtml({ page, site } = {}) {
-  let P,
-    about_lang,
-    about_zh,
-    author_list,
-    bibtex,
-    built_href,
-    built_id,
-    built_tool,
-    entry_type,
-    first_author_count,
-    metrics,
-    publication_note,
-    pubs,
-    pubs_sorted,
-    rel_pub,
-    rel_venue,
-    topic,
-    total_cites,
-    venue_key;
   let output = '';
-  P = site.data?.profile;
-  about_zh = false;
-  about_lang = 'en';
-  if (page.lang === 'zh-CN') {
-    about_zh = true;
-    about_lang = 'zh';
-  }
+  const P = site.data.profile;
+  const about_zh = page.lang === 'zh-CN';
+  const about_lang = about_zh ? 'zh' : 'en';
   const sectionKey = (id, icon) => panelKey({site}, {icon, controls:id, label:escapeHtml(P.sections.find(section => section.id === id)[about_lang])});
-  pubs = site.data?.publications;
-  pubs_sorted = [...(ordered(pubs, 'date') ?? [])].reverse();
-  metrics = site.data?.metrics;
-  total_cites = 0;
-  first_author_count = 0;
-  const items1 = entriesOf(pubs);
-  for (const p of items1) {
-    total_cites = Number(total_cites ?? 0) + Number(p?.citation_count ?? 0);
-    if (p?.author_role === 'first' || p?.author_role === 'cofirst') {
-      first_author_count = Number(first_author_count ?? 0) + Number(1);
-    }
-  }
+  const { publications: pubs, metrics } = site.data;
+  const byId = new Map(pubs.map(p => [p.id, p]));
+  const firstAuthor = p => p.author_role === 'first' || p.author_role === 'cofirst';
+  const totalCites = pubs.reduce((sum, p) => sum + Number(p.citation_count ?? 0), 0);
+  const firstAuthorCount = pubs.filter(firstAuthor).length;
   output += `<!-- ======================================================================
      Masthead
      ====================================================================== -->
@@ -65,8 +35,6 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
         `
         }
       </h1>
-
-
     </div>
 
     <figure class="about-portrait">
@@ -75,16 +43,14 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
         <img src="/img/Kannmu-Avatar.jpg"
              alt="${about_zh ? `范林涵的照片` : `Portrait of Linhan Fan`}" width="320" height="401" loading="eager" decoding="async" fetchpriority="high">
       </picture>
-
     </figure>
   </div>
 
   <div class="shell">
     <div class="about-links">`;
-  const items2 = entriesOf(P?.links);
-  for (const link of items2) {
+  for (const link of entriesOf(P?.links)) {
     const icon = link.icon ?? 'external-link';
-    output += `<a class="about-profile-link" aria-label="${escapeHtml(link.label)}" title="${escapeHtml(link.label)}" href="${link?.url ?? ''}" ${!(link?.url ?? '').startsWith('mailto:') ? `target="_blank" rel="noopener"` : ''}>
+    output += `<a class="about-profile-link" aria-label="${escapeHtml(link.label)}" title="${escapeHtml(link.label)}" href="${escapeHtml(link.url)}" ${!(link?.url ?? '').startsWith('mailto:') ? `target="_blank" rel="noopener noreferrer"` : ''}>
         ${renderSiteContentIconHtml({}, { name: icon, size: 18 })}<span class="sr-only">${escapeHtml(link.label)}</span>
       </a>`;
   }
@@ -113,23 +79,17 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
       <section id="overview" class="profile-panel">
         <div class="sec-head">
           <h2 class="sec-title">
-            <span data-zh>人机交互研究概览</span>
-            <span data-en>Research overview</span>
+            ${about_zh ? '人机交互研究概览' : 'Research overview'}
           </h2>
         </div>
 
-              <p class="about-hero__role">
-        <span data-zh>${P?.role?.zh ?? ''}</span>
-        <span data-en>${P?.role?.en ?? ''}</span>
-        <br>
-        <span data-zh>${P?.affiliation?.zh ?? ''}，导师：<a href="${P?.advisor?.url ?? ''}" target="_blank" rel="noopener">${P?.advisor?.zh ?? ''}</a></span>
-        <span data-en>${P?.affiliation?.en ?? ''}. Advisor: <a href="${P?.advisor?.url ?? ''}" target="_blank" rel="noopener">${P?.advisor?.en ?? ''}</a></span>
-      </p>
+        <p class="profile-role">
+          ${escapeHtml(P.role[about_lang])}<br>
+          ${escapeHtml(P.affiliation[about_lang])}${about_zh ? '，导师：' : '. Advisor: '}<a href="${escapeHtml(P.advisor.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(P.advisor[about_lang])}</a>
+        </p>
         <div class="statement">`;
-  const items4 = entriesOf(P?.statement);
-  for (const para of items4) {
-    output += `<p data-zh>${para?.zh ?? ''}</p>
-          <p data-en>${para?.en ?? ''}</p>`;
+  for (const para of entriesOf(P?.statement)) {
+    output += `<p>${para?.[about_lang] ?? ''}</p>`;
   }
   output += `</div>
       </section>
@@ -138,42 +98,35 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
       <section id="research" class="profile-panel">
         <div class="sec-head">
           <h2 class="sec-title">
-            <span data-zh>研究主题</span>
-            <span data-en>Research topics</span>
+            ${about_zh ? '研究主题' : 'Research topics'}
           </h2>
           <p class="sec-lede">
-            <span data-zh>部分主题链接到我担任第一作者或共同第一作者的代表性论文。</span>
-            <span data-en>Some topics link to selected papers where I’m first or co-first author.</span>
+            ${about_zh ? '部分主题链接到我担任第一作者或共同第一作者的代表性论文。' : 'Some topics link to selected papers where I’m first or co-first author.'}
           </p>
         </div>
 
         <div class="area-list">`;
-  const items5 = entriesOf(P?.research);
-  for (const area of items5) {
+  for (const area of entriesOf(P?.research)) {
     output += `<article class="area">
             <div class="area__no">${area?.index ?? ''}</div>
             <div>
               <h3>
-                <span data-zh>${area?.title?.zh ?? ''}</span>
-                <span data-en>${area?.title?.en ?? ''}</span>
+                ${area?.title?.[about_lang] ?? ''}
                 <span class="area__tag" aria-hidden="true">${escapeHtml(area?.tag?.[about_lang])}</span>
               </h3>
-              <p data-zh>${area?.summary?.zh ?? ''}</p>
-              <p data-en>${area?.summary?.en ?? ''}</p>
+              <p>${area?.summary?.[about_lang] ?? ''}</p>
               <div class="area__foot">`;
-    const items6 = entriesOf(area?.keywords?.[about_lang]);
-    for (const kw of items6) {
+    for (const kw of entriesOf(area?.keywords?.[about_lang])) {
       output += `<span class="chip">${escapeHtml(kw)}</span>`;
     }
-    const items7 = entriesOf(area?.related);
-    for (const rel of items7) {
-      rel_pub = (pubs ?? []).filter((item) => item?.id === rel)?.[0];
+    for (const rel of entriesOf(area?.related)) {
+      const rel_pub = byId.get(rel);
       if (!rel_pub?.doi) {
         continue;
       }
-      if (rel_pub?.author_role === 'first' || rel_pub?.author_role === 'cofirst') {
-        rel_venue = fallback(rel_pub?.venue_short, rel_pub?.venue);
-        output += `<a class="chip chip--teal" lang="en" href="https://doi.org/${escapeHtml(rel_pub?.doi)}"
+      if (firstAuthor(rel_pub)) {
+        const rel_venue = fallback(rel_pub?.venue_short, rel_pub?.venue);
+        output += `<a class="chip chip--teal" lang="en" target="_blank" rel="noopener noreferrer" href="https://doi.org/${escapeHtml(rel_pub?.doi)}"
                   aria-label="${escapeHtml(rel_venue)}: ${escapeHtml(rel_pub?.title)}" title="${escapeHtml(rel_pub?.title)}"><span aria-hidden="true">↗</span> ${escapeHtml(rel_venue)}</a>`;
       }
     }
@@ -184,20 +137,19 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
   output += `</div>
 
         <div class="cv-col about-research-block" id="projects">
-          <h3><span data-zh>科研项目</span><span data-en>Research projects</span></h3>
+          <h3>${about_zh ? '科研项目' : 'Research projects'}</h3>
           <div class="tl">`;
-  const items8 = entriesOf(P?.projects);
-  for (const project of items8) {
+  for (const project of entriesOf(P?.projects)) {
     output += `<article class="tl__item${project?.current ? ` is-current` : ''}">
               <div class="tl__top">
-                <h4><span data-zh>${escapeHtml(project?.title?.zh)}</span><span data-en>${escapeHtml(project?.title?.en)}</span></h4>
+                <h4>${escapeHtml(project?.title?.[about_lang])}</h4>
                 <span class="tl__period">
-                  <span data-zh>${escapeHtml(project?.period)}</span><span data-en>${escapeHtml(project?.period_en)}</span>
+                  ${escapeHtml(about_zh ? project.period : project.period_en)}
                 </span>
               </div>
               <p class="tl__detail">
-                <strong><span data-zh>${escapeHtml(project?.funding?.zh)}</span><span data-en>${escapeHtml(project?.funding?.en)}</span></strong><br>
-                <span data-zh>${escapeHtml(project?.detail?.zh)}</span><span data-en>${escapeHtml(project?.detail?.en)}</span>
+                <strong>${escapeHtml(project?.funding?.[about_lang])}</strong><br>
+                ${escapeHtml(project?.detail?.[about_lang])}
               </p>
             </article>`;
   }
@@ -207,38 +159,20 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
         <!-- Tools and open-source projects -->
         <div class="about-research-block">
           <p class="sec-label" style="margin-bottom:18px">
-            <b>▸</b> <span data-zh>研究工具与开源项目</span><span data-en>Tools &amp; open-source projects</span>
+            <b>▸</b> ${about_zh ? '研究工具与开源项目' : 'Tools &amp; open-source projects'}
           </p>
           <div class="built-grid">`;
-  const items9 = entriesOf(P?.built);
-  for (const item of items9) {
-    built_href = item?.href;
-    if (about_zh && item?.href_zh) {
-      built_href = item?.href_zh;
-    } else if ((item?.href ?? []).includes('/tools/')) {
-      built_id = String(item?.href ?? '')
-        .split('/')
-        .filter(Boolean)
-        ?.at(-1);
-      built_tool = (site.data?.tools?.tools ?? []).filter((item) => item?.id === built_id)?.[0];
-      if (built_tool) {
-        built_href = '';
-        built_href += `${renderToolPathHtml(
-          {
-            site,
-          },
-          {
-            tool: built_tool,
-            lang: page.lang,
-          },
-        )}`;
-      }
+  for (const item of entriesOf(P?.built)) {
+    let built_href = item.href;
+    if (about_zh && item.href_zh) {
+      built_href = item.href_zh;
+    } else if (item.href?.includes('/tools/')) {
+      const id = item.href.split('/').filter(Boolean).at(-1);
+      const tool = site.data.tools.tools.find(tool => tool.id === id);
+      if (tool) built_href = renderToolPathHtml({ site }, { tool, lang: page.lang });
     }
     if (built_href) {
-      if (!(item?.href ?? []).includes('http')) {
-        built_href = built_href;
-      }
-      output += `<a class="built" href="${escapeHtml(built_href)}"${(item?.href ?? []).includes('http') ? ` target="_blank" rel="noopener"` : ''}>
+      output += `<a class="built" href="${escapeHtml(built_href)}"${/^https?:\/\//.test(built_href) ? ` target="_blank" rel="noopener noreferrer"` : ''}>
             `;
     } else {
       output += `
@@ -247,11 +181,10 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
     }
     output += `
               <h4>
-                <span data-zh>${item?.title?.zh ?? ''}</span><span data-en>${item?.title?.en ?? ''}</span>
+                ${item?.title?.[about_lang] ?? ''}
                 ${built_href ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>` : ''}
               </h4>
-              <p data-zh>${item?.detail?.zh ?? ''}</p>
-              <p data-en>${item?.detail?.en ?? ''}</p>
+              <p>${item?.detail?.[about_lang] ?? ''}</p>
             ${built_href ? `</a>` : `</article>`}`;
   }
   output += `</div>
@@ -262,14 +195,12 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
       <section id="news" class="profile-panel">
         <div class="sec-head">
           <h2 class="sec-title">
-            <span data-zh>论文与会议动态</span>
-            <span data-en>Papers &amp; conference activity</span>
+            ${about_zh ? '论文与会议动态' : 'Papers &amp; conference activity'}
           </h2>
         </div>
 
         <div class="news-list">`;
-  const items10 = entriesOf(P?.news);
-  for (const n of items10) {
+  for (const n of entriesOf(P?.news)) {
     output += `<div class="news-item">
             <time datetime="${formatDate(n?.date, '%Y-%m-%d')}">${renderSiteContentArticleDateHtml(
               {
@@ -289,12 +220,10 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
       <section id="publications" class="profile-panel">
         <div class="sec-head">
           <h2 class="sec-title" id="sp-about-publications">
-            <span data-zh>论文与引用</span>
-            <span data-en>Publications &amp; citations</span>
+            ${about_zh ? '论文与引用' : 'Publications &amp; citations'}
           </h2>
           <p class="sec-lede">
-            <span data-zh>共 <strong data-metric="works">${sizeOf(pubs) ?? ''}</strong> 篇论文，其中第一或共同第一作者 <strong>${first_author_count ?? ''}</strong> 篇。Crossref 引用共 <strong data-metric="citations">${total_cites ?? ''}</strong> 次。</span>
-            <span data-en><strong data-metric="works">${sizeOf(pubs) ?? ''}</strong> publications, including <strong>${first_author_count ?? ''}</strong> as first or co-first author. <strong data-metric="citations">${total_cites ?? ''}</strong> Crossref citations.</span>
+            ${about_zh ? `共 <strong data-metric="works">${pubs.length}</strong> 篇论文，其中第一或共同第一作者 <strong>${firstAuthorCount}</strong> 篇。Crossref 引用共 <strong data-metric="citations">${totalCites}</strong> 次。` : `<strong data-metric="works">${pubs.length}</strong> publications, including <strong>${firstAuthorCount}</strong> as first or co-first author. <strong data-metric="citations">${totalCites}</strong> Crossref citations.`}
           </p>
           <p class="pub-sync-note">
             ${
@@ -320,19 +249,19 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
         <div class="pub-toolbar">
           <div class="pub-filters" role="group" aria-label="${about_zh ? `筛选论文` : `Filter publications`}">
             <button class="pub-filter" data-filter="all" aria-pressed="true">
-              <span data-zh>全部</span><span data-en>All</span>
+              ${about_zh ? '全部' : 'All'}
             </button>
             <button class="pub-filter" data-filter="first" aria-pressed="false">
-              <span data-zh>第一 / 共同第一作者</span><span data-en>First / co-first author</span>
+              ${about_zh ? '第一 / 共同第一作者' : 'First / co-first author'}
             </button>
-            <button class="pub-filter" data-filter="journal" aria-pressed="false"><span data-zh>期刊</span><span data-en>Journals</span></button>
-            <button class="pub-filter" data-filter="conference" aria-pressed="false"><span data-zh>会议</span><span data-en>Conferences</span></button>
-            <button class="pub-filter" data-filter="gaze" aria-pressed="false"><span data-zh>眼动</span><span data-en>Eye tracking</span></button>
-            <button class="pub-filter" data-filter="bci" aria-pressed="false"><span data-zh>脑机接口</span><span data-en>Brain–computer interfaces</span></button>
+            <button class="pub-filter" data-filter="journal" aria-pressed="false">${about_zh ? '期刊' : 'Journals'}</button>
+            <button class="pub-filter" data-filter="conference" aria-pressed="false">${about_zh ? '会议' : 'Conferences'}</button>
+            <button class="pub-filter" data-filter="gaze" aria-pressed="false">${about_zh ? '眼动' : 'Eye tracking'}</button>
+            <button class="pub-filter" data-filter="bci" aria-pressed="false">${about_zh ? '脑机接口' : 'Brain–computer interfaces'}</button>
           </div>
           <p class="micro" style="margin:0" role="status" aria-atomic="true">
-            <span data-pub-count>${sizeOf(pubs) ?? ''}</span>
-            <span data-zh> 篇</span><span data-en> entries</span>
+            <span data-pub-count>${pubs.length}</span>
+            ${about_zh ? ' 篇' : ' entries'}
           </p>
         </div>
 
@@ -341,22 +270,20 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
             <article class="pub" data-role="coauthor">
               <div class="pub__year"></div>
               <div class="pub__main">
-                <h3 class="pub__title"><a target="_blank" rel="noopener"></a></h3>
+                <h3 class="pub__title"><a target="_blank" rel="noopener noreferrer"></a></h3>
                 <div class="pub__venue">
                   <span class="j"></span>
                   <span data-citation hidden>
-                    <span data-zh>Crossref 引用 <b data-citation-value></b> 次</span>
-                    <span data-en><b data-citation-value></b> Crossref citations</span>
+                    ${about_zh ? 'Crossref 引用 <b data-citation-value></b> 次' : '<b data-citation-value></b> Crossref citations'}
                   </span>
                 </div>
                 <p class="pub__badges">
-                  <span class="chip chip--teal"><span data-zh>ORCID 新收录</span><span data-en>New on ORCID</span></span>
+                  <span class="chip chip--teal">${about_zh ? 'ORCID 新收录' : 'New on ORCID'}</span>
                 </p>
               </div>
             </article>
           </template>`;
-  const items11 = entriesOf(pubs_sorted);
-  for (const p of items11) {
+  for (const p of ordered(pubs, 'date').reverse()) {
     output += `<article class="pub" id="${p?.id ?? ''}"
             data-year="${p?.year ?? ''}"
             data-type="${p?.type ?? ''}"
@@ -368,23 +295,14 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
 
             <div class="pub__main">
               <h3 class="pub__title">
-                <a lang="en" hreflang="en" href="https://doi.org/${escapeHtml(p?.doi)}" target="_blank" rel="noopener">${escapeHtml(p?.title)}</a>
+                <a lang="en" hreflang="en" href="https://doi.org/${escapeHtml(p?.doi)}" target="_blank" rel="noopener noreferrer">${escapeHtml(p?.title)}</a>
               </h3>
 
               <p class="pub__authors">`;
-    author_list = String(p?.authors ?? '')
+    const author_list = String(p?.authors ?? '')
       .split(' ; ')
       .filter(Boolean);
-    const items12 = entriesOf(author_list);
-    for (const [index12, a] of items12.entries()) {
-      const loop12 = {
-        index0: index12,
-        index: index12 + 1,
-        first: index12 === 0,
-        last: index12 === items12.length - 1,
-      };
-      output += `${a === p?.self_name ? `<b>${escapeHtml(a)}</b>` : `${escapeHtml(a)}`}${!loop12.last ? `, ` : ''}`;
-    }
+    output += author_list.map(name => name === p.self_name ? `<b>${escapeHtml(name)}</b>` : escapeHtml(name)).join(', ');
     output += `</p>
 
               <div class="pub__venue">
@@ -397,30 +315,26 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
               <div class="pub__badges">`;
     switch (p?.author_role) {
       case 'first':
-        output += `<span class="chip chip--accent"><span data-zh>第一作者</span><span data-en>First author</span></span>`;
+        output += `<span class="chip chip--accent">${about_zh ? '第一作者' : 'First author'}</span>`;
         break;
       case 'cofirst':
-        output += `<span class="chip chip--accent"><span data-zh>共同第一作者</span><span data-en>Co-first author</span></span>`;
+        output += `<span class="chip chip--accent">${about_zh ? '共同第一作者' : 'Co-first author'}</span>`;
     }
-    output += `${p?.type === 'conference' ? `<span class="chip chip--teal"><span data-zh>会议</span><span data-en>Conference</span></span>` : ''}`;
-    const items13 = entriesOf(p?.topics).slice(0, 3);
-    for (const t of items13) {
-      topic = P?.publication_topics?.[t];
+    output += `${p?.type === 'conference' ? `<span class="chip chip--teal">${about_zh ? '会议' : 'Conference'}</span>` : ''}`;
+    for (const t of entriesOf(p?.topics).slice(0, 3)) {
+      const topic = P?.publication_topics?.[t];
       output += `${topic ? `<span class="chip">${escapeHtml(topic?.[about_lang])}</span>` : ''}`;
     }
     output += `</div>
 
               <div class="pub__actions">
-                <a class="pub-act" href="https://doi.org/${escapeHtml(p?.doi)}" target="_blank" rel="noopener">DOI ↗</a>
-                <a class="pub-act" href="https://scholar.google.com/scholar?q=${encodeURIComponent(p?.title ?? '') ?? ''}" target="_blank" rel="noopener">Google Scholar</a>
+                <a class="pub-act" href="https://doi.org/${escapeHtml(p?.doi)}" target="_blank" rel="noopener noreferrer">DOI ↗</a>
+                <a class="pub-act" href="https://scholar.google.com/scholar?q=${encodeURIComponent(p?.title ?? '') ?? ''}" target="_blank" rel="noopener noreferrer">Google Scholar</a>
                 <button class="pub-act pub-act--ghost" type="button" disabled
                   data-copy="#cite-${p?.id ?? ''}"
                   data-copied="${about_zh ? `已复制 BibTeX` : `BibTeX copied`}">${about_zh ? `复制 BibTeX` : `Copy BibTeX`}</button>
               </div>`;
-    publication_note = p?.note;
-    if (!about_zh) {
-      publication_note = P?.publication_notes_en?.[p?.id];
-    }
+    const publication_note = about_zh ? p.note : P.publication_notes_en?.[p.id];
     output += `${
       publication_note
         ? `
@@ -443,15 +357,11 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
               </details>`
         : ''
     }`;
-    entry_type = '';
-    entry_type += `${p?.type === 'conference' ? `inproceedings` : `article`}`;
-    venue_key = '';
-    venue_key += `${p?.type === 'conference' ? `booktitle` : `journal`}`;
-    bibtex = '';
-    bibtex += `@${entry_type ?? ''}{ ${p?.id ?? ''},
+    const conference = p.type === 'conference';
+    const bibtex = `@${conference ? 'inproceedings' : 'article'}{ ${p?.id ?? ''},
   title     = { ${p?.title ?? ''} },
   author    = { ${String(p?.authors ?? '').replaceAll(' ; ', ' and ') ?? ''} },
-  ${venue_key ?? ''} = { ${p?.venue ?? ''} },
+  ${conference ? 'booktitle' : 'journal'} = { ${p?.venue ?? ''} },
   year      = { ${p?.year ?? ''} },${
     p?.volume
       ? `
@@ -478,7 +388,7 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
   output += `</div>
 
         <p class="arc-empty" data-pub-empty hidden>
-          <span data-zh>这个筛选下暂无条目。</span><span data-en>No matching publications.</span>
+          ${about_zh ? '这个筛选下暂无条目。' : 'No matching publications.'}
         </p>
 
       </section>
@@ -487,29 +397,27 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
       <section id="cv" class="profile-panel">
         <div class="sec-head">
           <h2 class="sec-title">
-            <span data-zh>教育与经历</span>
-            <span data-en>Education &amp; experience</span>
+            ${about_zh ? '教育与经历' : 'Education &amp; experience'}
           </h2>
         </div>
 
         <div class="cv-grid">
           <div class="cv-col">
-            <h3><span data-zh>教育</span><span data-en>Education</span></h3>
+            <h3>${about_zh ? '教育' : 'Education'}</h3>
             <div class="tl">`;
-  const items14 = entriesOf(P?.education);
-  for (const e of items14) {
+  for (const e of entriesOf(P?.education)) {
     output += `<div class="tl__item ${e?.current ? `is-current` : ''}">
                 <div class="tl__top">
-                  <h4><span data-zh>${e?.institution?.zh ?? ''}</span><span data-en>${e?.institution?.en ?? ''}</span></h4>
+                  <h4>${e?.institution?.[about_lang] ?? ''}</h4>
                   <span class="tl__period">
-                    <span data-zh>${e?.period ?? ''}</span><span data-en>${e?.period_en ?? ''}</span>
+                    ${about_zh ? e?.period ?? '' : e?.period_en ?? ''}
                   </span>
                 </div>
                 <p class="tl__detail">
-                  <span data-zh>${e?.detail?.zh ?? ''}</span><span data-en>${e?.detail?.en ?? ''}</span>
+                  ${e?.detail?.[about_lang] ?? ''}
                 </p>
                 <span class="tl__loc">
-                  <span data-zh>${e?.location?.zh ?? ''}</span><span data-en>${e?.location?.en ?? ''}</span>
+                  ${e?.location?.[about_lang] ?? ''}
                 </span>
               </div>`;
   }
@@ -517,22 +425,21 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
           </div>
 
           <div class="cv-col">
-            <h3><span data-zh>经历</span><span data-en>Experience</span></h3>
+            <h3>${about_zh ? '经历' : 'Experience'}</h3>
             <div class="tl">`;
-  const items15 = entriesOf(P?.experience);
-  for (const x of items15) {
+  for (const x of entriesOf(P?.experience)) {
     output += `<div class="tl__item ${x?.current ? `is-current` : ''}">
                 <div class="tl__top">
                   <h4>
-                    <span data-zh>${x?.role?.zh ?? ''}</span><span data-en>${x?.role?.en ?? ''}</span>
+                    ${x?.role?.[about_lang] ?? ''}
                   </h4>
                   <span class="tl__period">
-                    <span data-zh>${x?.period ?? ''}</span><span data-en>${x?.period_en ?? ''}</span>
+                    ${about_zh ? x?.period ?? '' : x?.period_en ?? ''}
                   </span>
                 </div>
                 <p class="tl__detail">
-                  <strong><span data-zh>${x?.organization?.zh ?? ''}</span><span data-en>${x?.organization?.en ?? ''}</span></strong><br>
-                  <span data-zh>${x?.detail?.zh ?? ''}</span><span data-en>${x?.detail?.en ?? ''}</span>
+                  <strong>${x?.organization?.[about_lang] ?? ''}</strong><br>
+                  ${x?.detail?.[about_lang] ?? ''}
                 </p>
               </div>`;
   }
@@ -545,18 +452,16 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
       <section id="awards" class="profile-panel">
         <div class="sec-head">
           <h2 class="sec-title">
-            <span data-zh>获奖与荣誉</span>
-            <span data-en>Awards &amp; honors</span>
+            ${about_zh ? '获奖与荣誉' : 'Awards &amp; honors'}
           </h2>
         </div>
 
         <div class="award-list">`;
-  const items16 = entriesOf(P?.awards);
-  for (const a of items16) {
+  for (const a of entriesOf(P?.awards)) {
     output += `<div class="award">
             <span class="award__year">${a?.year ?? ''}</span>
             <p class="award__title">
-              <span data-zh>${a?.title?.zh ?? ''}</span><span data-en>${a?.title?.en ?? ''}</span>
+              ${a?.title?.[about_lang] ?? ''}
             </p>
           </div>`;
   }
@@ -567,21 +472,18 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
       <section id="skills" class="profile-panel">
         <div class="sec-head">
           <h2 class="sec-title">
-            <span data-zh>工程与研究技能</span>
-            <span data-en>What I build with</span>
+            ${about_zh ? '工程与研究技能' : 'What I build with'}
           </h2>
         </div>
 
         <div class="skill-groups">`;
-  const items17 = entriesOf(P?.skills);
-  for (const group of items17) {
+  for (const group of entriesOf(P?.skills)) {
     output += `<div class="skill-group">
             <h4>
-              <span data-zh>${group?.label?.zh ?? ''}</span><span data-en>${group?.label?.en ?? ''}</span>
+              ${group?.label?.[about_lang] ?? ''}
             </h4>
             <div class="skill-tags">`;
-    const items18 = entriesOf(group?.items);
-    for (const item of items18) {
+    for (const item of entriesOf(group?.items)) {
       output += `<span>${item ?? ''}</span>`;
     }
     output += `</div>
@@ -591,10 +493,9 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
 
         <div class="aside-note">
           <p class="sec-label" style="margin-bottom:14px">
-            <b>▸</b> <span data-zh>其他</span><span data-en>Elsewhere</span>
+            <b>▸</b> ${about_zh ? '其他' : 'Elsewhere'}
           </p>
-          <p data-zh>${P?.beyond?.zh ?? ''}</p>
-          <p data-en>${P?.beyond?.en ?? ''}</p>
+          <p>${P?.beyond?.[about_lang] ?? ''}</p>
         </div>
       </section>
 
@@ -612,8 +513,7 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
       <div>
 
         <h2 id="contact" tabindex="-1">
-          <span data-zh>联系合作</span>
-          <span data-en>Work with me</span>
+          ${about_zh ? '联系合作' : 'Work with me'}
         </h2>
 
 
@@ -627,7 +527,7 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
           <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M12 3 1 9l11 6 9-4.91V17h2V9L12 3zM5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z"/></svg>
           ${P?.contact?.email_academic ?? ''}
         </a>
-        <a href="https://orcid.org/${P?.identifiers?.orcid ?? ''}" target="_blank" rel="noopener">
+        <a href="https://orcid.org/${P?.identifiers?.orcid ?? ''}" target="_blank" rel="noopener noreferrer">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM9.6 6.6a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2zM8.4 10h1.5v8H8.4v-8zm3 0h3.2c2.6 0 4.4 1.7 4.4 4 0 2.4-1.8 4-4.4 4h-3.2v-8zm1.5 1.4v5.2h1.6c1.9 0 3-.8 3-2.6 0-1.7-1.1-2.6-3-2.6h-1.6z"/></svg>
           ORCID ${P?.identifiers?.orcid ?? ''}
         </a>

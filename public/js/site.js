@@ -44,20 +44,4 @@
     });
     on(pubList, 'publicationsupdated', function () { applyFilter(activeFilter); });
   }
-
-  /* ------------------------------------------------ external link hardening */
-  $$('a[href^="http"]').forEach(function (a) {
-    if (a.hostname && a.hostname !== window.location.hostname) {
-      a.setAttribute('target', '_blank');
-      a.setAttribute('rel', 'noopener noreferrer');
-    }
-  });
-
-  /* --------------------------------------------------------- image loading */
-  $$('img').forEach(function (img) {
-    if (!img.hasAttribute('loading') && !img.closest('.about-portrait')) {
-      img.setAttribute('loading', 'lazy');
-    }
-    img.setAttribute('decoding', 'async');
-  });
 })();

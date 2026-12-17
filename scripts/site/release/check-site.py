@@ -57,6 +57,7 @@ class Document(HTMLParser):
         self.resources = set()
         self.links = set()
         self.scripts = set()
+        self.lazy_scripts = set()
         self.early_locale = False
         self.site_language_links = 0
         self.shells = set()
@@ -92,6 +93,8 @@ class Document(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attr = dict(attrs)
+        if tag == "dialog" and attr.get("id") == "searchPage" and attr.get("data-search-module"):
+            self.lazy_scripts.add(attr["data-search-module"])
         if tag == "tbody":
             self._in_tbody += 1
         elif tag == "noscript":
@@ -233,7 +236,7 @@ def resource_text(url):
 
 
 def check_entry_files(url, doc):
-    for link in sorted(filter(None, doc.scripts | doc.stylesheets | doc.entry_files)):
+    for link in sorted(filter(None, doc.scripts | doc.lazy_scripts | doc.stylesheets | doc.entry_files)):
         asset = urlsplit(urljoin(url, link))
         if asset.scheme != "https" or asset.netloc != urlsplit(ORIGIN).netloc or not asset.path:
             continue
@@ -672,7 +675,7 @@ def check_versioned_assets():
         versioned = f'{path}?v={sha256(content).hexdigest()[:12]}'
         for route in routes:
             doc = document(ORIGIN + route)
-            urls = (doc.scripts if path.endswith(('.js', '.mjs')) else doc.stylesheets) if doc else set()
+            urls = (doc.scripts | doc.lazy_scripts if path.endswith(('.js', '.mjs')) else doc.stylesheets) if doc else set()
             require(versioned in urls, f'Missing {versioned} on {route} (check asset_versions in src/data/site.yml)')
 
 

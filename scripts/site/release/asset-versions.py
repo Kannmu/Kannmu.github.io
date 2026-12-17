@@ -21,6 +21,7 @@ CIVIL_DATE = 'tools/shared/civil-date.mjs'
 STASH_MANIFEST = '../src/data/site/stash_runtime.json'
 STASH = json.loads((DOCS / STASH_MANIFEST).read_text(encoding='utf-8'))
 CAUPA = json.loads((DOCS.parent / 'src/data/site/caupa_runtime.json').read_text(encoding='utf-8'))
+OFFLINE_SHELL = ('../src/lib/tool-offline-worker.js', '../src/lib/offline-chrome.js', '../src/lib/asset-url.js')
 ASSETS = {
     'white_vault_css': 'games/white-vault/game.css',
     'white_vault_runtime': ('games/shared/navigation.js', 'games/shared/world-hash.mjs',
@@ -55,14 +56,14 @@ ASSETS = {
     'localized_app_css': 'tools/shared/localized-app.css',
     'tool_header_css': 'tools/shared/tool-header.css',
     'caupa_runtime': ('../src/data/site/caupa_runtime.json', '../src/render/pages/tools/caupa-demo/sw.js',
-                      '../src/lib/tool-offline-worker.js',
+                      *OFFLINE_SHELL,
                       *(path.lstrip('/') for path in CAUPA['modules'] + CAUPA['styles'] + [CAUPA['icons']])),
     'tool_boot_js': 'tools/shared/boot.js',
-    'stash_runtime': (STASH_MANIFEST, '../src/render/pages/tools/kannmu-stash/sw.js', '../src/lib/tool-offline-worker.js',
+    'stash_runtime': (STASH_MANIFEST, '../src/render/pages/tools/kannmu-stash/sw.js', *OFFLINE_SHELL,
                       *(p.lstrip('/') for p in STASH['modules'] + STASH['styles'] + [STASH['icons']])),
     'text_file_merger_runtime': (
         '../src/layouts/Tool.astro', '../src/render/site-locale.js', '../src/render/text-file-merger.js',
-        '../src/render/pages/tools/text-file-merger/sw.js', '../src/lib/tool-offline-worker.js', 'js/offline-document.js',
+        '../src/render/pages/tools/text-file-merger/sw.js', *OFFLINE_SHELL, 'js/offline-document.js',
         'tools/shared/document-text.mjs', 'tools/shared/document-word-output.mjs', 'js/browser-utils.mjs',
         'tools/shared/local-pipeline.mjs',
         *(p.relative_to(DOCS).as_posix() for p in sorted((DOCS / 'tools/text-file-merger').iterdir())
@@ -108,7 +109,7 @@ ASSETS = {
     'post_contents_css': 'assets/space/css/post-contents.css',
     # The import map, localized DOM and stylesheet must switch together on a deploy.
     'wfc_spatial_runtime': (
-        '../src/layouts/Gym.astro', '../src/render/module-fingerprints.js', '../src/components/gym/Studio.astro', '../src/components/gym/Runner.astro',
+        '../src/layouts/Gym.astro', '../src/render/module-fingerprints.js', '../src/lib/asset-url.js', '../src/components/gym/Studio.astro', '../src/components/gym/Runner.astro',
         'js/browser-utils.mjs',
         *(p.relative_to(DOCS).as_posix() for p in sorted((DOCS / 'gyms/wfc-spatial').rglob('*'), key=lambda p: p.as_posix())
           if p.suffix in {'.js', '.mjs', '.html', '.css'} and p.is_file()),
@@ -122,7 +123,7 @@ ASSETS = {
         GAME_INPUT.relative_to(DOCS).as_posix(),
         GAME_CAPTURE,
         'games/shared/world-hash.mjs', 'games/shared/game-runtime.mjs', 'js/copy-feedback.mjs', 'js/browser-utils.mjs',
-        '../src/layouts/Game.astro', '../src/render/module-fingerprints.js',
+        '../src/layouts/Game.astro', '../src/render/module-fingerprints.js', '../src/lib/asset-url.js',
         *(p.relative_to(DOCS).as_posix() for p in
           sorted(CASTLE.rglob('*'), key=lambda p: p.as_posix())
            if p.suffix in {'.js', '.mjs', '.wgsl', '.bin'} and p != CASTLE_ENTRY and p.name != 'sdf-verify.js' and p.is_file())),

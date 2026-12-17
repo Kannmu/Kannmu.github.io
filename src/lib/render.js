@@ -25,7 +25,14 @@ const static_files = readdirSync('public', {recursive:true, withFileTypes:true})
   const path = '/' + (entry.parentPath + '/' + entry.name).replaceAll('\\','/').split('public/').pop();
   return {path, extname:path.match(/\.[^/.]+$/)?.[0]};
 });
-export async function siteContent() {
+// One immutable snapshot per static build. Development must still see edits between requests.
+let snapshot;
+export function siteContent() {
+  if (import.meta.env.DEV) return buildSite();
+  return snapshot ??= buildSite();
+}
+
+async function buildSite() {
   const articles = (await getCollection('articles')).map(entry => ({ ...entry.data, url:entry.data.permalink, articleId:entry.id,
     layout: entry.data.scenes ? 'story' : entry.data.lang === 'zh-CN' ? 'post' : 'page', content:entry.rendered?.html ?? entry.body }));
   const posts = articles.filter(entry=>entry.lang === 'zh-CN').sort((a,b)=>b.date-a.date);

@@ -1,17 +1,11 @@
+import { localizedPages } from '../lib/localized-pages.js';
 import renderLocaleControlHtml from './locale-control.js';
 import renderUiIconHtml from './ui-icon.js';
 import { entriesOf, escapeHtml, fallback } from '../lib/format.js';
 
 export default function renderLocaleSwitchHtml({ page, site } = {}, props = {}) {
   const current = fallback(page.lang, site.lang);
-  const candidates = [...(site.pages ?? []), ...(site.posts ?? [])].filter((item) => {
-    if (!item?.lang) return false;
-    if (page.translation_key) return item.translation_key === page.translation_key;
-    if (page.tool_id) return item.tool_id === page.tool_id;
-    if (page.game_id) return item.game_id === page.game_id;
-    if (page.gym_id) return item.gym_id === page.gym_id;
-    return false;
-  });
+  const candidates = localizedPages(site, page);
   if (!candidates.some((item) => item.lang !== current)) return '';
 
   if (page.tool_locale_data) {
