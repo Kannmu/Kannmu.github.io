@@ -1,78 +1,36 @@
-import renderMetaHtml from './meta.js';
-import renderSiteEntityHtml from './site-entity.js';
-import { entriesOf, escapeHtml, fallback } from '../lib/format.js';
-export default function renderSeoHeadHtml({ page, site } = {}) {
-  let content_entries, rss_feed, translations;
-  let output = '';
-  output += `
-${renderMetaHtml({
-  page,
-  site,
-})}
-`;
+import renderMeta from './meta.js';
+import renderSiteEntity from './site-entity.js';
+import { escapeHtml } from '../lib/format.js';
+import { localizedPages } from '../lib/localized-pages.js';
+
+export default function renderSeoHeadHtml({ page, site }) {
+  const tags = [renderMeta({ page, site })];
+  const alternate = (attributes, path) => tags.push(
+    `<link rel="alternate" ${attributes} href="${escapeHtml(new URL(path, site.url).href)}">`);
   if (page.noindex) {
-    output += `
-<meta name="robots" content="noindex">
-`;
+    tags.push('<meta name="robots" content="noindex">');
   } else {
-    output += `
-<meta name="robots" content="max-image-preview:large">
-`;
+    tags.push('<meta name="robots" content="max-image-preview:large">');
     if (page.translation_key) {
-      output += `
-  `;
-      content_entries = (site.pages ?? []).concat(site.posts ?? []);
-      output += `
-  `;
-      translations = (content_entries ?? []).filter((item) => item?.translation_key === page.translation_key);
-      output += `
-  `;
-      const items1 = entriesOf(translations);
-      for (const translation of items1) {
-        output += `
-    ${
-      !translation?.noindex
-        ? `
-<link rel="alternate" hreflang="${escapeHtml(translation?.lang)}" href="${new URL(translation?.url ?? '', site.url).href}">
-      ${
-        translation?.lang === 'en'
-          ? `
-<link rel="alternate" hreflang="x-default" href="${new URL(translation?.url ?? '', site.url).href}">
-      `
-          : ''
+      for (const translation of localizedPages(site, page)) {
+        if (translation.noindex) continue;
+        alternate(`hreflang="${escapeHtml(translation.lang)}"`, translation.url);
+        if (translation.lang === 'en') alternate('hreflang="x-default"', translation.url);
       }
-    `
-        : ''
     }
-  `;
-      }
-      output += `
-`;
+    if (page.translation_key === 'author') {
+      alternate(`type="application/json" title="${page.lang === 'zh-CN' ? '学术资料 JSON' : 'Research profile JSON'}"`, '/about/profile.json');
     }
-    output += `
-${
-  page.translation_key === 'author'
-    ? `
-<link rel="alternate" type="application/json" title="${page.lang === 'zh-CN' ? `学术资料 JSON` : `Research profile JSON`}" href="${new URL('/about/profile.json', site.url).href}">
-`
-    : ''
-}
-${renderSiteEntityHtml({
-  page,
-  site,
-})}
-`;
+    tags.push(renderSiteEntity({ page, site }));
   }
-  output += `
-`;
   if (site.RSS) {
-    rss_feed = fallback(site.data?.feeds?.[page.lang], site.data?.feeds?.en);
-    output += `<link rel="alternate" type="application/rss+xml" title="${escapeHtml(rss_feed?.title)}" href="${new URL(rss_feed?.xml ?? '', site.url).href}">`;
+    const feed = site.data.feeds[page.lang] ?? site.data.feeds.en;
+    alternate(`type="application/rss+xml" title="${escapeHtml(feed.title)}"`, feed.xml);
   }
-  output += `
-${page.translation_key === 'tools' || page.translation_key === 'tool-datasets' ? `<link rel="alternate" type="application/json" title="Kannmu Tools catalog" href="${new URL(site.tool_catalog_path ?? '', site.url).href}">` : ''}
-${page.translation_key === 'gyms' ? `<link rel="alternate" type="application/json" title="Kannmu Gyms catalog" href="${new URL(site.gym_catalog_path ?? '', site.url).href}">` : ''}
-${page.translation_key === 'games' ? `<link rel="alternate" type="application/json" title="Kannmu Games catalog" href="${new URL(site.game_catalog_path ?? '', site.url).href}">` : ''}
-`;
-  return output;
+  const catalog = page.translation_key === 'tool-datasets' ? 'tools' : page.translation_key;
+  if (['tools', 'games', 'gyms'].includes(catalog)) {
+    const title = catalog[0].toUpperCase() + catalog.slice(1);
+    alternate(`type="application/json" title="Kannmu ${title} catalog"`, site[`${catalog.slice(0, -1)}_catalog_path`]);
+  }
+  return tags.join('\n');
 }

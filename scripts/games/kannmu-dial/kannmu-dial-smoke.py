@@ -101,6 +101,7 @@ def exercise(browser, base):
     page.on('requestfailed', lambda request: failures.append((request.url, request.failure)))
     response = page.goto(shared, wait_until='load')
     assert response and response.ok and response.from_service_worker
+    page.locator('h1 img.catalog-illustration').evaluate('image => image.decode()')
     expect(page.locator('#kd-list li > span:nth-child(2)')).to_have_text(choices)
     page.locator('#kd-grip').press('ArrowRight')
     expect(page.locator('.kd-stage')).to_have_attribute('data-phase', 'picked')

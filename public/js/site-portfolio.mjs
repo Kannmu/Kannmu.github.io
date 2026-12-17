@@ -71,9 +71,6 @@ if (page && feature && grid && gallery && dialog?.showModal) {
     link.dataset.pfYear = entry.year ? String(entry.year) : '';
     link.dataset.fullWidth = String(entry.full.width);
     link.dataset.fullHeight = String(entry.full.height);
-    link.dataset.thumbPath = entry.thumb.path;
-    link.dataset.thumbWidth = String(entry.thumb.width);
-    link.dataset.thumbHeight = String(entry.thumb.height);
     return link;
   }
 
@@ -88,6 +85,8 @@ if (page && feature && grid && gallery && dialog?.showModal) {
       height: isFeature ? entry.full.height : entry.thumb.height,
     });
     if (isFeature) {
+      link.dataset.thumbWidth = String(entry.thumb.width);
+      link.dataset.thumbHeight = String(entry.thumb.height);
       photoImage.loading = 'eager';
       photoImage.fetchPriority = 'high';
       photoImage.sizes = '(max-width: 1400px) 94vw, 1280px';
@@ -143,7 +142,7 @@ if (page && feature && grid && gallery && dialog?.showModal) {
           loading: 'lazy', decoding: 'async', alt: hero.querySelector('img').alt,
           width: Number(hero.dataset.thumbWidth), height: Number(hero.dataset.thumbHeight),
         });
-        thumb.src = new URL(hero.dataset.thumbPath, mediaBase).href;
+        thumb.src = hero.querySelector('img').src;
         tileLink.append(thumb);
         featuredTile = makeTile(tileLink);
       }
@@ -161,11 +160,14 @@ if (page && feature && grid && gallery && dialog?.showModal) {
     return catalog.length === links.length && catalog.every((entry, index) => {
       const link = links[index];
       const data = link.dataset;
+      const img = link.querySelector('img');
       return data.pfId === entry.id && data.pfYear === String(entry.year ?? '') &&
         link.href === new URL(entry.full.path, mediaBase).href &&
         data.fullWidth === String(entry.full.width) && data.fullHeight === String(entry.full.height) &&
-        data.thumbPath === entry.thumb.path && data.thumbWidth === String(entry.thumb.width) &&
-        data.thumbHeight === String(entry.thumb.height) && link.querySelector('img').alt === (entry.alt?.[lang] || labels.generic);
+        img.src === new URL(entry.thumb.path, mediaBase).href &&
+        (data.thumbWidth ?? img.getAttribute('width')) === String(entry.thumb.width) &&
+        (data.thumbHeight ?? img.getAttribute('height')) === String(entry.thumb.height) &&
+        img.alt === (entry.alt?.[lang] || labels.generic);
     });
   }
 
@@ -203,7 +205,7 @@ if (page && feature && grid && gallery && dialog?.showModal) {
       button.type = 'button';
       button.tabIndex = -1;
       button.dataset.pfStripIndex = String(index);
-      button.dataset.thumbUrl = new URL(link.dataset.thumbPath, mediaBase).href;
+      button.dataset.thumbUrl = link.querySelector('img').src;
       button.setAttribute('aria-label', `${labels.photo} ${Number(link.dataset.pfIndex) + 1}, ${link.dataset.pfId}`);
       return button;
     }));
@@ -324,7 +326,7 @@ if (page && feature && grid && gallery && dialog?.showModal) {
       }, 350);
     } catch {
       if (request !== photoRequest) return;
-      const thumb = new URL(link.dataset.thumbPath, mediaBase).href;
+      const thumb = link.querySelector('img').src;
       if (thumb !== link.href) {
         try {
           await decode(thumb);

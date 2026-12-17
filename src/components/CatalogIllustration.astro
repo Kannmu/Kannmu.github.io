@@ -1,13 +1,10 @@
 ---
-import { directoryIllustration } from '../lib/catalog-art/index.mjs';
-const previews = import.meta.glob('../assets/catalog/*.webp', { eager: true, import: 'default' });
-const { section, id } = Astro.props;
-const { motif, preview, markup } = directoryIllustration(section, id);
-const image = preview && previews[`../assets/catalog/${preview}`];
-if (preview && !image) throw new Error(`Missing preview for ${section}/${id}: ${preview}`);
+import { catalogArtwork, workspacePreview } from '../lib/catalog-artwork.js';
+const { section, id, workspace = false } = Astro.props;
+const { motif, image, markup } = catalogArtwork(section, id);
 ---
 {image ? (
-  <img class="catalog-illustration" data-motif={motif} style={`view-transition-name: catalog-cover-${id}`} src={image.src} width={image.width} height={image.height}
+  <img class="catalog-illustration" data-motif={motif} style={`view-transition-name: catalog-cover-${id}`} src={workspace ? await workspacePreview(image) : image.src} width={image.width} height={image.height}
     alt="" aria-hidden="true" loading="lazy" decoding="async" />
 ) : (
   <svg class="catalog-illustration" data-motif={motif} style={`view-transition-name: catalog-cover-${id}`} viewBox="0 0 160 96" aria-hidden="true" focusable="false">

@@ -26,15 +26,19 @@ export function buildArticleSearch(entries) {
 
 export function findArticles(index, query, lang) {
   const text = searchText(query);
-  const terms = searchTerms(text);
-  if (!terms.length) return [];
-  return index
-    .filter((group) => terms.every((term) => group.text.includes(term)))
-    .map(({ entries, titles }) => ({
-      entry: entries.find((item) => item.lang === lang) ?? entries[0],
-      score: Math.max(...titles.map((title) => title === text ? 3 : title.includes(text) ? 2 :
-        terms.every((term) => title.includes(term)) ? 1 : 0))
-    }))
-    .sort((a, b) => b.score - a.score)
-    .map(({ entry }) => entry);
+  if (!text) return [];
+  const terms = text.split(' ');
+  // Four fixed score levels preserve source order within a rank without a full sort.
+  const ranks = [[], [], [], []];
+  for (const group of index) {
+    if (!terms.every(term => group.text.includes(term))) continue;
+    let score = 0;
+    for (const title of group.titles) {
+      if (title === text) { score = 3; break; }
+      if (title.includes(text)) score = 2;
+      else if (!score && terms.every(term => title.includes(term))) score = 1;
+    }
+    ranks[score].push(group.entries.find(item => item.lang === lang) ?? group.entries[0]);
+  }
+  return ranks[3].concat(ranks[2], ranks[1], ranks[0]);
 }

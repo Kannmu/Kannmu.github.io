@@ -65,9 +65,11 @@
       "public/js/article-search.mjs",
       "public/js/site-search.js",
       "src/render/search.js",
-      "src/lib/site-search-runtime.js"
+      "src/lib/site-search-runtime.js",
+      "src/render/pages/search.js",
+      "src/render/site-content/search-catalog-entry.js"
     ],
-    "usage": "先 buildArticleSearch(entries)，再 findArticles(index, query, lang)；目录的词前缀匹配用 directory-search。站内搜索支持方向键从输入框进入结果及返回，保留原生链接和输入法行为。",
+    "usage": "先 buildArticleSearch(entries)，再 findArticles(index, query, lang)；目录的词前缀匹配用 directory-search。站内搜索弹窗首次打开加载结果模块，非空查询加载索引。支持方向键从输入框进入结果及返回，保留原生链接和输入法行为。",
     "examples": [
       "public/js/site-search.js"
     ],
@@ -89,9 +91,10 @@
       "release"
     ],
     "source": [
-      "scripts/site/release/asset-versions.py"
+      "scripts/site/release/asset-versions.py",
+      "src/lib/asset-url.js"
     ],
-    "usage": "在 ASSETS 声明需要刷新的入口及依赖；执行 python -B scripts/site/release/asset-versions.py --write 后再次不带参数校验。",
+    "usage": "用 versioned(path, fingerprint) 拼接指纹，保留已有查询和片段。在 ASSETS 声明需要刷新的入口及依赖；执行 python -B scripts/site/release/asset-versions.py --write 后再次不带参数校验。",
     "examples": [
       "src/layouts/Game.astro",
       "src/render/site-chrome-assets.js"
@@ -127,9 +130,11 @@
       "scripts/site/catalog/artwork.py",
       "scripts/site/catalog/covers.py",
       "src/lib/catalog-art/svg.mjs",
-      "src/lib/catalog-art/index.mjs"
+      "src/lib/catalog-art/index.mjs",
+      "src/lib/catalog-artwork.js",
+      "src/lib/catalog-heading.js"
     ],
-    "usage": "按 scripts/site/catalog/README.md 在目录映射表登记独立作品。WebP 复用 scene/exhibit/tile/place，python -B scripts/site/catalog/covers.py --out <TEMP目录> <名称>。SVG 复用 svg.mjs 的几何、主题和图表原语。展示复用 catalog-directory；验收 npm run check:covers。",
+    "usage": "按 scripts/site/catalog/README.md 在目录映射表登记独立作品。WebP 复用 scene/exhibit/tile/place，python -B scripts/site/catalog/covers.py --out <TEMP目录> <名称>。SVG 复用 svg.mjs 的几何、主题和图表原语。目录用 catalogArtwork，工作区标题和离线清单共享 workspacePreview 返回的小图 URL；验收 npm run check:covers。",
     "examples": [
       "scripts/site/catalog/README.md",
       "scripts/site/catalog/recipes.py",
@@ -896,11 +901,13 @@
       "src/render/site-locale-runtime.js",
       "public/js/site-locale.js",
       "src/render/locale-switch.js",
+      "src/lib/localized-pages.js",
+      "src/render/tool-path.js",
       "src/render/locale-control.js",
       "src/render/locale-control-assets.js",
       "public/css/locale-control.css"
     ],
-    "usage": "标准页标记 lang 与 translation_key，布局自动接入；自定义外壳复用 locale-switch 和样式入口，保留真实 href/hreflang。",
+    "usage": "通过 localizedPages(site, page) 按翻译键或工作区 ID 查找各语言版本。标准页标记 lang 与 translation_key，布局自动接入；自定义外壳复用 locale-switch 和样式入口，保留真实 href/hreflang。",
     "examples": [
       "src/render/tool-header.js",
       "src/layouts/Game.astro"
@@ -1006,7 +1013,7 @@
     "source": [
       "src/render/module-fingerprints.js"
     ],
-    "usage": "在第一个 module 之前 include module-fingerprints.html files=… fingerprint=…；files 为站内绝对路径；用资产脚本计算覆盖该列表的指纹。",
+    "usage": "在第一个 module 之前调用 module-fingerprints.js 的默认导出 (context, { files, fingerprint, preload })；files 为站内绝对路径；用资产脚本计算覆盖该列表的指纹。",
     "examples": [
       "src/layouts/Gym.astro",
       "src/layouts/Tool.astro",
@@ -1030,15 +1037,19 @@
       "Cache Storage"
     ],
     "source": [
-      "public/js/offline-document.js"
+      "public/js/offline-document.js",
+      "src/lib/offline-chrome.js"
     ],
-    "usage": "在经典 Service Worker 中用 importScripts 加载。用 offlineDocument.request(url) 获取固定的公开页面，用 offlineDocument.match(cache, url) 恢复为 HTML，并省略紧随 `<!--online-only-->` 注释的脚本。优先使用缓存页面的应用用 { online: self.navigator.onLine } 保留联网时的脚本。",
+    "usage": "构建期使用 offlineChromeAssets(site) 统一站点外壳资源。在经典 Service Worker 中用 importScripts 加载。用 offlineDocument.request(url) 获取固定的公开页面，用 offlineDocument.match(cache, url) 恢复为 HTML，并省略紧随 `<!--online-only-->` 注释的脚本。优先使用缓存页面的应用用 { online: self.navigator.onLine } 保留联网时的脚本。",
     "examples": [
       "public/sw.js",
       "src/lib/tool-offline-worker.js"
     ],
     "tests": [
       "scripts/site/shell/site-sw.test.mjs",
+      "scripts/site/shell/render-contracts.test.mjs",
+      "scripts/tools/shared/local-studio-smoke.py",
+      "scripts/games/kannmu-dial/kannmu-dial-smoke.py",
       "scripts/site/discovery/markdown-negotiation.test.mjs"
     ]
   },
@@ -1282,6 +1293,7 @@
     ],
     "source": [
       "src/layouts/Site.astro",
+      "src/render/head.js",
       "src/render/site-nav.js",
       "src/render/site-nav-links.js",
       "src/data/site/stations.json",

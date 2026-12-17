@@ -1,27 +1,21 @@
-export function toolOfflineShellAssets(site) {
-  const versions = site.asset_versions;
-  const versioned = (path, key) => `${path}?v=${versions[key]}`;
+import { versioned } from './asset-url.js';
+import { offlineChromeAssets } from './offline-chrome.js';
+
+export function toolOfflineShellAssets(site, options) {
   return [
-    site.tool_icon_path,
-    versioned('/tools/shared/tool.css', 'tool_css'),
+    ...offlineChromeAssets(site, options),
+    versioned('/tools/shared/tool.css', site.asset_versions.tool_css),
     '/tools/shared/runtime.js', '/tools/shared/copy-feedback.mjs',
-    '/tools/shared/tool-guide.css', '/tools/shared/webmcp.mjs', '/tools/shared/dialog-events.mjs',
-    '/js/browser-utils.mjs', '/js/copy-feedback.mjs', '/js/ui-sound.mjs', '/js/tactile-voices.mjs', '/js/webmcp.mjs',
-    '/js/article-search.mjs', '/js/catalog-search.mjs',
-    versioned('/js/fetch-json.mjs', 'fetch_json_js'),
-    versioned('/js/site-sound.mjs', 'site_sound_js'),
-    ...['site-locale', 'site-chrome', 'site-search', 'site-prefetch', 'site-webmcp']
-      .map(key => versioned(`/js/${key}.js`, `${key.replace('-', '_')}_js`)),
-    ...['locale-control', 'site-chrome', 'site-palette', 'readability']
-      .map(key => versioned(`/css/${key}.css`, `${key.replace('-', '_')}${key === 'site-palette' ? '' : '_css'}`)),
-    '/favicon.ico',
+    '/tools/shared/tool-guide.css', '/tools/shared/webmcp.mjs',
   ];
 }
 
 // Keep the incumbent worker while an editor is open so documents and modules stay in sync.
 export function renderToolOfflineWorker(site, assets) {
   const shell = [
-    ...toolOfflineShellAssets(site),
+    // These installations have no public search index or tool catalog. Keep the local
+    // tool's WebMCP runtime, but fetch the network-only discovery helpers on demand.
+    ...toolOfflineShellAssets(site, { discovery: false }),
     `/tools/shared/boot.js?v=${site.asset_versions.tool_boot_js}`,
     './manifest.webmanifest', './manifest.zh.webmanifest',
   ];

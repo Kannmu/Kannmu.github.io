@@ -1,4 +1,5 @@
 ---
+import { versioned } from '../lib/asset-url.js';
 import { catalogHeading } from '../lib/catalog-heading.js';
 import Icon from '../components/Icon.astro';
 import meta from '../render/meta.js';
@@ -21,7 +22,6 @@ const prefix = lang === 'zh-CN' ? '/zh' : '';
 const locales = site.data[page.tool_locale_data];
 const locale = locales?.[lang];
 const versions = site.asset_versions;
-const versioned = (path, version) => version ? `${path}?v=${version}` : path;
 const tool = [...site.data.tools.tools,...(site.data.tools.unlisted ?? [])].find(t => t.id === page.tool_id);
 const alternates = locales ? Object.entries(locales).map(([code,entry]) => [code,base+entry.path]) : [['en',base],['zh-CN',base+'zh/']];
 const runtime = site.data[page.tool_runtime_data];
@@ -70,7 +70,7 @@ const context = { page: page, site: site, tool_meta: tool, tool_base: base, tool
 <body class={`kt kt-${page.tool_id}`}>
   <Fragment set:html={header({document_lang:lang,page,site},{main_id:'main'})} />
   <main class="kt-shell kt-main" id="main" tabindex="-1">
-    <Fragment set:html={catalogHeading(page.tool_native ? app(context) : bodyMarkup(page,site), 'tools', page.tool_id)} />
+    <Fragment set:html={await catalogHeading(page.tool_native ? app(context) : bodyMarkup(page,site), 'tools', page.tool_id)} />
     <Fragment set:html={fallback(context,{force:page.tool_native})} />
   </main>
   <footer class="kt-footer"><div class="kt-shell">

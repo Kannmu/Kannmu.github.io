@@ -6,4 +6,4 @@ const shell = shells[`../render/static-games/shells/${page.game_id}.js`];
 if (!shell) throw new Error(`Unknown static game shell ${page.game_id} at ${page.url}`);
 const base = `/games/${page.game_id}/`;
 ---
-<Fragment set:html={catalogHeading(shell({ page, site, app_en: base, app_zh: `${base}zh/` }), 'games', page.game_id)} />
+<Fragment set:html={await catalogHeading(shell({ page, site, app_en: base, app_zh: `${base}zh/` }), 'games', page.game_id)} />

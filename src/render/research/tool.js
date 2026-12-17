@@ -1,3 +1,4 @@
+import { localizedPages } from '../../lib/localized-pages.js';
 import panelKey from '../panel-key.js';
 import renderDatasetJsonldHtml from '../dataset-jsonld.js';
 import renderToolGuideHtml from '../tool-guide.js';
@@ -77,19 +78,10 @@ export default function renderResearchToolHtml({ page, site } = {}, props = {}) 
     if (research_related_id === research_id) {
       continue;
     }
-    research_related_tool = (research_catalog ?? []).filter((item) => item?.id === research_related_id)?.[0];
-    if (!research_related_tool) {
-      continue;
-    }
-    research_related_page = (
-      (site.pages ?? []).filter((item) => item?.tool_id === research_related_id) ?? []
-    ).filter((item) => item?.lang === research_lang)?.[0];
-    if (!research_related_page) {
-      continue;
-    }
-    if (research_related_page?.noindex === true) {
-      continue;
-    }
+    research_related_tool = research_catalog?.find(item => item.id === research_related_id);
+    if (!research_related_tool) continue;
+    research_related_page = localizedPages(site, { tool_id: research_related_id }).find(item => item.lang === research_lang);
+    if (!research_related_page || research_related_page.noindex) continue;
     research_related_copy = site.data?.tool_editorial_en?.[research_related_id];
     if (research_lang === 'zh-CN') {
       research_related_copy = research_related_copy?.zh;
