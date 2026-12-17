@@ -69,6 +69,13 @@ const beams = {
   random: 'Diffuser|随机扩散',
   formula: 'Expression|表达式',
 };
+export const scans = {
+  detail: { near: 1.4, far: 2.1, rings: 2, depthLevel: 28, contrast: 10, refine: true, subtract: false },
+  macro: { near: 0.1, far: 0.5, rings: 2, depthLevel: 22, contrast: 14, refine: true, subtract: true },
+  close: { near: 0.1, far: 1.1, rings: 2, depthLevel: 22, contrast: 14, refine: false, subtract: true },
+  survey: { near: 0.5, far: 6.5, rings: 2, depthLevel: 80, contrast: 13, refine: true, subtract: false },
+  far: { near: 3.6, far: 6.5, rings: 3, depthLevel: 80, contrast: 9, refine: true, subtract: false },
+};
 const scenes = {
   haptics: { engine: 'env', am: true, input: 40000 },
   audio: { engine: 'env', beam: 'plane' },
@@ -93,7 +100,7 @@ const scenes = {
   },
   force: { layout: 'down', center: [0, 0, 0] },
   sonar: { beam: 'plane' },
-  depth: { beam: 'plane', near: 3.6, far: 6.5, rings: 3, depthLevel: 80, contrast: 10, refine: true },
+  depth: { beam: 'plane', ...scans.detail, scanPreset: 'detail', isolate: false, layerMm: 1750, thickness: 4 },
   raw: { beam: 'vortex' },
   cal: { layer: 'trim' },
 };
@@ -690,16 +697,22 @@ export function controls(ctx) {
   const depth = () =>
     `<p>${label('Start sends 40 kHz bursts from the selected array. Choose its USB port if prompted.|启动后，所选阵列将发射 40 kHz 短脉冲。未连接时请在弹窗中选择设备串口。')}</p>` +
     `<fieldset id="cp-gates">` +
-    row(n('near', 'Near / m|近端 m', 0.5, +(s.far - 1).toFixed(1), 0.1),
-      n('far', 'Far / m|远端 m', +(s.near + 1).toFixed(1), 10, 0.1)) +
+    pick('scanPreset', 'Scan|扫描', {
+      detail: 'Detail · 1.4–2.1 m|精细 · 1.4–2.1 m', macro: 'Close detail · 0.1–0.5 m|近场精细 · 0.1–0.5 m',
+      close: 'Motion · 0.1–1.1 m|近场动态 · 0.1–1.1 m', survey: 'Survey · 0.5–6.5 m|概览 · 0.5–6.5 m',
+      far: 'Far · 3.6–6.5 m|远场 · 3.6–6.5 m', custom: 'Custom|自定义',
+    }) +
+    row(n('near', 'Near / m|近端 m', 0.1, +(s.far - 0.2).toFixed(1), 0.1),
+      n('far', 'Far / m|远端 m', +(s.near + 0.2).toFixed(1), 10, 0.1)) +
     pick('rings', 'Beams per sweep|每轮波束', {
-      1: '7　±4.4°', 2: '19　±8.9°', 3: '37　±13.4°', 6: '127　±13.4°',
+      1: '7　±4.7°', 2: '19　±9.4°', 3: '37　±14.2°', 4: '61　±19.1°', 6: '127　±14.2°',
     }) +
     row(n('depthLevel', 'TX / 128|发射电平 / 128', 1, 128, 1), input('b.speed', 'Sound / m/s|声速 m/s', 200, 500)) +
-    check('refine', 'Refine static echoes over 4 sweeps|静态精测（最近 4 轮）') +
+    check('refine', 'Coherent imaging · stationary targets|相干成像 · 静止目标') +
+    check('subtract', 'Subtract background · keep clear for 3 sweeps|扣除背景 · 前三轮移开目标') +
     `</fieldset><output id="cp-depth-stats" aria-live="off"></output>` +
     button('points', 'Point cloud CSV|点云 CSV', 'download') +
-    `<p>${label('Use fewer beams for faster sweeps. Turn off refinement for motion. Reflections can produce false points. Stop freezes the cloud.|减少波束可加快整轮刷新。测量移动物体时关闭静态精测。多次反射会产生虚点。停发后保留点云。')}</p>`;
+    `<p>${label('Use Display to isolate a range layer. For motion, turn off coherent imaging. Multipath can create false points. Stop freezes the cloud.|在「显示」中截取距离层。移动目标请关闭相干成像。多径会产生虚点，停发后保留点云。')}</p>`;
   const panels = () => s.mode === 'depth' ? depth() :
     sceneControls() +
     (s.mode === 'cal' ? cal() : '') +

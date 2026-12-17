@@ -2,6 +2,7 @@
   "icons": "/tools/shared/icons.svg",
   "modules": [
     "/tools/caupa-demo/app.mjs",
+    "/tools/caupa-demo/aperture.mjs",
     "/tools/caupa-demo/controls.mjs",
     "/tools/caupa-demo/coordinates.mjs",
     "/tools/caupa-demo/depth.mjs",

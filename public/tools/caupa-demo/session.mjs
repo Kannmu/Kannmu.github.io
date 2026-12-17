@@ -19,7 +19,7 @@ import {
 import { transform, targets, participants, rawFrame, jointFocus, phase, illumination, spatialDrive } from './field.mjs';
 import { compileSequence, options, sample } from './path.mjs';
 import { AudioSource, Capture, unpack, analyze } from './signal.mjs';
-import { echoes } from './depth.mjs';
+import { difference, echoes } from './depth.mjs';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const send = (b, ...args) => b.link.send(...args);
 // Two resident RAW frames: the board times the burst and holds silence
@@ -462,39 +462,69 @@ export class Session {
   }
   async depth(b, plan, update) {
     const id = ++this.epoch;
-    const { rays, gates, shift } = plan;
+    const { rays, gates } = plan;
     await this.idle(b, id);
     this.check(id);
     const { generation, missed } = b.status;
+    if (generation !== b.profile.generation) throw Error('CAL');
     await configure(b);
     const images = rays.map(({ frame }) => burst(b, gates, frame));
     await this.stage(b, id, images[0]);
-    let start = performance.now();
-    for (;;) {
-      const i = plan.shots % rays.length;
-      const odd = Math.floor(plan.shots / rays.length) % 2;
-      const config = odd && shift ? { ...gates, start: gates.start + shift } : gates;
-      const cap = await this.ping(b, config, id, null, async () => {
-        // v8 has independent live/staging banks. Upload during the silent
-        // tail, but never arm or PLAY until the current read has succeeded.
-        await sleep(2);
-        await this.stage(b, id, images[(i + 1) % rays.length]);
-        this.check(id);
-        b.status = await send(b, OP.STATUS);
-        this.check(id);
-        if (b.status.mode !== 2 || b.status.generation !== generation || b.status.link & 32 || b.status.missed !== missed)
-          throw Error('SEQ / CAL / RX');
-      });
-      this.check(id);
-      const ray = rays[i];
-      ray.points = echoes(plan, ray, cap);
-      plan.shots++;
-      if (i + 1 === rays.length) {
-        const now = performance.now();
-        plan.seconds = (now - start) / 1000;
-        start = now;
+    let worker, pending = false, fault;
+    let start = performance.now(), published;
+    const rows = [];
+    try {
+      if (plan.refine) {
+        // Module workers don't inherit the page's versioned import map.
+        const url = new URL('./aperture.mjs', import.meta.url);
+        url.search = new URL(import.meta.url).search;
+        worker = new Worker(url, { type: 'module' });
+        worker.onerror = (e) => { fault = Error(e.message || '3D Worker'); };
+        worker.onmessage = ({ data }) => {
+          if (id !== this.epoch) return;
+          pending = false;
+          const now = performance.now();
+          if (published) plan.fps = 1000 / (now - published);
+          published = now;
+          Object.assign(plan, data);
+          update();
+        };
+        worker.postMessage({ plan });
       }
-      update();
+      for (;;) {
+        const i = plan.shots % rays.length;
+        const cap = await this.ping(b, gates, id, null, async () => {
+          // v8 stages in an independent bank. Send the three non-emitting
+          // commands in wire order, without a timer or three USB round trips.
+          const next = images[(i + 1) % rays.length];
+          const [, , status] = await Promise.all([
+            send(b, OP.SEQ_BEGIN, next.head), send(b, OP.SEQ_WRITE, next.chunks[0]), send(b, OP.STATUS),
+          ]);
+          this.check(id);
+          b.status = status;
+          if (status.mode !== 2 || status.generation !== generation || status.link & 32 || status.missed !== missed)
+            throw Error('SEQ / CAL / RX');
+        });
+        this.check(id);
+        if (fault) throw fault;
+        const ray = rays[i];
+        rows[i] = difference(plan, ray, cap.rows);
+        if (rows[i] && !worker) ray.points = echoes(plan, ray, { rows: rows[i], origin: cap.origin });
+        plan.shots++;
+        if (i + 1 === rays.length) {
+          const now = performance.now();
+          plan.seconds = (now - start) / 1000;
+          start = now;
+          // Never queue a backlog of old scenes behind a slow reconstruction.
+          if (worker && rows[i] && !pending) {
+            pending = true;
+            worker.postMessage({ rows, origin: cap.origin, variance: plan.variance });
+          }
+        }
+        update();
+      }
+    } finally {
+      worker?.terminate();
     }
   }
   async measure(b, s, channel, id = this.epoch) {

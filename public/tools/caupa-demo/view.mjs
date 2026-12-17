@@ -19,7 +19,7 @@ import {
 import { sample } from './path.mjs';
 import { OrbitCamera } from '../shared/orbit-camera.mjs';
 import { renderer } from './webgpu.mjs';
-import { apertureRadius } from './depth.mjs';
+import { apertureRadius, depthLimits } from './depth.mjs';
 const warm = '#ff914c',
   ice = '#7cddd7',
   white = '#f5f7ef';
@@ -216,9 +216,14 @@ export class View {
       this.handles = this.arrows = [];
       this.focusScreen = null;
       const center = [0, 0, (s.near + s.far) / 2];
-      if (focus) this.camera.center = center;
+      if (focus && this.returns?.length) {
+        const points = this.returns.map((p) => p.xyz);
+        this.camera.center = mul(points.reduce(add, [0, 0, 0]), 1 / points.length);
+        this.camera.span = Math.max(0.1, this.camera.framing(points, 1.35)(w, h));
+      } else if (focus) this.camera.center = center;
       else {
         this.camera.reset(center, s.far - s.near);
+        this.camera.angles(0, 90);
         this.camera.perspective = false;
         const points = [s.near, s.far].flatMap((r) => rangeRing(r, apertureRadius(s.rings)));
         const measure = this.camera.framing(points, 1.28);
@@ -343,9 +348,10 @@ export class View {
     const { c, w, h } = canvas;
     const map = (p) => this.camera.project(p, w, h);
     const { near, far, rays, shots } = plan;
+    const [low, high] = depthLimits(s);
     const line = (dir, color) => stroke(c, [map(mul(dir, near)), map(mul(dir, far))], color);
     if (s.gridVisible) {
-      const radius = apertureRadius(s.rings);
+      const radius = plan.radius;
       const ranges = [near, far];
       for (let r = Math.ceil(near + 0.2); r < far - 0.2; r++) ranges.push(r);
       const rings = ranges.map((r) => rangeRing(r, radius).map(map));
@@ -356,7 +362,7 @@ export class View {
         const [x, y] = ring.reduce((right, p) => p[0] > right[0] ? p : right);
         text(c, `${ranges[i]} m`, x + 8, y + 4, '#aac1cb');
       });
-      for (const { dir } of rays) {
+      if (!plan.refine) for (const { dir } of rays) {
         const [x, y] = map(mul(dir, far));
         stroke(c, [[x - 2, y], [x + 2, y]], '#a0bec26b');
         stroke(c, [[x, y - 2], [x, y + 2]], '#a0bec26b');
@@ -365,12 +371,15 @@ export class View {
     if (live && shots) line(rays[(shots - 1) % rays.length].dir, '#ffb176a0');
     this.returns = points.map((p) => ({ ...p, screen: map(p.xyz) })).sort((a, b) => a.screen[2] - b.screen[2]);
     for (const { range, db, screen } of this.returns) {
-      const size = clamp(3.5 + (db - 10) * 0.35, 2.5, 8);
-      const color = `hsl(${25 + 175 * (range - near) / (far - near)} 86% 68%)`;
-      c.globalAlpha = 0.15;
-      dot(c, screen, size * 2.2, color);
-      c.globalAlpha = 1;
+      const size = plan.refine ? clamp(0.5 * plan.pitch * range * h / this.camera.span, 1.4, 16)
+        : clamp(3.5 + (db - 10) * 0.35, 2.5, 8);
+      const color = `hsl(${25 + 175 * (range - low) / (high - low)} 86% 68%)`;
+      const strength = clamp(0.32 + (db - s.contrast) * 0.055, 0.32, 1);
+      c.globalAlpha = 0.16 * strength;
+      dot(c, screen, size * 1.7, color);
+      c.globalAlpha = strength;
       dot(c, screen, size, color);
+      c.globalAlpha = 1;
     }
   }
   draw(s, entries, path, loc, t, playing) {
