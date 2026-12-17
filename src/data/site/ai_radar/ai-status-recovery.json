@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-status-recovery",
-  "updated_at": "2026-12-16T16:19:27.790Z",
+  "updated_at": "2026-12-17T11:55:31.992Z",
   "sources": [
     {
       "name": "OpenAI",
@@ -27,19 +27,19 @@
   "metrics": [
     {
       "key": "window_utc",
-      "value": "2026-11-17 → 2026-12-16"
+      "value": "2026-11-18 → 2026-12-17"
     },
     {
       "key": "incidents",
-      "value": 46
+      "value": 44
     },
     {
       "key": "recovery_coverage",
-      "value": "44 / 46 (96%)"
+      "value": "42 / 44 (95%)"
     },
     {
       "key": "component_coverage",
-      "value": "35 / 46 (76%)"
+      "value": "33 / 44 (75%)"
     },
     {
       "key": "median_recovery_minutes",
@@ -47,10 +47,6 @@
     }
   ],
   "chart": [
-    {
-      "label": "2026-11-17",
-      "value": 2
-    },
     {
       "label": "2026-11-18",
       "value": 1
@@ -165,6 +161,10 @@
     },
     {
       "label": "2026-12-16",
+      "value": 0
+    },
+    {
+      "label": "2026-12-17",
       "value": 0
     }
   ],
@@ -783,34 +783,6 @@
         "created_at": "2026-11-18T01:13:15.170Z",
         "resolved_at": "2026-11-18T01:44:40.779Z",
         "recovery_minutes": 31.427
-      }
-    },
-    {
-      "id": "anthropic:1lglzf469c0z",
-      "url": "https://stspg.io/3tl6h35nnzwm",
-      "cells": {
-        "incident": "Some users unable to sign in with Apple on claude.ai and the Claude iOS app",
-        "provider": "Anthropic",
-        "impact": "major",
-        "components": "claude.ai",
-        "status": "resolved",
-        "created_at": "2026-11-17T18:55:53.499Z",
-        "resolved_at": "2026-11-17T21:51:09.266Z",
-        "recovery_minutes": 175.263
-      }
-    },
-    {
-      "id": "cerebras:09117tynqxw2",
-      "url": "https://stspg.io/hvcglcx8f5hd",
-      "cells": {
-        "incident": "Partial Service Disruption",
-        "provider": "Cerebras",
-        "impact": "none",
-        "components": "GPT-OSS-120B",
-        "status": "resolved",
-        "created_at": "2026-11-17T08:00:20.746Z",
-        "resolved_at": "2026-11-17T08:00:20.802Z",
-        "recovery_minutes": 0.001
       }
     }
   ]

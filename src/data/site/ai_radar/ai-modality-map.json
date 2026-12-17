@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-modality-map",
-  "updated_at": "2026-12-16T16:19:27.790Z",
+  "updated_at": "2026-12-17T11:55:31.992Z",
   "sources": [
     {
       "name": "OpenRouter Models API",
@@ -15,7 +15,7 @@
   "metrics": [
     {
       "key": "routes",
-      "value": 774
+      "value": 780
     },
     {
       "key": "output_modalities",
@@ -23,25 +23,25 @@
     },
     {
       "key": "tool_routes",
-      "value": 414
+      "value": 413
     },
     {
       "key": "structured_routes",
-      "value": 416
+      "value": 415
     }
   ],
   "chart": [
     {
       "label": "text",
-      "value": 473
+      "value": 472
     },
     {
       "label": "image",
-      "value": 78
+      "value": 79
     },
     {
       "label": "decisions",
-      "value": 53
+      "value": 58
     },
     {
       "label": "speech",
@@ -57,7 +57,7 @@
     },
     {
       "label": "video",
-      "value": 33
+      "value": 34
     },
     {
       "label": "rerank",
@@ -3822,6 +3822,34 @@
       }
     },
     {
+      "id": "langchain/raven-1:free",
+      "url": "https://openrouter.ai/langchain/raven-1:free",
+      "cells": {
+        "route": "langchain/raven-1:free",
+        "input_modalities": "text",
+        "output_modalities": "decisions",
+        "context_tokens": 5000000,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "levanto/sage2",
+      "url": "https://openrouter.ai/levanto/sage2",
+      "cells": {
+        "route": "levanto/sage2",
+        "input_modalities": "text",
+        "output_modalities": "decisions",
+        "context_tokens": 32768,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
       "id": "liquid/d1-ultra",
       "url": "https://openrouter.ai/liquid/d1-ultra",
       "cells": {
@@ -4088,6 +4116,20 @@
       }
     },
     {
+      "id": "meta/muse-image-2",
+      "url": "https://openrouter.ai/meta/muse-image-2",
+      "cells": {
+        "route": "meta/muse-image-2",
+        "input_modalities": "image|text",
+        "output_modalities": "image",
+        "context_tokens": 65536,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
       "id": "meta/muse-spark-1.1",
       "url": "https://openrouter.ai/meta/muse-spark-1.1",
       "cells": {
@@ -4167,6 +4209,20 @@
         "context_tokens": 1048576,
         "tool_calling": "tools",
         "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "meta/muse-video-2",
+      "url": "https://openrouter.ai/meta/muse-video-2",
+      "cells": {
+        "route": "meta/muse-video-2",
+        "input_modalities": "audio|image|text|video",
+        "output_modalities": "video",
+        "context_tokens": null,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
         "catalog_status": "listed",
         "expires_on": null
       }
@@ -7434,6 +7490,20 @@
       }
     },
     {
+      "id": "perplexity/guardian-1-decider",
+      "url": "https://openrouter.ai/perplexity/guardian-1-decider",
+      "cells": {
+        "route": "perplexity/guardian-1-decider",
+        "input_modalities": "image|text",
+        "output_modalities": "decisions",
+        "context_tokens": 262144,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
       "id": "perplexity/pplx-decider-flash-v1.2",
       "url": "https://openrouter.ai/perplexity/pplx-decider-flash-v1.2",
       "cells": {
@@ -8449,20 +8519,6 @@
         "input_modalities": "image|text|video",
         "output_modalities": "text",
         "context_tokens": 1000000,
-        "tool_calling": "tools",
-        "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "listed",
-        "expires_on": null
-      }
-    },
-    {
-      "id": "qwen/qwen3.8-flash-next",
-      "url": "https://openrouter.ai/qwen/qwen3.8-flash-next",
-      "cells": {
-        "route": "qwen/qwen3.8-flash-next",
-        "input_modalities": "image|text|video",
-        "output_modalities": "text",
-        "context_tokens": 262144,
         "tool_calling": "tools",
         "structured_parameters": "structured_outputs|response_format",
         "catalog_status": "listed",
@@ -9716,6 +9772,20 @@
       }
     },
     {
+      "id": "typesafe/jev-1.16",
+      "url": "https://openrouter.ai/typesafe/jev-1.16",
+      "cells": {
+        "route": "typesafe/jev-1.16",
+        "input_modalities": "image|text",
+        "output_modalities": "decisions",
+        "context_tokens": 262144,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
       "id": "typesafe/jev-router",
       "url": "https://openrouter.ai/typesafe/jev-router",
       "cells": {
@@ -10733,6 +10803,20 @@
         "context_tokens": 1050000,
         "tool_calling": "tools",
         "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "~perplexity/guardian-decider-latest",
+      "url": "https://openrouter.ai/~perplexity/guardian-decider-latest",
+      "cells": {
+        "route": "~perplexity/guardian-decider-latest",
+        "input_modalities": "image|text",
+        "output_modalities": "decisions",
+        "context_tokens": 262144,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
         "catalog_status": "listed",
         "expires_on": null
       }
