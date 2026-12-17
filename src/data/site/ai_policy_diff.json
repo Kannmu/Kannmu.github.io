@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "cadenceHours": 6,
-  "snapshotAt": "2026-12-16T20:25:51Z",
+  "snapshotAt": "2026-12-17T03:31:03Z",
   "providers": [
     {
       "id": "openai",
@@ -58,8 +58,8 @@
         "zh": "API 弃用时间表"
       },
       "url": "https://developers.openai.com/api/docs/deprecations/",
-      "snapshotAt": "2026-12-16T01:33:03Z",
-      "sha256": "061250f44ad93d72f96138c783a297d86657d689d4ebaba9442c8163ffed8167"
+      "snapshotAt": "2026-12-17T03:31:03Z",
+      "sha256": "67c928517d70c0036a5fff0560bfe6bedab74cb61199ab86a88cbec17f0baa8c"
     },
     {
       "id": "anthropic-privacy",
@@ -195,6 +195,245 @@
     }
   ],
   "events": [
+    {
+      "id": "openai-api-deprecations-2026-12-17-c2079bfaf641",
+      "documentId": "openai-api-deprecations",
+      "providerId": "openai",
+      "category": "deprecations",
+      "observedAt": "2026-12-17T03:31:03Z",
+      "kind": "observed",
+      "sourceUrl": "https://developers.openai.com/api/docs/deprecations/",
+      "previousSourceUrl": null,
+      "beforeSha256": "061250f44ad93d72f96138c783a297d86657d689d4ebaba9442c8163ffed8167",
+      "afterSha256": "67c928517d70c0036a5fff0560bfe6bedab74cb61199ab86a88cbec17f0baa8c",
+      "counts": {
+        "added": 5,
+        "removed": 11
+      },
+      "hunks": [
+        {
+          "oldStart": 41,
+          "newStart": 41,
+          "lines": [
+            {
+              "type": "context",
+              "text": "Feature and endpoint deprecations",
+              "oldNumber": 41,
+              "newNumber": 41
+            },
+            {
+              "type": "context",
+              "text": "Shutdown date | Affected feature or endpoint | Status | Recommended replacement | Notice date",
+              "oldNumber": 42,
+              "newNumber": 42
+            },
+            {
+              "type": "remove",
+              "text": "Dec 15, 2026 | Self-serve fine-tuning API and dashboard | Restricted access | See the fine-tuning timeline. | May 7, 2026",
+              "oldNumber": 43,
+              "newNumber": null
+            },
+            {
+              "type": "context",
+              "text": "Jan 11, 2027 | GPT-5.2, GPT-5.4, and GPT-5.4 mini with EU data residency and service_tier: fast or priority | Deprecated | The same models with EU data residency and Standard processing (service_tier: default), or the GPT-6.2 model family. | Nov 18, 2026",
+              "oldNumber": 44,
+              "newNumber": 43
+            },
+            {
+              "type": "context",
+              "text": "Feb 26, 2027 | /v1/audio/translations | Deprecated | /v1/realtime/translations | Aug 26, 2026",
+              "oldNumber": 45,
+              "newNumber": 44
+            }
+          ]
+        },
+        {
+          "oldStart": 63,
+          "newStart": 62,
+          "lines": [
+            {
+              "type": "context",
+              "text": "If you have no saved results or only scores from a different grader, compare the replacement model against your application’s targets.",
+              "oldNumber": 63,
+              "newNumber": 62
+            },
+            {
+              "type": "context",
+              "text": "Update to OpenAI’s self-serve fine-tuning",
+              "oldNumber": 64,
+              "newNumber": 63
+            },
+            {
+              "type": "remove",
+              "text": "On December 15, 2026, OpenAI will stop accepting new self-serve fine-tuning jobs and remove the Fine-tuning tab from the Platform dashboard. This moves the cutoff for new jobs up from January 6, 2027.",
+              "oldNumber": 65,
+              "newNumber": null
+            },
+            {
+              "type": "remove",
+              "text": "Before December 15, submit any new jobs and save any job details, training events, or checkpoint metrics you’ll need. After the shutdown, you won’t be able to check job status or history in the dashboard or through the API.",
+              "oldNumber": 66,
+              "newNumber": null
+            },
+            {
+              "type": "remove",
+              "text": "Save the job and file IDs together so you know which files each job used or produced.",
+              "oldNumber": 67,
+              "newNumber": null
+            },
+            {
+              "type": "remove",
+              "text": "List your jobs. While has_more is true, pass the last job’s id as after to get the next page. If you only need one job and know its ID, retrieve that job instead.",
+              "oldNumber": 68,
+              "newNumber": null
+            },
+            {
+              "type": "remove",
+              "text": "Save one record per job with id, model (the base model), fine_tuned_model, training_file, validation_file, and the full result_files array. The fine_tuned_model and validation_file fields can be null, and result_files can be empty.",
+              "oldNumber": 69,
+              "newNumber": null
+            },
+            {
+              "type": "remove",
+              "text": "If you need training history, list each job’s events and save them with the job’s id. While has_more is true, pass the last event’s id as after to get the next page.",
+              "oldNumber": 70,
+              "newNumber": null
+            },
+            {
+              "type": "remove",
+              "text": "If you use checkpoint models, list the job’s checkpoints and save each fine_tuned_model_checkpoint with the job’s id. To get the next page, pass the last checkpoint’s id as after.",
+              "oldNumber": 71,
+              "newNumber": null
+            },
+            {
+              "type": "remove",
+              "text": "Use the training, validation, and result file IDs to download any available files you need and are allowed to keep.",
+              "oldNumber": 72,
+              "newNumber": null
+            },
+            {
+              "type": "remove",
+              "text": "The following endpoints under /v1/fine_tuning will shut down on December 15.",
+              "oldNumber": 73,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "The self-serve fine-tuning API and the Fine-tuning tab in the dashboard shut down on December 15, 2026, ahead of the original January 6, 2027 cutoff for new jobs.",
+              "oldNumber": null,
+              "newNumber": 64
+            },
+            {
+              "type": "add",
+              "text": "You can still list the models your project can access and use each fine-tuned model for inference until its base model shuts down.",
+              "oldNumber": null,
+              "newNumber": 65
+            },
+            {
+              "type": "add",
+              "text": "Job history is no longer available. If you saved file IDs, use them to download available training, validation, and result files that you have permission to keep.",
+              "oldNumber": null,
+              "newNumber": 66
+            },
+            {
+              "type": "add",
+              "text": "These endpoints under /v1/fine_tuning return HTTP 410:",
+              "oldNumber": null,
+              "newNumber": 67
+            },
+            {
+              "type": "context",
+              "text": "Endpoint | What changes",
+              "oldNumber": 74,
+              "newNumber": 68
+            },
+            {
+              "type": "context",
+              "text": "/jobs and its subpaths | You can no longer create jobs, look up past jobs, or list events and checkpoints by job ID.",
+              "oldNumber": 75,
+              "newNumber": 69
+            }
+          ]
+        },
+        {
+          "oldStart": 78,
+          "newStart": 72,
+          "lines": [
+            {
+              "type": "context",
+              "text": "/model_limits | You can no longer retrieve training limits through the API.",
+              "oldNumber": 78,
+              "newNumber": 72
+            },
+            {
+              "type": "context",
+              "text": "To revoke a project’s access to a checkpoint after the shutdown, an organization owner can contact Support with the organization ID, checkpoint model ID, owning project ID, and ID of the project losing access.",
+              "oldNumber": 79,
+              "newNumber": 73
+            },
+            {
+              "type": "remove",
+              "text": "Use GET /v1/models to find fine-tuned models your project can access. You can continue to use each model ID for inference through the Chat Completions and Responses APIs until its base model shuts down.",
+              "oldNumber": 80,
+              "newNumber": null
+            },
+            {
+              "type": "context",
+              "text": "Date | Update",
+              "oldNumber": 81,
+              "newNumber": 74
+            },
+            {
+              "type": "context",
+              "text": "May 7, 2026 | Organizations that have never run a fine-tuning job can no longer create one.",
+              "oldNumber": 82,
+              "newNumber": 75
+            }
+          ]
+        },
+        {
+          "oldStart": 84,
+          "newStart": 77,
+          "lines": [
+            {
+              "type": "context",
+              "text": "Dec 15, 2026 | The self-serve fine-tuning API and the Fine-tuning tab in the Platform dashboard are no longer available.",
+              "oldNumber": 84,
+              "newNumber": 77
+            },
+            {
+              "type": "context",
+              "text": "Shutdown date | Affected model or feature | Listed replacement | Notice date",
+              "oldNumber": 85,
+              "newNumber": 78
+            },
+            {
+              "type": "add",
+              "text": "Dec 15, 2026 | Self-serve fine-tuning API and dashboard | Use existing models and manage checkpoint access | May 7, 2026",
+              "oldNumber": null,
+              "newNumber": 79
+            },
+            {
+              "type": "context",
+              "text": "Dec 11, 2026 | gpt-5, gpt-5-2025-08-07 | gpt-6.2-sol | Jun 11, 2026",
+              "oldNumber": 86,
+              "newNumber": 80
+            },
+            {
+              "type": "context",
+              "text": "Dec 11, 2026 | gpt-5-mini, gpt-5-mini-2025-08-07 | gpt-6.1-terra | Jun 11, 2026",
+              "oldNumber": 87,
+              "newNumber": 81
+            }
+          ]
+        }
+      ],
+      "summary": {
+        "en": "Text about model training or service improvement and deprecation or shutdown changed.",
+        "zh": "更新了涉及模型训练或服务改进、弃用或下线的文字。"
+      },
+      "summaryMethod": "diff"
+    },
     {
       "id": "cursor-privacy-2026-12-16-ee3edb9dab5f",
       "documentId": "cursor-privacy",
