@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { OrbitCamera } from '../../../public/tools/shared/orbit-camera.mjs';
 import { add, board, defaults, arrange, pose, rawFrame } from '../../../public/tools/caupa-demo/field.mjs';
 import { emitters, fieldBox, slicePoint, View } from '../../../public/tools/caupa-demo/view.mjs';
+import { depthPlan } from '../../../public/tools/caupa-demo/depth.mjs';
 import { pressure, volume } from '../../../public/tools/caupa-demo/pressure.mjs';
 
 const close = (a, b, eps = 1e-8) => assert.ok(Math.abs(a - b) < eps, `${a} ≠ ${b}`);
@@ -66,6 +67,36 @@ test('Home frames both boards and the target across wide, narrow and offset layo
       }
     }
   }
+});
+
+test('depth uses one mm scale for the real board, XY, Z and F framing', () => {
+  const b = board(), camera = new OrbitCamera(), plan = depthPlan(b);
+  const canvas = { clientWidth: 1050, clientHeight: 740 };
+  const view = Object.assign(Object.create(View.prototype), {
+    c: { canvas }, camera, glCanvas: { dataset: { webgpu: 'ready' } },
+    clear: () => ({ c: { beginPath() {}, arc() {}, fill() {} }, w: 1050, h: 740 }),
+    gl(cam, s, entries, loc, t, step, w, h, fast, input) {
+      assert.equal(cam, camera);
+      assert.equal(entries[0].b, b);
+      assert.equal(input.sources.length, 0);
+    },
+  });
+  const s = { ...defaults(), mode: 'depth', gridVisible: false, fieldVisible: false };
+  view.reset(s);
+  assert.equal(camera.perspective, false);
+  const points = [[0, 0, 0.5], [0.1, 0, 0.5], [0, 0.1, 0.5], [0, 0, 0.6]].map((xyz) =>
+    ({ xyz, range: Math.hypot(...xyz), db: 12 }));
+  for (const pitch of [90, 0]) {
+    camera.angles(0, pitch);
+    view.drawDepth(s, plan, points, b);
+    const xy = (i) => view.returns.find((p) => p.xyz === points[i].xyz).screen;
+    close(xy(1)[0] - xy(0)[0], 100 * 740 / camera.span);
+    close(xy(0)[1] - xy(pitch ? 2 : 3)[1], 100 * 740 / camera.span);
+    const [tx] = pose(b).tx;
+    close(camera.project(tx, 1050, 740)[0] - xy(0)[0], plan.tx[0][0] * 1000 * 740 / camera.span);
+  }
+  view.reset(s, true);
+  assert.deepEqual(camera.center, [25, 25, 525]);
 });
 
 test('3D voxels match the complex point-source sum across the entire box, including mirrors and opposed arrays', () => {

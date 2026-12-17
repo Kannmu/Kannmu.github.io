@@ -7,7 +7,7 @@ MOCK = r"""
 window.ports=[];
 Object.defineProperty(navigator,'serial',{value:{async requestPort(){
   const log=[];ports.push(log);
-  let rx,mode=0,role=0,trim=0,gen=2,gates=0,buffer=0;
+  let rx,mask,staged,start,mode=0,role=0,trim=0,gen=2,gates=0,buffer=0;
   const port={async open(){},async close(){},readable:new ReadableStream({start(c){rx=c;window.unplug=()=>c.close()}}),
     writable:new WritableStream({write(q){
       const u=new DataView(q.buffer,q.byteOffset,q.byteLength),op=q[2],flags=q[10];
@@ -27,8 +27,23 @@ Object.defineProperty(navigator,'serial',{value:{async requestPort(){
       if(op===48){mode=3;buffer=0;}
       if(op===50){buffer+=q.length-12;return;}
       if(op===51){w(0,buffer);h(6,1);}
-      if(op===64)gates=q[17];
-      if(op===66){for(let i=0;i<4;i++) h(16*Math.min(gates-1,5)+i*2,100);}
+      if(op===41)staged=q.slice(16,184);
+      if(op===42)mask=staged;
+      if(op===64){gates=q[17];start=u.getUint16(12,true);}
+      if(op===66&&mask&&gates===64){
+        // A reflector at (80, -50, 730) mm, using the staged RAW phases
+        // and mock DESCRIBE geometry. RX1 has failed silently.
+        const k=2*Math.PI/8.575;
+        for(const [ch,[x,y]] of [[0,[-43.305,24.994]],[2,[0,0]],[3,[-.004,-49.994]]]){
+          let a=0,b=0;
+          for(let i=0;i<84;i++){
+            const path=Math.hypot(80-(i%9-4)*10,-50-(Math.floor(i/9)-4)*10,730)+Math.hypot(80-x,-50-y,737);
+            const ph=path*k+mask[2*i]*Math.PI/128;
+            a+=10*Math.cos(ph);b+=10*Math.sin(ph);
+          }
+          if(start<100){h(16*19+ch*2,Math.round(a));h(16*19+ch*2+8,Math.round(b));}
+        }
+      }else if(op===66){for(let i=0;i<4;i++) h(16*Math.min(gates-1,5)+i*2,100);}
       if(op===68)w(0,1234);
       if(op===96||op===99)gen++;
       if(op===97){a[12]=5;a[13]=100;d.setFloat32(4,95.5,true);}
@@ -273,7 +288,7 @@ def check(browser, base):
         if name == 'depth':
             expect(btn('depth')).to_have_text('启动')
             expect(page.locator('#cp-cloud')).to_contain_text('0 点')
-            expect(gl).to_be_hidden()
+            expect(gl).to_be_visible()
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), name
         assert page.locator('option:empty').count() == 0, name
     page.evaluate('localStorage.clear(); sessionStorage.clear()')
@@ -301,46 +316,37 @@ def depth_scan(browser, base):
     expect(start).to_have_text('Start')
     expect(points).to_be_disabled()
     assert page.evaluate('ports.length') == 0
-    page.locator('[data-key="s.rings"]').select_option('1')
-    page.locator('[data-key="s.refine"]').uncheck()
-    speed = page.locator('[data-key="b.speed"]')
-    speed.fill('344')
-    speed.press('Tab')
-    start.press('Enter')
+    expect(page.locator('#cp-drawer')).to_be_hidden()
+    expect(page.locator('#cp-gl')).to_be_visible()
+    expect(page.locator('#cp-panel input,#cp-panel select')).to_have_count(0)
+    start.click()
     expect(start).to_be_disabled()
-    expect(speed).to_have_value('344')
-    expect(page.locator('#cp-depth-stats')).to_contain_text('1.29 cm')
-    expect(cloud).to_contain_text('7 points')
-    expect(cloud).to_contain_text('Hz')
-    expect(page.locator('[data-key="s.refine"]')).to_be_disabled()
+    expect(cloud).to_contain_text('Hz', timeout=15000)
+    expect(points).to_be_enabled()
+    expect(page.locator('#cp-depth-stats')).to_contain_text('RX   0 / 2 / 3')
     assert page.evaluate('ports[0].filter(([op])=>op===35).length') == 1
-    expect(page.locator('[data-key="s.near"]')).to_be_disabled()
     page.locator('#cp-map').press('7')
     page.locator('[data-do=stop]').click()
     expect(page.locator('#cp-message')).to_have_text('STOP')
     frozen = cloud.inner_text()
+    page.locator('[data-nav=settings]').first.click()
     with page.expect_download() as export:
         points.click()
     rows = export.value.path().read_text(encoding='utf-8-sig').splitlines()
-    assert rows[0] == 'x_m,y_m,z_m,range_m,contrast_db,origin_us' and len(rows) == 8, rows
+    assert rows[0] == 'x_m,y_m,z_m,range_m,contrast_db,origin_us' and len(rows) > 2, rows[:2]
     assert all(r.endswith(',1234') for r in rows[1:])
+    peak = max((list(map(float, r.split(','))) for r in rows[1:]), key=lambda xyz:xyz[4])
+    assert all(abs(x-y)<0.02 for x,y in zip(peak, [0.08, -0.05, 0.73])), peak
     assert cloud.inner_text() == frozen
     page.locator('[data-nav=display]').click()
-    page.locator('[data-key="s.isolate"]').check()
-    expect(cloud).to_contain_text('± 20 mm')
-    page.locator('[data-key="s.layerMm"]').press('End')
-    expect(cloud).to_contain_text('0 points')
-    page.locator('[data-key="s.isolate"]').uncheck()
-    page.locator('[data-nav=settings]').first.click()
-    page.locator('[data-key="s.refine"]').check()
-    expect(points).to_be_disabled()
+    page.locator('[data-key="s.arrayVisible"]').uncheck()
+    page.locator('[data-key="s.gridVisible"]').uncheck()
+    assert cloud.inner_text() == frozen
+    page.locator('[data-nav=display]').click()
     start.click()
-    expect(page.locator('#cp-depth-stats')).to_contain_text('RX 0 / 1 / 2 / 3')
+    expect(points).to_be_enabled()
     page.keyboard.press('Escape')
     expect(page.locator('#cp-message')).to_have_text('ESTOP')
-    if not page.locator('#cp-settings').is_visible():
-        page.locator('[data-nav=settings]').first.click()
-    page.locator('[data-key="s.refine"]').uncheck()
     start.click()
     expect(points).to_be_enabled()
     mode.select_option('sonar')
@@ -348,9 +354,6 @@ def depth_scan(browser, base):
     page.wait_for_timeout(200)
     assert page.evaluate('ports[0].filter(([op])=>op===42||op===3).at(-1)[0]') == 3
     mode.select_option('depth')
-    page.locator('[data-key="s.rings"]').select_option('6')
-    page.locator('[data-key="s.refine"]').uncheck()
-    expect(cloud).to_contain_text('0/127')
     start.click()
     expect(points).to_be_enabled()
     page.evaluate('unplug()')

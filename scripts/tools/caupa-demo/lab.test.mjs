@@ -61,9 +61,9 @@ import {
 } from '../../../public/tools/caupa-demo/signal.mjs';
 import { emitters, trackParticle } from '../../../public/tools/caupa-demo/view.mjs';
 import { pressure } from '../../../public/tools/caupa-demo/pressure.mjs';
-import { scene, modes, paths, scans } from '../../../public/tools/caupa-demo/controls.mjs';
+import { scene, modes, paths } from '../../../public/tools/caupa-demo/controls.mjs';
 import { Aperture } from '../../../public/tools/caupa-demo/aperture.mjs';
-import { depthPlan, difference, echoes } from '../../../public/tools/caupa-demo/depth.mjs';
+import { depthPlan } from '../../../public/tools/caupa-demo/depth.mjs';
 import { Session, poll, drive } from '../../../public/tools/caupa-demo/session.mjs';
 const close = (a, b, eps = 1e-8) => assert.ok(Math.abs(a - b) < eps, `${a} ≠ ${b}`);
 const hex = (b) => Buffer.from(b).toString('hex');
@@ -414,195 +414,207 @@ test('gate reads wait for retry and fade credit, averaging signed phase pairs', 
   const phases = ops.filter((x) => x.op === OP.DIRECT).map((x) => x.data[8]);
   assert.equal((phases[1] - phases[0]) & 255, 128);
 });
-test('3D scan uses local steering and 64 continuous gates at the actual sound speed', () => {
-  const s = defaults(), b = board();
-  scene(s, 'depth');
-  b.angles = [23, 71, 8]; // World pose must not rotate a board-local scan.
-  for (const [rings, count] of [[1, 7], [2, 19], [3, 37], [4, 61], [6, 127]]) {
-    const { rays } = depthPlan({ ...s, rings }, b);
-    if (rings === 6) assert.deepEqual(rays.slice(0, 37), depthPlan({ ...s, rings: 3 }, b).rays);
-    assert.equal(rays.length, count);
-    assert.equal(new Set(rays.map(({ dir }) => dir.join())).size, count);
-    assert.deepEqual(rays[0].dir, [0, 0, 1]);
-    for (const { dir, frame } of rays) {
-      assert.ok(Math.abs(length(dir) - 1) < 1e-10 && dir[2] > 0.94);
-      frame.forEach(([phase, level], i) => {
-        const [x, y] = b.profile.coordinates[i];
-        const r = 1e6 * Math.sqrt(s.near * s.far);
-        const path = Math.hypot(x - r * dir[0], y - r * dir[1], r * dir[2]);
-        assert.equal(phase, (Math.round((r - path) * 256 / 8575)) & 255);
-        assert.equal(level, s.depthLevel);
-      });
+test('camera covers both bands with legal v8 gates and orthogonal full-aperture phase masks', () => {
+  const b = board();
+  for (const speed of [200, 343, 500]) {
+    const plan = depthPlan({ ...b, speed });
+    assert.equal(plan.bands[0].far, plan.bands[1].near);
+    for (const { gates, lag, near, far, frames } of plan.bands) {
+      assert.equal(sense(gates).length, 8);
+      assert.equal(gates.step, gates.width);
+      assert.equal(gates.count, 64);
+      assert.equal(gates.pulse % 4, 0);
+      const range = (i) => (gates.start + gates.width * (i + 0.5) - lag) * plan.metres - 0.0035;
+      assert.ok(range(0) < near && range(63) > far);
+      assert.equal(frames.length, 12);
+      for (const [i, frame] of frames.entries()) {
+        assert.equal(frame.length, 84);
+        for (const prev of frames.slice(0, i)) {
+          const angles = prev.map(([v], j) => (v - frame[j][0]) * tau / 256);
+          for (const fn of [Math.cos, Math.sin]) close(angles.reduce((sum, angle) => sum + fn(angle), 0), 0);
+        }
+      }
     }
   }
-  for (const speed of [200, 343, 500]) {
-    const { gates, metres } = depthPlan({ ...s, near: 0.1, far: 10 }, { ...b, speed });
-    assert.equal(gates.width, gates.step);
-    assert.equal(gates.count, 64);
-    assert.ok(gates.width <= 64 && gates.width * gates.count * metres >= 9.9);
-  }
-  assert.equal(depthPlan({ ...s, near: 4, far: 5 }, b).gates.pulse, 12);
-  assert.equal(depthPlan(scans.close, b).gates.pulse, 4);
-  assert.equal(depthPlan(scans.far, b).gates.pulse, 20);
-  assert.throws(() => depthPlan({ ...s, near: 7 }, b), RangeError);
+  assert.throws(() => depthPlan({ ...b, speed: 0 }), RangeError);
 });
-test('3D echoes require two receivers, retain multiple ranges, reject clutter and respect the far clip', () => {
-  const s = defaults();
-  scene(s, 'depth');
-  const plan = depthPlan({ ...s, refine: false }, board());
-  const rows = Array.from({ length: 64 }, () => [5, 0, 12, 40, 0, 0, 0, 0]);
-  const ray = plan.rays.at(-1), { dir } = ray;
-  const read = () => echoes(plan, ray, { rows, origin: 9876, config: plan.gates });
-  rows[2][1] = 4000;
-  rows[2][3] = 60;
-  rows[63][0] = rows[63][2] = 1000;
-  assert.deepEqual(read(), []);
-  for (const k of [11, 36]) {
-    rows[k][0] = 35;
-    rows[k][6] = 72;
-  }
-  const points = read();
-  assert.equal(points.length, 2);
-  for (const [i, { range, xyz, db, origin }] of points.entries()) {
-    assert.ok(Math.abs(range - [1.527, 1.849][i]) < 0.01);
-    assert.ok(Math.abs(db - 10 * Math.log10(1 + (72 / 12) ** 2)) < 1e-9);
-    close(length(sub(xyz, dir.map((x) => x * range))), 0, 1e-12);
-    assert.equal(origin, 9876);
-  }
-});
-test('calibration is applied once by SEQ_PLAY, only the model needs effective acoustic amplitudes', () => {
-  const b = board(), s = { ...defaults(), ...scans.detail };
-  scene(s, 'depth');
+
+test('the camera uses DESCRIBE geometry and models RAW trims once without changing phase codes', () => {
+  const b = board();
+  b.profile = { ...b.profile, coordinates: structuredClone(b.profile.coordinates) };
+  b.profile.coordinates[0] = [5400, -7500, 7180];
   b.master = 181;
   b.trims.channels.forEach((c, i) => {
     c.phase = (29 * i) & 255;
     c.gain = 96 + (i % 5) * 31;
     c.enabled = i % 13 !== 0 ? 1 : 0;
   });
-  const { gain, rays } = depthPlan(s, b);
-  for (const { frame, dir } of rays) for (const [i, [slot, level]] of frame.entries()) {
-    const [x, y, z] = b.profile.coordinates[i];
-    const r = Math.sqrt(s.near * s.far), dx = r * 1000 * dir[0] - x / 1000;
-    const dy = r * 1000 * dir[1] - y / 1000;
-    const dz = r * 1000 * dir[2] - (z / 1000 - 7);
-    const focused = Math.round((r * 1000 - Math.hypot(dx, dy, dz)) * 256 / 8.575);
-    assert.equal(slot, focused & 255);
-    assert.equal(level, s.depthLevel);
-    const trim = b.trims.channels[i];
-    const drive = Math.round(Math.round(level * trim.gain / 255) * b.master / 255);
-    close(gain[i], trim.enabled ? Math.sin(drive * Math.PI / 256) : 0);
-  }
-});
-
-test('empty sweeps measure I/Q clutter, keep a stationary target and reset on a fresh plan', () => {
-  const plan = depthPlan(scans.close, board());
-  const ray = plan.rays[0], empty = Array.from({ length: 64 }, () => [40, 60, 22, 31, -45, 30, 10, -12]);
-  for (let i = 0; i < 3; i++) {
-    assert.equal(difference(plan, ray, empty), null);
-    plan.shots += plan.rays.length;
-  }
-  const target = structuredClone(empty);
-  target[11][4] += 80;
-  target[11][6] -= 65;
-  for (const shot of [target, target, empty]) {
-    const points = echoes(plan, ray, { rows: difference(plan, ray, shot), origin: 123 });
-    if (shot === empty) assert.deepEqual(points, []);
-    else close(points[0].range, 0.266, 0.01);
-  }
-  const fresh = depthPlan(scans.close, board());
-  assert.equal(difference(fresh, fresh.rays[0], empty), null);
-});
-
-// Simulate a finite pulse from the actual TX positions. Distances below are
-// ground truth, independent of the worker's inverse-range cache and solver.
-function scatter(plan, target) {
-  const { gates, tx, k, metres, lag } = plan;
-  return plan.rays.map(({ frame }) => {
-    const rows = Array.from({ length: gates.count }, () => Array(8).fill(0));
-    for (const [ch, rx] of plan.receivers.entries()) {
-      if (ch === 1) continue;
-      for (const [i, c] of tx.entries()) {
-        const path = length(sub(target, c)) + length(sub(target, rx));
-        const phase = k * path + frame[i][0] * tau / 256;
-        const center = (path / (2 * metres) + lag - gates.start) / gates.width - 0.5;
-        for (let j = 0; j < rows.length; j++) {
-          const amp = 2 * Math.exp(-0.5 * (j - center) ** 2);
-          rows[j][ch] += amp * Math.cos(phase);
-          rows[j][ch + 4] += amp * Math.sin(phase);
-        }
-      }
-    }
-    return rows;
-  });
-}
-
-test('spherical focusing and single-shot phase unwrap recover sub-beam near-field offsets', () => {
-  for (const [preset, target] of [[scans.macro, [0.011, -0.003, 0.122]], [scans.close, [0.02, -0.01, 0.68]]]) {
-    const plan = depthPlan(preset, board());
-    const rows = scatter(plan, target);
-    const { points } = new Aperture(plan).image({ rows, origin: 77 });
-    const peak = points.sort((a, b) => b.db - a.db)[0];
-    assert.ok(peak.db >= preset.contrast);
-    close(length(sub(peak.xyz, target)), 0, 0.006);
-    if (!preset.refine) {
-      const [point] = echoes(plan, plan.rays[0], { rows: rows[0], origin: 88 });
-      close(length(sub(point.xyz, target)), 0, 0.006);
+  const plan = depthPlan(b);
+  const [x, y, z] = plan.tx[0];
+  close(x, 0.0054); close(y, -0.0075); close(z, 0.00018);
+  for (const [index, { gain, frames }] of plan.bands.entries()) {
+    assert.deepEqual(frames, depthPlan(board()).bands[index].frames);
+    for (const [i, [, level]] of frames[0].entries()) {
+      const trim = b.trims.channels[i];
+      const drive = Math.round(Math.round(level * trim.gain / 255) * b.master / 255);
+      close(gain[i], trim.enabled ? Math.sin(drive * Math.PI / 256) : 0);
     }
   }
 });
 
-test('background statistics keep a coherent single-receiver spike out of an empty scene', () => {
-  const plan = depthPlan(scans.macro, board());
-  const aperture = new Aperture(plan);
-  let rows;
-  for (let pass = 0; pass < 4; pass++) {
-    rows = plan.rays.map((ray, j) => {
-      const shot = Array.from({ length: 64 }, () => Array(8).fill(0));
-      shot[8][0] = pass === 3 ? 600 : 100;
-      shot[8][2] = pass === 1 && j ? 130 : pass === 3 ? 103 : 100;
-      const result = difference(plan, ray, shot);
-      plan.shots++;
-      return result;
-    });
-  }
-  assert.ok(plan.variance[8][2] > 0);
-  assert.deepEqual(aperture.image({ rows, origin: 9, variance: plan.variance }).points, []);
-});
-
-test('coherent aperture localizes two off-grid scatterers, drops a silent mic and clears stale returns', () => {
-  const plan = depthPlan(scans.detail, board());
-  const { gates, tx, k, metres, lag } = plan;
-  const targets = [[-0.16, 0.07, 1.71], [0.08, -0.06, 1.71]];
-  const rows = plan.rays.map(({ frame }) => {
-    const shot = Array.from({ length: 64 }, () => Array(8).fill(0));
-    for (const xyz of targets) {
-      for (const [ch, r] of plan.receivers.entries()) {
-        if (ch === 1) continue;
-        const distance = length(sub(xyz, r));
-        const gate = Math.floor(((distance + length(xyz)) / (2 * metres) + lag - gates.start) / gates.width);
+// Forward experiment: integrate a finite envelope from every real TX to
+// each point and back to every microphone. No worker tables or steering
+// functions are used to generate the synthetic observations.
+function scatter(plan, targets, { band = 0, bad, velocity = 0 } = {}) {
+  const { gates, frames, lag } = plan.bands[band], { tx, k, metres } = plan;
+  const origins = frames.map((_, j) => (0xfffe0000 + 21000 * j + 39000 * Math.floor(j / 4)) >>> 0);
+  const rows = frames.map((frame, code) => {
+    const shot = Array.from({ length: gates.count }, () => Array(8).fill(0));
+    for (const target of targets) {
+      const xyz = [...target];
+      xyz[2] += velocity * ((origins[code] - origins[0]) >>> 0) / 1e6;
+      for (const [ch, rx] of plan.receivers.entries()) {
+        if (ch === bad) continue;
         for (const [i, c] of tx.entries()) {
-          const phase = k * (length(sub(xyz, c)) + distance) + frame[i][0] * tau / 256;
-          shot[gate][ch] += 2 * Math.cos(phase);
-          shot[gate][ch + 4] += 2 * Math.sin(phase);
+          const path = length(sub(xyz, c)) + length(sub(xyz, rx));
+          const phase = k * path + frame[i][0] * tau / 256;
+          const center = (path / (2 * metres) + lag - gates.start) / gates.width - 0.5;
+          for (let j = 0; j < shot.length; j++) {
+            const amp = 8 * Math.exp(-0.75 * (j - center) ** 2);
+            shot[j][ch] += amp * Math.cos(phase);
+            shot[j][ch + 4] += amp * Math.sin(phase);
+          }
         }
       }
     }
     return shot;
   });
-  const aperture = new Aperture(plan);
-  const { points, channels } = aperture.image({ rows, origin: 456 });
-  assert.deepEqual(channels, [0, 2, 3]);
-  for (const t of targets) assert.ok(points.some((p) => p.db >= 10 && length(sub(p.xyz, t)) < 0.035));
-  assert.ok(points.every((p) => p.origin === 456 && Number.isFinite(p.db)));
-  for (const shot of rows) for (const row of shot) row.fill(0, 1);
-  assert.deepEqual(aperture.image({ rows, origin: 789 }).points, []);
+  return { band, rows, origins, origin: origins.at(-1) };
+}
+
+test('metric XYZ and multiple depths survive loss of any microphone including the center', () => {
+  const plan = depthPlan(board()), engine = new Aperture(plan);
+  const targets = [[0.03, -0.014, 0.163], [-0.21, 0.12, 0.81], [0.24, -0.07, 1.57]];
+  for (const bad of [0, 1, 2, 3, undefined]) {
+    const shot = scatter(plan, targets, { bad });
+    const { points, channels } = engine.image(shot);
+    assert.deepEqual(channels, [0, 1, 2, 3].filter((i) => i !== bad));
+    for (const p of points) {
+      close(p.range, length(p.xyz));
+      assert.ok(p.origin === shot.origin && Number.isFinite(p.db));
+    }
+    for (const target of targets) {
+      const peak = points.filter((p) => Math.abs(p.range - length(target)) < 0.06).sort((a, b) => b.db - a.db)[0];
+      assert.ok(peak, String(target));
+      close(length(sub(peak.xyz, target)), 0, 0.018);
+    }
+  }
 });
-test('depth preloads calibrated 300 µs shots with silent tails; ESTOP prevents the next beam', async () => {
+
+test('one intermittent or clipped input cannot move a valid return from the other three', () => {
+  const plan = depthPlan(board()), target = [0.06, -0.03, 1.23];
+  const shot = scatter(plan, [target], { bad: 2 });
+  const engine = new Aperture(plan);
+  const expected = engine.image(shot);
+  assert.ok(expected.points.length);
+  shot.rows[4][34][2] = 789;
+  assert.deepEqual(engine.image(shot), expected);
+  for (const row of shot.rows) row[34][2] = 800;
+  assert.deepEqual(engine.image(shot), expected);
+});
+
+test('two angular targets in one gate and a distant target are reconstructed without cross-band ghosts', () => {
+  const plan = depthPlan(board()), engine = new Aperture(plan);
+  const targets = [[-0.16, 0.07, 1.71], [0.08, -0.06, 1.71]];
+  const { points } = engine.image(scatter(plan, targets, { bad: 1 }));
+  for (const t of targets) assert.ok(points.some((p) => length(sub(p.xyz, t)) < 0.035));
+  const far = [0.34, 0.6, 5.2];
+  const result = engine.image(scatter(plan, [far], { band: 1, bad: 2 }));
+  assert.ok(result.points.some((p) => length(sub(p.xyz, far)) < 0.07));
+  assert.ok(result.points.every((p) => p.range >= plan.split));
+  assert.deepEqual(engine.image(scatter(plan, [])).points, []);
+});
+
+test('moving reflector uses irregular FPGA timestamps even across uint32 wrap', () => {
+  const plan = depthPlan(board()), target = [0.1, -0.11, 0.87];
+  const shot = scatter(plan, [target], { bad: 1, velocity: 0.08 });
+  const { points } = new Aperture(plan).image(shot);
+  assert.ok(points.some((p) => length(sub(p.xyz, target)) < 0.035));
+});
+
+test('noise, a stuck microphone and a single-channel spike are not a scene', () => {
+  const plan = depthPlan(board()), engine = new Aperture(plan);
+  const shot = scatter(plan, []);
+  let seed = 51;
+  for (const rows of shot.rows) {
+    for (const row of rows) {
+      for (let i = 0; i < 8; i++) {
+        seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+        row[i] = (seed >>> 26) - 32;
+      }
+      row[1] = row[5] = 700;
+    }
+    rows[9][2] = rows[9][6] = 500;
+  }
+  assert.deepEqual(engine.image(shot).points, []);
+});
+
+function mockWorker(t) {
+  globalThis.Worker = class {
+    postMessage() {}
+    terminate() {}
+  };
+  t.after(() => { delete globalThis.Worker; });
+}
+
+test('near and far rolling windows stay paired with the played codes, including after wrap', async (t) => {
+  const { b, session, ops } = mock(), plan = depthPlan(b);
+  const sent = [], counts = [0, 0];
+  globalThis.Worker = class {
+    postMessage(packet) {
+      if (packet.plan) return;
+      const { band, rows, origins, origin } = structuredClone(packet);
+      sent.push(band);
+      assert.equal(rows.length, 12);
+      rows.forEach((row, index) => {
+        assert.equal(row[0][0], origins[index]);
+        assert.equal(row[0][1], index);
+        assert.equal(row[0][2], band);
+      });
+      assert.equal(origin, Math.max(...origins));
+      this.onmessage({ data: { band, points: [], channels: [] } });
+    }
+    terminate() {}
+  };
+  t.after(() => { delete globalThis.Worker; });
+  session.ping = async (_, gates, id, direct, prepare) => {
+    if (plan.shots === 66) { await session.stop(true); session.check(id); }
+    const band = (plan.shots + 1) % 5 === 0 ? 1 : 0, index = counts[band]++ % 12;
+    assert.equal(gates, plan.bands[band].gates);
+    const wire = ops.findLast((x) => x.op === OP.SEQ_WRITE).data;
+    assert.deepEqual([...wire.slice(4, 172)], plan.bands[band].frames[index].flat());
+    ops.push({ op: OP.SEQ_PLAY });
+    await prepare();
+    return { rows: [[plan.shots, index, band]], origin: plan.shots };
+  };
+  const send = b.link.send;
+  b.link.send = async (op, ...args) => {
+    const result = await send(op, ...args);
+    if (op === OP.STATUS && ops.some((x) => x.op === OP.SEQ_PLAY)) return { ...result, mode: 2 };
+    return result;
+  };
+  await assert.rejects(session.depth(b, plan, () => {}), { name: 'AbortError' });
+  assert.deepEqual(counts, [53, 13]);
+  assert.equal(sent.filter((band) => band === 1).length, 2);
+  assert.equal(sent.filter((band) => band === 0).length, 42);
+});
+
+test('depth preloads calibrated 200 µs codes with silent tails; ESTOP prevents the next code', async (t) => {
+  mockWorker(t);
   const { b, session, ops } = mock();
   const s = { ...defaults(), calibrated: false, linear: true };
   scene(s, 'depth');
-  s.refine = false;
-  const plan = depthPlan(s, b);
+  const plan = depthPlan(b);
   const send = b.link.send;
   b.link.send = async (op, ...args) => {
     const result = await send(op, ...args);
@@ -618,24 +630,24 @@ test('depth preloads calibrated 300 µs shots with silent tails; ESTOP prevents 
     OP.SEQ_PLAY, OP.SEQ_BEGIN, OP.SEQ_WRITE, OP.STATUS, OP.MIC_READ, OP.MIC_ORIGIN, OP.ESTOP]);
   const head = ops[first].data;
   assert.equal(head[1], 17);
-  assert.equal(new DataView(head.buffer).getUint32(12, true), 300);
+  assert.equal(new DataView(head.buffer).getUint32(12, true), 200);
   const data = ops[first + 1].data;
   for (let i = 5; i < 173; i += 2) {
-    assert.equal(data[i], 28);
+    assert.equal(data[i], 24);
     assert.equal(data[i + 168], 0);
   }
 });
-test('depth aborts on a changed EEPROM generation before playing any staged beam', async () => {
+test('depth aborts on a changed EEPROM generation before playing any staged code', async (t) => {
+  mockWorker(t);
   const { b, session, ops } = mock(), s = defaults();
   scene(s, 'depth');
-  s.refine = false;
   const send = b.link.send;
   b.link.send = async (op, ...args) => {
     const result = await send(op, ...args);
     if (op === OP.STATUS && ops.some((x) => x.op === OP.SEQ_PLAY)) return { ...result, mode: 2, generation: 1 };
     return result;
   };
-  await assert.rejects(session.depth(b, depthPlan(s, b), assert.fail), /CAL/);
+  await assert.rejects(session.depth(b, depthPlan(b), assert.fail), /CAL/);
   assert.equal(ops.filter((x) => x.op === OP.SEQ_PLAY).length, 1);
   assert.equal(ops.filter((x) => x.op === OP.SEQ_BEGIN).length, 2);
 });

@@ -323,7 +323,7 @@ function fieldUniformData(cam, s, t, pitch, width, height, box) {
     f[27] = 10 ** (s.cutoff / 20);
     f[28] = s.fieldVisible ? s.opacity / 100 : 0;
     f[30] = pitch;
-    f[31] = s.layout === 'up' ? -11 : 0;
+    f[31] = s.layout === 'up' && s.mode !== 'depth' ? -11 : 0;
     const axis = ['YZ', 'XZ', 'XY'].indexOf(s.section);
     if (axis >= 0) {
       f[32 + axis] = 1;
