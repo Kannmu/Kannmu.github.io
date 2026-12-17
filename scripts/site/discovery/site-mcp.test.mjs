@@ -14,6 +14,14 @@ const version = '2025-11-25';
 const previous = '2025-06-18';
 const accept = 'application/json, text/event-stream';
 const capability = 'search_public_tools';
+const expectedTools = [
+  capability,
+  'compare_ai_model_prices',
+  'plan_gguf_size',
+  'search_journal_apc',
+  'search_paper_status',
+  'calculate_china_holidays',
+];
 const bootstrap = protocolVersion => ({ protocolVersion, capabilities: {}, clientInfo: { name: 'test', version: '1' } });
 const rpc = (method, params, id = 1) => ({ jsonrpc: '2.0', id, method, params });
 const fixture = {
@@ -87,14 +95,7 @@ test('real HTTP initialize, initialized, tool listing and versioned tool call', 
     response = await send(rpc('tools/list'), version);
     const { result } = await response.json();
     assert.equal(response.status, 200);
-    assert.deepEqual(result.tools.map(tool => tool.name), [
-      capability,
-      'compare_ai_model_prices',
-      'plan_gguf_size',
-      'search_journal_apc',
-      'search_paper_status',
-      'calculate_china_holidays',
-    ]);
+    assert.deepEqual(result.tools.map(tool => tool.name), expectedTools);
     assert.equal(result.tools[0].annotations.readOnlyHint, true);
     assert.equal(assetRequests.length, 0);
 
@@ -142,7 +143,7 @@ test('the Pages asset binding returns real catalog results for both protocol gen
   assert.ok((await discovery.json()).result.supportedVersions.includes(modern));
   const list = await modernCall('tools/list');
   assert.equal(list.status, 200);
-  assert.deepEqual((await list.json()).result.tools.map(tool => tool.name), [capability]);
+  assert.deepEqual((await list.json()).result.tools.map(tool => tool.name), expectedTools);
 
   const params = { name: capability, arguments: { query: 'Flight Planner', language: 'zh-CN', limit: 1 } };
   const modernSearch = await modernCall('tools/call', params, { 'Mcp-Name': capability });
@@ -237,7 +238,7 @@ test('the browser bridge can discover and search without a legacy handshake', as
   assert.ok(result.ttlMs > 0);
   const listed = await send('tools/list');
   assert.equal(listed.status, 200);
-  assert.equal((await listed.json()).result.tools[0].name, capability);
+  assert.deepEqual((await listed.json()).result.tools.map(tool => tool.name), expectedTools);
   const args = { name: capability, arguments: { query: 'Journeys', language: 'zh-CN', limit: 1 } };
   for (const headers of [{}, { 'Mcp-Name': 'other' }, { 'Mcp-Name': capability, 'Mcp-Method': 'tools/list' }]) {
     const invalid = await send('tools/call', args, headers);
