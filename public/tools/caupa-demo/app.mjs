@@ -28,12 +28,12 @@ import {
 } from './field.mjs';
 import { OP, bytes, guard, medium, node, direct, encodeTrims } from './protocol.mjs';
 import { Session, connect, poll, configure, synchronize, readTrims } from './session.mjs';
-import { controls, access, scene, preset, scans } from './controls.mjs';
+import { controls, access, scene, preset } from './controls.mjs';
 import { sample, trackCenter, buildPath, readPath, apertureAt, options } from './path.mjs';
 import { workspace } from './workspace.mjs';
 import { scope, waterfall } from './view.mjs';
 import { analyze, simulatedCapture, AudioSource } from './signal.mjs';
-import { depthLimits, depthPlan } from './depth.mjs';
+import { depthPlan } from './depth.mjs';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const flags = (x, list) =>
@@ -168,9 +168,9 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       task ||
       ['sonar', 'cal', 'depth'].includes(s.mode);
     btn('depth').disabled = !!(task || session.running || session.busy || calibrating);
-    if (el('gates')) {
-      el('gates').disabled = el('transmit').disabled = task;
-      if (!depth?.shots) btn('points').disabled = true;
+    if (el('transmit')) {
+      el('transmit').disabled = task;
+      btn('points').disabled = !cloud().length;
     }
     btn('run').lastChild.textContent = session.running
       ? t('Apply & restart', '重新运行')
@@ -359,10 +359,6 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
           'cutOffset',
           'opacity',
           'cutoff',
-          'contrast',
-          'isolate',
-          'layerMm',
-          'thickness',
           'iso',
           'surfaces',
           'pov',
@@ -370,11 +366,6 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
           'layer',
         ].includes(key))
     ) {
-      if (k === 's.isolate') {
-        const peak = cloudAll().reduce((best, p) => !best || p.db > best.db ? p : best, null);
-        if (value && peak) s.layerMm = Math.round(1000 * peak.range);
-        ui.render();
-      }
       if (k === 'local.trace') scope(el('scope'), []);
       if (k === 's.slice') {
         if (value === '3D' && ['potential', 'force'].includes(s.field)) s.field = 'db';
@@ -399,21 +390,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       return;
     }
     const oldEngine = s.engine;
-    if (s.mode === 'depth' && k !== 's.mode') {
-      if (k === 'b.speed' && !b.link) b.scanSpeed = b.speed;
-      if (k === 's.scanPreset') Object.assign(s, scans[value]);
-      else if (head === 's') s.scanPreset = 'custom';
-      if (head === 's' || k === 'b.speed') {
-        if (['s.near', 's.far', 's.scanPreset'].includes(k)) {
-          s.isolate = false;
-          s.layerMm = Math.round((s.near + s.far) * 500);
-        }
-        depth = null;
-        ui.reset();
-        render(k);
-      }
-      return;
-    }
+    if (s.mode === 'depth' && k !== 's.mode') return;
     if (k === 's.layout' && (session.active.length || task)) void halt(true);
     if (k === 's.mode') {
       if (session.active.length || task || linked().some((b) => b.cap || b.solo || b.job)) void halt(true);
@@ -429,7 +406,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       time = 0;
       playing = false;
       topology();
-      if (value === 'depth') ui.show('settings');
+      if (value === 'depth') ui.show('');
       selectTx(0);
       notify('');
     }
@@ -582,7 +559,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     previewAudio.close();
     try {
       await session.stop(hard);
-      // Publish the last completed beam before announcing that the cloud is frozen.
+      // Publish the last completed image before announcing that the cloud is frozen.
       if (s.mode === 'depth' && depth?.shots && !task) drawDepth();
       notify(hard ? 'ESTOP' : 'STOP');
     } catch (e) {
@@ -637,11 +614,9 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
   });
   const csv = (rows, name) => downloadFile(serializeCsv(rows), `caupa-${name}.csv`, 'text/csv');
 
-  const cloudAll = () => !depth ? [] : depth.refine ? depth.points : depth.rays.flatMap((ray) => ray.points);
-  const cloud = () => {
-    const [low, high] = depthLimits(s);
-    return cloudAll().filter((p) => p.db >= s.contrast && p.range >= low && p.range <= high);
-  };
+  function cloud() {
+    return depth?.bands.flatMap((band) => band.points) ?? [];
+  }
   async function detect(b) {
     if (task || session.running || session.busy || s.mode !== 'depth') return;
     if (!b.enabled || !b.master) throw Error(t('Enable transmission and master gain in Device.', '请在「设备」中勾选参与发射并设置总增益。'));
@@ -658,8 +633,8 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       if (state.generation !== b.profile.generation) await readTrims(b, state.generation);
       if (token !== scanId || document.hidden) return;
       if (state.mode || b.job || state.state === 7) throw Error('UMH-84 BUSY');
-      depth = depthPlan(s, b);
-      if (!depth.gain.some(Boolean)) throw Error(t('No active emitters.', '没有有效发射阵元。'));
+      depth = depthPlan(b);
+      if (!depth.bands.every((band) => band.gain.some(Boolean))) throw Error(t('No active emitters.', '没有有效发射阵元。'));
       started = dirty = true;
       await session.depth(b, depth, () => (dirty = true));
     } catch (e) {
@@ -683,22 +658,18 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       dirty = false;
       return;
     }
-    depth ??= depthPlan(s, current());
-    const { shots, rays, gates, metres, seconds, channels, refine } = depth;
-    const points = cloud();
-    const peak = points.reduce((best, p) => !best || p.db > best.db ? p : best, null);
-    const progress = shots ? 1 + (shots - 1) % rays.length : 0;
-    const empty = task && shots < depth.background;
-    const fps = empty ? null : refine ? depth.fps : seconds && 1 / seconds;
-    set('cloud', (empty ? t('Keep clear', '请保持空场') : `${points.length} ${t('points', '点')}`) +
-      `   ${progress}/${rays.length}` + (fps ? `   ${fps.toFixed(2)} Hz` : '') +
-      (s.isolate ? `   ${s.layerMm} ± ${s.thickness * 5} mm` : ''));
-    set('depth-stats', `${t('Sweep', '整轮采集')}   ${seconds ? seconds.toFixed(3) : '—'} s\n` +
-      `${t('Range sampling', '距离采样间距')}   ${(gates.width * metres * 100).toFixed(2)} cm\n` +
-      (refine ? `${t('Receivers used', '重建接收路')}   ${channels?.length ? 'RX ' + channels.join(' / ') : '—'}\n` : '') +
-      `${t('Strongest', '最强回波')}   ${peak ? `${peak.range.toFixed(3)} m   +${peak.db.toFixed(1)} dB` : '—'}`);
+    depth ??= depthPlan(current());
+    const [near] = depth.bands, points = cloud();
+    const hz = (band) => band.fps ? `${band.fps.toFixed(1)} Hz` : '—';
+    set('cloud', `${points.length} ${t('points', '点')}` + (task && near.fps ? `   ${t('Near · rolling', '近景滚动')} ${hz(near)}` : '') +
+      (task && !near.channels ? `   ${Math.min(near.shots, near.frames.length)}/${near.frames.length}` : ''));
+    set('depth-stats', depth.bands.map((band) =>
+      `${band.near}–${band.far} m   ${t('Rolling', '滚动')} ${hz(band)}\n` +
+      `${t('Full exposure', '整组采集')}   ${band.seconds ? band.seconds.toFixed(2) + ' s' : '—'}\n` +
+      `${t('Range step', '距离采样间距')}   ${(band.gates.width * depth.metres * 1000).toFixed(1)} mm\n` +
+      `RX   ${band.channels?.join(' / ') || '—'}`).join('\n\n'));
     btn('points').disabled = !points.length;
-    view.drawDepth(s, depth, points, task);
+    view.drawDepth(s, depth, points, current());
     ui.hud();
     dirty = false;
   }
@@ -811,8 +782,6 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
           await b.link.close();
           return;
         }
-        if (s.mode === 'depth' && b.scanSpeed != null) b.speed = b.scanSpeed;
-        delete b.scanSpeed;
         depth = null;
         selectTx(0);
         break;

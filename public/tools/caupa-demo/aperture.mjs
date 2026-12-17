@@ -1,255 +1,299 @@
-// Standalone module worker. One static exposure consists of all TX patterns
-// and the simultaneous I/Q gates of all usable receivers. Each column of A
-// predicts the complex response of a point scatterer, not a drawn surface.
+// Independent module worker. Coded multistatic imaging, in metres. The
+// steering vector factors into a complex TX code response and a receive
+// manifold. Cache both, not a voxel × TX × RX matrix for every range.
 const buffer = (n) => new Float32Array(n);
 const power = (x, y) => x * x + y * y;
-const norm2 = (a) => {
-  let sum = 0;
-  for (let i = 0; i < a.length; i++) sum += a[i] * a[i];
-  return sum;
-};
+const median = (a) => a.sort((x, y) => x - y)[a.length >> 1];
+const direction = (u, v) => [u, v, Math.sqrt(1 - u * u - v * v)];
+function excess([x, y, z], dir, r) {
+  return Math.sqrt(power(dir[0] * r - x, dir[1] * r - y) + (dir[2] * r - z) ** 2) - r;
+}
 
-// Matrix columns are interleaved complex vectors. Use the same storage for
-// the forward model and its conjugate transpose (matched field).
-function project(A, x, y, adjoint) {
-  y.fill(0);
-  for (let j = 0; j < A.length; j++) {
-    const a = A[j];
-    let re = 0, im = 0;
-    if (adjoint) {
-      for (let i = 0; i < a.length; i += 2) {
-        re += a[i] * x[i] + a[i + 1] * x[i + 1];
-        im += a[i] * x[i + 1] - a[i + 1] * x[i];
-      }
-      y[2 * j] = re;
-      y[2 * j + 1] = im;
-    } else {
-      re = x[2 * j]; im = x[2 * j + 1];
-      if (!re && !im) continue;
-      for (let i = 0; i < a.length; i += 2) {
-        y[i] += a[i] * re - a[i + 1] * im;
-        y[i + 1] += a[i] * im + a[i + 1] * re;
+// Each receiver gets its own noise estimate. A missing, stuck, clipped or
+// high-variance input must not set the detection floor for the other inputs.
+function observe(rows, { count, width }) {
+  const energy = [], noise = [], channels = [];
+  for (let ch = 0; ch < 4; ch++) {
+    const levels = [], gates = buffer(count), largest = buffer(count);
+    let clipped = false;
+    for (const shot of rows) {
+      for (let t = 0; t < count; t++) {
+        const q = shot[t], p = power(q[ch], q[ch + 4]);
+        if (Math.max(Math.abs(q[ch]), Math.abs(q[ch + 4])) >= 100 * width) clipped = true;
+        levels.push(p);
+        largest[t] = Math.max(largest[t], p);
+        gates[t] += p / rows.length;
       }
     }
+    // Lower quartile of complex Gaussian noise (exponential power).
+    levels.sort((a, b) => a - b);
+    const floor = Math.max(width, levels[levels.length >> 2] / -Math.log(0.75));
+    energy.push(gates);
+    noise.push(floor);
+    // A single corrupted code must not promote a quiet input. Remove
+    // the largest sample for this health check only, not for reconstruction.
+    if (!clipped && gates.some((e, t) => e * rows.length - largest[t] > 3 * floor * (rows.length - 1)))
+      channels.push(ch);
+  }
+  return { energy, noise, channels };
+}
+
+// Unknown radial motion produces a common phase ramp across codes, not
+// between simultaneous receivers. Use actual (wrapping) FPGA timestamps;
+// camera cadence is irregular, so a uniformly sampled Doppler FFT is wrong.
+function motion(origins, origin, metres) {
+  if (!origins) return [];
+  const age = origins.map((t) => ((origin - t) >>> 0) / 1e6);
+  const duration = Math.max(...age);
+  if (!duration || duration > 0.65) return [];
+  const bank = [], n = Math.min(64, Math.ceil(0.22 * 3 * duration / metres));
+  for (let i = -n; i <= n; i++) {
+    if (!i) continue;
+    const rate = 2 * Math.PI * i / (3 * duration);
+    bank.push(Float32Array.from(age.flatMap((t) => [Math.cos(rate * t), Math.sin(rate * t)])));
+  }
+  return bank;
+}
+
+class Model {
+  constructor(plan, band) {
+    this.plan = plan;
+    this.band = band;
+    this.codes = band.frames.map((frame) => Float32Array.from(frame.flatMap(([ph], i) => {
+      const angle = ph * Math.PI / 128, gain = band.gain[i];
+      return [gain * Math.cos(angle), gain * Math.sin(angle)];
+    })));
+    this.stride = 2 * (this.codes.length + 4);
+    this.scratch = buffer(2 * plan.tx.length);
+    this.grid = [];
+    this.tables = new Map();
+    const n = Math.ceil(plan.radius / 0.018);
+    for (let y = -n; y <= n; y++) for (let x = -n; x <= n; x++) {
+      if (x * x + y * y <= n * n) this.grid.push(direction(x * plan.radius / n, y * plan.radius / n));
+    }
+  }
+  response(dir, r, out, base = 0) {
+    const { k, tx, receivers } = this.plan, v = this.scratch;
+    for (let i = 0; i < tx.length; i++) {
+      const a = k * excess(tx[i], dir, r);
+      v[2 * i] = Math.cos(a); v[2 * i + 1] = Math.sin(a);
+    }
+    let offset = base, total = 0;
+    for (const code of this.codes) {
+      let re = 0, im = 0;
+      for (let i = 0; i < v.length; i += 2) {
+        re += code[i] * v[i] - code[i + 1] * v[i + 1];
+        im += code[i] * v[i + 1] + code[i + 1] * v[i];
+      }
+      out[offset++] = re; out[offset++] = im;
+      total += power(re, im);
+    }
+    const norm = Math.sqrt(total) || 1;
+    for (let i = base; i < offset; i++) out[i] /= norm;
+    for (const rx of receivers) {
+      const a = k * excess(rx, dir, r);
+      out[offset++] = Math.cos(a); out[offset++] = Math.sin(a);
+    }
+  }
+  table(r) {
+    // Defocus is approximately linear in inverse range. The fine pass
+    // evaluates exact distances rather than using these coarse bands.
+    const key = Math.max(1, Math.round(4 / r));
+    if (!this.tables.has(key)) {
+      const a = buffer(this.grid.length * this.stride);
+      this.grid.forEach((dir, i) => this.response(dir, 4 / key, a, i * this.stride));
+      this.tables.set(key, a);
+    }
+    return this.tables.get(key);
   }
 }
 
-// Sparse complex least squares (FISTA). Restrict iterations to plausible
-// directions, then let competing columns explain away each other's sidelobes.
-function invert(columns, data, noise, field) {
-  const matched = buffer(columns.length * 2);
-  project(columns, data, matched, true);
-  let peak = 0;
-  for (let i = 0; i < matched.length; i += 2) peak = Math.max(peak, power(matched[i], matched[i + 1]));
-  if (peak < 16 * noise * noise) return null;
-  const penalty = Math.max(noise * 3, Math.sqrt(peak) * 0.085);
-  const threshold = Math.max(penalty ** 2, peak * 0.04);
-  const indices = [], A = [];
-  for (let i = 0; i < columns.length; i++) {
-    if (power(matched[2 * i], matched[2 * i + 1]) < threshold) continue;
-    indices.push(i);
-    A.push(columns[i]);
+// Contract the receive dimension first; the sum of per-code magnitudes
+// bounds *any* Doppler-compensated match. Search phase rates only where
+// motion could explain a significant fraction of the measured energy.
+function match(a, offset, data, channels, phasors, search, result) {
+  const rx = offset + phasors.length;
+  let re = 0, im = 0, bound = 0, j = 0;
+  for (let i = 0; i < phasors.length; i += 2) {
+    let x = 0, y = 0;
+    for (let m = 0; m < channels.length; m++) {
+      const p = rx + 2 * channels[m], c = a[p], s = a[p + 1];
+      x += data[j] * c + data[j + 1] * s;
+      y += data[j + 1] * c - data[j] * s;
+      j += 2;
+    }
+    const c = a[offset + i], s = a[offset + i + 1];
+    const u = x * c + y * s, v = y * c - x * s;
+    phasors[i] = u; phasors[i + 1] = v;
+    re += u; im += v; bound += Math.sqrt(power(u, v));
   }
-  const z = buffer(2 * A.length), x = buffer(z.length), g = buffer(z.length), residual = data.slice();
-  // Estimate the spectral norm on this support before the gradient steps.
-  let L = 1;
-  for (let i = 0; i < 6; i++) {
-    const before = norm2(residual);
-    project(A, residual, g, true);
-    project(A, g, residual, false);
-    L = Math.sqrt(norm2(residual) / before);
-    for (let j = 0; j < residual.length; j++) residual[j] /= L;
-  }
-  L *= 1.25;
-  for (let i = 0; i < 28; i++) {
-    project(A, z, residual, false);
-    for (let j = 0; j < residual.length; j++) residual[j] = data[j] - residual[j];
-    project(A, residual, g, true);
-    for (let j = 0; j < g.length; j += 2) {
-      const re = z[j] + g[j] / L, im = z[j + 1] + g[j + 1] / L;
-      const shrink = Math.max(0, 1 - penalty / (L * Math.sqrt(power(re, im))));
-      const beta = i / (i + 3);
-      z[j] = re * shrink + beta * (re * shrink - x[j]);
-      z[j + 1] = im * shrink + beta * (im * shrink - x[j + 1]);
-      x[j] = re * shrink;
-      x[j + 1] = im * shrink;
+  let score = power(re, im), ramp = null;
+  if (bound * bound > Math.max(score, result.score) * search.cost) {
+    for (const f of search.bank) {
+      let u = 0, v = 0;
+      for (let i = 0; i < phasors.length; i += 2) {
+        u += phasors[i] * f[i] - phasors[i + 1] * f[i + 1];
+        v += phasors[i] * f[i + 1] + phasors[i + 1] * f[i];
+      }
+      const corrected = power(u, v) / search.cost;
+      if (corrected > score) { score = corrected; re = u; im = v; ramp = f; }
     }
   }
-  for (let j = 0; j < indices.length; j++) {
-    const a = Math.sqrt(power(x[2 * j], x[2 * j + 1]));
-    field[indices[j]] = a / noise;
-  }
-  return matched;
+  if (score <= result.score) return false;
+  result.score = score; result.ramp = ramp; result.re = re; result.im = im;
+  return true;
 }
 
-function path([x, y, z], dir, r) {
-  return Math.hypot(r * dir[0] - x, r * dir[1] - y, r * dir[2] - z) - r;
+function subtract(data, a, channels, best, n) {
+  let j = 0, energy = 0;
+  for (let i = 0; i < 2 * n; i += 2) {
+    const c = best.ramp?.[i] ?? 1, s = best.ramp?.[i + 1] ?? 0;
+    const x = (best.re * c + best.im * s) / channels.length;
+    const y = (best.im * c - best.re * s) / channels.length;
+    const u = x * a[i] - y * a[i + 1], v = x * a[i + 1] + y * a[i];
+    for (const ch of channels) {
+      const p = 2 * (n + ch);
+      data[j] -= u * a[p] - v * a[p + 1];
+      data[j + 1] -= v * a[p] + u * a[p + 1];
+      energy += power(data[j], data[j + 1]); j += 2;
+    }
+  }
+  return energy;
+}
+
+// Measure axial position in the original data, not the residual. An
+// isolated weak tail can otherwise fit better than the pulse maximum.
+function envelope(rows, gate, a, ramp, channels) {
+  if (gate < 0 || gate >= rows[0].length) return 0;
+  let re = 0, im = 0;
+  for (let i = 0; i < rows.length; i++) {
+    const q = rows[i][gate], c = ramp?.[2 * i] ?? 1, s = ramp?.[2 * i + 1] ?? 0;
+    const x = a[2 * i] * c + a[2 * i + 1] * s, y = a[2 * i + 1] * c - a[2 * i] * s;
+    for (const ch of channels) {
+      const j = 2 * (rows.length + ch), u = x * a[j] - y * a[j + 1], v = x * a[j + 1] + y * a[j];
+      re += u * q[ch] + v * q[ch + 4]; im += u * q[ch + 4] - v * q[ch];
+    }
+  }
+  return Math.sqrt(power(re, im));
+}
+
+function axial(rows, t, a, ramp, channels) {
+  const mid = envelope(rows, t, a, ramp, channels);
+  const l = envelope(rows, t - 1, a, ramp, channels), h = envelope(rows, t + 1, a, ramp, channels);
+  if (mid < l || mid <= h) return null;
+  return l && h ? 0.5 * (h - l) / (2 * mid - l - h) : 0;
+}
+
+// Visit the connected main lobe, evaluating each angular cell against
+// actual I/Q at the fitted velocity. No Gaussian splats or gap filling.
+function sampleLobe(model, rows, t, range, use, best, threshold, data, phasors) {
+  const { pitch, radius, metres } = model.plan;
+  const a = buffer(model.stride), cells = [], todo = [[0, 0]], seen = new Set();
+  const search = { bank: best.ramp ? [best.ramp] : [], cost: best.cost };
+  const limit = Math.max(threshold, best.score * 10 ** -0.1);
+  const step = metres * model.band.gates.width;
+  while (todo.length) {
+    const [x, y] = todo.pop(), key = 1024 * y + x;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const dir = direction(best.dir[0] + x * pitch, best.dir[1] + y * pitch);
+    if (dir[2] ** 2 < 1 - radius ** 2) continue;
+    model.response(dir, range, a);
+    const fit = { score: limit - 1e-8 };
+    if (!match(a, 0, data, use, phasors, search, fit)) continue;
+    const offset = axial(rows, t, a, best.ramp, use);
+    if (offset === null) continue;
+    cells.push({ dir, range: range + step * offset, score: fit.score });
+    todo.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+  }
+  return cells;
 }
 
 export class Aperture {
   constructor(plan) {
-    const { tx, rays, gain, radius, pitch } = plan;
     this.plan = plan;
-    this.patterns = rays.map(({ frame }) => {
-      const a = buffer(2 * tx.length);
-      frame.forEach(([phase], i) => {
-        const angle = phase * Math.PI / 128;
-        a[2 * i] = gain[i] * Math.cos(angle);
-        a[2 * i + 1] = gain[i] * Math.sin(angle);
-      });
-      return a;
-    });
-    this.grid = [];
-    this.models = new Map();
-    this.cachedBytes = 0;
-    const n = Math.round(radius / pitch), side = 2 * n + 1;
-    // Restore the sparse field with a finite resolution cell (a fraction of
-    // the diffraction beamwidth), independent of the angular sample spacing.
-    const sigma = plan.metres * 3.25 / pitch, pad = Math.ceil(2.5 * sigma);
-    const stride = side + pad * 2;
-    this.size = stride * stride;
-    this.offset = [];
-    this.kernel = [];
-    for (let y = -pad; y <= pad; y++) {
-      for (let x = -pad; x <= pad; x++) {
-        const d = (x * x + y * y) / (sigma * sigma);
-        if (d <= 6.25) this.kernel.push([y * stride + x, Math.exp(-d / 2)]);
-      }
-    }
-    for (let y = -n; y <= n; y++) {
-      for (let x = -n; x <= n; x++) {
-        if (x * x + y * y > n * n) continue;
-        const u = x * pitch, v = y * pitch;
-        this.offset.push((n + pad + y) * stride + n + pad + x);
-        this.grid.push([u, v, Math.sqrt(1 - u * u - v * v)]);
-      }
-    }
+    this.models = plan.bands.map((band) => new Model(plan, band));
   }
-  model(range, channels) {
-    const { tx, receivers, k } = this.plan;
-    // Defocus scales with inverse distance. Reuse path tables over adjacent
-    // gates; keep memory bounded even for scans starting at 10 cm.
-    const band = Math.max(1, Math.round(5 / range)), key = `${channels}/${band}`;
-    if (this.models.has(key)) return this.models.get(key);
-    const r = 5 / band;
-    const t = buffer(tx.length * 2), beam = buffer(this.patterns.length * 2);
-    // Pack a range band into one allocation. Channel selection can change
-    // between sweeps, so account for actual bytes, not a fixed band count.
-    const stride = beam.length * channels.length;
-    const storage = buffer(this.grid.length * stride);
-    const columns = this.grid.map((dir, index) => {
-      const rx = channels.map((ch) => k * path(receivers[ch], dir, r));
-      const a = storage.subarray(index * stride, (index + 1) * stride);
-      tx.forEach((c, i) => {
-        const angle = k * path(c, dir, r);
-        t[2 * i] = Math.cos(angle);
-        t[2 * i + 1] = Math.sin(angle);
-      });
-      let j = 0;
-      for (const pattern of this.patterns) {
-        let re = 0, im = 0;
-        for (let i = 0; i < t.length; i += 2) {
-          re += pattern[i] * t[i] - pattern[i + 1] * t[i + 1];
-          im += pattern[i] * t[i + 1] + pattern[i + 1] * t[i];
-        }
-        beam[j++] = re; beam[j++] = im;
-      }
-      j = 0;
-      for (const p of rx) {
-        const c = Math.cos(p), s = Math.sin(p);
-        for (let i = 0; i < beam.length; i += 2) {
-          a[j++] = beam[i] * c - beam[i + 1] * s;
-          a[j++] = beam[i] * s + beam[i + 1] * c;
-        }
-      }
-      const norm = Math.sqrt(norm2(a));
-      if (norm) for (let i = 0; i < a.length; i++) a[i] /= norm;
-      return a;
-    });
-    this.cachedBytes += storage.byteLength;
-    while (this.models.size && this.cachedBytes > 32 * 1024 * 1024) {
-      const [old, columns] = this.models.entries().next().value;
-      this.cachedBytes -= columns[0].buffer.byteLength;
-      this.models.delete(old);
-    }
-    this.models.set(key, columns);
-    return columns;
-  }
-  image({ rows, origin, variance }) {
-    const { near, far, lag, metres, gates: { start, width, count }, receivers } = this.plan;
-    const signal = receivers.map((_, ch) => rows.flatMap((shot) => shot.map((q) => power(q[ch], q[ch + 4]))));
-    const noise = signal.map((a) => Math.max(width, a.sort((a, b) => a - b)[a.length >> 1]));
-    const level = signal.map((a) => a.at(-1));
-    // Check receiver sensitivity against its own sweep noise.
-    // A noisy channel must not disqualify the remaining microphones.
-    const channels = level.flatMap((x, i) => x >= 20 * noise[i] ? [i] : []);
-    const points = [];
-    if (channels.length < 2) return { points, channels };
-    const data = buffer(2 * rows.length * channels.length);
-    const volume = [];
-    const maxStep = 1.5 * metres * width;
+  image({ band = 0, rows, origins, origin }) {
+    const model = this.models[band], { near, far, gates, lag, gain } = model.band;
+    const { start, width, count } = gates, { metres, pitch, radius, tx, receivers } = this.plan;
+    const { channels, noise, energy } = observe(rows, gates);
+    const points = [], n = rows.length, step = metres * width;
+    if (channels.length < 2) return { points, channels, band };
+    const bank = motion(origins, origin, metres);
+    const weight = gain.reduce((a, b) => a + b, 0);
+    const data = buffer(8 * n), phasors = buffer(2 * n), a = buffer(model.stride);
+    const peaks = [];
     for (let t = 0; t < count; t++) {
       const range = (start + (t + 0.5) * width - lag) * metres - 0.0035;
-      if (range < near - metres * width || range > far + 0.016) continue;
-      let j = 0, votes = 0, floor = 0;
-      for (const ch of channels) {
-        let peak = 0;
-        for (const shot of rows) {
-          const q = shot[t];
-          data[j++] = q[ch]; data[j++] = q[ch + 4];
-          peak = Math.max(peak, power(q[ch], q[ch + 4]));
+      if (range < near - step || range > far + step) continue;
+      const use = channels.filter((ch) => energy[ch][t] > noise[ch]);
+      const m = use.length;
+      if (m < 2) continue;
+      // Normalize each microphone separately; use the local range floor
+      // as a soft penalty for long ring-down, not an empty-scene capture.
+      const snr = use.map((ch) => {
+        const e = energy[ch];
+        const around = [...e.slice(Math.max(0, t - 5), t), ...e.slice(t + 1, t + 6)];
+        return e[t] / Math.max(noise[ch], median(around));
+      });
+      const support = snr.sort((a, b) => b - a)[1];
+      let j = 0;
+      for (const shot of rows) for (const ch of use) {
+        const scale = 1 / Math.sqrt(energy[ch][t] * n);
+        data[j++] = shot[t][ch] * scale; data[j++] = shot[t][ch + 4] * scale;
+      }
+      // For isotropic complex noise the squared normalized match has tail
+      // (1-p)^(N-1). Account for searching many directions and phase rates.
+      const tail = (trials) => 1 - (0.02 / trials) ** (1 / (m * n - 1));
+      const trials = count * model.grid.length;
+      const cutoff = tail(trials) * Math.max(0.82, 1.35 / Math.sqrt(support));
+      if (cutoff >= 1) continue;
+      const search = { bank, cost: tail(trials * (bank.length + 1)) / tail(trials) };
+      const table = model.table(range);
+      // Complex matching pursuit on the residual allows independent
+      // scatterers in the same range gate to compete with sidelobes.
+      let remaining = m;
+      while (remaining > 0.1 * m) {
+        const threshold = cutoff * m * remaining;
+        const best = { score: threshold * 0.78 };
+        for (let i = 0; i < model.grid.length; i++) {
+          if (match(table, i * model.stride, data, use, phasors, search, best)) best.dir = model.grid[i];
         }
-        const local = Math.max(noise[ch], variance?.[t][ch] ?? 0);
-        if (peak >= local * 6) votes++;
-        floor += local;
-      }
-      floor = Math.sqrt(floor / channels.length);
-      if (votes < 2 || norm2(data) < data.length * floor ** 2) continue;
-      const field = buffer(this.grid.length);
-      const matched = invert(this.model(range, channels), data, floor, field);
-      if (!matched) continue;
-      const cells = buffer(this.size);
-      for (let i = 0; i < field.length; i++) {
-        if (!field[i]) continue;
-        const center = this.offset[i];
-        for (const [j, w] of this.kernel) cells[center + j] += field[i] * w;
-      }
-      // Only report cells also supported by the matched field.
-      // The sparse fit rejects sidelobes, it cannot create a return in a null.
-      for (let i = 0; i < field.length; i++) {
-        if (power(matched[2 * i], matched[2 * i + 1]) < 9 * floor * floor) cells[this.offset[i]] = 0;
-      }
-      volume.push({ range, cells });
-    }
-    for (let i = 0; i < this.grid.length; i++) {
-      const dir = this.grid[i], pixel = this.offset[i];
-      for (let t = 0; t < volume.length; t++) {
-        const { range, cells } = volume[t];
-        const a = cells[pixel];
-        if (a < 2) continue;
-        const left = volume[t - 1], right = volume[t + 1];
-        const l = range - left?.range < maxStep ? left.cells[pixel] : 0;
-        const h = right?.range - range < maxStep ? right.cells[pixel] : 0;
-        if (a < l || a <= h) continue;
-        // Sub-gate interpolation of the same angular cell. Never extrapolate
-        // across a missing gate or outside the peak bin.
-        let r = range + (l && h ? 0.5 * metres * width * (h - l) / (2 * a - l - h) : 0);
-        // At short range the mean TX and RX path excess is comparable to
-        // a gate. Replace the axial 7 mm approximation with spherical paths.
-        if (r < 1.2) {
-          let excess = 0, weight = 0;
-          for (const [j, c] of this.plan.tx.entries()) {
-            excess += this.plan.gain[j] * path(c, dir, r);
-            weight += this.plan.gain[j];
-          }
-          const rx = channels.reduce((sum, ch) => sum + path(receivers[ch], dir, r), 0);
-          r += (0.007 - excess / weight - rx / channels.length) / 2;
+        if (!best.dir) break;
+        // Refine the coarse winner, then sample only supported cells.
+        const [u, v] = best.dir;
+        best.score = 0;
+        for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) {
+          const dir = direction(u + x * pitch, v + y * pitch);
+          if (dir[2] ** 2 < 1 - radius ** 2) continue;
+          model.response(dir, range, a);
+          if (match(a, 0, data, use, phasors, search, best)) best.dir = dir;
         }
-        if (!(r >= near && r <= far)) continue;
-        points.push({ range: r, xyz: dir.map((v) => v * r), db: 20 * Math.log10(a), origin });
+        if (best.score < threshold) break;
+        model.response(best.dir, range, a);
+        best.cost = search.cost;
+        const cells = axial(rows, t, a, best.ramp, use) === null ? [] :
+          sampleLobe(model, rows, t, range, use, best, threshold, data, phasors);
+        const residual = subtract(data, a, use, best, n);
+        const contrast = best.score * n / Math.max(residual, m / support);
+        if (cells.length) peaks.push({ cells, use, contrast, score: best.score });
+        if (residual >= remaining) break;
+        remaining = residual;
       }
     }
-    return { points, channels };
+    for (const { cells, use, contrast, score } of peaks) {
+      for (const { dir, range: r, score: value } of cells) {
+        let extra = 0;
+        for (let i = 0; i < tx.length; i++) extra += gain[i] * excess(tx[i], dir, r);
+        const rx = use.reduce((sum, ch) => sum + excess(receivers[ch], dir, r), 0);
+        const range = r + (0.007 - extra / weight - rx / use.length) / 2;
+        if (!(range >= near && range <= far)) continue;
+        const db = 10 * Math.log10(contrast * value / score);
+        points.push({ range, xyz: dir.map((v) => v * range), db, origin });
+      }
+    }
+    return { points, channels, band };
   }
 }
 

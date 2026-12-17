@@ -83,5 +83,5 @@ screen-recorder:
     depending on browser support. The video stays on this device.
   zh-CN: 启用 JavaScript 后，在浏览器弹窗里选择屏幕、应用窗口或标签页。可录入麦克风和共享声音，录完回放并下载浏览器支持的 MP4 或 WebM。视频保留在本机。
 caupa-demo:
-  en: Explore relative pressure and phase from 84 emitters at 40 kHz. Import XYZ (CSV, JSON), SVG paths or OBJ edges. Connect UMH-84 v8 with Web Serial. In 3D detection, Start emits bursts. Reconstruct stationary targets from four-mic echoes or scan moving targets beam by beam. Export points (CSV, metres), mic samples and calibration locally.
-  zh-CN: 查看 84 阵元的 40 kHz 三维声场、相对声压和相位。导入 CSV、JSON 三维坐标、SVG 路径或 OBJ 边线。通过 Web Serial 连接 UMH-84 v8，在「3D 探测」点「启动」，发射短脉冲。用四麦回波相干重建静止目标，或逐束观察移动目标。在本地导出点云（CSV，米）、采样和校准表。
+  en: Explore relative pressure and phase from 84 emitters at 40 kHz. Import XYZ (CSV, JSON), SVG paths or OBJ edges. Connect UMH-84 v8 with Web Serial. In 3D detection, Start emits bursts. Reconstruct rolling XYZ estimates from coded transmissions and simultaneous microphone samples. Three working microphones suffice. Export points (CSV, metres), mic samples and calibration locally.
+  zh-CN: 查看 84 阵元的 40 kHz 三维声场、相对声压和相位。导入 CSV、JSON 三维坐标、SVG 路径或 OBJ 边线。通过 Web Serial 连接 UMH-84 v8，在「3D 探测」点「启动」，发射短脉冲。用正交编码发射和多麦同步采样滚动重建三维反射点，三路正常麦克风即可工作。在本地导出点云（CSV，米）、采样和校准表。

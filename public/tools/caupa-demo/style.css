@@ -243,13 +243,11 @@ html:has(#cp-stage.cp-full) {
   font-size: 16px;
 }
 #cp-panel,
-#cp-gates,
 .cp-section > div {
   display: grid;
   gap: 12px;
   grid-template-columns: minmax(0, 1fr);
 }
-#cp-gates,
 #cp-transmit {
   min-width: 0;
   border: 0;
@@ -775,6 +773,9 @@ html:has(#cp-stage.cp-full) {
   #cp-legend {
     left: var(--cp-gap);
     width: 94px;
+  }
+  #cp-legend[data-field='depth'] {
+    left: 122px;
   }
   #cp-axes {
     scale: 0.8;

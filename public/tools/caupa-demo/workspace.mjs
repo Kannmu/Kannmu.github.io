@@ -1,6 +1,6 @@
 import { controls, modes } from './controls.mjs';
 import { add, mul, clamp } from './field.mjs';
-import { depthLimits } from './depth.mjs';
+import { camera } from './depth.mjs';
 import { View, slicePoint } from './view.mjs';
 
 // Only the active inspector is shown. Hardware actions are deliberately separate
@@ -97,7 +97,7 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
     drawer = el('drawer');
   const fieldLabel = map.getAttribute('aria-label');
   const view = new View(map, el('aperture'), el('gl'), (error, reason) => {
-    if (s.mode === 'depth') return;
+    if (s.mode === 'depth') { view.updated = true; return; }
     const message = el('message');
     const detail = error.message?.split('\n')[0].slice(0, 160);
     message.textContent = {
@@ -137,7 +137,7 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
     for (const k of ['orbit', 'move', 'pan']) nav(k).setAttribute('aria-pressed', String(k === view.tool));
     map.dataset.tool = view.tool;
     el('hint').textContent = s.mode === 'depth'
-      ? t('Drag to rotate. Hover over an echo to read its position.', '拖动旋转，悬停在回波上查看坐标')
+      ? t('Start emits 40 kHz bursts. Drag to rotate. Hover for XYZ.', '启动会发射 40 kHz 短脉冲。拖动旋转，悬停查看坐标')
       : s.draw
       ? t('Draw a path', '拖动绘制轨迹')
       : view.tool === 'move'
@@ -155,7 +155,7 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
   function render() {
     const three = orbit();
     const depth = s.mode === 'depth';
-    for (const e of [el('slice'), el('gl'), nav('move'), nav('monitor'),
+    for (const e of [el('slice'), nav('move'), nav('monitor'),
       root.querySelector('[data-do="run"]'), root.querySelector('[data-do="preview"]')]) e.hidden = depth;
     root.querySelector('[data-do="depth"]').hidden = el('cloud').hidden = !depth;
     el('help').firstElementChild.innerHTML = shortcuts.filter(([, , fieldOnly]) => !depth || !fieldOnly)
@@ -166,12 +166,8 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
       `<label class="cp-range"><span>${label(l)} <b>${s[k]} ${unit}</b></span><input type="range" min="${lo}" max="${hi}" step="1" data-key="s.${k}" value="${s[k]}" data-unit="${unit}"></label>`;
     const projection = `<label class="cp-check"><input type="checkbox" id="cp-projection" ${cam.perspective ? 'checked' : ''}>${t('Perspective', '透视')}</label>`;
     el('options').innerHTML = depth ?
-      slider('contrast', 'Min. echo contrast|最低回波对比度', 7, 26, 'dB') +
-      check('isolate', 'Isolate a range layer|截取距离层') +
-      (s.isolate ? slider('layerMm', 'Center|中心', Math.round(s.near * 1000), Math.round(s.far * 1000), 'mm') +
-        slider('thickness', 'Thickness|层厚', 1, 50, 'cm') : '') +
-      projection + check('gridVisible', 'Range grid|距离网格') +
-      `<p>${t('Color shows range. Brighter points have higher contrast. CSV includes only visible returns.', '颜色表示距离，越亮对比度越高。CSV 只包含筛选后的回波。')}</p>` :
+      projection + check('gridVisible', 'Grid|网格') + check('arrayVisible', 'Array|阵列') +
+      `<p>${t('Grid in mm. Color shows range from the array. Brighter points have stronger support.', '网格单位为毫米。颜色表示到阵列的距离，越亮表示信号支持越强。')}</p>` :
       pick('field', 'Field|声场', {
         db: 'Pressure / dB|声压 dB',
         linear: 'Magnitude|声压幅值',
@@ -236,9 +232,9 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
       }
     const legend = el('legend'),
       cut = orbit() ? s.cutoff : -32;
-    legend.hidden = orbit() && !s.fieldVisible;
+    legend.hidden = s.mode !== 'depth' && orbit() && !s.fieldVisible;
     const depth = s.mode === 'depth';
-    const [low, high] = depth ? depthLimits(s) : [];
+    const { near: low, far: high } = camera;
     const id = depth ? `depth${low}/${high}` : s.field + cut + orbit();
     if (legend.dataset.key !== id) {
       legend.dataset.key = id;
@@ -262,6 +258,7 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
       hideHint = true;
       updateTools();
     }
+    if (s.mode === 'depth') view.autoRange = false;
     view.updated = view.fast = true;
     if (focus) view.focusActivity = performance.now();
     clearTimeout(settle);
@@ -315,7 +312,7 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
       if (id === 'projection') cam.perspective = !cam.perspective;
       el('projection').checked = cam.perspective;
     }
-    changed();
+    if (id !== 'reset') changed();
     updateTools();
   }
   stage.addEventListener('click', (e) => {
@@ -382,8 +379,8 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
         const hit = view.returns?.findLast(({ screen: [u, v] }) => Math.hypot(x - u, y - v) < 10);
         const cursor = el('cursor');
         cursor.hidden = !hit;
-        if (hit) cursor.textContent = hit.xyz.map((v, i) => `${'XYZ'[i]} ${v.toFixed(3)}`).join('  ') +
-          ` m\nR ${hit.range.toFixed(3)} m   +${hit.db.toFixed(1)} dB`;
+        if (hit) cursor.textContent = hit.mm.map((v, i) => `${'XYZ'[i]} ${Math.round(v)}`).join('  ') +
+          ` mm\nR ${hit.range.toFixed(3)} m   +${hit.db.toFixed(1)} dB`;
         return;
       }
       const near = (p) => Math.hypot(x - p.x, y - p.y) < 18;

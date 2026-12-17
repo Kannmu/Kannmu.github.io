@@ -19,7 +19,7 @@ import {
 import { sample } from './path.mjs';
 import { OrbitCamera } from '../shared/orbit-camera.mjs';
 import { renderer } from './webgpu.mjs';
-import { apertureRadius, depthLimits } from './depth.mjs';
+import { camera } from './depth.mjs';
 const warm = '#ff914c',
   ice = '#7cddd7',
   white = '#f5f7ef';
@@ -183,6 +183,7 @@ export function fieldBox(s, entries, loc, t) {
   return { min, size: sub(max, min) };
 }
 const colors = ['#ff8576', '#89d9a1', '#78bbff'];
+const rangeColor = (r, plan) => `hsl(${25 + 175 * (r - plan.near) / (plan.far - plan.near)} 86% 68%)`;
 const spacing = (scale) => {
   const base = 10 ** Math.floor(Math.log10(85 / scale));
   return +(base * (scale * base < 15 ? 5 : scale * base < 36 ? 2 : 1)).toPrecision(3);
@@ -195,6 +196,7 @@ export class View {
     this.camera = new OrbitCamera();
     this.tool = 'orbit';
     this.pan = [0, 0];
+    this.glCanvas = glCanvas;
     this.gl = renderer(glCanvas, onGpuError);
     glCanvas.addEventListener('caupa-webgpu-ready', () => {
       this.updated = true;
@@ -215,20 +217,15 @@ export class View {
     if (s.mode === 'depth') {
       this.handles = this.arrows = [];
       this.focusScreen = null;
-      const center = [0, 0, (s.near + s.far) / 2];
       if (focus && this.returns?.length) {
-        const points = this.returns.map((p) => p.xyz);
+        const points = this.returns.map((p) => p.mm);
         this.camera.center = mul(points.reduce(add, [0, 0, 0]), 1 / points.length);
-        this.camera.span = Math.max(0.1, this.camera.framing(points, 1.35)(w, h));
-      } else if (focus) this.camera.center = center;
-      else {
-        this.camera.reset(center, s.far - s.near);
-        this.camera.angles(0, 90);
+        this.camera.span = Math.max(40, this.camera.framing(points, 1.35)(w, h));
+        this.autoRange = false;
+      } else {
         this.camera.perspective = false;
-        const points = [s.near, s.far].flatMap((r) => rangeRing(r, apertureRadius(s.rings)));
-        const measure = this.camera.framing(points, 1.28);
-        this.camera.span = measure(w, h);
-        this.fit = { measure, span: this.camera.span };
+        this.frameDepth(Math.max(camera.split, this.maxRange || 0), w, h);
+        this.autoRange = true;
       }
       this.updated = true;
       return;
@@ -278,7 +275,7 @@ export class View {
     if (s.slice === '3D') {
       const cam = this.camera;
       const span = cam.span * factor;
-      cam.zoom((s.mode === 'depth' ? clamp(span, 0.1, 100) : clamp(span, 8, 4000)) / cam.span, w, h, x, y);
+      cam.zoom((s.mode === 'depth' ? clamp(span, 8, 60000) : clamp(span, 8, 4000)) / cam.span, w, h, x, y);
     } else {
       const next = clamp(s.span * factor, 1, 4000);
       this.pan[0] += (((x ?? w / 2) - w / 2) * (s.span - next)) / w;
@@ -342,45 +339,121 @@ export class View {
     c.clearRect(0, 0, w, h);
     return { c, w, h };
   }
-  drawDepth(s, plan, points, live) {
+  frameDepth(range, w, h) {
+    // All geometry, camera movement and rulers are in mm, just as in
+    // simulation. Never exaggerate the device or scale Z independently.
+    this.extent = Math.ceil(range * 5) * 200;
+    this.expanded = performance.now();
+    this.camera.reset([0, 0, this.extent * 0.52], this.extent);
+    this.camera.angles(24, 35);
+    const measure = this.camera.framing([[0, 0, -75], ...rangeRing(this.extent, camera.radius)], 1.18);
+    this.camera.span = measure(w, h);
+    this.fit = { measure, span: this.camera.span };
+  }
+  drawDepth(s, plan, points, board) {
     const canvas = this.clear();
     if (!canvas) return;
-    const { c, w, h } = canvas;
-    const map = (p) => this.camera.project(p, w, h);
-    const { near, far, rays, shots } = plan;
-    const [low, high] = depthLimits(s);
-    const line = (dir, color) => stroke(c, [map(mul(dir, near)), map(mul(dir, far))], color);
-    if (s.gridVisible) {
-      const radius = plan.radius;
-      const ranges = [near, far];
-      for (let r = Math.ceil(near + 0.2); r < far - 0.2; r++) ranges.push(r);
-      const rings = ranges.map((r) => rangeRing(r, radius).map(map));
-      for (let i = 0; i < 72; i += 12) stroke(c, [rings[0][i], rings[1][i]], '#91bec437');
-      line([0, 0, 1], '#91bec447');
-      rings.forEach((ring, i) => {
-        stroke(c, ring, i < 2 ? '#b8d7de66' : '#b8d7de36');
-        const [x, y] = ring.reduce((right, p) => p[0] > right[0] ? p : right);
-        text(c, `${ranges[i]} m`, x + 8, y + 4, '#aac1cb');
-      });
-      if (!plan.refine) for (const { dir } of rays) {
-        const [x, y] = map(mul(dir, far));
-        stroke(c, [[x - 2, y], [x + 2, y]], '#a0bec26b');
-        stroke(c, [[x, y - 2], [x, y + 2]], '#a0bec26b');
+    const { c, w, h } = canvas, cam = this.camera;
+    this.maxRange = points.reduce((r, p) => Math.max(r, p.range), 0);
+    if (this.autoRange) {
+      // Expand immediately; shrink after a far return has actually gone.
+      // A single outlier must not leave the board at thumbnail scale.
+      const target = Math.max(plan.split, this.maxRange);
+      if (target * 1000 > this.extent || (target * 1250 < this.extent && performance.now() - this.expanded > 1800)) {
+        this.frameDepth(target, w, h);
       }
     }
-    if (live && shots) line(rays[(shots - 1) % rays.length].dir, '#ffb176a0');
-    this.returns = points.map((p) => ({ ...p, screen: map(p.xyz) })).sort((a, b) => a.screen[2] - b.screen[2]);
-    for (const { range, db, screen } of this.returns) {
-      const size = plan.refine ? clamp(0.5 * plan.pitch * range * h / this.camera.span, 1.4, 16)
-        : clamp(3.5 + (db - 10) * 0.35, 2.5, 8);
-      const color = `hsl(${25 + 175 * (range - low) / (high - low)} 86% 68%)`;
-      const strength = clamp(0.32 + (db - s.contrast) * 0.055, 0.32, 1);
-      c.globalAlpha = 0.16 * strength;
-      dot(c, screen, size * 1.7, color);
-      c.globalAlpha = strength;
-      dot(c, screen, size, color);
-      c.globalAlpha = 1;
+    const map = (p) => cam.project(p, w, h), scale = h / cam.span, step = spacing(scale);
+    const { bands, radius, pitch } = plan;
+    const frame = bands[0].frames.at((bands[0].shots % bands[0].frames.length) - 1);
+    // Reuse the hardware pass and floor grid. No pressure volume or
+    // synthetic focal target is mixed into the measured image.
+    this.blank ??= { sources: [], box: { min: [0, 0, 0], size: [1, 1, 1] }, n: 1 };
+    this.gl(cam, s, [{ b: board, frame }], { rgb: [0, 0, 0] }, 0, step, w, h, this.fast, this.blank);
+    const fallback = this.glCanvas.dataset.webgpu !== 'ready';
+    if (fallback && s.arrayVisible) {
+      const { tx, world } = pose(board);
+      for (const p of tx) dot(c, map(p), Math.max(0.6, 4.5 * scale), '#a3bac1');
+      for (const [x, y] of microphones) dot(c, map(world([x, y, 0])), 1.8 * scale, ice);
     }
+    if (s.gridVisible) {
+      const top = this.extent, width = Math.ceil(radius * top / step) * step;
+      const line = (a, b, color = '#a6c8d329') => stroke(c, [map(a), map(b)], color);
+      // In plan view XY is the measuring plane. Edge-on, substitute the
+      // corresponding vertical plane so lateral size is still readable.
+      const side = Math.abs(cam.back[2]) < 0.2;
+      const axis = Math.abs(cam.back[0]) < Math.abs(cam.back[1]) ? 0 : 1;
+      const at = (u, v) => side ? (axis ? [0, u, v] : [u, 0, v]) : [u, v, 0];
+      const low = side ? 0 : -width, high = side ? top : width;
+      const stride = Math.max(step, spacing(scale * Math.max(0.5, Math.abs(cam.back[2]))));
+      if (side || fallback) {
+        for (let u = -width; u <= width; u += step) line(at(u, low), at(u, high));
+        for (let v = low; v <= high; v += step) line(at(-width, v), at(width, v));
+      }
+      for (let i = 0; i < 3; i++) {
+        const end = i === 2 ? top : width;
+        const p = (v) => [0, 0, 0].map((_, k) => i === k ? v : 0);
+        const [x, y] = map(p(end)), [ox, oy] = map(p(0));
+        if (Math.hypot(x - ox, y - oy) < end * scale * 0.35) continue;
+        const gap = s.arrayVisible ? 54 : 0;
+        if (i !== 2) line(p(-end), p(-gap), colors[i] + 'aa');
+        line(p(i === 2 ? 0 : gap), p(end), colors[i] + 'aa');
+        text(c, 'XYZ'[i] + '+', x + 5, y - 6, colors[i]);
+        for (let d = i === 2 ? stride : -Math.floor(end / stride) * stride; d < end; d += stride) {
+          if (!d) continue;
+          const q = map(p(d));
+          dot(c, q, 1.8, colors[i]);
+          if (q[0] < w - 46 && q[1] < h - 44) text(c, `${d}`, q[0] + 5, q[1] + 13, '#c6dae1');
+        }
+      }
+      const rim = rangeRing(top, radius);
+      stroke(c, rim.map(map), '#91bec445');
+      for (let i = 0; i < 72; i += 12) line(mul(rim[i], 60 / top), rim[i]);
+      this.scaleBar(c, w, h, scale, step, true);
+    }
+    this.returns = points.map((p) => {
+      const mm = mul(p.xyz, 1000);
+      return { ...p, mm, screen: map(mm) };
+    }).sort((a, b) => a.screen[2] - b.screen[2]);
+    for (const { range, db, screen } of this.returns) {
+      if (!(screen[0] >= -10 && screen[0] <= w + 10 && screen[1] >= -10 && screen[1] <= h + 10)) continue;
+      const size = clamp(570 * pitch * range * scale / (1 - cam.convergence * screen[2]), 1.1, 9);
+      c.globalAlpha = clamp(0.3 + (db - 8) * 0.06, 0.3, 1);
+      dot(c, screen, size, rangeColor(range, plan));
+    }
+    c.globalAlpha = 1;
+    if (w >= 860 && h >= 500 && s.gridVisible && Math.abs(cam.back[2]) < 0.98)
+      this.footprint(c, w, h, plan, s.arrayVisible);
+  }
+  // Orthographic XY reference. Same mm per pixel on both axes, with the
+  // physical board outline as a ruler even when the 3D camera is distant.
+  footprint(c, w, h, plan, arrayVisible) {
+    const size = Math.min(260, Math.round(w * 0.2), Math.round(h * 0.38));
+    const x = w - size / 2 - 24, y = h - size / 2 - 110;
+    const extent = this.returns.reduce((r, { mm }) => Math.max(r, Math.abs(mm[0]), Math.abs(mm[1])), 125);
+    const step = spacing(1.8 * size / extent);
+    const limit = Math.ceil((extent + step * 0.25) / step) * step;
+    const scale = size / (2 * limit);
+    c.save();
+    c.translate(x, y);
+    c.fillStyle = '#0a141bd9';
+    c.fillRect(-size / 2, -size / 2, size, size);
+    const p = (x, y) => [x * scale, -y * scale];
+    for (let v = -limit; v <= limit; v += step) {
+      stroke(c, [p(v, -limit), p(v, limit)], v ? '#c0ddea26' : colors[1] + '99');
+      stroke(c, [p(-limit, v), p(limit, v)], v ? '#c0ddea26' : colors[0] + '99');
+    }
+    if (arrayVisible) {
+      dot(c, [0, 0], 54 * scale, '#314148');
+      for (const [x, y] of plan.tx) dot(c, p(x * 1000, y * 1000), 4.5 * scale, '#8a9da6');
+    }
+    for (const { range, mm } of this.returns) {
+      dot(c, p(mm[0], mm[1]), Math.max(0.9, 450 * plan.pitch * range * scale), rangeColor(range, plan));
+    }
+    text(c, `XY   ±${limit} mm`, -size / 2, -size / 2 - 10);
+    text(c, 'X+', size / 2 - 17, -5, colors[0]);
+    text(c, 'Y+', 5, -size / 2 + 14, colors[1]);
+    c.restore();
   }
   draw(s, entries, path, loc, t, playing) {
     const canvas = this.clear();
@@ -564,8 +637,11 @@ export class View {
         this.arrows.push({ x: p[0], y: p[1], ...axis });
       }
     }
+    this.scaleBar(c, w, h, scale, step);
+  }
+  scaleBar(c, w, h, scale, step, depth = false) {
     const y = h - 22;
-    if (w > 480) {
+    if (w > 480 || depth) {
       stroke(
         c,
         [

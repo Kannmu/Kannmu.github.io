@@ -537,11 +537,11 @@ caupa-demo:
     intro: Preview sound fields or measure 3D echoes with an ultrasound array.
     steps:
     - Drag to rotate. Scroll or pinch to zoom. Home resets the view. In simulation, drag the crosshair and select Preview.
-    - In Chrome or Edge choose 3D detection and a scan range. Start emits bursts after you select a USB port. For Close detail or Motion, keep the target out for three sweeps.
-    - Stop freezes the cloud. Isolate a range layer in Display or save Point cloud CSV. E-stop or Esc sends a hard stop to all connected boards.
+    - In desktop Chrome or Edge, choose 3D detection and Start. Choose the USB port if prompted. The array emits 40 kHz bursts. Move slowly.
+    - F frames the cloud. Press 7 for a top view or hover for XYZ in mm. Stop freezes the cloud. Save Point cloud CSV in Controls. Esc requests an emergency stop on all boards.
   zh-CN:
     intro: 预览声场，或用实机测量三维回波。
     steps:
     - 拖动旋转，滚轮或双指捏合缩放。按 Home 复位视角。仿真时可拖动准星，再点「预览」。
-    - 在 Chrome 或 Edge 选「3D 探测」和扫描范围。点「启动」并选 USB 串口后，阵列会发射短脉冲。近场扫描前三轮请移开目标。
-    - 点「停发」保留点云，可在「显示」中截取距离层，或导出「点云 CSV」。「急停」或 Esc 向所有已连接板卡发送硬停命令。
+    - 用桌面版 Chrome 或 Edge 选「3D 探测」，点「启动」。如有提示，选择设备串口。阵列会发射 40 kHz 短脉冲，请缓慢移动。
+    - 按 F 看点云，按 7 俯视，悬停读毫米坐标。点「停发」冻结画面，在「参数」导出点云 CSV。按 Esc 向所有已连接板卡请求急停。
