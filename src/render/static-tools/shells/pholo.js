@@ -42,7 +42,6 @@ export default function renderStaticToolsShellsPholoHtml({ app_en, app_zh, page,
       },
       {
         hide: '.pholo-viewport > #app',
-        guide: true,
       },
     )}
   </main>
