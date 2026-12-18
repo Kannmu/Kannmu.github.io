@@ -65,7 +65,7 @@ const context = { page: page, site: site, tool_meta: tool, tool_base: base, tool
   {(tool?.guide || site.data.tool_guides[page.tool_id]) && <Fragment set:html={guideAssets(context)} />}
   <link rel="stylesheet" href={versioned('/css/readability.css',versions.readability_css)} />
   <Fragment set:html={palette(context)} /><Fragment set:html={ads(context)} />
-  <Fragment set:html={siteChrome({site})} />
+  <Fragment set:html={siteChrome({site, page, modulePaths, moduleVersion})} />
 </head>
 <body class={`kt kt-${page.tool_id}`}>
   <Fragment set:html={header({document_lang:lang,page,site},{main_id:'main'})} />

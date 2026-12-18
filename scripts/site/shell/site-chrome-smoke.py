@@ -912,6 +912,9 @@ def sound_feedback(base, browser):
     context.add_init_script("""
         if (sessionStorage.getItem('sound-fixture') !== 'ready') { localStorage.removeItem('kannmu-ui-sound-muted'); sessionStorage.setItem('sound-fixture', 'ready'); }
         window.__uiSounds = 0;
+        document.addEventListener('load', event => {
+          if (event.target.src?.includes('/js/site-sound.mjs?')) window.__soundReady = true;
+        }, true);
         const start = AudioBufferSourceNode.prototype.start;
         AudioBufferSourceNode.prototype.start = function (...args) {
           window.__uiSounds++;
@@ -919,8 +922,23 @@ def sound_feedback(base, browser):
         };
     """)
     page = context.new_page()
-    response = page.goto(base + '/')
+    # A slow deferred locale script must not serialize the first gesture behind it.
+    held = []
+    page.route('**/js/site-locale.js*', lambda route: held.append(route))
+    requests = []
+    page.on('request', lambda request: requests.append(urlsplit(request.url).path))
+    response = page.goto(base + '/tools/kannmu-stash/', wait_until='commit')
     assert response and response.ok
+    page.wait_for_function('window.__soundReady')
+    assert held and page.evaluate('performance.getEntriesByType("navigation")[0].domContentLoadedEventEnd') == 0
+    for path in ('/js/site-sound.mjs', '/js/ui-sound.mjs', '/js/tactile-voices.mjs'):
+        assert requests.count(path) == 1, (path, requests)
+    page.locator('#themeToggle').click()
+    page.wait_for_function('window.__uiSounds === 1')
+    held.pop().continue_()
+    page.unroute('**/js/site-locale.js*')
+    page.wait_for_load_state('domcontentloaded')
+    page.goto(base + '/')
     toggle = page.locator('[data-site-sound]')
     expect(toggle).to_be_visible()
     expect(toggle).to_have_attribute('aria-pressed', 'true')

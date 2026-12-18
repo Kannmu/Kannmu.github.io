@@ -1,6 +1,8 @@
 """Verify first-load asset boundaries and on-demand publication refresh in Chromium."""
 
 import argparse
+import json
+from pathlib import Path
 import re
 from urllib.parse import parse_qs, urlsplit
 
@@ -254,16 +256,17 @@ def gallery_asset_boundaries(browser, base):
 
     origin = urlsplit(base)[:2]
     media_origin = ('https', 'kannmu-photography.pages.dev')
+    # Model a remote addition against the exact build snapshot, not an independently
+    # deployed catalog. Image requests below still verify real CDN WebP responses.
+    snapshot = json.loads((Path(__file__).resolve().parents[3] / 'src/data/site/portfolio_photos.json').read_text(encoding='utf-8'))
+    updated = [*snapshot, {**snapshot[0], 'id': 'live-test-addition'}]
 
     def route_gallery(route):
         request = route.request
         photo = request.resource_type == 'image' and asset_key(request.url) != request.url
         media_catalog = urlsplit(request.url)[:2] == media_origin and urlsplit(request.url).path == '/catalog.json'
         if media_catalog:
-            response = route.fetch()
-            catalog = response.json()
-            catalog.append({**catalog[0], 'id': 'live-test-addition'})
-            route.fulfill(response=response, json=catalog)
+            route.fulfill(json=updated, headers={'Access-Control-Allow-Origin': '*'})
         elif urlsplit(request.url)[:2] == origin or photo:
             route.continue_()
         else:
@@ -273,6 +276,15 @@ def gallery_asset_boundaries(browser, base):
         context = browser.new_context(viewport={'width': width, 'height': 844}, service_workers='block')
         context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
         context.route('**/*', route_gallery)
+        context.add_init_script('''
+            const fetch = window.fetch;
+            window.fetch = function(input, ...args) {
+              if (new URL(input, location.href).pathname === '/catalog.json') {
+                window.initialPhotos = [...document.querySelectorAll('[data-pf-photo] img')];
+              }
+              return fetch.call(this, input, ...args);
+            };
+        ''')
         page = context.new_page()
         requested = set()
         responses = {}
@@ -283,9 +295,10 @@ def gallery_asset_boundaries(browser, base):
             response = page.goto(url, wait_until='domcontentloaded')
         assert response and response.ok, url
         catalog = catalog_response.value.json()
-        assert len(catalog) == 283, (url, len(catalog))
+        assert len(catalog) == len(snapshot) + 1, (url, len(catalog))
         expect(page.locator('[data-pf-photo]')).to_have_count(len(catalog))
         expect(page.locator('[data-pf-id="live-test-addition"]')).to_have_count(1)
+        assert page.evaluate('n => initialPhotos.length === n && initialPhotos.every(img => img.isConnected)', len(snapshot))
 
         featured = page.locator('[data-pf-feature] [data-pf-photo] img')
         # No loading attribute also means eager; the browser must request it before any scrolling.

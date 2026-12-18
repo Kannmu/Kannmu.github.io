@@ -156,9 +156,9 @@ if (page && feature && grid && gallery && dialog?.showModal) {
     count.textContent = filteredPhotos().length;
   }
 
-  function matchesSnapshot(catalog) {
-    return catalog.length === links.length && catalog.every((entry, index) => {
-      const link = links[index];
+  function matchesPrefix(catalog) {
+    return catalog.length >= links.length && links.every((link, index) => {
+      const entry = catalog[index];
       const data = link.dataset;
       const img = link.querySelector('img');
       return data.pfId === entry.id && data.pfYear === String(entry.year ?? '') &&
@@ -171,7 +171,15 @@ if (page && feature && grid && gallery && dialog?.showModal) {
     });
   }
 
-  function renderCatalog(catalog) {
+  function renderCatalog(catalog, appendOnly) {
+    // Keep decoded images, selection and focus when the live album only grew.
+    if (appendOnly) {
+      const added = catalog.slice(links.length).map((entry, i) => makePhotoLink(entry, links.length + i, false));
+      grid.append(...added.map(makeTile));
+      links.push(...added);
+      refreshYearFilter();
+      return;
+    }
     const focusedPhoto = document.activeElement?.dataset.pfId;
     const preferred = feature.querySelector('[data-pf-photo]')?.dataset.pfId;
     const featuredEntry = catalog.find(entry => entry.id === preferred) || catalog[0];
@@ -415,7 +423,7 @@ if (page && feature && grid && gallery && dialog?.showModal) {
     strip.replaceChildren();
     copyFeedback?.reset();
     if (pendingCatalog) {
-      renderCatalog(pendingCatalog);
+      renderCatalog(pendingCatalog.catalog, pendingCatalog.appendOnly);
       page.dataset.catalogLoaded = 'true';
       pendingCatalog = undefined;
     }
@@ -458,10 +466,11 @@ if (page && feature && grid && gallery && dialog?.showModal) {
     const catalogUrl = new URL('/catalog.json', mediaBase);
     const catalog = await fetchJson(catalogUrl, { credentials: 'omit', cache: 'no-cache' });
     if (!validCatalog(catalog)) throw new TypeError('Invalid photo catalog');
-    if (matchesSnapshot(catalog)) page.dataset.catalogLoaded = 'true';
-    else if (dialog.open) pendingCatalog = catalog;
+    const appendOnly = matchesPrefix(catalog);
+    const changed = !appendOnly || catalog.length !== links.length;
+    if (changed && dialog.open) pendingCatalog = { catalog, appendOnly };
     else {
-      renderCatalog(catalog);
+      if (changed) renderCatalog(catalog, appendOnly);
       page.dataset.catalogLoaded = 'true';
     }
   } catch {

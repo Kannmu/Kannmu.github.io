@@ -4,6 +4,7 @@ import { versioned } from '../../../src/lib/asset-url.js';
 import { localizedPages } from '../../../src/lib/localized-pages.js';
 import { offlineChromeAssets } from '../../../src/lib/offline-chrome.js';
 import fingerprints from '../../../src/render/module-fingerprints.js';
+import renderSiteThemeRuntime from '../../../src/render/site-theme-runtime.js';
 import toolPath from '../../../src/render/tool-path.js';
 import { buildArticleSearch, findArticles } from '../../../public/js/article-search.mjs';
 
@@ -16,6 +17,21 @@ test('fingerprinted import maps and preload hints resolve the same path', () => 
   assert.equal(imports[path], '/js/test.mjs?lang=en&v=ab#main');
   assert.equal(html.match(/modulepreload/g).length, 1);
   assert.ok(html.includes(imports[path].replace('&', '&amp;')));
+});
+
+test('async sound discovers both children once, respecting tool mappings and hint policy', () => {
+  const site = { asset_versions: { site_sound_js: 'sound123', site_chrome_js: 'chrome123' } };
+  const html = renderSiteThemeRuntime({ site });
+  const hints = [...html.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map(match => match[1]);
+  assert.deepEqual(hints, [
+    '/js/ui-sound.mjs',
+    '/js/tactile-voices.mjs',
+  ]);
+  assert.ok(html.indexOf('<link rel="modulepreload"') < html.indexOf('<script'));
+  assert.ok(html.includes('async src="/js/site-sound.mjs?v=sound123"'));
+  const mapped = renderSiteThemeRuntime({ site, modulePaths: ['/js/ui-sound.mjs'], moduleVersion: 'app' });
+  assert.match(mapped, /href="\/js\/ui-sound.mjs\?v=app"/);
+  assert.doesNotMatch(renderSiteThemeRuntime({ site, page: { tool_id: 'kannmu-remote' } }), /modulepreload/);
 });
 
 test('translated routes keep guides, products and independent snapshots separate', () => {

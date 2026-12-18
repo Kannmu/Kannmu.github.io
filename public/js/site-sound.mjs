@@ -8,7 +8,7 @@ function control(event) {
   if (!event.isTrusted || document.hidden) return;
   const element = event.target?.closest?.(selector);
   if (!element || element.closest(':disabled,[aria-disabled="true"],[inert]')) return;
-  if (ownsAudio && !element.closest('.kt-header,.kt-footer,.tool-guide')) return;
+  if (ownsAudio && !element.closest('.site-header,.kt-header,.kt-footer,.tool-guide')) return;
   return element;
 }
 function kindFor(el) {

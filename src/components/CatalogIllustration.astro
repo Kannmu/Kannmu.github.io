@@ -1,11 +1,15 @@
 ---
+import { getImage } from 'astro:assets';
 import { catalogArtwork, workspacePreview } from '../lib/catalog-artwork.js';
-const { section, id, workspace = false } = Astro.props;
+const { section, id, workspace = false, eager = false } = Astro.props;
 const { motif, image, markup } = catalogArtwork(section, id);
+// Cards are at most 176 CSS pixels wide. Retain the original for high-DPI displays.
+const compact = image && !workspace && await getImage({ src: image, width: 200, format: 'webp', quality: 84 });
 ---
 {image ? (
   <img class="catalog-illustration" data-motif={motif} style={`view-transition-name: catalog-cover-${id}`} src={workspace ? await workspacePreview(image) : image.src} width={image.width} height={image.height}
-    alt="" aria-hidden="true" loading="lazy" decoding="async" />
+    srcset={compact ? `${compact.src} 1x, ${image.src} 2x` : undefined}
+    alt="" aria-hidden="true" loading={eager ? 'eager' : 'lazy'} decoding="async" />
 ) : (
   <svg class="catalog-illustration" data-motif={motif} style={`view-transition-name: catalog-cover-${id}`} viewBox="0 0 160 96" aria-hidden="true" focusable="false">
     <g class="catalog-illustration__drawing" set:html={markup} />

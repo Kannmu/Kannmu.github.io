@@ -21,6 +21,7 @@ function enhanceDirectory(toolbox, toc) {
   const heading = document.getElementById(overview.hash.slice(1));
   const links = new Map([...toc.querySelectorAll('[data-toc-link]')].map((link) => [link.hash.slice(1), link]));
   const targets = new Map([[heading.id, { element: heading, link: overview }]]);
+  const favoriteEntries = new Map();
   const groups = [...toolbox.querySelectorAll('[data-group]')].map((element) => {
     const link = links.get(element.id);
     const item = link.closest('[data-toc-group]');
@@ -40,6 +41,13 @@ function enhanceDirectory(toolbox, toc) {
         cards: [...shelf.querySelectorAll('[data-tool-card]')].map((card) => {
           const entry = { element: card, group, link: shelfLink };
           targets.set(card.id, entry);
+          const button = card.querySelector('[data-directory-favorite]');
+          if (button) {
+            const link = card.querySelector('.toolbox-open');
+            favoriteEntries.set(button.dataset.directoryFavorite, {
+              button, title: link.querySelector('h3').textContent.trim(), href: link.href,
+            });
+          }
           return entry;
         }),
       };
@@ -70,16 +78,6 @@ function enhanceDirectory(toolbox, toc) {
   const favoriteEmpty = favoritePanel.querySelector('[data-favorite-empty]');
   const favoriteList = favoritePanel.querySelector('[data-favorite-list]');
   const favoriteCount = favoritePanel.querySelector('[data-favorite-count]');
-  const favoriteEntries = new Map([...toolbox.querySelectorAll('[data-tool-card]')].map(card => {
-    const button = card.querySelector('[data-directory-favorite]');
-    const link = card.querySelector('.toolbox-open');
-    const title = link?.querySelector('h3')?.textContent.trim() || button?.dataset.directoryFavorite || '';
-    return [button?.dataset.directoryFavorite, {
-      button,
-      title,
-      href: link?.href,
-    }];
-  }).filter(([id]) => id));
   const section = toolbox.dataset.toolbox;
   const removeLabel = favoritePanel.dataset.removeLabel;
 
@@ -230,11 +228,6 @@ function enhanceDirectory(toolbox, toc) {
       }
       hidden(shelf.element, count === 0);
       hidden(shelf.item, count === 0);
-      if (shelf.showing !== count) {
-        if (count === shelf.cards.length) shelf.element.style.removeProperty('--shelf-visible');
-        else shelf.element.style.setProperty('--shelf-visible', count);
-        shelf.showing = count;
-      }
       text(shelf.tocCount, count);
       groupCount += count;
     }

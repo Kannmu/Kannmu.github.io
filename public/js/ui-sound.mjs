@@ -22,7 +22,6 @@ function audio() {
 }
 
 function ready(target) {
-  if (target.state === 'running') return Promise.resolve();
   return resuming ??= target.resume().finally(() => { resuming = undefined; });
 }
 
@@ -42,17 +41,19 @@ export function soundMuted() {
 // Prime playback within a real gesture, so async clipboard/IndexedDB success
 // can play even after transient activation has ended. Never unlock on hover.
 function unlock(event) {
+  if (context?.state === 'running' || resuming) return;
+  if (event.type === 'pointerdown' && (event.pointerType !== 'mouse' || event.button !== 0)) return;
   if (!event.isTrusted || event.key === 'Escape' || soundMuted()) return;
   activated = true;
   try {
     const target = audio();
-    if (target) void ready(target).catch(() => {});
+    if (target && target.state !== 'running') void ready(target).catch(() => {});
   } catch { /* Audio is optional. */ }
 }
-for (const type of ['pointerup', 'keydown', 'click']) window.addEventListener(type, unlock, { capture: true, passive: true });
+for (const type of ['pointerdown', 'pointerup', 'keydown', 'click']) window.addEventListener(type, unlock, { capture: true, passive: true });
 
 export function warmUISound(kind = 'button') {
-  if (soundMuted() || context?.state !== 'running') return;
+  if (context?.state !== 'running' || soundMuted()) return;
   try { bufferFor(context, materials[kind] ?? 'silicone'); } catch { /* Opportunistic. */ }
 }
 

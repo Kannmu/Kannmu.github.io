@@ -1013,14 +1013,16 @@
     "source": [
       "src/render/module-fingerprints.js"
     ],
-    "usage": "在第一个 module 之前调用 module-fingerprints.js 的默认导出 (context, { files, fingerprint, preload })；files 为站内绝对路径；用资产脚本计算覆盖该列表的指纹。",
+    "usage": "在第一个 module 之前调用 module-fingerprints.js 的默认导出 (context, { files, fingerprint, preload })；files 为站内绝对路径；用资产脚本计算覆盖该列表的指纹。只需并行加载必要模块时，向 modulePreloads(urls) 传入最终解析的 URL（含指纹），避免重复请求。",
     "examples": [
       "src/layouts/Gym.astro",
+      "src/render/head.js",
       "src/layouts/Tool.astro",
       "src/layouts/Game.astro"
     ],
     "tests": [
       "scripts/gyms/wfc-spatial/cache_upgrade.py",
+      "scripts/site/shell/render-contracts.test.mjs",
       "scripts/tools/kannmu-culling/browser.mjs",
       "scripts/games/infinite-castle/infinite-castle-smoke.py"
     ]
@@ -1364,6 +1366,7 @@
       "src/render/site-palette.js",
       "public/css/site-palette.css",
       "src/render/site-theme.js",
+      "src/render/theme-toggle.js",
       "src/render/site-theme-runtime.js"
     ],
     "usage": "优先从现有布局获取主题；自定义外壳复用 site-palette 与主题入口，组件消费现有语义变量并将特例限制在组件内。",
@@ -1700,13 +1703,14 @@
       "public/tools/shared/ui-sound.mjs",
       "public/tools/shared/tactile-voices.mjs"
     ],
-    "usage": "playUISound(kind) 在用户交互后可选播放合成短音；soundMuted() 与 setSoundMuted(value) 管理浏览器本地静音偏好。音频不可用时静默降级。 用 KANNMU_LOCAL_ROOT 和 scripts/games/tactile-field/extract-voices.mjs 从触场维护源重新提取材质音色。",
+    "usage": "外壳并行加载音色与事件入口。playUISound(kind) 在用户交互后播放合成短音，warmUISound(kind) 仅在已解锁时预热音色，soundMuted() 读取站点静音偏好。音频不可用时静默降级。用 KANNMU_LOCAL_ROOT 和 scripts/games/tactile-field/extract-voices.mjs 从触场维护源重新提取材质音色。",
     "examples": [
       "public/tools/kannmu-stash/app/assets/app.mjs",
       "src/render/site-theme-runtime.js"
     ],
     "tests": [
       "scripts/tools/kannmu-stash/model.test.mjs",
+      "scripts/site/shell/site-chrome-smoke.py",
       "scripts/site/reuse/ui-sound.test.mjs"
     ]
   },

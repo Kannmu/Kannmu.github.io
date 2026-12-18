@@ -16,7 +16,9 @@ def check_directory_illustrations(page, minimum_width=64):
     assert art.count() == cards.count(), (art.count(), cards.count())
     assert art.evaluate_all("""items => items.every(item => item.dataset.motif && item.getAttribute('aria-hidden') === 'true' &&
       (item.matches('svg') ? item.getAttribute('viewBox') === '0 0 160 96' :
-      item.matches('img[loading="lazy"][alt=""][width="400"][height="240"]') && item.src.startsWith(location.origin + '/_astro/')))""")
+      item.matches('img[alt=""][width="400"][height="240"][srcset]') && item.src.startsWith(location.origin + '/_astro/')))""")
+    assert art.evaluate_all("""items => items.every((item, index) => item.matches('svg') ||
+      item.loading === (index < 3 && !item.closest('details:not([open])') ? 'eager' : 'lazy'))""")
     assert cards.evaluate_all("""cards => cards.every(card => {
       const edge = getComputedStyle(card);
       const extras = card.querySelector('p, img:not(.catalog-illustration), .toolbox-card-foot, .toolbox-note, .toolbox-access, .toolbox-cover, .toolbox-updated');
@@ -27,6 +29,9 @@ def check_directory_illustrations(page, minimum_width=64):
       const probe = new Image(); probe.src = image.src;
       await probe.decode();
       if (probe.naturalWidth !== 400 || probe.naturalHeight !== 240) throw Error(image.src);
+      probe.src = image.srcset.split(' ')[0];
+      await probe.decode();
+      if (probe.naturalWidth !== 200 || probe.naturalHeight !== 120) throw Error(probe.src);
     }))""")
     visible = directory.locator('.toolbox-card:visible .catalog-illustration').first
     expect(visible).to_be_visible()

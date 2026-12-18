@@ -1,5 +1,5 @@
 import renderLocaleControlHtml from './locale-control.js';
-import renderThemeToggleHtml from './theme-toggle.js';
+import renderThemeToggleHtml, { controlsRuntime } from './theme-toggle.js';
 import renderUiIconHtml from './ui-icon.js';
 import { entriesOf, escapeHtml, fallback } from '../lib/format.js';
 export default function renderToolHeaderHtml({ page, site } = {}, props = {}) {
@@ -129,6 +129,7 @@ export default function renderToolHeaderHtml({ page, site } = {}, props = {}) {
     </div>
   </nav>
 </header>
+${controlsRuntime}
 `;
   return output;
 }

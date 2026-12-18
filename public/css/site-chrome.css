@@ -391,8 +391,8 @@ body.no-scroll { overflow: hidden; }
   }
   .site-header .ui-icon { display: block; width: 18px; height: 18px; }
   .site-header [hidden] { display: none !important; }
-  /* Reserve the search key even while the dialog itself is still being parsed. */
-  html.js .site-header #searchOpen[hidden] { display: inline-flex !important; visibility: hidden; }
+  /* A streamed header can paint before the inline controls run. Keep their slots. */
+  html.js .site-header :is(#searchOpen, #themeToggle, .sound-key)[hidden] { display: inline-flex !important; visibility: hidden; }
   .site-header.nav-compact .site-nav {
     position: fixed; z-index: 1001; inset: auto 0 var(--site-dock-clearance); margin: 0 auto;
     display: none; width: max-content; max-width: calc(100vw - 24px); max-height: min(65dvh, 30rem);
@@ -429,6 +429,8 @@ body.no-scroll { overflow: hidden; }
   #page-bottom { scroll-margin-block-end: 10px; }
 }
 @media screen and (max-width: 960px) {
+  html.js .site-header:not(.nav-ready) .site-nav { display: none; }
+  html.js .site-header:not(.nav-ready) .nav-burger[hidden] { display: inline-flex !important; visibility: hidden; }
   .site-header#siteHeader .site-header__inner { --dock-key-width: clamp(24px, calc((100vw - 38px) / 8), 44px); }
   html:not(.js) { --site-dock-clearance: calc(var(--site-dock-offset) + 2 * var(--site-dock-key-height) + 12px); }
   html:not(.js) .site-header .site-nav { flex-wrap: wrap; flex: 0 1 auto; justify-content: center; }

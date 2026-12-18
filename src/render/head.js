@@ -1,7 +1,7 @@
 import { versioned } from '../lib/asset-url.js';
 import { escapeHtml } from '../lib/format.js';
 import renderAds from './ads.js';
-import renderModuleFingerprints from './module-fingerprints.js';
+import renderModuleFingerprints, { modulePreloads } from './module-fingerprints.js';
 import renderSeo from './seo-head.js';
 import renderChrome from './site-chrome-assets.js';
 import renderIcons from './site-icons.js';
@@ -41,9 +41,6 @@ export default function renderHead(context, { reading = false } = {}) {
     renderIcons(),
     portfolio && site.photography_media_origin?.startsWith('https://') &&
       `<link rel="preconnect" href="${escapeHtml(site.photography_media_origin)}">`,
-    page.catalog_directory && renderModuleFingerprints(context, {
-      files: directoryModules, fingerprint: versions.catalog_directory_js, preload: true,
-    }),
     reading ? style('/assets/space/css/space.css', 'space_css') : style('/css/site.css', 'site_css'),
     page.catalog_directory && style('/css/catalog-directory.css', 'catalog_directory_css'),
     (portfolio || (reading && section === 'error')) && style('/assets/space/css/pages.css', 'space_pages_css'),
@@ -53,8 +50,13 @@ export default function renderHead(context, { reading = false } = {}) {
     page.extra_css && style(page.extra_css, page.extra_css === '/css/about-page.css' ? 'about_page_css' : undefined),
     reading && style('/css/reading.css', 'reading_css'),
     style('/css/readability.css', 'readability_css'),
+    page.catalog_directory && renderModuleFingerprints(context, {
+      files: directoryModules, fingerprint: versions.catalog_directory_js, preload: true,
+    }),
     renderChrome(context),
     renderPalette(context),
+    portfolio && modulePreloads(['/js/site-portfolio.mjs', '/js/fetch-json.mjs', '/js/copy-feedback.mjs']
+      .map(path => versioned(path, versions.portfolio_gallery_js))),
     article && page.layout === 'post' && !page['no-catalog'] && style('/assets/space/css/post-contents.css', 'post_contents_css'),
     article && `<template id="rd-heading-icon">${renderIcon(context, { name: 'link' })}</template>`,
     article && `<script data-cfasync="false" defer src="${versioned('/js/article-reader.js', versions.article_reader_js)}"></script>`,
