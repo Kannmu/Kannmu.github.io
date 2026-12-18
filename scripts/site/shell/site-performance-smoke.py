@@ -627,6 +627,51 @@ def publication_refresh(browser, base):
     context.close()
 
 
+def reader_and_table_interactions(browser, base):
+    with browser.new_context(service_workers='block', reduced_motion='reduce') as context:
+        context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
+        page = context.new_page()
+        page.goto(base + '/zh/2023/12/15/OpenGL-Learning/')
+        expect(page.locator('#rd-toc-list a').first).to_be_attached()
+        # Compare the optimized lookup to a full scan after jumps in both directions,
+        # including a hidden heading in the middle of the search range.
+        page.evaluate("""async () => {
+          const headings = [...document.querySelectorAll('#rd-body h2, #rd-body h3')];
+          const links = [...document.querySelectorAll('#rd-toc-list a')];
+          const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+          for (const hidden of [false, true]) {
+            headings[Math.floor(headings.length / 2)].hidden = hidden;
+            for (const part of [0, 0.4, 1, 0.65, 0.1]) {
+              scrollTo({ top: document.documentElement.scrollHeight * part, behavior: 'instant' });
+              await frame(); await frame();
+              const expected = headings.findLastIndex(el => el.getClientRects()[0]?.top <= innerHeight * 0.28);
+              const actual = links.findIndex(el => el.getAttribute('aria-current') === 'location');
+              if (actual !== expected) throw Error(`Expected section ${expected}, got ${actual}`);
+            }
+          }
+        }""")
+        for suffix in ('', 'zh/'):
+            page.goto(base + '/tools/ai-modality-map/' + suffix)
+            select = page.locator('[data-radar-filter="input_modalities"]')
+            expect(select).to_be_visible()
+            rows = page.locator('[data-radar-row]')
+            expected = rows.evaluate_all("""rows => rows.filter(row =>
+              row.cells[1].querySelector('[data-radar-token="image"]')).length""")
+            assert 0 < expected < rows.count()
+            select.select_option('image')
+            visible = page.locator('[data-radar-row]:not([hidden])')
+            expect(visible).to_have_count(expected)
+            page.locator('[data-radar-key="context_tokens"] button').click()
+            expect(visible).to_have_count(expected)
+            page.reload()
+            expect(select).to_have_value('image')
+            expect(visible).to_have_count(expected)
+            page.locator('[data-radar-search]').fill('no-such-model-fixture')
+            expect(page.locator('[data-radar-empty]')).to_be_visible()
+            page.locator('[data-radar-reset]').click()
+            expect(visible).to_have_count(rows.count())
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('url', nargs='?', default='http://127.0.0.1:4188')
@@ -636,6 +681,7 @@ def main():
     with sync_playwright() as runtime:
         browser = runtime.chromium.launch(channel=args.channel, args=['--enable-unsafe-swiftshader'])
         try:
+            reader_and_table_interactions(browser, base)
             asset_boundaries(browser, base)
             native_math_markup(browser, base)
             article_titles_fit(browser, base)

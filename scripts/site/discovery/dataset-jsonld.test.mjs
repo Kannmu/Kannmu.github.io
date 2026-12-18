@@ -64,3 +64,32 @@ for (const [family, ids] of Object.entries(tools)) {
     }
   });
 }
+
+test('both radar editions retain dataset identity, complete static rows and proportional charts', { skip: !site }, () => {
+  const ids = ['ai-modality-map', 'ai-status-recovery', 'ai-doi-metadata', 'ai-review-visibility',
+    'ai-sdk-release-gap', 'ai-wheel-coverage', 'browser-onnx-payload', 'evaluation-dataset-audit',
+    'gguf-size-planner', 'model-license-trail'];
+  for (const id of ids) {
+    const route = `/tools/${id}/`;
+    const snapshot = JSON.parse(text(route + 'data.json'));
+    const values = snapshot.chart.map(point => point.value);
+    const max = Math.max(...values) || 1;
+    for (const [lang, suffix] of [['en', ''], ['zh-CN', 'zh/']]) {
+      const page = route + suffix;
+      const html = text(page + 'index.html');
+      const datasets = Array.from(html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g),
+        match => JSON.parse(match[1])).filter(item => item['@type'] === 'Dataset');
+      assert.equal(datasets.length, 1, page);
+      const [dataset] = datasets;
+      assert.equal(dataset['@id'], origin + baseurl + route + '#dataset');
+      assert.equal(dataset.inLanguage, lang);
+      assert.equal(dataset.url, origin + baseurl + page);
+      assert.equal(dataset.dateModified, snapshot.updated_at);
+      assert.equal(dataset.isAccessibleForFree, true);
+      assert.equal(dataset.distribution.contentUrl, origin + baseurl + route + 'data.json');
+      assert.equal(html.match(/<tr data-radar-row=/g).length, snapshot.rows.length);
+      const percentages = Array.from(html.matchAll(/--radar-pct:([^%]+)%/g), match => Number(match[1]));
+      assert.deepEqual(percentages.sort((a, b) => a - b), values.map(n => 100 * n / max).sort((a, b) => a - b), page);
+    }
+  }
+});

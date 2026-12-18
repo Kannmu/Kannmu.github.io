@@ -26,7 +26,7 @@ export function buildFacetOptions(rows, facets, locale = 'en') {
     for (const row of rows) {
       for (const raw of facetValues(row.cells[key], separator)) {
         const label = separator === '|'
-          ? row.tokens?.[key]?.get(raw)
+          ? (row.tokenIndex ?? row.tokens)?.[key]?.get(raw)
           : row.display?.[key];
         if (!labels.has(raw)) labels.set(raw, label || raw);
       }
@@ -40,7 +40,13 @@ export function filterRows(rows, state, facets, locale = 'en') {
   const picked = facets.filter(({ key }) => state.filters.has(key));
   if (!terms.length && !picked.length) return rows;
   return rows.filter((row) => {
-    if (!picked.every(({ key, separator }) => facetValues(row.cells[key], separator).includes(state.filters.get(key)))) return false;
+    for (const { key, separator } of picked) {
+      const selected = state.filters.get(key);
+      const value = row.cells[key];
+      if (separator === '|') {
+        if (!(row.tokenIndex?.[key]?.has(selected) ?? facetValues(value, separator).includes(selected))) return false;
+      } else if (missing(value) || String(value) !== selected) return false;
+    }
     if (!terms.length) return true;
     const searchable = row.searchable ?? normalizeSearch([row.id, ...Object.values(row.cells), ...Object.values(row.display ?? {})].join(' '), locale);
     return terms.every((term) => searchable.includes(term));
@@ -159,23 +165,31 @@ export function registerRadarQuery({ id, rows, columns, facets, options, locale,
   });
 }
 
-function readRows(body, columns, locale) {
+function readRows(body, columns, facets, locale) {
+  // Token combinations repeat across rows. Read their localized labels once
+  // per combination, not once per cell or per keystroke.
+  const dictionaries = new Map(facets.filter(facet => facet.separator === '|').map(({ key }) => [key, new Map()]));
   return Array.from(body.querySelectorAll('tr[data-radar-row]'), (node) => {
     const id = node.dataset.radarRow;
     const cells = Object.create(null);
     const display = Object.create(null);
-    const tokens = Object.create(null);
+    const tokenIndex = Object.create(null);
     for (const [i, { key }] of columns.entries()) {
       const cell = node.cells[i];
       cells[key] = JSON.parse(cell.dataset.radarRaw);
       if (missing(cells[key])) continue;
       display[key] = cell.textContent.trim();
-      const fragments = cell.querySelectorAll('[data-radar-token]');
-      if (fragments.length) tokens[key] = new Map(Array.from(fragments, (fragment) => [fragment.dataset.radarToken, fragment.textContent.trim()]));
+      const dictionary = dictionaries.get(key);
+      if (!dictionary) continue;
+      if (!dictionary.has(cells[key])) {
+        const fragments = cell.querySelectorAll('[data-radar-token]');
+        dictionary.set(cells[key], new Map(Array.from(fragments, span => [span.dataset.radarToken, span.textContent.trim()])));
+      }
+      tokenIndex[key] = dictionary.get(cells[key]);
     }
     const searchable = normalizeSearch([id, ...Object.values(cells), ...Object.values(display)].join(' '), locale);
     const sourceUrl = node.cells[0]?.querySelector('a')?.href;
-    return { id, node, sourceUrl, cells, display, tokens, searchable };
+    return { id, node, sourceUrl, cells, display, tokenIndex, searchable };
   });
 }
 
@@ -221,7 +235,7 @@ function enhance(root) {
     key: select.dataset.radarFilter, separator: select.dataset.radarSeparator, select,
   }));
   // Use the indexed HTML and its raw cell values together; no extra fetch or reconstruction.
-  const rows = readRows(body, columns, locale);
+  const rows = readRows(body, columns, facets, locale);
   if (!rows.length || !columns.length) return;
   const options = buildFacetOptions(rows, facets, locale);
   registerRadarQuery({ id: root.dataset.radarTool, rows, columns, facets, options, locale,
@@ -270,9 +284,11 @@ function enhance(root) {
       previousSort = next;
     }
     const visible = filterRows(rows, state, facets, locale);
-    const shown = new Set(visible);
+    // Filtering preserves source order even when the displayed table is sorted.
+    let index = 0;
     for (const row of rows) {
-      const hidden = !shown.has(row);
+      const hidden = visible[index] !== row;
+      if (!hidden) index++;
       if (row.node.hidden !== hidden) row.node.hidden = hidden;
     }
     empty.hidden = visible.length !== 0;

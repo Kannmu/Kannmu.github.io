@@ -1,53 +1,28 @@
-import { fallback, sizeOf, truncate } from '../lib/format.js';
-export default function renderDatasetJsonldHtml({ page, site } = {}, props = {}) {
-  let dataset_json, dataset_lang;
-  dataset_lang = fallback(page.lang, 'en');
-  dataset_json = '';
-  const datasetDescription = truncate(page.description, 200);
+import { fallback, truncate } from '../lib/format.js';
+
+export default function renderDatasetJsonldHtml({ page, site }, props) {
+  const absolute = path => new URL(path, site.url).href;
   const creator = site.author?.name
-    ? { '@type': 'Person', name: site.author.name, ...(site.author.url ? { url: site.author.url } : {}) }
+    ? { '@type': 'Person', name: site.author.name, ...(site.author.url && { url: site.author.url }) }
     : null;
-  dataset_json += `{
-  "@context": "https://schema.org",
-  "@type": "Dataset",
-  ${
-    sizeOf(props.identifier) > 0
-      ? `"identifier": ${JSON.stringify(props.identifier ?? null) ?? ''},
-  `
-      : ''
-  }"name": ${JSON.stringify(page.title ?? null) ?? ''},
-  "description": ${JSON.stringify(datasetDescription ?? null) ?? ''},
-  "inLanguage": ${JSON.stringify(dataset_lang ?? null) ?? ''},
-  "url": ${JSON.stringify(new URL(page.url ?? '', site.url).href) ?? ''},
-  "creator": ${JSON.stringify(creator) ?? ''},
-  ${
-    sizeOf(props.date_modified) > 0
-      ? `"dateModified": ${JSON.stringify(props.date_modified ?? null) ?? ''},
-  `
-      : ''
-  }${
-    sizeOf(props.temporal_coverage) > 0
-      ? `"temporalCoverage": ${JSON.stringify(props.temporal_coverage ?? null) ?? ''},
-  `
-      : ''
-  }${
-    sizeOf(props.sources) > 0
-      ? `"isBasedOn": ${JSON.stringify([...new Set(props.sources)]) ?? ''},
-  `
-      : ''
-  }${
-    sizeOf(props.license_url) > 0
-      ? `"license": ${JSON.stringify(props.license_url ?? null) ?? ''},
-  `
-      : ''
-  }"distribution": {
-    "@type": "DataDownload",
-    "encodingFormat": "application/json",
-    "contentUrl": ${JSON.stringify(new URL(props.data_path ?? '', site.url).href) ?? ''}
-  }
-}`;
-  return `<script type="application/ld+json">
-${String(dataset_json ?? '').replaceAll('<', '\\u003c') ?? ''}
-</script>
-`;
+  const data = {
+    '@context': 'https://schema.org',
+    '@type': 'Dataset',
+    ...(props.id_path && { '@id': absolute(props.id_path) }),
+    ...(props.identifier && { identifier: props.identifier }),
+    name: props.title ?? page.title,
+    description: props.description ?? truncate(page.description, 200),
+    inLanguage: fallback(page.lang, 'en'),
+    url: absolute(page.url),
+    creator,
+    ...(props.date_modified && { dateModified: props.date_modified }),
+    ...(props.temporal_coverage && { temporalCoverage: props.temporal_coverage }),
+    ...(props.sources?.length && { isBasedOn: [...new Set(props.sources)] }),
+    ...(props.license_url && { license: props.license_url }),
+    ...(typeof props.free === 'boolean' && { isAccessibleForFree: props.free }),
+    distribution: {
+      '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: absolute(props.data_path),
+    },
+  };
+  return `<script type="application/ld+json">${JSON.stringify(data).replaceAll('<', '\\u003c')}</script>\n`;
 }

@@ -16,12 +16,27 @@ function setupSearch(dialog) {
   let lookup, request, failed = false, composing = dialog.hasAttribute('data-composing');
   let updateFrame = null, renderedQuery, renderedState;
 
+  // Failed imports stay in the browser module map. Retry just the failed URL,
+  // preserving fingerprints and any sibling request still running or resolved.
+  function dependency(path) {
+    const url = new URL(path, import.meta.url);
+    let pending, attempts = 0;
+    return () => pending ??= import(url.href).catch(error => {
+      pending = undefined;
+      url.searchParams.set('retry', ++attempts);
+      throw error;
+    });
+  }
+  const searchModule = dependency('./article-search.mjs');
+  const jsonModule = dependency(dialog.dataset.jsonModule || './fetch-json.mjs');
+
+  let indexRequest;
   async function loadLookup() {
-    const [{ buildArticleSearch, findArticles }, entries] = await Promise.all([
-      import('./article-search.mjs'),
-      import(dialog.dataset.jsonModule || './fetch-json.mjs')
-        .then(({ fetchJson }) => fetchJson(dialog.dataset.index)),
-    ]);
+    // Keep the index in flight if only the ranking module needs retrying.
+    indexRequest ??= jsonModule().then(({ fetchJson }) => fetchJson(dialog.dataset.index))
+      .catch(error => { indexRequest = undefined; throw error; });
+    const [{ buildArticleSearch, findArticles }, entries] = await Promise.all([searchModule(), indexRequest]);
+    indexRequest = undefined;
     const downloads = entries.filter(entry => entry.dataset).map(entry => ({
       ...entry, type: 'dataset', note: `data:${entry.note}`, url: entry.dataset, has_translation: false,
       title: `${zh ? '下载' : 'Download'} ${entry.title}`, subtitle: entry.dataset,

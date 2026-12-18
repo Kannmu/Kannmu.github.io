@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { inlineScript } from '../../../src/lib/inline-script.js';
 import { versioned } from '../../../src/lib/asset-url.js';
 import { localizedPages } from '../../../src/lib/localized-pages.js';
 import { offlineChromeAssets } from '../../../src/lib/offline-chrome.js';
@@ -61,4 +62,12 @@ test('search ranks exact, phrase, scattered and metadata matches in stable order
     ({ title, url: `/${index}/`, keywords: 'a b', lang: 'en' }));
   const hits = findArticles(buildArticleSearch(entries), 'Ａ  b', 'en');
   assert.deepEqual(hits.map(hit => hit.title), ['a b', 'a b x', 'a b y', 'a + b', 'other']);
+});
+
+test('first-paint scripts stay classic, compact and inside their own script element', () => {
+  const html = inlineScript('/* discarded */ window.sample = "</script>";', ' data-early');
+  assert.ok(html.startsWith('<script data-cfasync="false" data-early>'));
+  assert.equal(html.match(/<\/script>/gi).length, 1);
+  assert.ok(!html.includes('discarded'));
+  assert.throws(() => inlineScript('const broken ='), SyntaxError);
 });

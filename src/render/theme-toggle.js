@@ -1,7 +1,8 @@
+import { inlineScript } from '../lib/inline-script.js';
 import runtime from '../lib/site-controls-runtime.js?raw';
 
 // Install once, after all adjacent keys have been parsed, not between controls.
-export const controlsRuntime = `<script data-cfasync="false">${runtime}</script>`;
+export const controlsRuntime = inlineScript(runtime);
 
 export default function renderThemeToggleHtml({} = {}, props = {}) {
   let theme_label;

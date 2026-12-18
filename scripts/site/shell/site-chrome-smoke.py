@@ -463,20 +463,25 @@ def game_search_language(base, browser):
 
 
 def search_module_retry(base, browser):
-    with browser.new_context(service_workers='block') as context:
-        context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
-        page = context.new_page()
-        page.route('**/js/site-search.js*', lambda route: route.abort(), times=1)
-        page.goto(base + '/zh/about/')
-        page.keyboard.press('Control+k')
-        field = page.locator('#search-input')
-        field.fill('无限城')
-        expect(page.locator('#search-status')).to_have_text('暂时无法搜索。')
-        page.locator('[data-search-retry]').click()
-        expect(page.locator('#search-results a')).to_have_count(1)
-        expect(field).to_be_focused()
-        page.keyboard.press('Escape')
-        expect(page.locator('#searchPage')).to_be_hidden()
+    for module in ('site-search.js', 'article-search.mjs', 'fetch-json.mjs'):
+        with browser.new_context(service_workers='block') as context:
+            context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
+            page = context.new_page()
+            requests = []
+            page.on('request', lambda req: requests.append(urlsplit(req.url).path))
+            page.route(f'**/js/{module}*', lambda route: route.abort(), times=1)
+            page.goto(base + '/zh/about/')
+            page.keyboard.press('Control+k')
+            field = page.locator('#search-input')
+            field.fill('无限城')
+            expect(page.locator('#search-status')).to_have_text('暂时无法搜索。')
+            page.locator('[data-search-retry]').click()
+            expect(page.locator('#search-results a')).to_have_count(1)
+            assert requests.count('/search.json') == 1, requests
+            assert requests.count('/js/' + module) == 2, requests
+            expect(field).to_be_focused()
+            page.keyboard.press('Escape')
+            expect(page.locator('#searchPage')).to_be_hidden()
 
 
 def search_timeout(base, browser):

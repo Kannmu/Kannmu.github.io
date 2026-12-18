@@ -1,19 +1,55 @@
+import dataset from './dataset-jsonld.js';
 import panelKey from './panel-key.js';
 import renderResearchAiReviewVisibilityReadingHtml from './research/ai-review-visibility-reading.js';
 import renderToolExamplesGgufSizeHtml from './tool-examples/gguf-size.js';
 import renderToolGuideHtml from './tool-guide.js';
 import renderToolPathHtml from './tool-path.js';
 import renderUiIconHtml from './ui-icon.js';
-import { entriesOf, escapeHtml, fallback, formatDate, ordered, sizeOf, sliceFrom } from '../lib/format.js';
+import { entriesOf, escapeHtml, fallback, formatDate, ordered, sizeOf } from '../lib/format.js';
+
+function sourceLink(url, content) {
+  const href = String(url ?? '').trim();
+  return /^https?:\/\//i.test(href) ? `<a href="${escapeHtml(href)}">${content}</a>` : content;
+}
+
+function cellContent(value, column, labels, empty) {
+  if (value == null || value === '') return empty;
+  const label = raw => escapeHtml(fallback(labels?.[raw], raw));
+  if (column.tokens) {
+    return String(value).split('|').map(token => token.trim()).filter(Boolean)
+      .map(token => `<span data-radar-token="${escapeHtml(token)}">${label(token)}</span>`).join(' · ');
+  }
+  if (column.type === 'date') {
+    const date = String(value).replaceAll('T', ' ').replaceAll('Z', ' UTC');
+    return `<time datetime="${escapeHtml(value)}">${escapeHtml(fallback(labels?.[value], date))}</time>`;
+  }
+  return label(value);
+}
+
+// Keep the complete semantic table and raw JSON, without inter-cell whitespace nodes.
+function renderTable(config, rows, copy, noValue) {
+  const tokens = new Set((config.filters ?? []).filter(filter => filter.separator === '|').map(filter => filter.key));
+  const columns = config.columns.map(column => ({ ...column, tokens: tokens.has(column.key) }));
+  const empty = `<span role="img" aria-label="${escapeHtml(noValue)}">–</span>`;
+  const headers = columns.map(({ key, type }) =>
+    `<th scope="col" data-radar-key="${escapeHtml(key)}" data-radar-type="${escapeHtml(type)}">${escapeHtml(fallback(copy.columns?.[key], key))}</th>`);
+  const body = rows.map(row => {
+    const cells = columns.map((column, index) => {
+      const value = row.cells[column.key] ?? null;
+      const content = cellContent(value, column, copy.values, empty);
+      const numeric = column.type === 'number' ? ' data-radar-type="number"' : '';
+      const attributes = `${numeric} data-radar-raw="${escapeHtml(JSON.stringify(value))}"`;
+      return index === 0 ? `<th scope="row"${attributes}>${sourceLink(row.url, content)}</th>` : `<td${attributes}>${content}</td>`;
+    });
+    return `<tr data-radar-row="${escapeHtml(row.id)}">${cells.join('')}</tr>`;
+  });
+  return `<thead><tr>${headers.join('')}</tr></thead><tbody data-radar-body>${body.join('')}</tbody>`;
+}
+
 export default function renderAiRadarHtml({ page, site } = {}) {
-  let radar_accent,
-    radar_accent_lead,
-    radar_accent_rest,
-    radar_all,
+  let radar_all,
     radar_base,
     radar_catalog_tool,
-    radar_cell,
-    radar_chart_denominator,
     radar_chart_max,
     radar_chart_mid,
     radar_config,
@@ -23,7 +59,6 @@ export default function renderAiRadarHtml({ page, site } = {}) {
     radar_description,
     radar_editorial,
     radar_filter_key,
-    radar_high_point,
     radar_icons,
     radar_lang,
     radar_machine,
@@ -32,12 +67,8 @@ export default function renderAiRadarHtml({ page, site } = {}) {
     radar_no_chart,
     radar_no_rows,
     radar_no_value,
-    radar_pct,
     radar_period,
     radar_points,
-    radar_raw,
-    radar_raw_key,
-    radar_readable_date,
     radar_related,
     radar_related_config,
     radar_related_copy,
@@ -46,19 +77,11 @@ export default function renderAiRadarHtml({ page, site } = {}) {
     radar_related_path,
     radar_reset,
     radar_row_count,
-    radar_row_http,
-    radar_row_prefix,
-    radar_row_url,
     radar_search,
     radar_share,
     radar_snapshot,
-    radar_source_http,
-    radar_source_prefix,
-    radar_source_url,
     radar_sources,
     radar_title,
-    radar_token_columns,
-    radar_tokens,
     radar_updated;
   let output = '';
   radar_config = site.data?.ai_radar_tools?.[page.tool_id];
@@ -99,51 +122,11 @@ export default function renderAiRadarHtml({ page, site } = {}) {
     radar_no_value = 'No data';
     radar_period = 'Reporting period';
   }
-  radar_token_columns = ''.split(',').filter(Boolean);
-  const items1 = entriesOf(radar_config?.filters);
-  for (const radar_filter of items1) {
-    if (radar_filter?.separator === '|') {
-      radar_token_columns = [...(radar_token_columns ?? []), radar_filter?.key];
-    }
-  }
-  radar_accent = String(radar_config?.accent ?? '').toLowerCase();
-  radar_accent_lead = sliceFrom(radar_accent, 0, 1);
-  radar_accent_rest = String(
-    String(
-      String(
-        String(
-          String(
-            String(
-              String(
-                String(
-                  String(
-                    String(
-                      String(
-                        String(
-                          String(
-                            String(
-                              String(
-                                String(String(radar_accent ?? '').replace('#', '') ?? '').replaceAll('0', '') ??
-                                  '',
-                              ).replaceAll('1', '') ?? '',
-                            ).replaceAll('2', '') ?? '',
-                          ).replaceAll('3', '') ?? '',
-                        ).replaceAll('4', '') ?? '',
-                      ).replaceAll('5', '') ?? '',
-                    ).replaceAll('6', '') ?? '',
-                  ).replaceAll('7', '') ?? '',
-                ).replaceAll('8', '') ?? '',
-              ).replaceAll('9', '') ?? '',
-            ).replaceAll('a', '') ?? '',
-          ).replaceAll('b', '') ?? '',
-        ).replaceAll('c', '') ?? '',
-      ).replaceAll('d', '') ?? '',
-    ).replaceAll('e', '') ?? '',
-  ).replaceAll('f', '');
+  const radar_accent = String(radar_config?.accent ?? '').toLowerCase();
   radar_row_count = sizeOf(radar_snapshot?.rows);
   radar_title = fallback(page.radar_title, radar_copy?.title);
   radar_description = fallback(page.radar_description, radar_copy?.description);
-  output += `<div class="ai-radar" data-ai-radar data-radar-tool="${escapeHtml(page.tool_id)}" data-radar-icons="${escapeHtml(radar_icons)}"${sizeOf(radar_accent) === 7 && radar_accent_lead === '#' && radar_accent_rest === '' ? ` style="--radar-accent:${escapeHtml(radar_accent)}"` : ''}>
+  output += `<div class="ai-radar" data-ai-radar data-radar-tool="${escapeHtml(page.tool_id)}" data-radar-icons="${escapeHtml(radar_icons)}"${/^#[0-9a-f]{6}$/.test(radar_accent) ? ` style="--radar-accent:${escapeHtml(radar_accent)}"` : ''}>
   <header class="kt-title ai-radar__title">
     <div>
       <h1>${escapeHtml(radar_title)}</h1>
@@ -190,13 +173,9 @@ export default function renderAiRadarHtml({ page, site } = {}) {
     <figcaption><h2 id="radar-chart-title"><svg aria-hidden="true"><use href="${escapeHtml(radar_icons)}#chart"></use></svg>${escapeHtml(radar_copy?.chart_title)}</h2></figcaption>
     `;
   if (sizeOf(radar_snapshot?.chart) > 0) {
-    radar_high_point = ordered(radar_snapshot?.chart, 'value')?.at(-1);
-    radar_chart_max = radar_high_point?.value;
-    if (radar_chart_max <= 0) {
-      radar_chart_max = 1;
-    }
-    radar_chart_mid = Number(radar_chart_max ?? 0) / Number(2.0);
-    radar_chart_denominator = Number(radar_chart_max ?? 0) * Number(1.0);
+    radar_chart_max = radar_snapshot.chart.reduce((max, point) => Math.max(max, point.value), 0) || 1;
+    radar_chart_mid = radar_chart_max / 2;
+    const percent = point => 100 * point.value / radar_chart_max;
     if (radar_config?.chart_type === 'timeline') {
       radar_points = ordered(radar_snapshot?.chart, 'label');
       output += `<div class="ai-radar__axis-name" aria-hidden="true">${escapeHtml(radar_period)}</div>
@@ -206,10 +185,7 @@ export default function renderAiRadarHtml({ page, site } = {}) {
             `;
       const items3 = entriesOf(radar_points);
       for (const radar_point of items3) {
-        radar_pct =
-          Number(Math.floor(Number(radar_point?.value ?? 0) / Number(radar_chart_denominator ?? 0)) ?? 0) *
-          Number(100);
-        output += `<li style="--radar-pct:${radar_pct ?? ''}%">
+        output += `<li style="--radar-pct:${percent(radar_point)}%">
                 <span class="ai-radar__period">${escapeHtml(fallback(radar_copy?.values?.[radar_point?.label], radar_point?.label))}</span>
                 <span class="ai-radar__timeline-track"><span class="ai-radar__fill" aria-hidden="true"></span><span class="ai-radar__point-value">${escapeHtml(radar_point?.value)}</span></span>
               </li>
@@ -226,12 +202,9 @@ export default function renderAiRadarHtml({ page, site } = {}) {
           `;
       const items4 = entriesOf(radar_snapshot?.chart);
       for (const radar_point of items4) {
-        radar_pct =
-          Number(Math.floor(Number(radar_point?.value ?? 0) / Number(radar_chart_denominator ?? 0)) ?? 0) *
-          Number(100);
         output += `<li>
               <span>${escapeHtml(fallback(radar_copy?.values?.[radar_point?.label], radar_point?.label))}</span>
-              <span class="ai-radar__bar-track" aria-hidden="true"><span class="ai-radar__fill" style="--radar-pct:${radar_pct ?? ''}%"></span></span>
+              <span class="ai-radar__bar-track" aria-hidden="true"><span class="ai-radar__fill" style="--radar-pct:${percent(radar_point)}%"></span></span>
               <span class="ai-radar__bar-value">${escapeHtml(radar_point?.value)}</span>
             </li>
           `;
@@ -303,76 +276,7 @@ export default function renderAiRadarHtml({ page, site } = {}) {
     </form>
     <div class="ai-radar__scroll ai-radar__table-wrap" tabindex="0" role="region" aria-labelledby="radar-table-title">
       <table class="ai-radar__table" aria-labelledby="radar-table-title">
-        <thead><tr>
-          `;
-  const items6 = entriesOf(radar_config?.columns);
-  for (const radar_column of items6) {
-    output += `
-            <th scope="col" data-radar-key="${escapeHtml(radar_column?.key)}" data-radar-type="${escapeHtml(radar_column?.type)}">${escapeHtml(fallback(radar_copy?.columns?.[radar_column?.key], radar_column?.key))}</th>
-          `;
-  }
-  output += `
-        </tr></thead>
-        <tbody data-radar-body>
-          `;
-  const items7 = entriesOf(radar_snapshot?.rows);
-  for (const radar_row of items7) {
-    radar_row_url = String(radar_row?.url ?? '').trim();
-    radar_row_prefix = sliceFrom(String(radar_row_url ?? '').toLowerCase(), 0, 8);
-    radar_row_http = sliceFrom(radar_row_prefix, 0, 7);
-    output += `<tr data-radar-row="${escapeHtml(radar_row?.id)}">
-              `;
-    const items8 = entriesOf(radar_config?.columns);
-    for (const [index8, radar_column] of items8.entries()) {
-      const loop8 = {
-        index0: index8,
-        index: index8 + 1,
-        first: index8 === 0,
-        last: index8 === items8.length - 1,
-      };
-      radar_raw = radar_row?.cells?.[radar_column?.key];
-      radar_raw_key = String(radar_raw ?? '') + '';
-      radar_cell = '';
-      if (radar_raw == null || radar_raw === '') {
-        radar_cell += `<span role="img" aria-label="${escapeHtml(radar_no_value)}">–</span>`;
-      } else if ((radar_token_columns ?? []).includes(radar_column?.key)) {
-        radar_tokens = String(radar_raw ?? '')
-          .split('|')
-          .filter(Boolean);
-        const items9 = entriesOf(radar_tokens);
-        for (let [index9, radar_token] of items9.entries()) {
-          const loop9 = {
-            index0: index9,
-            index: index9 + 1,
-            first: index9 === 0,
-            last: index9 === items9.length - 1,
-          };
-          radar_token = String(radar_token ?? '').trim();
-          radar_cell += `${!loop9.first ? ` · ` : ''}<span data-radar-token="${escapeHtml(radar_token)}">${escapeHtml(fallback(radar_copy?.values?.[radar_token], radar_token))}</span>`;
-        }
-      } else if (radar_column?.type === 'date') {
-        radar_readable_date = String(String(radar_raw ?? '').replaceAll('T', ' ') ?? '').replaceAll('Z', ' UTC');
-        radar_cell += `<time datetime="${escapeHtml(radar_raw)}">${escapeHtml(fallback(radar_copy?.values?.[radar_raw_key], radar_readable_date))}</time>`;
-      } else {
-        radar_cell += `${escapeHtml(fallback(radar_copy?.values?.[radar_raw_key], radar_raw))}`;
-      }
-      output += `${
-        loop8.first
-          ? `
-                  <th scope="row" data-radar-type="${escapeHtml(radar_column?.type)}" data-radar-raw="${escapeHtml(JSON.stringify(radar_raw ?? null))}">${radar_row_prefix === 'https://' || radar_row_http === 'http://' ? `<a href="${escapeHtml(radar_row_url)}">${radar_cell ?? ''}</a>` : `${radar_cell ?? ''}`}</th>
-                `
-          : `
-                  <td data-radar-type="${escapeHtml(radar_column?.type)}" data-radar-raw="${escapeHtml(JSON.stringify(radar_raw ?? null))}">${radar_cell ?? ''}</td>
-                `
-      }
-              `;
-    }
-    output += `
-            </tr>
-          `;
-  }
-  output += `
-        </tbody>
+        ${renderTable(radar_config, radar_snapshot?.rows ?? [], radar_copy, radar_no_value)}
       </table>
     </div>
     <p class="ai-radar__quiet" role="status" data-radar-empty${radar_row_count > 0 ? ` hidden` : ''}>${escapeHtml(radar_no_rows)}</p>
@@ -407,11 +311,7 @@ export default function renderAiRadarHtml({ page, site } = {}) {
           `;
     const items10 = entriesOf(radar_snapshot?.sources);
     for (const radar_source of items10) {
-      radar_source_url = String(radar_source?.url ?? '').trim();
-      radar_source_prefix = sliceFrom(String(radar_source_url ?? '').toLowerCase(), 0, 8);
-      radar_source_http = sliceFrom(radar_source_prefix, 0, 7);
-      output += `<li>${radar_source_prefix === 'https://' || radar_source_http === 'http://' ? `<a href="${escapeHtml(radar_source_url)}">${escapeHtml(radar_source?.name)}</a>` : `${escapeHtml(radar_source?.name)}`}</li>
-          `;
+      output += `<li>${sourceLink(radar_source.url, escapeHtml(radar_source.name))}</li>`;
     }
     output += `
         </ul>
@@ -426,7 +326,7 @@ export default function renderAiRadarHtml({ page, site } = {}) {
     if (radar_related_id === page.tool_id) {
       continue;
     }
-    radar_catalog_tool = (site.data?.tools?.tools ?? []).filter((item) => item?.id === radar_related_id)?.[0];
+    radar_catalog_tool = site.data?.tools?.tools?.find(item => item.id === radar_related_id);
     if (!radar_catalog_tool) {
       continue;
     }
@@ -475,24 +375,9 @@ export default function renderAiRadarHtml({ page, site } = {}) {
   }
 </div>
 
-${
-  radar_snapshot
-    ? `
-<script type="application/ld+json">{
-  "@context": "https://schema.org",
-  "@type": "Dataset",
-  "@id": ${String(JSON.stringify(new URL(String(radar_base ?? '') + '#dataset', site.url).href) ?? '').replaceAll('<', '\\u003c') ?? ''},
-  "name": ${String(JSON.stringify(radar_title ?? null) ?? '').replaceAll('<', '\\u003c') ?? ''},
-  "description": ${String(JSON.stringify(radar_description ?? null) ?? '').replaceAll('<', '\\u003c') ?? ''},
-  "url": ${String(JSON.stringify(new URL(page.url ?? '', site.url).href) ?? '').replaceAll('<', '\\u003c') ?? ''},
-  "inLanguage": ${JSON.stringify(radar_lang ?? null) ?? ''},
-  ${radar_snapshot?.updated_at ? `"dateModified": ${String(JSON.stringify(radar_snapshot?.updated_at ?? null) ?? '').replaceAll('<', '\\u003c') ?? ''},` : ''}
-  "isAccessibleForFree": true,
-  "distribution": { "@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": ${String(JSON.stringify(new URL(radar_data ?? '', site.url).href) ?? '').replaceAll('<', '\\u003c') ?? ''} }
-}</script>
-`
-    : ''
-}
-`;
+${radar_snapshot ? dataset({ page, site }, {
+    data_path: radar_data, date_modified: radar_snapshot.updated_at,
+    id_path: radar_base + '#dataset', free: true, title: radar_title, description: radar_description,
+  }) : ''}`;
   return output;
 }

@@ -74,6 +74,7 @@ ASSETS = {
     'game_icons': 'games/shared/game-icons.svg',
     'game_guide_css': 'games/shared/game-guide.css',
     'game_shell_css': 'games/shared/game-shell.css',
+    'ai_radar_js': 'tools/shared/ai-radar.mjs',
     'ai_prices_css': 'tools/ai-prices/style.css',
     'ai_prices_js': ('tools/ai-prices/app.js', CSV_EXPORT),
     'ai_model_scout_js': ('tools/ai-model-scout/scout.mjs', 'tools/ai-model-scout/ranking.mjs', CSV_EXPORT, FETCH_JSON),

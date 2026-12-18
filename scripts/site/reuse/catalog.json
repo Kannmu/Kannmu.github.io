@@ -21,7 +21,10 @@
       "src/render/ai-radar.js"
     ],
     "tests": [
-      ".github/workflows/tools-check.yml"
+      ".github/workflows/tools-check.yml",
+      "scripts/tools/ai-radar/ui.test.mjs",
+      "scripts/site/discovery/dataset-jsonld.test.mjs",
+      "scripts/site/shell/site-performance-smoke.py"
     ]
   },
   {
@@ -69,7 +72,7 @@
       "src/render/pages/search.js",
       "src/render/site-content/search-catalog-entry.js"
     ],
-    "usage": "先 buildArticleSearch(entries)，再 findArticles(index, query, lang)；目录的词前缀匹配用 directory-search。站内搜索弹窗首次打开加载结果模块，非空查询加载索引。支持方向键从输入框进入结果及返回，保留原生链接和输入法行为。",
+    "usage": "先 buildArticleSearch(entries)，再 findArticles(index, query, lang)；目录的词前缀匹配用 directory-search。站内搜索弹窗首次打开加载结果模块，非空查询加载索引。支持方向键从输入框进入结果及返回，保留原生链接和输入法行为。模块失败后按需刷新失败的 URL，重试保留已有指纹。",
     "examples": [
       "public/js/site-search.js"
     ],
@@ -381,10 +384,11 @@
     "source": [
       "src/render/dataset-jsonld.js"
     ],
-    "usage": "include dataset-jsonld.html data_path=path，传未加 baseurl 的站内路径；标题、描述、语言和页面 URL 读取当前页面。可选 identifier、date_modified、temporal_coverage、sources（URL 数组）和 license_url。URL 筛选、时间与许可语义由调用方决定；模板做来源去重、绝对 URL 与 script 安全编码。",
+    "usage": "调用 dataset({ page, site }, { data_path })，传站内下载路径；标题、描述、语言和 URL 默认读取当前页面。可选 title、description、id_path（共享 @id）、free、identifier、date_modified、temporal_coverage、sources（URL 数组）和 license_url。来源去重、绝对 URL 与 script 安全编码由组件负责。",
     "examples": [
       "src/render/research/tool.js",
-      "src/render/life-data/dataset.js"
+      "src/render/life-data/dataset.js",
+      "src/render/ai-radar.js"
     ],
     "tests": [
       "scripts/site/discovery/dataset-jsonld.test.mjs",
@@ -751,6 +755,32 @@
     ]
   },
   {
+    "id": "inline-script",
+    "kind": "build",
+    "summary": "构建期压缩须在首屏同步执行的经典脚本，保留原有执行位置。",
+    "keywords": [
+      "inline",
+      "首屏",
+      "压缩",
+      "minify",
+      "rolldown"
+    ],
+    "source": [
+      "src/lib/inline-script.js"
+    ],
+    "usage": "在渲染模块顶层调用 inlineScript(source, attributes)，传入 ?raw 导入的自包含经典脚本及可选的受信任固定属性（含前导空格）。不传页面数据或模块，不代替按需加载。",
+    "examples": [
+      "src/render/site-locale.js",
+      "src/render/site-nav.js",
+      "src/render/search.js",
+      "src/render/theme-toggle.js"
+    ],
+    "tests": [
+      "scripts/site/shell/render-contracts.test.mjs",
+      "scripts/site/shell/site-chrome-smoke.py"
+    ]
+  },
+  {
     "id": "intent-prefetch",
     "kind": "browser",
     "summary": "根据指针停留和键盘聚焦意图，按预算低优先级预取同源页面。",
@@ -898,7 +928,6 @@
     ],
     "source": [
       "src/render/site-locale.js",
-      "src/render/site-locale-runtime.js",
       "public/js/site-locale.js",
       "src/render/locale-switch.js",
       "src/lib/localized-pages.js",
@@ -1104,7 +1133,8 @@
       "src/layouts/Post.astro",
       "src/components/story/Story.astro",
       "src/layouts/Space.astro",
-      "src/render/site-content/portfolio.js"
+      "src/render/site-content/portfolio.js",
+      "public/js/article-reader.js"
     ],
     "usage": "文章使用 layout: post；展品、故事和长文按页面语义选择对应布局。",
     "examples": [
@@ -1112,7 +1142,8 @@
     ],
     "tests": [
       "scripts/site/articles/article-editorial-smoke.cjs",
-      "scripts/site/shell/site-chrome-smoke.py"
+      "scripts/site/shell/site-chrome-smoke.py",
+      "scripts/site/shell/site-performance-smoke.py"
     ]
   },
   {

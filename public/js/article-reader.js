@@ -93,6 +93,26 @@
     let lastProgress;
     let lastPercent;
 
+    // Headings follow document flow. Read live positions so images, disclosure
+    // changes and font swaps never leave a stale table of offsets behind.
+    function activeHeading(line) {
+      let low = 0, high = items.length;
+      while (low < high) {
+        const middle = (low + high) >>> 1;
+        const rect = items[middle].heading.getClientRects()[0];
+        if (!rect) {
+          // A collapsed section has no box and cannot partition the search.
+          for (let i = high - 1; i >= low; i--) {
+            if (items[i].heading.getClientRects()[0]?.top <= line) return i;
+          }
+          break;
+        }
+        if (rect.top <= line) low = middle + 1;
+        else high = middle;
+      }
+      return low - 1;
+    }
+
     function update() {
       pending = false;
       const { top, height } = article.getBoundingClientRect();
@@ -101,12 +121,7 @@
       const fraction = Math.min(1, Math.max(0, -top / span));
       const value = fraction.toFixed(4);
       const label = Math.round(fraction * 100) + '%';
-      let active = items.length - 1;
-      // Read heading geometry before updating the bar or the active links.
-      for (; active >= 0; active--) {
-        const rect = items[active].heading.getClientRects()[0];
-        if (rect && rect.top <= viewport * 0.28) break;
-      }
+      const active = activeHeading(viewport * 0.28);
 
       if (value !== lastProgress) {
         bar.style.setProperty('--rd-p', value);

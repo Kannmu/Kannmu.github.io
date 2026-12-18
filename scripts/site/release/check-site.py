@@ -392,7 +392,7 @@ def check_ai_radar(catalog, locs):
             require(bool(related & links & locs), f"Missing a related radar link in {lang}: {url}")
             require({("text/plain", context), ("application/json", data)} <= doc.resources,
                     f"Missing machine resource alternates: {url}")
-            require(css in doc.stylesheets and js in doc.scripts, f"Missing shared radar assets on {url}")
+            require(css in doc.stylesheets and any(urlsplit(src).path == js for src in doc.scripts), f"Missing shared radar assets on {url}")
             check_radar_rows(doc, snapshot, url)
 
 
@@ -623,6 +623,7 @@ def check_icon_sprite():
 
 def check_versioned_assets():
     examples = {
+        '/tools/shared/ai-radar.mjs': tuple(f'/tools/{slug}/{suffix}' for slug in AI_RADAR_IDS for suffix in ('', 'zh/')),
         '/css/site.css': ('/', '/tools/', '/zh/tools/', '/games/', '/zh/games/'),
         '/css/site-chrome.css': ('/', '/tools/', '/about/', '/archive/', '/zh/portfolio/', '/zh/games/'),
         '/css/readability.css': ('/', '/tools/', '/zh/tools/', '/tools/deepseek-prices/'),

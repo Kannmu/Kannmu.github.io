@@ -1,9 +1,13 @@
 import renderPageJumpsHtml from './page-jumps.js';
 import renderLocaleSwitchHtml from './locale-switch.js';
 import renderSiteNavLinksHtml from './site-nav-links.js';
-import renderSiteNavRuntimeJs from './site-nav-runtime.js';
+import { inlineScript } from '../lib/inline-script.js';
+import runtime from '../lib/site-nav-runtime.js?raw';
 import renderThemeToggleHtml, { controlsRuntime } from './theme-toggle.js';
 import renderUiIconHtml from './ui-icon.js';
+
+const navigation = inlineScript(runtime);
+
 export default function renderSiteNavHtml({ document_lang, page, site } = {}) {
   return `<header class="site-header" id="siteHeader">
   <div class="site-header__inner">
@@ -70,7 +74,7 @@ export default function renderSiteNavHtml({ document_lang, page, site } = {}) {
   </div>
 </header>
 ${controlsRuntime}
-<script data-cfasync="false">${renderSiteNavRuntimeJs({})}</script>
+${navigation}
 
 ${!(page.layout === 'post') ? `<div class="read-progress" id="readProgress" aria-hidden="true"></div>` : ''}
 `;

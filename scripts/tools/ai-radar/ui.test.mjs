@@ -50,6 +50,12 @@ test('facets combine across columns and match an exact individual modality', () 
   assert.deepEqual(ids(filterRows(rows, state('', [['modality', 'tex']]), facets)), []);
 });
 
+test('partial translations do not restrict raw facet matches', () => {
+  const partial = { ...rows[0], tokens: { modality: new Map([['text', '文本']]) } };
+  const image = state('', [['modality', 'image']]);
+  assert.deepEqual(filterRows([partial], image, facets), [partial]);
+});
+
 test('facet options keep raw identities while showing translated scalar and token labels', () => {
   const options = buildFacetOptions(rows, facets, 'zh-CN');
   assert.equal(options.get('provider').size, 2);
