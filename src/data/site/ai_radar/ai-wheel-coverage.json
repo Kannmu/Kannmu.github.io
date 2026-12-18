@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-wheel-coverage",
-  "updated_at": "2026-12-16T16:19:27.790Z",
+  "updated_at": "2026-12-18T11:38:03.454Z",
   "sources": [
     {
       "name": "PyPA: Platform compatibility tags",
@@ -17,7 +17,7 @@
     },
     {
       "name": "PyPI: ctranslate2",
-      "url": "https://pypi.org/project/ctranslate2/4.9.3/#files"
+      "url": "https://pypi.org/project/ctranslate2/4.9.4/#files"
     },
     {
       "name": "PyPI: faiss-cpu",
@@ -37,7 +37,7 @@
     },
     {
       "name": "PyPI: mlx",
-      "url": "https://pypi.org/project/mlx/0.32.5/#files"
+      "url": "https://pypi.org/project/mlx/0.33.0/#files"
     },
     {
       "name": "PyPI: onnxruntime",
@@ -69,7 +69,7 @@
     },
     {
       "name": "PyPI: torch",
-      "url": "https://pypi.org/project/torch/2.15.0/#files"
+      "url": "https://pypi.org/project/torch/2.16.0/#files"
     },
     {
       "name": "PyPI: vllm",
@@ -163,11 +163,11 @@
     },
     {
       "id": "ctranslate2",
-      "url": "https://pypi.org/project/ctranslate2/4.9.3/#files",
+      "url": "https://pypi.org/project/ctranslate2/4.9.4/#files",
       "cells": {
         "package": "ctranslate2",
         "category": "Inference",
-        "version": "4.9.3",
+        "version": "4.9.4",
         "linux_x64": "Platform wheel",
         "linux_arm64": "Platform wheel",
         "windows_x64": "Platform wheel",
@@ -263,11 +263,11 @@
     },
     {
       "id": "mlx",
-      "url": "https://pypi.org/project/mlx/0.32.5/#files",
+      "url": "https://pypi.org/project/mlx/0.33.0/#files",
       "cells": {
         "package": "mlx",
         "category": "Inference",
-        "version": "0.32.5",
+        "version": "0.33.0",
         "linux_x64": "Platform wheel",
         "linux_arm64": "Platform wheel",
         "windows_x64": "Platform wheel",
@@ -275,9 +275,9 @@
         "mac_arm64": "Platform wheel",
         "mac_intel": "No wheel",
         "universal": "None",
-        "linux_tags": "manylinux_2_35_aarch64, manylinux_2_35_x86_64",
-        "python_abi": "cp310-cp310, cp311-cp311, cp312-cp312, cp313-cp313, cp313-cp313t, cp314-cp314, cp314-cp314t, cp315-cp315, cp315-cp315t",
-        "requires_python": ">=3.10",
+        "linux_tags": "manylinux_2_39_aarch64, manylinux_2_39_x86_64",
+        "python_abi": "cp311-cp311, cp312-cp312, cp313-cp313, cp313-cp313t, cp314-cp314, cp314-cp314t, cp315-cp315, cp315-cp315t",
+        "requires_python": ">=3.11",
         "source_dist": "Not listed"
       }
     },
@@ -423,11 +423,11 @@
     },
     {
       "id": "torch",
-      "url": "https://pypi.org/project/torch/2.15.0/#files",
+      "url": "https://pypi.org/project/torch/2.16.0/#files",
       "cells": {
         "package": "torch",
         "category": "ML framework",
-        "version": "2.15.0",
+        "version": "2.16.0",
         "linux_x64": "Platform wheel",
         "linux_arm64": "Platform wheel",
         "windows_x64": "Platform wheel",

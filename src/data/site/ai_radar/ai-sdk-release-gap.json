@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-sdk-release-gap",
-  "updated_at": "2026-12-17T11:55:31.992Z",
+  "updated_at": "2026-12-18T11:38:03.454Z",
   "sources": [
     {
       "name": "npm: replicate",
@@ -44,6 +44,14 @@
       "url": "https://pypi.org/pypi/mistralai/3.12.0/json"
     },
     {
+      "name": "npm: openai",
+      "url": "https://registry.npmjs.org/openai"
+    },
+    {
+      "name": "PyPI: openai",
+      "url": "https://pypi.org/pypi/openai/3.73.0/json"
+    },
+    {
       "name": "npm: @pinecone-database/pinecone",
       "url": "https://registry.npmjs.org/%40pinecone-database%2Fpinecone"
     },
@@ -66,14 +74,6 @@
     {
       "name": "PyPI: google-genai",
       "url": "https://pypi.org/pypi/google-genai/3.11.1/json"
-    },
-    {
-      "name": "npm: openai",
-      "url": "https://registry.npmjs.org/openai"
-    },
-    {
-      "name": "PyPI: openai",
-      "url": "https://pypi.org/pypi/openai/3.72.0/json"
     },
     {
       "name": "npm: together-ai",
@@ -99,15 +99,15 @@
     },
     {
       "key": "js_leading",
-      "value": 7
+      "value": 6
     },
     {
       "key": "python_leading",
-      "value": 4
+      "value": 5
     },
     {
       "key": "median_gap_days",
-      "value": 0.02405115
+      "value": 1.205738
     }
   ],
   "chart": [
@@ -132,6 +132,10 @@
       "value": 1.686111
     },
     {
+      "label": "OpenAI",
+      "value": 1.205738
+    },
+    {
       "label": "Pinecone",
       "value": 0.02405115
     },
@@ -142,10 +146,6 @@
     {
       "label": "Google Gen AI",
       "value": 0.00927216
-    },
-    {
-      "label": "OpenAI",
-      "value": 0.008200012
     },
     {
       "label": "Together AI",
@@ -233,6 +233,21 @@
       }
     },
     {
+      "id": "openai",
+      "url": "https://www.npmjs.com/package/openai/v/7.77.0",
+      "cells": {
+        "provider": "OpenAI",
+        "js_package": "openai",
+        "js_version": "7.77.0",
+        "js_published": "2026-12-16T22:42:25.973Z",
+        "python_package": "openai",
+        "python_version": "3.73.0",
+        "python_published": "2026-12-18T03:38:41.702885Z",
+        "leading": "Python",
+        "gap_days": 1.205738
+      }
+    },
+    {
       "id": "pinecone",
       "url": "https://www.npmjs.com/package/@pinecone-database/pinecone/v/10.0.0",
       "cells": {
@@ -275,21 +290,6 @@
         "python_published": "2026-12-16T23:33:51.030374Z",
         "leading": "JavaScript",
         "gap_days": 0.00927216
-      }
-    },
-    {
-      "id": "openai",
-      "url": "https://www.npmjs.com/package/openai/v/7.77.0",
-      "cells": {
-        "provider": "OpenAI",
-        "js_package": "openai",
-        "js_version": "7.77.0",
-        "js_published": "2026-12-16T22:42:25.973Z",
-        "python_package": "openai",
-        "python_version": "3.72.0",
-        "python_published": "2026-12-16T22:30:37.491929Z",
-        "leading": "JavaScript",
-        "gap_days": 0.008200012
       }
     },
     {

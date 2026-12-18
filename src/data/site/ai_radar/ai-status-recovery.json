@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-status-recovery",
-  "updated_at": "2026-12-17T11:55:31.992Z",
+  "updated_at": "2026-12-18T11:38:03.454Z",
   "sources": [
     {
       "name": "OpenAI",
@@ -27,33 +27,29 @@
   "metrics": [
     {
       "key": "window_utc",
-      "value": "2026-11-18 → 2026-12-17"
+      "value": "2026-11-19 → 2026-12-18"
     },
     {
       "key": "incidents",
-      "value": 44
+      "value": 43
     },
     {
       "key": "recovery_coverage",
-      "value": "42 / 44 (95%)"
+      "value": "41 / 43 (95%)"
     },
     {
       "key": "component_coverage",
-      "value": "33 / 44 (75%)"
+      "value": "30 / 43 (70%)"
     },
     {
       "key": "median_recovery_minutes",
-      "value": 70.994
+      "value": 75.65
     }
   ],
   "chart": [
     {
-      "label": "2026-11-18",
-      "value": 1
-    },
-    {
       "label": "2026-11-19",
-      "value": 3
+      "value": 2
     },
     {
       "label": "2026-11-20",
@@ -69,7 +65,7 @@
     },
     {
       "label": "2026-11-23",
-      "value": 2
+      "value": 1
     },
     {
       "label": "2026-11-24",
@@ -77,7 +73,7 @@
     },
     {
       "label": "2026-11-25",
-      "value": 3
+      "value": 2
     },
     {
       "label": "2026-11-26",
@@ -165,10 +161,56 @@
     },
     {
       "label": "2026-12-17",
-      "value": 0
+      "value": 1
+    },
+    {
+      "label": "2026-12-18",
+      "value": 2
     }
   ],
   "rows": [
+    {
+      "id": "openai:01MA3JF2R6SXKN7GE5E1319J6Q",
+      "url": "https://status.openai.com/incidents/01MA3JF2R6SXKN7GE5E1319J6Q",
+      "cells": {
+        "incident": "Elevated errors with ChatGPT Work conversations",
+        "provider": "OpenAI",
+        "impact": "none",
+        "components": null,
+        "status": "resolved",
+        "created_at": "2026-12-18T03:17:25.000Z",
+        "resolved_at": "2026-12-18T03:28:23.000Z",
+        "recovery_minutes": 10.967
+      }
+    },
+    {
+      "id": "openai:01MA37A2APHTRAC9CNQQN6MNJP",
+      "url": "https://status.openai.com/incidents/01MA37A2APHTRAC9CNQQN6MNJP",
+      "cells": {
+        "incident": "Issue creating new support requests",
+        "provider": "OpenAI",
+        "impact": "none",
+        "components": null,
+        "status": "resolved",
+        "created_at": "2026-12-18T00:02:26.000Z",
+        "resolved_at": "2026-12-18T11:08:05.000Z",
+        "recovery_minutes": 665.65
+      }
+    },
+    {
+      "id": "openai:01MA2FKGW2GF5JCKBP5WPB5PNC",
+      "url": "https://status.openai.com/incidents/01MA2FKGW2GF5JCKBP5WPB5PNC",
+      "cells": {
+        "incident": "Elevated errors with ChatGPT conversations",
+        "provider": "OpenAI",
+        "impact": "minor",
+        "components": "Conversations",
+        "status": "resolved",
+        "created_at": "2026-12-17T17:08:10.000Z",
+        "resolved_at": "2026-12-17T18:25:41.000Z",
+        "recovery_minutes": 77.517
+      }
+    },
     {
       "id": "openai:01M9XP3AVEKE64AMNNWTR9T4TC",
       "url": "https://status.openai.com/incidents/01M9XP3AVEKE64AMNNWTR9T4TC",
@@ -632,20 +674,6 @@
       }
     },
     {
-      "id": "openai:01M898HVZGXFV2XC4775CG9GF8",
-      "url": "https://status.openai.com/incidents/01M898HVZGXFV2XC4775CG9GF8",
-      "cells": {
-        "incident": "ChatGPT, ChatGPT Work, and Codex Cloud are experiencing elevated conversation errors",
-        "provider": "OpenAI",
-        "impact": "minor",
-        "components": "ChatGPT Work|Codex on Web|Conversations",
-        "status": "resolved",
-        "created_at": "2026-11-25T11:48:13.000Z",
-        "resolved_at": "2026-11-25T16:12:21.000Z",
-        "recovery_minutes": 264.133
-      }
-    },
-    {
       "id": "anthropic:yl30wkjblcm6",
       "url": "https://stspg.io/z0c74vfltddb",
       "cells": {
@@ -702,20 +730,6 @@
       }
     },
     {
-      "id": "openai:01M84HKHX73RF7HTVZQ2A9GFXP",
-      "url": "https://status.openai.com/incidents/01M84HKHX73RF7HTVZQ2A9GFXP",
-      "cells": {
-        "incident": "Elevated errors with GPT-6 conversations on paid ChatGPT plans",
-        "provider": "OpenAI",
-        "impact": "minor",
-        "components": "Conversations",
-        "status": "resolved",
-        "created_at": "2026-11-23T15:50:14.000Z",
-        "resolved_at": "2026-11-23T16:38:46.000Z",
-        "recovery_minutes": 48.533
-      }
-    },
-    {
       "id": "anthropic:yzs0s90d8fm8",
       "url": "https://stspg.io/q2ptbwdjx31m",
       "cells": {
@@ -727,20 +741,6 @@
         "created_at": "2026-11-23T09:49:22.304Z",
         "resolved_at": "2026-11-23T11:07:41.048Z",
         "recovery_minutes": 78.312
-      }
-    },
-    {
-      "id": "openai:01M7T8MRF9SDBDNQ62Z6V156ZZ",
-      "url": "https://status.openai.com/incidents/01M7T8MRF9SDBDNQ62Z6V156ZZ",
-      "cells": {
-        "incident": "Elevated error rates for gpt-6 Luna API requests",
-        "provider": "OpenAI",
-        "impact": "major",
-        "components": "Chat Completions|Responses",
-        "status": "resolved",
-        "created_at": "2026-11-19T16:01:12.000Z",
-        "resolved_at": "2026-11-19T16:58:04.000Z",
-        "recovery_minutes": 56.867
       }
     },
     {
@@ -769,20 +769,6 @@
         "created_at": "2026-11-19T09:10:24.815Z",
         "resolved_at": "2026-11-19T09:33:18.884Z",
         "recovery_minutes": 22.901
-      }
-    },
-    {
-      "id": "anthropic:6prv10gjdpz1",
-      "url": "https://stspg.io/qz7tfhb7sl68",
-      "cells": {
-        "incident": "Elevated errors affecting the Google Docs connector",
-        "provider": "Anthropic",
-        "impact": "minor",
-        "components": "claude.ai",
-        "status": "resolved",
-        "created_at": "2026-11-18T01:13:15.170Z",
-        "resolved_at": "2026-11-18T01:44:40.779Z",
-        "recovery_minutes": 31.427
       }
     }
   ]
