@@ -369,6 +369,25 @@
       "default_high": 0.15
     },
     {
+      "id": "openrouter-live-fireworks--spot--flex",
+      "name": "Fireworks",
+      "route": "fireworks/spot/flex",
+      "modelId": "deepseek/deepseek-v4.1-flash-1017",
+      "currency": "USD",
+      "mode": "live",
+      "tier": "flex",
+      "rates": {
+        "input": 0.075,
+        "output": 0.3,
+        "cachedInput": 0.0015
+      },
+      "source": "openrouter",
+      "publisher": "OpenRouter",
+      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
+      "default_low": 0.15,
+      "default_high": 0.15
+    },
+    {
       "id": "openrouter-live-stepfun--fp8",
       "name": "StepFun",
       "route": "stepfun/fp8",
@@ -722,6 +741,25 @@
       "default_high": 0.288
     },
     {
+      "id": "openrouter-live-fireworks--flex",
+      "name": "Fireworks",
+      "route": "fireworks/flex",
+      "modelId": "deepseek/deepseek-v4.1-flash-1017",
+      "currency": "USD",
+      "mode": "live",
+      "tier": "flex",
+      "rates": {
+        "input": 0.15,
+        "output": 0.6,
+        "cachedInput": 0.003
+      },
+      "source": "openrouter",
+      "publisher": "OpenRouter",
+      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
+      "default_low": 0.3,
+      "default_high": 0.3
+    },
+    {
       "id": "openrouter-live-fireworks--spot",
       "name": "Fireworks",
       "route": "fireworks/spot",
@@ -766,25 +804,6 @@
       "currency": "USD",
       "mode": "live",
       "quantization": "fp4",
-      "rates": {
-        "input": 0.15,
-        "output": 0.8,
-        "cachedInput": 0.006
-      },
-      "source": "openrouter",
-      "publisher": "OpenRouter",
-      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
-      "default_low": 0.35,
-      "default_high": 0.35
-    },
-    {
-      "id": "openrouter-live-makora--fp8",
-      "name": "Makora",
-      "route": "makora/fp8",
-      "modelId": "deepseek/deepseek-v4.1-flash-1017",
-      "currency": "USD",
-      "mode": "live",
-      "quantization": "fp8",
       "rates": {
         "input": 0.15,
         "output": 0.8,
@@ -1571,5 +1590,5 @@
     }
   ],
   "default_winner_id": "openrouter-live-ambient--fp4",
-  "updated_at": "2026-12-19T16:02:38Z"
+  "updated_at": "2026-12-19T20:30:26Z"
 }
