@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-sdk-release-gap",
-  "updated_at": "2026-12-18T11:38:03.454Z",
+  "updated_at": "2026-12-19T11:00:03.079Z",
   "sources": [
     {
       "name": "npm: replicate",
@@ -49,7 +49,7 @@
     },
     {
       "name": "PyPI: openai",
-      "url": "https://pypi.org/pypi/openai/3.73.0/json"
+      "url": "https://pypi.org/pypi/openai/3.74.1/json"
     },
     {
       "name": "npm: @pinecone-database/pinecone",
@@ -57,15 +57,7 @@
     },
     {
       "name": "PyPI: pinecone",
-      "url": "https://pypi.org/pypi/pinecone/11.0.0/json"
-    },
-    {
-      "name": "npm: @anthropic-ai/sdk",
-      "url": "https://registry.npmjs.org/%40anthropic-ai%2Fsdk"
-    },
-    {
-      "name": "PyPI: anthropic",
-      "url": "https://pypi.org/pypi/anthropic/2.22.0/json"
+      "url": "https://pypi.org/pypi/pinecone/11.1.0/json"
     },
     {
       "name": "npm: @google/genai",
@@ -73,7 +65,15 @@
     },
     {
       "name": "PyPI: google-genai",
-      "url": "https://pypi.org/pypi/google-genai/3.11.1/json"
+      "url": "https://pypi.org/pypi/google-genai/3.12.0/json"
+    },
+    {
+      "name": "npm: @anthropic-ai/sdk",
+      "url": "https://registry.npmjs.org/%40anthropic-ai%2Fsdk"
+    },
+    {
+      "name": "PyPI: anthropic",
+      "url": "https://pypi.org/pypi/anthropic/2.23.0/json"
     },
     {
       "name": "npm: together-ai",
@@ -107,7 +107,7 @@
     },
     {
       "key": "median_gap_days",
-      "value": 1.205738
+      "value": 0.1702838
     }
   ],
   "chart": [
@@ -133,19 +133,19 @@
     },
     {
       "label": "OpenAI",
-      "value": 1.205738
+      "value": 0.1702838
     },
     {
       "label": "Pinecone",
-      "value": 0.02405115
-    },
-    {
-      "label": "Anthropic",
-      "value": 0.01948826
+      "value": 0.03063983
     },
     {
       "label": "Google Gen AI",
-      "value": 0.00927216
+      "value": 0.007436015
+    },
+    {
+      "label": "Anthropic",
+      "value": 0.005301498
     },
     {
       "label": "Together AI",
@@ -234,62 +234,62 @@
     },
     {
       "id": "openai",
-      "url": "https://www.npmjs.com/package/openai/v/7.77.0",
+      "url": "https://www.npmjs.com/package/openai/v/7.79.0",
       "cells": {
         "provider": "OpenAI",
         "js_package": "openai",
-        "js_version": "7.77.0",
-        "js_published": "2026-12-16T22:42:25.973Z",
+        "js_version": "7.79.0",
+        "js_published": "2026-12-18T17:44:37.942Z",
         "python_package": "openai",
-        "python_version": "3.73.0",
-        "python_published": "2026-12-18T03:38:41.702885Z",
+        "python_version": "3.74.1",
+        "python_published": "2026-12-18T21:49:50.464748Z",
         "leading": "Python",
-        "gap_days": 1.205738
+        "gap_days": 0.1702838
       }
     },
     {
       "id": "pinecone",
-      "url": "https://www.npmjs.com/package/@pinecone-database/pinecone/v/10.0.0",
+      "url": "https://www.npmjs.com/package/@pinecone-database/pinecone/v/10.1.0",
       "cells": {
         "provider": "Pinecone",
         "js_package": "@pinecone-database/pinecone",
-        "js_version": "10.0.0",
-        "js_published": "2026-12-11T22:03:04.778Z",
+        "js_version": "10.1.0",
+        "js_published": "2026-12-18T21:57:28.130Z",
         "python_package": "pinecone",
-        "python_version": "11.0.0",
-        "python_published": "2026-12-11T22:37:42.796977Z",
+        "python_version": "11.1.0",
+        "python_published": "2026-12-18T22:41:35.411553Z",
         "leading": "Python",
-        "gap_days": 0.02405115
-      }
-    },
-    {
-      "id": "anthropic",
-      "url": "https://www.npmjs.com/package/@anthropic-ai/sdk/v/1.22.0",
-      "cells": {
-        "provider": "Anthropic",
-        "js_package": "@anthropic-ai/sdk",
-        "js_version": "1.22.0",
-        "js_published": "2026-12-16T17:11:03.185Z",
-        "python_package": "anthropic",
-        "python_version": "2.22.0",
-        "python_published": "2026-12-16T16:42:59.399547Z",
-        "leading": "JavaScript",
-        "gap_days": 0.01948826
+        "gap_days": 0.03063983
       }
     },
     {
       "id": "google-gen-ai",
-      "url": "https://www.npmjs.com/package/@google/genai/v/3.11.1",
+      "url": "https://www.npmjs.com/package/@google/genai/v/3.12.0",
       "cells": {
         "provider": "Google Gen AI",
         "js_package": "@google/genai",
-        "js_version": "3.11.1",
-        "js_published": "2026-12-16T23:47:12.145Z",
+        "js_version": "3.12.0",
+        "js_published": "2026-12-18T17:01:45.633Z",
         "python_package": "google-genai",
-        "python_version": "3.11.1",
-        "python_published": "2026-12-16T23:33:51.030374Z",
+        "python_version": "3.12.0",
+        "python_published": "2026-12-18T16:51:03.161337Z",
         "leading": "JavaScript",
-        "gap_days": 0.00927216
+        "gap_days": 0.007436015
+      }
+    },
+    {
+      "id": "anthropic",
+      "url": "https://www.npmjs.com/package/@anthropic-ai/sdk/v/1.23.0",
+      "cells": {
+        "provider": "Anthropic",
+        "js_package": "@anthropic-ai/sdk",
+        "js_version": "1.23.0",
+        "js_published": "2026-12-18T18:51:36.363Z",
+        "python_package": "anthropic",
+        "python_version": "2.23.0",
+        "python_published": "2026-12-18T18:43:58.313567Z",
+        "leading": "JavaScript",
+        "gap_days": 0.005301498
       }
     },
     {

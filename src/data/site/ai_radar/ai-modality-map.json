@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-modality-map",
-  "updated_at": "2026-12-18T11:38:03.454Z",
+  "updated_at": "2026-12-19T11:00:03.079Z",
   "sources": [
     {
       "name": "OpenRouter Models API",
@@ -15,7 +15,7 @@
   "metrics": [
     {
       "key": "routes",
-      "value": 780
+      "value": 789
     },
     {
       "key": "output_modalities",
@@ -23,17 +23,17 @@
     },
     {
       "key": "tool_routes",
-      "value": 414
+      "value": 421
     },
     {
       "key": "structured_routes",
-      "value": 417
+      "value": 428
     }
   ],
   "chart": [
     {
       "label": "text",
-      "value": 472
+      "value": 479
     },
     {
       "label": "image",
@@ -41,7 +41,7 @@
     },
     {
       "label": "decisions",
-      "value": 58
+      "value": 59
     },
     {
       "label": "speech",
@@ -57,7 +57,7 @@
     },
     {
       "label": "video",
-      "value": 34
+      "value": 35
     },
     {
       "label": "rerank",
@@ -242,6 +242,20 @@
       "url": "https://openrouter.ai/amazon/ergo-1.0",
       "cells": {
         "route": "amazon/ergo-1.0",
+        "input_modalities": "text",
+        "output_modalities": "text",
+        "context_tokens": 1048576,
+        "tool_calling": "tools",
+        "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "amazon/ergo-1.0:batch",
+      "url": "https://openrouter.ai/amazon/ergo-1.0:batch",
+      "cells": {
+        "route": "amazon/ergo-1.0:batch",
         "input_modalities": "text",
         "output_modalities": "text",
         "context_tokens": 1048576,
@@ -1442,6 +1456,20 @@
       }
     },
     {
+      "id": "bytedance/seedance-2.6",
+      "url": "https://openrouter.ai/bytedance/seedance-2.6",
+      "cells": {
+        "route": "bytedance/seedance-2.6",
+        "input_modalities": "audio|image|text|video",
+        "output_modalities": "video",
+        "context_tokens": null,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
       "id": "bytedance/ui-tars-1.5-7b",
       "url": "https://openrouter.ai/bytedance/ui-tars-1.5-7b",
       "cells": {
@@ -1463,6 +1491,20 @@
         "input_modalities": "text",
         "output_modalities": "speech",
         "context_tokens": 4096,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "celeris/celeris-1.1-decision",
+      "url": "https://openrouter.ai/celeris/celeris-1.1-decision",
+      "cells": {
+        "route": "celeris/celeris-1.1-decision",
+        "input_modalities": "text",
+        "output_modalities": "decisions",
+        "context_tokens": 131072,
         "tool_calling": "not_listed",
         "structured_parameters": "not_listed",
         "catalog_status": "listed",
@@ -2093,8 +2135,8 @@
         "input_modalities": "image|text",
         "output_modalities": "text",
         "context_tokens": 1048576,
-        "tool_calling": "not_listed",
-        "structured_parameters": "not_listed",
+        "tool_calling": "tools",
+        "structured_parameters": "structured_outputs|response_format",
         "catalog_status": "listed",
         "expires_on": null
       }
@@ -3136,6 +3178,34 @@
       }
     },
     {
+      "id": "google/gemini-helium",
+      "url": "https://openrouter.ai/google/gemini-helium",
+      "cells": {
+        "route": "google/gemini-helium",
+        "input_modalities": "audio|file|image|text|video",
+        "output_modalities": "text",
+        "context_tokens": 1048576,
+        "tool_calling": "tools",
+        "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "google/gemini-helium:batch",
+      "url": "https://openrouter.ai/google/gemini-helium:batch",
+      "cells": {
+        "route": "google/gemini-helium:batch",
+        "input_modalities": "audio|file|image|text|video",
+        "output_modalities": "text",
+        "context_tokens": 1048576,
+        "tool_calling": "tools",
+        "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
       "id": "google/gemini-nano-banana-2.1",
       "url": "https://openrouter.ai/google/gemini-nano-banana-2.1",
       "cells": {
@@ -3338,7 +3408,7 @@
         "route": "google/gemma-4-31b-it:tee",
         "input_modalities": "image|text|video",
         "output_modalities": "text",
-        "context_tokens": 131072,
+        "context_tokens": 262144,
         "tool_calling": "tools",
         "structured_parameters": "structured_outputs|response_format",
         "catalog_status": "listed",
@@ -4082,6 +4152,20 @@
         "output_modalities": "text",
         "context_tokens": 1048576,
         "tool_calling": "tools",
+        "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "meta/muse-glimmer-1.5",
+      "url": "https://openrouter.ai/meta/muse-glimmer-1.5",
+      "cells": {
+        "route": "meta/muse-glimmer-1.5",
+        "input_modalities": "image|text|video",
+        "output_modalities": "text",
+        "context_tokens": 1048576,
+        "tool_calling": "not_listed",
         "structured_parameters": "structured_outputs|response_format",
         "catalog_status": "listed",
         "expires_on": null
@@ -5320,6 +5404,20 @@
       }
     },
     {
+      "id": "moonshotai/kimi-k3:tee",
+      "url": "https://openrouter.ai/moonshotai/kimi-k3:tee",
+      "cells": {
+        "route": "moonshotai/kimi-k3:tee",
+        "input_modalities": "image|text|video",
+        "output_modalities": "text",
+        "context_tokens": 1048576,
+        "tool_calling": "tools",
+        "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
       "id": "morph/morph-v3-fast",
       "url": "https://openrouter.ai/morph/morph-v3-fast",
       "cells": {
@@ -5441,6 +5539,20 @@
         "context_tokens": 262144,
         "tool_calling": "not_listed",
         "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "nex-agi/nex-ic",
+      "url": "https://openrouter.ai/nex-agi/nex-ic",
+      "cells": {
+        "route": "nex-agi/nex-ic",
+        "input_modalities": "image|text",
+        "output_modalities": "text",
+        "context_tokens": 262144,
+        "tool_calling": "tools",
+        "structured_parameters": "structured_outputs|response_format",
         "catalog_status": "listed",
         "expires_on": null
       }
@@ -5620,7 +5732,7 @@
         "route": "nvidia/nemotron-3.5-lightning",
         "input_modalities": "text",
         "output_modalities": "text",
-        "context_tokens": 1048576,
+        "context_tokens": 262144,
         "tool_calling": "tools",
         "structured_parameters": "structured_outputs|response_format",
         "catalog_status": "listed",
@@ -7686,6 +7798,34 @@
       }
     },
     {
+      "id": "prime-intellect/intellect-4",
+      "url": "https://openrouter.ai/prime-intellect/intellect-4",
+      "cells": {
+        "route": "prime-intellect/intellect-4",
+        "input_modalities": "text",
+        "output_modalities": "text",
+        "context_tokens": 1048576,
+        "tool_calling": "tools",
+        "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "prime-intellect/intellect-4:free",
+      "url": "https://openrouter.ai/prime-intellect/intellect-4:free",
+      "cells": {
+        "route": "prime-intellect/intellect-4:free",
+        "input_modalities": "text",
+        "output_modalities": "text",
+        "context_tokens": 1048576,
+        "tool_calling": "tools",
+        "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
       "id": "prism-ml/ternary-bonsai-2-27b",
       "url": "https://openrouter.ai/prism-ml/ternary-bonsai-2-27b",
       "cells": {
@@ -8596,6 +8736,20 @@
       }
     },
     {
+      "id": "qwen/qwen4-35b-a3b:batch",
+      "url": "https://openrouter.ai/qwen/qwen4-35b-a3b:batch",
+      "cells": {
+        "route": "qwen/qwen4-35b-a3b:batch",
+        "input_modalities": "image|text|video",
+        "output_modalities": "text",
+        "context_tokens": 1048576,
+        "tool_calling": "tools",
+        "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
       "id": "qwen/qwen4-35b-a3b:tee",
       "url": "https://openrouter.ai/qwen/qwen4-35b-a3b:tee",
       "cells": {
@@ -8647,8 +8801,8 @@
         "context_tokens": 65536,
         "tool_calling": "not_listed",
         "structured_parameters": "not_listed",
-        "catalog_status": "listed",
-        "expires_on": null
+        "catalog_status": "expiry_listed",
+        "expires_on": "2026-12-30"
       }
     },
     {
@@ -10164,20 +10318,6 @@
       }
     },
     {
-      "id": "z-ai/glm-4.5",
-      "url": "https://openrouter.ai/z-ai/glm-4.5",
-      "cells": {
-        "route": "z-ai/glm-4.5",
-        "input_modalities": "text",
-        "output_modalities": "text",
-        "context_tokens": 131072,
-        "tool_calling": "tools",
-        "structured_parameters": "response_format",
-        "catalog_status": "expiry_listed",
-        "expires_on": "2026-12-31"
-      }
-    },
-    {
       "id": "z-ai/glm-4.5-air",
       "url": "https://openrouter.ai/z-ai/glm-4.5-air",
       "cells": {
@@ -10189,20 +10329,6 @@
         "structured_parameters": "not_listed",
         "catalog_status": "listed",
         "expires_on": null
-      }
-    },
-    {
-      "id": "z-ai/glm-4.5v",
-      "url": "https://openrouter.ai/z-ai/glm-4.5v",
-      "cells": {
-        "route": "z-ai/glm-4.5v",
-        "input_modalities": "image|text",
-        "output_modalities": "text",
-        "context_tokens": 65536,
-        "tool_calling": "tools",
-        "structured_parameters": "response_format",
-        "catalog_status": "expiry_listed",
-        "expires_on": "2026-12-31"
       }
     },
     {
@@ -10243,8 +10369,8 @@
         "context_tokens": 202752,
         "tool_calling": "tools",
         "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "expiry_listed",
-        "expires_on": "2026-12-31"
+        "catalog_status": "listed",
+        "expires_on": null
       }
     },
     {
@@ -10271,20 +10397,6 @@
         "context_tokens": 204800,
         "tool_calling": "tools",
         "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "listed",
-        "expires_on": null
-      }
-    },
-    {
-      "id": "z-ai/glm-5-turbo",
-      "url": "https://openrouter.ai/z-ai/glm-5-turbo",
-      "cells": {
-        "route": "z-ai/glm-5-turbo",
-        "input_modalities": "text",
-        "output_modalities": "text",
-        "context_tokens": 202752,
-        "tool_calling": "tools",
-        "structured_parameters": "response_format",
         "catalog_status": "listed",
         "expires_on": null
       }
@@ -10640,10 +10752,10 @@
       }
     },
     {
-      "id": "~google/gemini-hydrogen-latest",
-      "url": "https://openrouter.ai/~google/gemini-hydrogen-latest",
+      "id": "~google/gemini-helium-latest",
+      "url": "https://openrouter.ai/~google/gemini-helium-latest",
       "cells": {
-        "route": "~google/gemini-hydrogen-latest",
+        "route": "~google/gemini-helium-latest",
         "input_modalities": "audio|file|image|text|video",
         "output_modalities": "text",
         "context_tokens": 1048576,
@@ -10714,6 +10826,20 @@
       "url": "https://openrouter.ai/~moonshotai/kimi-latest",
       "cells": {
         "route": "~moonshotai/kimi-latest",
+        "input_modalities": "image|text|video",
+        "output_modalities": "text",
+        "context_tokens": 1048576,
+        "tool_calling": "tools",
+        "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "~moonshotai/kimi-latest:tee",
+      "url": "https://openrouter.ai/~moonshotai/kimi-latest:tee",
+      "cells": {
+        "route": "~moonshotai/kimi-latest:tee",
         "input_modalities": "image|text|video",
         "output_modalities": "text",
         "context_tokens": 1048576,

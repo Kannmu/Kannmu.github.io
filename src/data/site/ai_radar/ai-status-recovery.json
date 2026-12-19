@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-status-recovery",
-  "updated_at": "2026-12-18T11:38:03.454Z",
+  "updated_at": "2026-12-19T11:00:03.079Z",
   "sources": [
     {
       "name": "OpenAI",
@@ -27,30 +27,26 @@
   "metrics": [
     {
       "key": "window_utc",
-      "value": "2026-11-19 → 2026-12-18"
+      "value": "2026-11-20 → 2026-12-19"
     },
     {
       "key": "incidents",
-      "value": 43
+      "value": 42
     },
     {
       "key": "recovery_coverage",
-      "value": "41 / 43 (95%)"
+      "value": "41 / 42 (98%)"
     },
     {
       "key": "component_coverage",
-      "value": "30 / 43 (70%)"
+      "value": "30 / 42 (71%)"
     },
     {
       "key": "median_recovery_minutes",
-      "value": 75.65
+      "value": 73.371
     }
   ],
   "chart": [
-    {
-      "label": "2026-11-19",
-      "value": 2
-    },
     {
       "label": "2026-11-20",
       "value": 0
@@ -73,7 +69,7 @@
     },
     {
       "label": "2026-11-25",
-      "value": 2
+      "value": 1
     },
     {
       "label": "2026-11-26",
@@ -93,7 +89,7 @@
     },
     {
       "label": "2026-11-30",
-      "value": 2
+      "value": 1
     },
     {
       "label": "2026-12-01",
@@ -165,10 +161,56 @@
     },
     {
       "label": "2026-12-18",
-      "value": 2
+      "value": 5
+    },
+    {
+      "label": "2026-12-19",
+      "value": 0
     }
   ],
   "rows": [
+    {
+      "id": "openai:01MA5BNV2RZZF6BR4WXDGV5ECD",
+      "url": "https://status.openai.com/incidents/01MA5BNV2RZZF6BR4WXDGV5ECD",
+      "cells": {
+        "incident": "Issues with Codex reviews, ChatGPT Automations, and API webhooks",
+        "provider": "OpenAI",
+        "impact": "minor",
+        "components": "Batch|Codex on Web|Compliance API|Dots|Responses",
+        "status": "resolved",
+        "created_at": "2026-12-18T19:57:15.000Z",
+        "resolved_at": "2026-12-18T20:47:26.000Z",
+        "recovery_minutes": 50.183
+      }
+    },
+    {
+      "id": "openai:01MA4ZBEKATQ731FN6HPE08YQ9",
+      "url": "https://status.openai.com/incidents/01MA4ZBEKATQ731FN6HPE08YQ9",
+      "cells": {
+        "incident": "Elevated errors across ChatGPT plans (Plus, Pro, Business, Team)",
+        "provider": "OpenAI",
+        "impact": "minor",
+        "components": "Conversations",
+        "status": "resolved",
+        "created_at": "2026-12-18T16:21:52.000Z",
+        "resolved_at": "2026-12-18T18:29:14.000Z",
+        "recovery_minutes": 127.367
+      }
+    },
+    {
+      "id": "anthropic:2bh29nlrjdcv",
+      "url": "https://stspg.io/k6r9sjm5jcsg",
+      "cells": {
+        "incident": "Elevated errors for Claude Mythos 5.2 and Claude Fable 5.2",
+        "provider": "Anthropic",
+        "impact": "major",
+        "components": "Claude API (api.anthropic.com)|Claude Code|Claude Cowork|claude.ai",
+        "status": "resolved",
+        "created_at": "2026-12-18T15:27:46.148Z",
+        "resolved_at": "2026-12-18T15:59:24.811Z",
+        "recovery_minutes": 31.644
+      }
+    },
     {
       "id": "openai:01MA3JF2R6SXKN7GE5E1319J6Q",
       "url": "https://status.openai.com/incidents/01MA3JF2R6SXKN7GE5E1319J6Q",
@@ -632,20 +674,6 @@
       }
     },
     {
-      "id": "openai:01M8PEZ6ST0071XMVZ4067FTR0",
-      "url": "https://status.openai.com/incidents/01M8PEZ6ST0071XMVZ4067FTR0",
-      "cells": {
-        "incident": "Elevated errors when loading or resuming conversations in ChatGPT Work and Codex",
-        "provider": "OpenAI",
-        "impact": "minor",
-        "components": "ChatGPT Work|Codex on Web|Conversations",
-        "status": "resolved",
-        "created_at": "2026-11-30T14:50:30.000Z",
-        "resolved_at": "2026-11-30T14:07:00.000Z",
-        "recovery_minutes": null
-      }
-    },
-    {
       "id": "anthropic:0x1yvzkfmmxj",
       "url": "https://stspg.io/n4l14k7m49zw",
       "cells": {
@@ -657,20 +685,6 @@
         "created_at": "2026-11-27T10:34:01.804Z",
         "resolved_at": "2026-11-27T10:49:33.790Z",
         "recovery_minutes": 15.533
-      }
-    },
-    {
-      "id": "openai:01M89RGC3STKK2MT53TXHFMY4H",
-      "url": "https://status.openai.com/incidents/01M89RGC3STKK2MT53TXHFMY4H",
-      "cells": {
-        "incident": "Elevated errors with Codex GitHub reviews and pull request merges",
-        "provider": "OpenAI",
-        "impact": "minor",
-        "components": "Codex on Web",
-        "status": "resolved",
-        "created_at": "2026-11-25T16:27:02.000Z",
-        "resolved_at": "2026-11-26T14:07:54.000Z",
-        "recovery_minutes": 1300.867
       }
     },
     {
@@ -741,34 +755,6 @@
         "created_at": "2026-11-23T09:49:22.304Z",
         "resolved_at": "2026-11-23T11:07:41.048Z",
         "recovery_minutes": 78.312
-      }
-    },
-    {
-      "id": "mistral:b8cc1988-7510-45cc-bb41-bd2d10e730ec",
-      "url": "https://status.mistral.ai/incidents/b8cc1988-7510-45cc-bb41-bd2d10e730ec",
-      "cells": {
-        "incident": "Vibe Work issues with GLM 5.3 Short",
-        "provider": "Mistral AI",
-        "impact": "minor",
-        "components": null,
-        "status": "resolved",
-        "created_at": "2026-11-19T15:06:46.000Z",
-        "resolved_at": "2026-11-25T23:23:14.000Z",
-        "recovery_minutes": 9136.467
-      }
-    },
-    {
-      "id": "anthropic:c1kmrkmv5f3d",
-      "url": "https://stspg.io/nlb5fptv28h5",
-      "cells": {
-        "incident": "Elevated errors for Claude Mythos 5.2 and Claude Fable 5.2",
-        "provider": "Anthropic",
-        "impact": "major",
-        "components": "Claude API (api.anthropic.com)|Claude Code|Claude Cowork|claude.ai",
-        "status": "resolved",
-        "created_at": "2026-11-19T09:10:24.815Z",
-        "resolved_at": "2026-11-19T09:33:18.884Z",
-        "recovery_minutes": 22.901
       }
     }
   ]

@@ -119,7 +119,7 @@
       "name": "Volcengine Ark Agent Plan",
       "url": "https://www.volcengine.com/activity/agentplan",
       "evidence_url": "https://docs.volcengine.com/docs/ark/agent-plan-personal-plan-overview?lang=zh",
-      "status": "source-error"
+      "status": "not-listed"
     }
   ],
   "api_offers": [
@@ -1609,5 +1609,5 @@
     }
   ],
   "default_winner_id": "openrouter-live-ambient--fp4",
-  "updated_at": "2026-12-19T02:38:02Z"
+  "updated_at": "2026-12-19T10:59:49Z"
 }
