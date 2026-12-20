@@ -778,6 +778,25 @@
       "default_high": 0.3
     },
     {
+      "id": "openrouter-live-siliconflow--fp8",
+      "name": "SiliconFlow",
+      "route": "siliconflow/fp8",
+      "modelId": "deepseek/deepseek-v4.1-flash-1017",
+      "currency": "USD",
+      "mode": "live",
+      "quantization": "fp8",
+      "rates": {
+        "input": 0.15,
+        "output": 0.6,
+        "cachedInput": 0.003
+      },
+      "source": "openrouter",
+      "publisher": "OpenRouter",
+      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
+      "default_low": 0.3,
+      "default_high": 0.3
+    },
+    {
       "id": "openrouter-live-primeintellect",
       "name": "PrimeIntellect",
       "route": "primeintellect",
@@ -1073,25 +1092,6 @@
       "default_high": 0.6
     },
     {
-      "id": "openrouter-live-mistral--fp8",
-      "name": "Mistral",
-      "route": "mistral/fp8",
-      "modelId": "deepseek/deepseek-v4.1-flash-1017",
-      "currency": "USD",
-      "mode": "live",
-      "quantization": "fp8",
-      "rates": {
-        "input": 0.3,
-        "output": 1.2,
-        "cachedInput": 0.007
-      },
-      "source": "openrouter",
-      "publisher": "OpenRouter",
-      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
-      "default_low": 0.6,
-      "default_high": 0.6
-    },
-    {
       "id": "openrouter-live-near-ai",
       "name": "Near AI",
       "route": "near-ai",
@@ -1295,25 +1295,6 @@
       "default_high": 1.18
     },
     {
-      "id": "openrouter-live-baseten--fast",
-      "name": "BaseTen",
-      "route": "baseten/fast",
-      "modelId": "deepseek/deepseek-v4.1-flash-1017",
-      "currency": "USD",
-      "mode": "live",
-      "tier": "priority",
-      "rates": {
-        "input": 0.6,
-        "output": 2.4,
-        "cachedInput": 0.014
-      },
-      "source": "openrouter",
-      "publisher": "OpenRouter",
-      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
-      "default_low": 1.2,
-      "default_high": 1.2
-    },
-    {
       "id": "openrouter-live-particle-ai--fp8--fast",
       "name": "Particle AI",
       "route": "particle-ai/fp8/fast",
@@ -1370,6 +1351,25 @@
       "sourceUrl": "https://www.together.ai/models/deepseek-v4-1-flash-1017",
       "default_low": 1.2,
       "default_high": 1.2
+    },
+    {
+      "id": "openrouter-live-baseten--fast",
+      "name": "BaseTen",
+      "route": "baseten/fast",
+      "modelId": "deepseek/deepseek-v4.1-flash-1017",
+      "currency": "USD",
+      "mode": "live",
+      "tier": "priority",
+      "rates": {
+        "input": 0.78,
+        "output": 3.12,
+        "cachedInput": 0.0182
+      },
+      "source": "openrouter",
+      "publisher": "OpenRouter",
+      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
+      "default_low": 1.56,
+      "default_high": 1.56
     },
     {
       "id": "openrouter-live-fireworks--ultrafast",
@@ -1590,5 +1590,5 @@
     }
   ],
   "default_winner_id": "openrouter-live-ambient--fp4",
-  "updated_at": "2026-12-20T11:08:37Z"
+  "updated_at": "2026-12-20T16:18:51Z"
 }
