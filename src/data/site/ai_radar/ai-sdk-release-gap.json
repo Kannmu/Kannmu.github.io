@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-sdk-release-gap",
-  "updated_at": "2026-12-19T11:00:03.079Z",
+  "updated_at": "2026-12-20T11:09:01.283Z",
   "sources": [
     {
       "name": "npm: replicate",
@@ -99,15 +99,15 @@
     },
     {
       "key": "js_leading",
-      "value": 6
+      "value": 7
     },
     {
       "key": "python_leading",
-      "value": 5
+      "value": 4
     },
     {
       "key": "median_gap_days",
-      "value": 0.1702838
+      "value": 0.9284867
     }
   ],
   "chart": [
@@ -133,7 +133,7 @@
     },
     {
       "label": "OpenAI",
-      "value": 0.1702838
+      "value": 0.9284867
     },
     {
       "label": "Pinecone",
@@ -234,17 +234,17 @@
     },
     {
       "id": "openai",
-      "url": "https://www.npmjs.com/package/openai/v/7.79.0",
+      "url": "https://www.npmjs.com/package/openai/v/7.80.0",
       "cells": {
         "provider": "OpenAI",
         "js_package": "openai",
-        "js_version": "7.79.0",
-        "js_published": "2026-12-18T17:44:37.942Z",
+        "js_version": "7.80.0",
+        "js_published": "2026-12-19T20:06:51.717Z",
         "python_package": "openai",
         "python_version": "3.74.1",
         "python_published": "2026-12-18T21:49:50.464748Z",
-        "leading": "Python",
-        "gap_days": 0.1702838
+        "leading": "JavaScript",
+        "gap_days": 0.9284867
       }
     },
     {

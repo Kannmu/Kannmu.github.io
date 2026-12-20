@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-status-recovery",
-  "updated_at": "2026-12-19T11:00:03.079Z",
+  "updated_at": "2026-12-20T11:09:01.283Z",
   "sources": [
     {
       "name": "OpenAI",
@@ -27,30 +27,26 @@
   "metrics": [
     {
       "key": "window_utc",
-      "value": "2026-11-20 → 2026-12-19"
+      "value": "2026-11-21 → 2026-12-20"
     },
     {
       "key": "incidents",
-      "value": 42
+      "value": 43
     },
     {
       "key": "recovery_coverage",
-      "value": "41 / 42 (98%)"
+      "value": "41 / 43 (95%)"
     },
     {
       "key": "component_coverage",
-      "value": "30 / 42 (71%)"
+      "value": "31 / 43 (72%)"
     },
     {
       "key": "median_recovery_minutes",
-      "value": 73.371
+      "value": 75.65
     }
   ],
   "chart": [
-    {
-      "label": "2026-11-20",
-      "value": 0
-    },
     {
       "label": "2026-11-21",
       "value": 0
@@ -89,7 +85,7 @@
     },
     {
       "label": "2026-11-30",
-      "value": 1
+      "value": 0
     },
     {
       "label": "2026-12-01",
@@ -165,10 +161,42 @@
     },
     {
       "label": "2026-12-19",
-      "value": 0
+      "value": 1
+    },
+    {
+      "label": "2026-12-20",
+      "value": 1
     }
   ],
   "rows": [
+    {
+      "id": "openai:01MA8FJX2WRMQ34T4AB3ATABZZ",
+      "url": "https://status.openai.com/incidents/01MA8FJX2WRMQ34T4AB3ATABZZ",
+      "cells": {
+        "incident": "Elevated errors and latency across several APIs",
+        "provider": "OpenAI",
+        "impact": "major",
+        "components": "Chat Completions|Live|Moderations|Realtime",
+        "status": "resolved",
+        "created_at": "2026-12-20T01:03:17.000Z",
+        "resolved_at": "2026-12-20T03:45:50.000Z",
+        "recovery_minutes": 162.55
+      }
+    },
+    {
+      "id": "anthropic:km1ylh66ddcx",
+      "url": "https://stspg.io/l42xrw8rf59h",
+      "cells": {
+        "incident": "Some users unable to sign in with Apple on the Claude iOS app",
+        "provider": "Anthropic",
+        "impact": "minor",
+        "components": "claude.ai",
+        "status": "investigating",
+        "created_at": "2026-12-19T17:55:43.013Z",
+        "resolved_at": null,
+        "recovery_minutes": null
+      }
+    },
     {
       "id": "openai:01MA5BNV2RZZF6BR4WXDGV5ECD",
       "url": "https://status.openai.com/incidents/01MA5BNV2RZZF6BR4WXDGV5ECD",
@@ -657,20 +685,6 @@
         "created_at": "2026-12-01T05:34:13.000Z",
         "resolved_at": "2026-12-01T06:20:11.000Z",
         "recovery_minutes": 45.967
-      }
-    },
-    {
-      "id": "openai:01M8Q3A3E2TK4QGQPWT2TBS7YZ",
-      "url": "https://status.openai.com/incidents/01M8Q3A3E2TK4QGQPWT2TBS7YZ",
-      "cells": {
-        "incident": "Elevated errors in ChatGPT",
-        "provider": "OpenAI",
-        "impact": "major",
-        "components": "ChatGPT Work|Conversations|Voice mode",
-        "status": "resolved",
-        "created_at": "2026-11-30T20:45:58.000Z",
-        "resolved_at": "2026-11-30T21:37:34.000Z",
-        "recovery_minutes": 51.6
       }
     },
     {

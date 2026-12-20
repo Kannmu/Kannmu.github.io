@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-modality-map",
-  "updated_at": "2026-12-19T11:00:03.079Z",
+  "updated_at": "2026-12-20T11:09:01.283Z",
   "sources": [
     {
       "name": "OpenRouter Models API",
@@ -15,7 +15,7 @@
   "metrics": [
     {
       "key": "routes",
-      "value": 789
+      "value": 787
     },
     {
       "key": "output_modalities",
@@ -23,7 +23,7 @@
     },
     {
       "key": "tool_routes",
-      "value": 421
+      "value": 422
     },
     {
       "key": "structured_routes",
@@ -41,7 +41,7 @@
     },
     {
       "label": "decisions",
-      "value": 59
+      "value": 57
     },
     {
       "label": "speech",
@@ -4165,7 +4165,7 @@
         "input_modalities": "image|text|video",
         "output_modalities": "text",
         "context_tokens": 1048576,
-        "tool_calling": "not_listed",
+        "tool_calling": "tools",
         "structured_parameters": "structured_outputs|response_format",
         "catalog_status": "listed",
         "expires_on": null
@@ -5499,34 +5499,6 @@
         "structured_parameters": "structured_outputs|response_format",
         "catalog_status": "listed",
         "expires_on": null
-      }
-    },
-    {
-      "id": "nace-ai/drex-max",
-      "url": "https://openrouter.ai/nace-ai/drex-max",
-      "cells": {
-        "route": "nace-ai/drex-max",
-        "input_modalities": "image|text",
-        "output_modalities": "decisions",
-        "context_tokens": 262144,
-        "tool_calling": "not_listed",
-        "structured_parameters": "not_listed",
-        "catalog_status": "expiry_listed",
-        "expires_on": "2026-12-19"
-      }
-    },
-    {
-      "id": "nace-ai/drex-max-finance",
-      "url": "https://openrouter.ai/nace-ai/drex-max-finance",
-      "cells": {
-        "route": "nace-ai/drex-max-finance",
-        "input_modalities": "image|text",
-        "output_modalities": "decisions",
-        "context_tokens": 262144,
-        "tool_calling": "not_listed",
-        "structured_parameters": "not_listed",
-        "catalog_status": "expiry_listed",
-        "expires_on": "2026-12-19"
       }
     },
     {
