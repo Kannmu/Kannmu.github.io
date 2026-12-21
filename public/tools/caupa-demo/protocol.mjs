@@ -222,6 +222,8 @@ export function decode(op, b) {
         state: b[0],
         progress: b[1],
         quality: b[2],
+        // A zero reserved byte on earlier boards is not a failed RX screen.
+        receivers: b[111] & 0x80 ? b[111] & 15 : null,
         dead: b[3],
         distance: f(4),
         rms: f(8),

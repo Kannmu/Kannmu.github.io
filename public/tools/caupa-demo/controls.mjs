@@ -325,7 +325,7 @@ export function controls(ctx) {
     section(
       'calibration',
       'Mirror calibration|镜面回波自校准',
-      `<p>${label('Emits probe pulses and saves successful results to EEPROM.|发射探测脉冲，成功后自动写入 EEPROM。')} · 40–250 mm</p>` +
+      `<p>${label('Keep the array parallel to a flat reflector. Probes emit ultrasound. Passing trims are saved automatically.|阵列与平整反射面保持平行。探测会发射超声，通过后自动写入 EEPROM。')} · 40–250 mm</p>` +
         row(button('cal', 'Calibrate|开始校准', 'focus'), button('hard', 'Abort|中止', 'square')) +
         `<progress id="cp-progress" max="100" value="0"></progress><output id="cp-cal"></output>` +
         row(button('calHeight', 'Use measured reflector H|用实测距离设置反射板 H')) +

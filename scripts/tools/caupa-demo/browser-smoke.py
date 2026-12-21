@@ -45,8 +45,9 @@ Object.defineProperty(navigator,'serial',{value:{async requestPort(){
         }
       }else if(op===66){for(let i=0;i<4;i++) h(16*Math.min(gates-1,5)+i*2,100);}
       if(op===68)w(0,1234);
-      if(op===96||op===99)gen++;
-      if(op===97){a[12]=5;a[13]=100;d.setFloat32(4,95.5,true);}
+      if((op===96&&!window.weak)||op===99)gen++;
+      if(op===97){a[12]=window.weak?6:5;a[13]=100;a[14]=window.weak?2:0;
+        d.setFloat32(4,95.5,true);a[123]=window.weak?0x84:0x8c;}
       if(op===3||op===35) mode=0;
       if(!(flags&1)){rx.enqueue(a.slice(0,7));rx.enqueue(a.slice(7));}
     }})};return port;
@@ -273,9 +274,20 @@ def check(browser, base):
         return page.screenshot(clip={'x': box['x'] + box['width']/2 - 90,
                                      'y': box['y'] + box['height']/2 - 90,
                                      'width': 180, 'height': 180})
+    result = page.locator('#cp-cal')
+    expect(result).to_contain_text('EEPROM Gen 2')
+    page.evaluate('window.weak = true')
+    btn('cal').click()
+    expect(result).to_contain_text('Weak-RX')
+    expect(result).to_contain_text('No new trims saved')
+    expect(result).not_to_contain_text('RMS')
+    expect(result).to_contain_text('EEPROM Gen 2')
+    page.evaluate('window.weak = false')
     before = focal_slice()
     btn('cal').click()
-    expect(page.locator('#cp-cal')).to_contain_text('OK')
+    expect(result).to_contain_text('OK')
+    expect(result).to_contain_text('RX2 RX3')
+    expect(result).to_contain_text('EEPROM Gen 3')
     expect(page.locator('#cp-info')).to_contain_text('Gen 3')
     expect(get('local.phase')).to_have_value('4')
     assert focal_slice() == before, 'stored compensation changed the predicted wavefront'

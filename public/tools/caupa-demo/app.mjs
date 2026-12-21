@@ -1309,7 +1309,8 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
   function telemetry(b) {
     const m = b.status,
       y = b.sync,
-      g = b.cal;
+      g = b.link && b.cal,
+      cal = [];
     let lines = [
       `UMH-84 v8   84 TX   4 RX\n${b.profile.carrier / 1000} kHz   ${b.profile.timebase / 1e6} MHz   ${b.profile.arena / 1024} KiB`,
       `${b.speed} m/s   λ/2 = ${round(wavelength(b.speed) / 2, 3)} mm`,
@@ -1329,16 +1330,23 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       if (b.env) lines.push(`ENV ${b.env.buffered}/65536   ${b.env.started ? '▶' : 'Ⅱ'}   ${b.env.ppm} ppm`);
       if (g) {
         const q = t(
-          'Coupling Mics Residual Reserved Dead Geometry Verification Capture',
-          '覆盖或耦合不足 麦克风不足 残差过大 保留 坏道过多 几何超界 验证失败 采集失败',
+          'Coupling Weak-RX Residual Reserved Dead Geometry Verification Capture',
+          '覆盖或耦合不足 有效回波接收路不足 残差过大 保留 坏道过多 几何超界 验证失败 采集失败',
         );
-        if (el('progress')) el('progress').value = g.progress;
-        set(
-          'cal',
-          `${stateNames[g.state]}  ${g.progress}%   ${flags(g.quality, q)}\n${round(g.distance)} mm   RMS ${round(g.rms)}°   ${round(g.gain)} dB   × ${g.dead}`,
-        );
+        cal.push(`${stateNames[g.state]}  ${g.progress}%` + (g.quality ? `   ${flags(g.quality, q)}` : ''));
+        if (g.receivers != null)
+          cal.push(`${t('Qualified', '通过初筛')}  ${flags(g.receivers, 'RX0 RX1 RX2 RX3')}`);
+        if (g.distance > 0) cal.push(`${round(g.distance)} mm`);
+        if (g.distance > 0 && (g.state === 5 || g.quality & 0x40))
+          cal.push(`RMS ${round(g.rms)}°   ${round(g.gain)} dB   ${t('Dead', '坏道')} ${g.dead}`);
+        else if (g.quality & 4) cal.push(`RMS ${round(g.rms)}°`);
+        if (g.state === 6 && g.quality) cal.push(t('No new trims saved', '本次未写入校准表'));
       }
+      if (!b.job && !m.mode && m.generation === b.profile.generation)
+        cal.push(m.generation ? `${t('Read', '已读取')} EEPROM Gen ${m.generation}` : t('No EEPROM trims loaded', '未加载有效 EEPROM 校准表'));
     } else lines.push(t('No live telemetry', '未连接实机'));
+    if (el('progress')) el('progress').value = g?.progress ?? 0;
+    set('cal', cal.join('\n'));
     set('info', lines.join('\n'));
     const size =
       (s.mode === 'raw' && b.frames.length && s.engine !== 'spaceSeq' ? b.frames.length : s.nodes) *

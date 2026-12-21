@@ -119,6 +119,13 @@ test('descriptor, calibration, bad-channel bitmap, 64-bit device time and signed
   data[99] = 99;
   const cal = decode(OP.CAL_STATUS, data);
   assert.ok(cal.bad[83]);
+  assert.equal(cal.receivers, null);
+  for (const mask of [0, 4, 12, 15]) {
+    data[111] = 0x80 | mask;
+    const result = decode(OP.CAL_STATUS, data);
+    assert.equal(result.receivers, mask);
+    assert.deepEqual(result.bad, cal.bad);
+  }
   assert.equal(cal.amplitude[83], 99);
   const sync = decode(OP.SYNC_GET, new Uint8Array(32).fill(255));
   assert.equal(sync.drift, -1);
