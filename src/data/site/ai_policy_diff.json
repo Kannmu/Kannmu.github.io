@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "cadenceHours": 6,
-  "snapshotAt": "2026-12-21T02:38:19Z",
+  "snapshotAt": "2026-12-21T20:26:57Z",
   "providers": [
     {
       "id": "openai",
@@ -94,8 +94,8 @@
         "zh": "模型弃用时间表"
       },
       "url": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
-      "snapshotAt": "2026-12-18T21:19:16Z",
-      "sha256": "041a83b775fa5f1e26652d83d356d2794123db6450993b40dcaf13125e964ce1"
+      "snapshotAt": "2026-12-21T20:26:57Z",
+      "sha256": "8d016185282d78768b7d92f451a0d2f1c5071b712b315546455f78e8a3dd31ee"
     },
     {
       "id": "anthropic-opus-45-prompt",
@@ -195,6 +195,221 @@
     }
   ],
   "events": [
+    {
+      "id": "anthropic-api-deprecations-2026-12-21-10f050746120",
+      "documentId": "anthropic-api-deprecations",
+      "providerId": "anthropic",
+      "category": "deprecations",
+      "observedAt": "2026-12-21T20:26:57Z",
+      "kind": "observed",
+      "sourceUrl": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
+      "previousSourceUrl": null,
+      "beforeSha256": "041a83b775fa5f1e26652d83d356d2794123db6450993b40dcaf13125e964ce1",
+      "afterSha256": "8d016185282d78768b7d92f451a0d2f1c5071b712b315546455f78e8a3dd31ee",
+      "counts": {
+        "added": 6,
+        "removed": 4
+      },
+      "hunks": [
+        {
+          "oldStart": 42,
+          "newStart": 42,
+          "lines": [
+            {
+              "type": "context",
+              "text": "claude-mythos-5 | Active | N/A | Not sooner than June 9, 2027",
+              "oldNumber": 42,
+              "newNumber": 42
+            },
+            {
+              "type": "context",
+              "text": "claude-mythos-preview | Deprecated | June 9, 2026 | To be announced",
+              "oldNumber": 43,
+              "newNumber": 43
+            },
+            {
+              "type": "add",
+              "text": "claude-opus-5-6 | Active | N/A | Not sooner than December 21, 2027",
+              "oldNumber": null,
+              "newNumber": 44
+            },
+            {
+              "type": "context",
+              "text": "claude-opus-5-5 | Active | N/A | Not sooner than September 22, 2027",
+              "oldNumber": 44,
+              "newNumber": 45
+            },
+            {
+              "type": "context",
+              "text": "claude-opus-5 | Active | N/A | Not sooner than July 24, 2027",
+              "oldNumber": 45,
+              "newNumber": 46
+            }
+          ]
+        },
+        {
+          "oldStart": 50,
+          "newStart": 51,
+          "lines": [
+            {
+              "type": "context",
+              "text": "claude-opus-4-1-20250805 | Retired | June 5, 2026 | August 5, 2026",
+              "oldNumber": 50,
+              "newNumber": 51
+            },
+            {
+              "type": "context",
+              "text": "claude-opus-4-20250514 | Retired | April 14, 2026 | June 15, 2026",
+              "oldNumber": 51,
+              "newNumber": 52
+            },
+            {
+              "type": "add",
+              "text": "claude-sonnet-5-6 | Active | N/A | Not sooner than December 21, 2027",
+              "oldNumber": null,
+              "newNumber": 53
+            },
+            {
+              "type": "context",
+              "text": "claude-sonnet-5-5 | Active | N/A | Not sooner than September 28, 2027",
+              "oldNumber": 52,
+              "newNumber": 54
+            },
+            {
+              "type": "context",
+              "text": "claude-sonnet-5 | Active | N/A | Not sooner than June 30, 2027",
+              "oldNumber": 53,
+              "newNumber": 55
+            }
+          ]
+        },
+        {
+          "oldStart": 65,
+          "newStart": 67,
+          "lines": [
+            {
+              "type": "context",
+              "text": "On November 23, 2026, Anthropic notified developers using Claude Opus 4.5 of its upcoming retirement on the Claude API.",
+              "oldNumber": 65,
+              "newNumber": 67
+            },
+            {
+              "type": "context",
+              "text": "Retirement date | Deprecated model | Recommended replacement",
+              "oldNumber": 66,
+              "newNumber": 68
+            },
+            {
+              "type": "remove",
+              "text": "January 22, 2027 | claude-opus-4-5-20251101 | claude-opus-5-5",
+              "oldNumber": 67,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "January 22, 2027 | claude-opus-4-5-20251101 | claude-opus-5-6 or claude-opus-5-5",
+              "oldNumber": null,
+              "newNumber": 69
+            },
+            {
+              "type": "context",
+              "text": "This retirement includes claude-opus-4-5, the same model’s ID without a date.",
+              "oldNumber": 68,
+              "newNumber": 70
+            },
+            {
+              "type": "remove",
+              "text": "To migrate, see Migrating from Claude Opus 4.5 or earlier in the Claude Opus 5.5 migration guide.",
+              "oldNumber": 69,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "Move to Claude Opus 5.6. If your organization can’t meet that model’s data retention requirement, move to Claude Opus 5.5 instead. The Claude Opus 5.6 migration guide lists what to change. Most of those changes also apply to Claude Opus 5.5. For how the two differ, see What’s new in Claude Opus 5.6.",
+              "oldNumber": null,
+              "newNumber": 71
+            },
+            {
+              "type": "context",
+              "text": "If you use a platform other than the Claude API, see which retirement dates apply.",
+              "oldNumber": 70,
+              "newNumber": 72
+            },
+            {
+              "type": "context",
+              "text": "2026-09-30: Claude Sonnet 4.5 model",
+              "oldNumber": 71,
+              "newNumber": 73
+            }
+          ]
+        },
+        {
+          "oldStart": 73,
+          "newStart": 75,
+          "lines": [
+            {
+              "type": "context",
+              "text": "On September 30, 2026, Anthropic notified developers using Claude Sonnet 4.5 of its upcoming retirement on the Claude API.",
+              "oldNumber": 73,
+              "newNumber": 75
+            },
+            {
+              "type": "context",
+              "text": "Retirement date | Deprecated model | Recommended replacement",
+              "oldNumber": 74,
+              "newNumber": 76
+            },
+            {
+              "type": "remove",
+              "text": "November 30, 2026 | claude-sonnet-4-5-20250929 | claude-sonnet-5-5",
+              "oldNumber": 75,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "November 30, 2026 | claude-sonnet-4-5-20250929 | claude-sonnet-5-6",
+              "oldNumber": null,
+              "newNumber": 77
+            },
+            {
+              "type": "context",
+              "text": "This retirement includes claude-sonnet-4-5, the same model’s ID without a date.",
+              "oldNumber": 76,
+              "newNumber": 78
+            },
+            {
+              "type": "remove",
+              "text": "To migrate, see Migrating from Claude Sonnet 4.5 or earlier in the Claude Sonnet 5.5 migration guide.",
+              "oldNumber": 77,
+              "newNumber": null
+            },
+            {
+              "type": "add",
+              "text": "To migrate, see the Claude Sonnet 5.6 migration guide.",
+              "oldNumber": null,
+              "newNumber": 79
+            },
+            {
+              "type": "context",
+              "text": "If you use a platform other than the Claude API, see which retirement dates apply.",
+              "oldNumber": 78,
+              "newNumber": 80
+            },
+            {
+              "type": "context",
+              "text": "2026-06-05: Claude Opus 4.1 model",
+              "oldNumber": 79,
+              "newNumber": 81
+            }
+          ]
+        }
+      ],
+      "summary": {
+        "en": "Text about data retention or deletion changed.",
+        "zh": "更新了涉及数据保留或删除的文字。"
+      },
+      "summaryMethod": "diff"
+    },
     {
       "id": "openai-api-deprecations-2026-12-21-54795c4ae799",
       "documentId": "openai-api-deprecations",
