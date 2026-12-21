@@ -17,6 +17,9 @@ import {
   pose,
   targets,
   rawFrame,
+  dynamicTrapFrames,
+  trapPoint,
+  trapMode,
   jointFocus,
 } from './field.mjs';
 import { sequence } from './protocol.mjs';
@@ -284,7 +287,11 @@ export function buildPath(s) {
   }
   // Distribute distance in physical millimetres, not normalized model units.
   const scaled = points.map(([x, y, z, jump]) => [x * s.radius, y * s.radius * s.stretch, z * s.rise, jump]);
-  const ps = resample(scaled, s.nodes, !s.hold, s.corner, s.jump);
+  // Keep all pen-up boundaries, even short strokes in a large glyph.
+  const dynamic = s.mode === 'tweezers';
+  const ps = dynamic && scaled.some((p) => p[3])
+    ? scaled
+    : resample(scaled, s.nodes, !s.hold, s.corner, dynamic ? 1 : s.jump);
   const result = ps.map(([x, y, z, jump], i) => {
     const t = (i * s.stepUs) / 1e6;
     let p = [x, y, z];
@@ -301,7 +308,7 @@ export function buildPath(s) {
   if (s.paint === 'speed' || s.paint === 'bend') {
     const velocity = result.map((q, i) => sub(q.p, result.at(i - 1).p));
     const values = velocity.map((v, i) => length(s.paint === 'bend' ? sub(v, velocity.at(i - 1)) : v));
-    const peak = Math.max(...values) || 1;
+    const peak = values.reduce((a, v) => Math.max(a, v), 0) || 1;
     result.forEach((n, i) => {
       if (!s.blank || !n.jump)
         n.rgb = illumination({ ...s, paint: 'hue' }, 0.72 * (1 - values[i] / peak), n.amp, n.p[2]);
@@ -325,9 +332,10 @@ export function sample(path, s, t) {
       ? b + 0.5 * u * (c - a + u * (2 * a - 5 * b + 4 * c - d + u * (3 * (b - c) + d - a)))
       : mix(b, c, u);
   });
+  const world = add(s.center, rotate(rotation(s.angles), p));
   return {
     t,
-    p: add(s.center, rotate(rotation(s.angles), p)),
+    p: s.mode === 'tweezers' ? trapPoint(world) : world,
     amp: byte(mix(B.amp, C.amp, u)),
     rgb: B.rgb.map((v, i) => byte(mix(v, C.rgb[i], u))),
   };
@@ -404,4 +412,169 @@ export function compileSequence(s, b, path, liveBytes = 0, jointAt) {
             return rawFrame(s, b, location, location.t, jointAt?.(i, location));
           });
   return sequence(s, kind, kernel, frames, flags, b.profile.arena - liveBytes);
+}
+
+// A route is timed in world mm, independently of the PHASE slot clock. Round
+// smooth joins with quadratic arcs; stop at sharp turns, stroke ends and seam.
+export function dynamicRoute(s, path) {
+  const speed = s.maxSpeed / 1000, accel = s.maxAccel / 1000;
+  if (!(speed > 0 && accel > 0)) throw RangeError('v / a');
+  const R = rotation(s.angles);
+  const points = path.map((n) => trapPoint(add(s.center, rotate(R, n.p))));
+  const edges = [];
+  points.forEach((p, i) => {
+    const j = (i + 1) % points.length, q = points[j], d = length(sub(q, p));
+    if (d > 1e-6) edges.push({ p, q, d, dir: mul(sub(q, p), 1 / d), node: path[j], i });
+  });
+  const parts = [];
+  const push = (edge, p, q, d, limit, control = null) => {
+    if (d > 1e-8) parts.push({ edge, p, q, d, limit, control });
+  };
+  let start = points[0], cut = 0;
+  edges.forEach((edge, i) => {
+    const next = edges[i + 1], bend = next ? length(sub(next.dir, edge.dir)) : 2;
+    const r = next && bend < 0.65 && !edge.node.jump && !next.node.jump ? Math.min(edge.d, next.d) / 2 : 0;
+    const end = sub(edge.q, mul(edge.dir, r));
+    push(edge, start, end, edge.d - cut - r, speed);
+    if (r) {
+      start = add(edge.q, mul(next.dir, r));
+      // |dp/ds| <= 1, |d²p/ds²| = bend/(2r). Reserve half of a for curvature.
+      push(edge, end, start, 2 * r, Math.min(speed, Math.sqrt(accel * r / bend)), edge.q);
+    } else {
+      parts.at(-1).stop = true;
+      start = edge.q;
+    }
+    cut = r;
+  });
+  if (!parts.length) return null;
+  const a = accel / 2;
+  let v = 0;
+  for (const part of parts) {
+    part.v0 = Math.min(v, part.limit);
+    v = part.stop ? 0 : Math.min(part.limit, Math.sqrt(part.v0 ** 2 + 2 * a * part.d));
+  }
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const part = parts[i];
+    part.v1 = part.stop ? 0 : Math.min(v, part.limit);
+    v = part.v0 = Math.min(part.v0, Math.sqrt(part.v1 ** 2 + 2 * a * part.d));
+  }
+  let duration = 0;
+  for (const part of parts) {
+    const { d, v0, v1, limit } = part;
+    const peak = Math.min(limit, Math.sqrt(a * d + (v0 ** 2 + v1 ** 2) / 2));
+    const up = (peak - v0) / a, down = (peak - v1) / a;
+    const cruise = Math.max(0, (d - ((v0 + peak) * up + (v1 + peak) * down) / 2) / peak);
+    Object.assign(part, { peak, up, down, start: duration });
+    duration += up + cruise + down;
+    part.end = duration;
+  }
+  const at = (time) => {
+    const t = time % duration;
+    let lo = 0, hi = parts.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (parts[mid].end <= t) lo = mid + 1;
+      else hi = mid;
+    }
+    const { edge, p, q, control, d, v0, v1, start, end, up, down, peak } = parts[lo];
+    const x = t - start, y = end - t;
+    const u = clamp((x < up ? x * (v0 + a * x / 2) : y < down ? d - y * (v1 + a * y / 2)
+      : peak * x - a * up ** 2 / 2) / d, 0, 1);
+    const pos = control ? add(add(mul(p, (1 - u) ** 2), mul(q, u * u)), mul(control, 2 * u * (1 - u)))
+      : add(p, mul(sub(q, p), u));
+    const jump = !!edge.node.jump;
+    const rgb = jump ? [0, 0, 0] : s.paint === 'flash' ? illumination(s, time, 128, pos[2]) : edge.node.rgb;
+    return { p: trapPoint(pos), rgb, jump, index: edge.i + u };
+  };
+  return { at, duration, points, hasJumps: path.some((n) => n.jump) };
+}
+
+export function leadIn(from, to, s) {
+  const delta = sub(to, from), d = length(delta);
+  const duration = Math.PI * Math.max(d * 500 / s.maxSpeed, Math.sqrt(d * 500 / s.maxAccel));
+  return { duration, at: (t) => t >= duration ? to : add(from, mul(delta, (1 - Math.cos(Math.PI * t / duration)) / 2)) };
+}
+
+export function microSequence(b, hz, frames, liveBytes = 0, keep = true) {
+  if (![500, 800, 1000].includes(hz)) throw RangeError('TDM Hz');
+  return sequence({ interpolation: 0, loops: 0, hz, stepUs: 1e6 / hz }, 1, [], frames,
+    keep ? 9 : 1, b.profile.arena - liveBytes);
+}
+
+export function compileDynamicSequence(s, b, route, liveBytes = b.liveBytes || 0) {
+  // PHASE cannot encode RGB or blank strokes. Never discard light painting.
+  if (!route || s.paint !== 'fixed' || s.path === 'clock' || route.hasJumps) return null;
+  const mode = trapMode(s.trap, route.points[0]);
+  if (route.points.some((p) => trapMode(s.trap, p) !== mode)) return null;
+  const K = mode === 'vortexBottle' ? 4 : 2;
+  const count = K * Math.ceil(route.duration * s.hz / K);
+  if (count > 780 || count * 84 + Math.max(liveBytes, 4 * 84) > b.profile.arena) return null;
+  const frames = Array.from({ length: count }, (_, n) =>
+    dynamicTrapFrames(mode, b, route.at(n * route.duration / count).p)[n % K]);
+  // A K→N KEEP_PHASE remap could start halfway around the curve. Only the
+  // full-loop upload starts at segment zero; it still replaces live without STOP.
+  return { image: microSequence(b, s.hz, frames, liveBytes, false), period: count / s.hz };
+}
+
+// One clock for simulation and acknowledged host moves. Never integrate time
+// spent waiting for a stalled tab as a single large position step.
+export class TrapMotion {
+  constructor(s) {
+    this.s = s;
+    this.p = trapPoint(s.center);
+    this.v = [0, 0, 0];
+    this.hover();
+  }
+  hover() {
+    this.route = this.lead = this.nextLoop = null;
+    this.elapsed = 0;
+    this.node = null;
+  }
+  follow(route) {
+    this.hover();
+    this.route = route;
+  }
+  get location() {
+    return { amp: 128, rgb: illumination(this.s, 0, 128, 0), ...this.node, p: this.p };
+  }
+  advance(dt) {
+    const { p, s, route, v } = this;
+    dt = Math.min(dt, 1 / 60);
+    if (!(dt > 0)) return;
+    const dv = s.maxAccel * dt / 1000;
+    if (route && !this.lead && length(v) <= dv) {
+      this.lead = leadIn(p, route.points[0], s);
+      this.v = [0, 0, 0];
+      return;
+    }
+    if (this.lead) {
+      this.elapsed += dt;
+      if (this.elapsed < this.lead.duration) this.p = this.lead.at(this.elapsed);
+      else {
+        if (!this.node) this.elapsed = this.lead.duration;
+        // Dynamic clock hands change only at the closed, zero-speed seam.
+        if (this.nextLoop && this.elapsed >= this.lead.duration + route.duration) {
+          this.route = this.nextLoop;
+          this.nextLoop = null;
+          this.elapsed = this.lead.duration;
+        }
+        this.node = this.route.at(this.elapsed - this.lead.duration);
+        this.p = this.node.p;
+      }
+      this.v = mul(sub(this.p, p), 1 / dt);
+      return;
+    }
+    // Brake before starting a new route. For dragging, budget the next
+    // displacement as well as stopping distance at the new velocity.
+    const target = route ? p : trapPoint(s.center);
+    const delta = sub(target, p), d = length(delta);
+    const speed = Math.min(d / dt, s.maxSpeed / 1000, Math.sqrt(2 * s.maxAccel / 1000 * d + dv ** 2 / 4) - dv / 2);
+    const change = sub(mul(delta, speed / (d || 1)), v);
+    this.v = add(v, mul(change, dv / Math.max(dv, length(change))));
+    this.p = trapPoint(add(p, mul(this.v, dt)));
+    if (d < 1e-5 && length(this.v) < dv) {
+      this.p = target;
+      this.v = [0, 0, 0];
+    }
+  }
 }

@@ -73,6 +73,7 @@ export const guard = (b) => bytes(integer(b.steps, 2, 32), b.brightness, b.maste
 export const medium = (b) => u32(integer(Math.round(b.speed * 1e6), 2e8, 5e8));
 export function aperture(frame, phaseOnly) {
   integer(frame.length, 84, 84);
+  if (phaseOnly && frame instanceof Uint8Array) return frame;
   return bytes(...frame.flatMap(([p, l]) => (phaseOnly ? [p] : [p, integer(l, 0, 128)])));
 }
 export function direct(kind, data, options, gain, rgb) {

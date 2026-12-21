@@ -80,7 +80,12 @@ const scenes = {
     paint: 'hue',
     pov: true,
   },
-  tweezers: { particle: true, engine: 'direct', beam: 'twin', center: [0, 0, 55] },
+  tweezers: {
+    particle: true, engine: 'phaseSeq', layout: 'up', center: [0, 0, 45],
+    trap: 'altVortex', workMaster: 104, calibrated: true, linear: false, level: 128,
+    hz: 800, maxSpeed: 60000, maxAccel: 800000, radius: 15, nodes: 256, interpolation: 1,
+    resident: false, average: true, envelope: true, slot: 0, pov: true, travel: false,
+  },
   volume: {
     engine: 'spaceSeq',
     layout: 'dual',
@@ -99,6 +104,12 @@ const scenes = {
 };
 export function scene(s, mode) {
   const fresh = defaults();
+  // PHASE-only overrides must not change the next experiment's drive settings.
+  if (s.savedDrive) {
+    Object.assign(s, s.savedDrive);
+    delete s.savedDrive;
+  }
+  if (mode === 'tweezers') s.savedDrive = { calibrated: s.calibrated, linear: s.linear, level: s.level };
   for (const k of [
     'primary',
     'pairName',
@@ -179,6 +190,7 @@ export const access = (obj, key) => key.split('.').reduce((o, k) => o[k], obj);
 const esc = (v) => String(v).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
 export function controls(ctx) {
   const { s, b, t, icon, local } = ctx;
+  const dynamic = s.mode === 'tweezers';
   const label = (str) => {
     const [en, zh] = String(str).split('|');
     return t(en, zh ?? en);
@@ -267,8 +279,7 @@ export function controls(ctx) {
               ? input('b.master', 'Master|总增益', 0, 255, 1)
               : n('gain', 'Gain|增益', 0, 255, 1),
             n('color', 'RGB', '', '', 'any', 'color'),
-          )) +
-      (s.mode === 'tweezers' ? row(button('park', 'Park|停泊'), button('recall', 'Work|工作位')) : '')
+          ))
     );
   };
   const channel = () =>
@@ -478,15 +489,15 @@ export function controls(ctx) {
         (['custom', 'text'].includes(s.path) ? check('extrude', 'Extrude along Z|沿 Z 轴拉伸') : '') +
         row(n('radius', 'R / mm', 0.01), n('stretch', 'Y / X'), n('rise', 'ΔZ / mm')) +
         xyz('s.angles', ['Roll / °', 'Pitch / °', 'Yaw / °']) +
-        xyz('s.spin', ['ωX / °/s', 'ωY / °/s', 'ωZ / °/s']) +
-        row(n('frequency', 'Loops / s|周频 Hz', 0), n('velocity', 'm/s', 0)) +
+        (dynamic ? '' : xyz('s.spin', ['ωX / °/s', 'ωY / °/s', 'ωZ / °/s']) +
+          row(n('frequency', 'Loops / s|周频 Hz', 0), n('velocity', 'm/s', 0))) +
         row(
           button('draw', s.draw ? 'Finish|完成' : 'Draw|手绘', 'pen-line'),
           button('path', 'Import|导入', 'file'),
           button('pathOut', 'CSV', 'download'),
         ) +
         `<p>CSV / JSON / SVG / OBJ</p>` +
-        row(n('corner', 'Corner / %|拐角 %', 0, 500), n('jump', 'Jump / ×|跳转倍率', 1, 10)) +
+        (dynamic ? '' : row(n('corner', 'Corner / %|拐角 %', 0, 500), n('jump', 'Jump / ×|跳转倍率', 1, 10))) +
         row(
           pick('paint', 'LED', {
             fixed: 'Solid|定色',
@@ -505,7 +516,7 @@ export function controls(ctx) {
               : s.paint === 'hue'
                 ? n('cycles', 'Cycles|色相圈数')
                 : '',
-          check('blank', 'Blank|消隐'),
+          dynamic ? '' : check('blank', 'Blank|消隐'),
         ) +
         (s.paint === 'segments'
           ? row(
@@ -514,7 +525,7 @@ export function controls(ctx) {
                 .map((_, i) => n(`segmentColors.${i}`, `#${i + 1}`, '', '', 'any', 'color')),
             )
           : ''),
-      ['volume', 'reflect'].includes(s.mode),
+      dynamic || ['volume', 'reflect'].includes(s.mode),
     );
   const timing = () =>
     section(
@@ -692,7 +703,19 @@ export function controls(ctx) {
     `<output id="cp-depth-stats" aria-live="off"></output>` +
     button('points', 'Point cloud CSV|点云 CSV', 'download') +
     `<p>${label('Move slowly. F frames the cloud, 7 looks down on XY. Stop freezes the last view. Points show likely reflectors, not solid surfaces. Distant points refresh more slowly.|请缓慢移动。按 F 框选点云，按 7 俯视 XY，停发后保留画面。点表示可能的反射位置，不是完整表面。远处更新较慢。')}</p>`;
-  const panels = () => s.mode === 'depth' ? depth() :
+  const tweezers = () =>
+    `<output id="cp-trap" role="status"></output>` +
+    row(button('lock', 'Lock|锁紧', '', true), button('track', 'Run path|运行轨迹'), button('hover', 'Return to hover|归位悬停')) +
+    `<p>${label('Face up. Catch starts emission at 80. Guide a 1.5–2 mm foam bead into the core on fine mesh. Remove the mesh, then Lock. Release drops the bead.|单板朝上。点「捕获」以增益 80 开始发射。用薄纱网把 1.5–2 mm 泡沫球送入暗核，稳定后移走网，再点「锁紧」。释放会落球。')}</p>` +
+    pick('trap', 'Trap after lock|锁紧声场', { altVortex: 'Alternating vortex|交替涡旋', vortexBottle: 'Vortex + bottle|涡旋与声瓶' }) +
+    (s.trap === 'vortexBottle' ? `<p>${label('Try Z = 40 mm. Above 48 mm the trap switches to alternating vortex.|建议 Z = 40 mm。高于 48 mm 自动回退为交替涡旋。')}</p>` : '') +
+    xyz('s.center') +
+    row(button('park', 'Park|停泊'), button('recall', 'Recall|工作位'), n('color', 'RGB', '', '', 'any', 'color')) +
+    row(pick('hz', 'TDM / Hz', numOpts([500, 800, 1000])), n('workMaster', 'Master|工作增益', 40, 154, 1)) +
+    row(n('maxSpeed', 'v / µm/s', 1000, 60000, 1), n('maxAccel', 'a / µm/s²', 1000, 800000, 1)) +
+    check('resident', 'Store short loops on board|短轨迹片上常驻') +
+    `<p>${label('R ≤ 22 mm, Z 28–60 mm. Long loops, color changes and pen lifts use USB streaming.|半径 ≤ 22 mm，高度 28–60 mm。长轨迹、变色和多笔画消隐走 USB 流。')}</p>` + path();
+  const panels = () => s.mode === 'depth' ? depth() : dynamic ? tweezers() :
     sceneControls() +
     (s.mode === 'cal' ? cal() : '') +
     (['raw', 'cal'].includes(s.mode) ? channel() : '') +
@@ -734,7 +757,9 @@ export function controls(ctx) {
         `<p>${label('Damped motion about a moving target. Not a stability prediction.|围绕移动目标的阻尼运动，不预测实际悬浮稳定性。')}</p>`,
     ) +
     pad();
-  const device = () => s.mode === 'depth'
+  const device = () => dynamic
+    ? row(bool('b.enabled', 'Transmit|参与发射'), input('b.speed', 'm/s', 200, 500), input('b.brightness', 'LED', 0, 255, 1))
+    : s.mode === 'depth'
     ? `<fieldset id="cp-transmit">${row(bool('b.enabled', 'Transmit|参与发射'), input('b.master', 'Master|总增益', 0, 255, 1))}</fieldset>`
     : boardPanel() + sync() + (s.mode !== 'sonar' ? sonar() : '');
   return { label, button, row, select, pick, input, n, check, section, panels, device, layout };

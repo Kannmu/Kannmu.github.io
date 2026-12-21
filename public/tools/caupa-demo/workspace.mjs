@@ -174,6 +174,10 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
         phase: 'Phase|相位',
         ...(!three ? { potential: 'Gor’kov U', force: '−∇U' } : {}),
       }) +
+      (s.mode !== 'tweezers' ? '' :
+        (three && s.field !== 'phase' ? check('envelope', 'TDM RMS envelope|TDM 均方根包络') : '') +
+        (['potential', 'force'].includes(s.field) ? check('average', 'Time-averaged U|时间平均势场') : '') +
+        pick('slot', 'Instantaneous slot|瞬时槽', { 0: '1', 1: '2', ...(s.trap === 'vortexBottle' ? { 2: '3', 3: '4' } : {}) })) +
       (three
         ? slider('cutoff', 'Show above|显示阈值', -40, -3, 'dB') +
           slider('opacity', 'Opacity|不透明度', 5, 100, '%') +
@@ -187,7 +191,8 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
             n('offset', 'Offset / mm|偏移 mm'),
             '',
           ) + (['linear', 'db'].includes(s.field) ? check('iso', 'Contours|等压线') : '')) +
-      (['potential', 'force'].includes(s.field) ? '' : check('travel', 'Slow waves|慢放行波')) +
+      (['potential', 'force'].includes(s.field) || (s.mode === 'tweezers' && three && s.envelope && s.field !== 'phase')
+        ? '' : check('travel', 'Slow waves|慢放行波')) +
       check('gridVisible', 'Grid|网格') +
       check('arrayVisible', 'Array|阵列') +
       check('targetVisible', 'Focus|焦点') +

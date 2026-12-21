@@ -16,8 +16,8 @@ import {
   sequence,
   encodeTrims,
 } from './protocol.mjs';
-import { transform, targets, participants, rawFrame, jointFocus, phase, illumination, spatialDrive } from './field.mjs';
-import { compileSequence, options, sample } from './path.mjs';
+import { transform, targets, participants, rawFrame, jointFocus, phase, illumination, spatialDrive, dynamicTrapFrames, trapMode, trapMaster } from './field.mjs';
+import { compileSequence, options, sample, compileDynamicSequence, microSequence, TrapMotion } from './path.mjs';
 import { AudioSource, Capture, unpack, analyze } from './signal.mjs';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const send = (b, ...args) => b.link.send(...args);
@@ -147,6 +147,8 @@ export class Session {
   }
   async stop(hard = false) {
     this.epoch++;
+    this.tweezers?.close();
+    this.tweezers = null;
     this.next = null;
     this.active = [];
     this.running = false;
@@ -223,6 +225,12 @@ export class Session {
     if (this.busy) return;
     const boards = participants(this.boards, s).filter((b) => b.enabled && b.link);
     if (!boards.length) throw Error('USB');
+    if (s.mode === 'tweezers') {
+      if (this.running || hot || boards.length !== 1 || s.layout !== 'up') throw Error('Catch: face up');
+      const driver = new DynamicTweezersDriver(this, s, boards[0]);
+      this.tweezers = driver;
+      return driver.start();
+    }
     if (hot && this.active.some((b) => b.armed)) throw Error('WAIT_SYNC');
     const seq = s.engine.endsWith('Seq'),
       env = s.engine === 'env';
@@ -342,7 +350,7 @@ export class Session {
     }
   }
   async live(s, n, t, update = false) {
-    if (!this.running || this.engine !== s.engine) return;
+    if (this.tweezers || !this.running || this.engine !== s.engine) return;
     if (this.writing) {
       if (update) this.next = [s, n, t, update];
       return;
@@ -581,5 +589,139 @@ export class Session {
     b.cap.rows = sum;
     if (s.probe === 'single' && s.pulse) b.cap.tx = b.profile.coordinates[channel];
     return analyze(b.cap, b.speed, s.fft);
+  }
+}
+
+// v8 runs the fast loop. Only the single writer below advances motion; a
+// delayed PLAY ack stalls the clock, never a queue of obsolete coordinates.
+export class DynamicTweezersDriver {
+  constructor(session, s, b) {
+    this.motion = new TrapMotion(s);
+    Object.assign(this, { session, b, s, id: ++session.epoch, stage: 'catch', master: 80 });
+  }
+  close() {
+    clearInterval(this.timer);
+  }
+  async command(...args) {
+    this.session.check(this.id);
+    await send(this.b, ...args);
+    this.session.check(this.id);
+  }
+  async gain(master) {
+    const brightness = this.b.brightness;
+    master = trapMaster(master);
+    if (this.master === master && this.brightness === brightness) return;
+    await this.command(OP.GUARD, guard({ steps: 16, brightness, master }));
+    Object.assign(this, { master, brightness });
+  }
+  async play(image, hot) {
+    const flags = hot ? NO_ACK : 0;
+    await this.command(OP.SEQ_BEGIN, image.head, flags);
+    for (const chunk of image.chunks) await this.command(OP.SEQ_WRITE, chunk, flags);
+    await this.command(OP.SEQ_PLAY, undefined, 0);
+    this.b.liveBytes = image.size;
+  }
+  async update(hot = true) {
+    const { motion, b, s } = this, { p, rgb } = motion.location;
+    const mode = this.stage === 'catch' ? 'catch' : trapMode(s.trap, p);
+    const key = [mode, s.hz, b.profile.generation, ...p].join();
+    if (key !== this.key) {
+      if (!b.trims.channels.some((c) => c.enabled && c.gain)) throw Error('0 TX');
+      const cycle = dynamicTrapFrames(mode, b, p);
+      await this.play(microSequence(b, s.hz, cycle, b.liveBytes), hot);
+      this.key = key;
+      this.mode = mode;
+    }
+    if (String(rgb) !== String(this.rgb)) {
+      await this.command(OP.RGB, bytes(...rgb), NO_ACK);
+      this.rgb = rgb;
+    }
+  }
+  async start() {
+    const { session, b, id } = this;
+    Object.assign(session, { busy: true, active: [b], engine: 'phaseSeq', period: 0 });
+    session.change();
+    try {
+      await session.idle(b, id);
+      await this.command(OP.MEDIUM, medium(b));
+      if (b.status.faults) throw Error(`FAULT ${b.status.faults}`);
+      await this.gain(80);
+      await this.update(false);
+      session.check(id);
+      this.last = performance.now();
+      this.timer = setInterval(() => void this.tick(), 12);
+      Object.assign(session, { busy: false, running: true });
+      session.change();
+    } catch (e) {
+      session.fail(id, e);
+    }
+  }
+  lock() {
+    if (this.stage !== 'catch' || !this.session.running) return;
+    this.lockRequested = true;
+  }
+  async tighten() {
+    this.lockRequested = false;
+    this.stage = 'lock';
+    this.session.change();
+    await this.update();
+    const start = performance.now(), target = trapMaster(this.s.workMaster);
+    for (let i = 1; i <= 6; i++) {
+      await sleep(Math.max(0, start + 50 * i - performance.now()));
+      this.session.check(this.id);
+      await this.gain(80 + (target - 80) * i / 6);
+    }
+    this.stage = 'track';
+    this.session.change();
+  }
+  follow(route = null) {
+    if (this.stage === 'track') this.pending = { route };
+  }
+  get location() {
+    if (!this.resident) return this.motion.location;
+    return { amp: 128, ...this.onboardAt(performance.now()) };
+  }
+  onboardAt(now) {
+    const { start, period } = this.resident, route = this.motion.route;
+    return route.at(Math.max(0, now - start) / 1000 / period * route.duration);
+  }
+  async tick(now = performance.now()) {
+    if (this.inFlight || this.session.epoch !== this.id) return;
+    this.inFlight = true;
+    const { s, motion, b } = this, dt = (now - this.last) / 1000;
+    this.last = now;
+    try {
+      if (this.lockRequested) return await this.tighten();
+      if (this.stage === 'track') await this.gain(s.workMaster);
+      if (this.pending) {
+        if (this.resident) {
+          // PHASE has no segment readback. Estimate the exit position and
+          // tangent from PLAY acknowledgement, rather than jumping to home.
+          const time = performance.now();
+          motion.p = this.onboardAt(time).p;
+          const prev = this.onboardAt(time - 1).p;
+          motion.v = motion.p.map((x, i) => (x - prev[i]) * 1000);
+          this.resident = this.key = null;
+        }
+        motion.follow(this.pending.route);
+        this.pending = null;
+        this.upload = s.resident && motion.route && compileDynamicSequence(s, b, motion.route, b.liveBytes);
+        this.session.change();
+      }
+      if (this.resident) return;
+      if (this.stage === 'track') motion.advance(dt);
+      await this.update();
+      if (this.upload && motion.node && !this.pending) {
+        const { image, period } = this.upload;
+        this.upload = null;
+        await this.play(image, false);
+        this.resident = { period, start: performance.now() };
+        this.session.change();
+      }
+    } catch (e) {
+      this.session.fail(this.id, e);
+    } finally {
+      this.inFlight = false;
+    }
   }
 }

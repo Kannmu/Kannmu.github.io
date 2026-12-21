@@ -1,3 +1,4 @@
+import { piston } from './field.mjs';
 // A harmonic transfer coefficient is independent of the drive. During motion
 // cache it per voxel, then only multiply by the current complex drive vector.
 const period = 16384,
@@ -21,7 +22,7 @@ export function pressure(sources, [x, y, z], energy = false, basis, offset = 0, 
       axial = dx * a[3] + dy * a[4] + dz * a[5];
     if (axial <= 0 || d < 2) continue;
     const factor = axial / d,
-      amp = ((basis ? 1 : a[8]) * factor * factor * factor) / Math.max(d, 5),
+      amp = (basis ? 1 : a[8]) * (a[9] ? piston(a[6], factor) / d : factor ** 3 / Math.max(d, 5)),
       theta = d * a[6] + (basis ? 0 : a[7]);
     const index = Math.round(theta * scale);
     const r = amp * (fast ? sine[(index + period / 4) & (period - 1)] : Math.cos(theta)),
@@ -44,7 +45,18 @@ export function pressure(sources, [x, y, z], energy = false, basis, offset = 0, 
   }
   return [re, im, re * re + im * im - 1.5 * (rx * rx + ry * ry + rz * rz + ix * ix + iy * iy + iz * iz)];
 }
-export function heat({ sources, energy, u, v, o, span }, W = 144, H = 100) {
+export function averagedField(groups, point) {
+  let intensity = 0, potential = 0;
+  for (const sources of groups) {
+    const [r, i, U] = pressure(sources, point, true);
+    intensity += r * r + i * i;
+    potential += U;
+  }
+  return { rms: Math.sqrt(intensity / groups.length), potential: potential / groups.length };
+}
+export function heat({ sources, energy, u, v, o, span, slots = 1 }, W = 144, H = 100) {
+  const stride = sources.length / slots;
+  const groups = Array.from({ length: slots }, (_, i) => sources.slice(i * stride, (i + 1) * stride));
   const data = [];
   let max = 0,
     low = Infinity,
@@ -55,8 +67,9 @@ export function heat({ sources, energy, u, v, o, span }, W = 144, H = 100) {
       const x = span * ((i + 0.5) / W - 0.5),
         y = (span * (H / 2 - j - 0.5)) / W;
       const p = o.map((q, k) => q + u[k] * x + v[k] * y);
-      const [r, q, U] = pressure(sources, p, energy),
-        m = energy ? U : Math.hypot(r, q);
+      const [r, q, U] = slots === 1 ? pressure(sources, p, energy) : [0, 0, 0];
+      const avg = slots > 1 && averagedField(groups, p);
+      const m = energy ? (avg ? avg.potential : U) : (avg ? avg.rms : Math.hypot(r, q));
       if (m < low) {
         low = m;
         minIndex = data.length;
@@ -77,7 +90,7 @@ export function volume(
   samples = new Float32Array(2 * n ** 3),
 ) {
   const stride = 2 * sources.length;
-  const key = reuse && JSON.stringify([box, n, sources.map((a) => a.slice(0, 7))]);
+  const key = reuse && JSON.stringify([box, n, sources.map((a) => [...a.slice(0, 7), a[9]])]);
   const build = reuse && key !== cache?.key;
   if (build) cache = { key, basis: new Float32Array(n ** 3 * stride) };
   const drive = sources.flatMap((a) => [Math.cos(a[7]) * a[8], Math.sin(a[7]) * a[8]]);
@@ -126,7 +139,7 @@ export function volume(
   return { n, box, voxels, peak };
 }
 
-// A standalone module: worker imports are not subject to the document import map.
+// Optional CPU reference worker (not used by the WebGPU page).
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
   let refine;
   self.onmessage = ({ data }) => {

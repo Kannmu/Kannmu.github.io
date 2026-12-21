@@ -11,6 +11,10 @@ import {
   neutral,
   formulas,
   rawFrame,
+  dynamicTrapFrames,
+  trapMode,
+  trapPoint,
+  phasePairs,
   jointFocus,
   physical,
   wavelength,
@@ -29,7 +33,7 @@ import {
 import { OP, bytes, guard, medium, node, direct, encodeTrims } from './protocol.mjs';
 import { Session, connect, poll, configure, synchronize, readTrims } from './session.mjs';
 import { controls, access, scene, preset } from './controls.mjs';
-import { sample, trackCenter, buildPath, readPath, apertureAt, options } from './path.mjs';
+import { sample, trackCenter, buildPath, readPath, apertureAt, options, dynamicRoute, TrapMotion } from './path.mjs';
 import { workspace } from './workspace.mjs';
 import { scope, waterfall } from './view.mjs';
 import { analyze, simulatedCapture, AudioSource } from './signal.mjs';
@@ -98,7 +102,8 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
         if (task) void halt(false);
         return;
       }
-      if (session.running) void halt(false);
+      if (session.tweezers) session.tweezers.follow();
+      else if (session.running) void halt(false);
       else if (!btn('preview').disabled) btn('preview').click();
     },
   });
@@ -115,7 +120,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     measurement,
     task = false;
   let drawing = [],
-    parked,
+    parked, route, simulation,
     previousRate = s.rate,
     ramp = 0,
     previewAudio = new AudioSource();
@@ -172,7 +177,18 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       el('transmit').disabled = task;
       btn('points').disabled = !cloud().length;
     }
-    btn('run').lastChild.textContent = session.running
+    const driver = session.tweezers;
+    if (btn('lock')) {
+      btn('lock').disabled = !session.running || driver?.stage !== 'catch';
+      btn('track').disabled = driver?.stage !== 'track' || !route;
+      btn('hover').disabled = driver?.stage !== 'track';
+      field('b.speed').disabled = !!driver;
+      for (const k of ['maxSpeed', 'maxAccel', 'workMaster'])
+        field('s.' + k).disabled = driver?.stage === 'lock';
+    }
+    if (driver) btn('run').disabled = true;
+    btn('stop').lastChild.textContent = s.mode === 'tweezers' ? t('Release', '释放停发') : t('Stop', '停发');
+    btn('run').lastChild.textContent = s.mode === 'tweezers' ? t('Catch', '捕获') : session.running
       ? t('Apply & restart', '重新运行')
       : t('Run on device', '实机运行');
     // A paused viewport must not suggest that resident output is paused.
@@ -273,8 +289,10 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
   function rebuild() {
     formulas(s);
     path = buildPath(s);
+    route = s.mode === 'tweezers' ? dynamicRoute(s, path) : null;
     const distance = path.reduce((d, p, i) => d + (s.hold && !i ? 0 : length(sub(p.p, path.at(i - 1).p))), 0);
     s.frequency = 1e6 / s.stepUs / Math.max(1, s.nodes - Number(s.hold));
+    if (s.mode === 'tweezers') s.frequency = route ? 1 / route.duration : 0;
     s.velocity = (s.frequency * distance) / 1000;
     refresh('s.frequency', 's.velocity', 's.stepUs');
     dirty = true;
@@ -309,6 +327,8 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     dirty = true;
   }
   const loc = (at = time) => {
+    if (s.mode === 'tweezers') return session.tweezers?.location ?? simulation?.location ??
+      { amp: 128, p: s.center, rgb: illumination(s, 0, 128, 0) };
     const p = sample(path, s, at);
     if (s.engine === 'env') {
       const a = session.running ? session.audio : previewAudio;
@@ -323,11 +343,21 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     return p;
   };
   const driveChanged = () => {
+    if (s.mode === 'tweezers') {
+      session.tweezers?.follow();
+      simulation?.hover();
+      return;
+    }
     if (session.running) void session.live(s, loc(), time, true);
   };
   function change(e) {
     const k = e.dataset.key;
     if (!k) return;
+    if (k === 's.workMaster' && Number(e.value) > 154) {
+      alert(t('Master capped at 154 (≈30% duty). Higher drive risks nonlinear shocks and phase reversal overshoot.',
+        '工作增益上限为 154（约 30% 占空比）。过高会产生非线性激波或倒相过冲。'));
+      e.value = 154;
+    }
     if (!e.checkValidity() || e.value === '') {
       e.reportValidity();
       e.value = access(ctx, k);
@@ -346,6 +376,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       (head === 's' &&
         parts.length === 0 &&
         [
+          'average', 'envelope', 'slot',
           'slice',
           'span',
           'offset',
@@ -373,7 +404,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
         if (value !== '3D') ui.reset();
         else view.tool = 'orbit';
         render(k);
-      } else if (k === 's.field' || k === 's.section') {
+      } else if (k === 's.field' || k === 's.section' || k === 's.envelope') {
         ui.render();
         field(k).focus({ preventScroll: true });
       }
@@ -398,6 +429,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       scanId++;
       previewAudio.close();
       scene(s, value);
+      simulation = parked = null;
       depth = null;
       previewAudio.reset();
       local.open = {};
@@ -409,6 +441,20 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       if (value === 'depth') ui.show('');
       selectTx(0);
       notify('');
+    }
+    if (s.mode === 'tweezers') {
+      if (k.startsWith('s.center')) {
+        s.center = trapPoint(s.center);
+        e.value = s.center[key];
+        updateXYZ();
+      }
+      if (k === 's.trap') s.slot = 0;
+      if (head === 's' && k !== 's.workMaster' && k !== 's.mode') {
+        const retime = !['s.trap', 's.hz'].includes(k);
+        const driver = session.tweezers;
+        if (driver?.motion.route && (retime || driver.resident || driver.upload)) driver.follow();
+        if (retime) simulation = null;
+      }
     }
     if (k === 's.segments') while (s.segmentColors.length < s.segments) s.segmentColors.push(s.color);
     if (k === 's.preset') {
@@ -498,6 +544,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       [
         's.mode',
         's.preset',
+        's.trap',
         's.engine',
         's.beam',
         's.layout',
@@ -521,6 +568,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     if (k === 's.engine' && s.engine === 'phaseSeq')
       notify(t('PHASE frames use level 128.', 'PHASE 序列使用统一电平 128。'));
     if (k.startsWith('s.center') || k.startsWith('s.angles') || k === 's.rate') driveChanged();
+    if (s.mode === 'tweezers') return;
     if (session.running && session.active.includes(b) && ['b.master', 'b.steps', 'b.brightness'].includes(k))
       void b.link.send(OP.GUARD, guard(b)).catch(fail);
     if (
@@ -552,6 +600,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     true,
   );
   async function halt(hard) {
+    simulation = null;
     playing = false;
     task = false;
     scanId++;
@@ -794,7 +843,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
         break;
       case 'addBoard':
         boards.push(board(boards.length));
-        if (s.mode === 'depth') {
+        if (['depth', 'tweezers'].includes(s.mode)) {
           topology();
           return useBoard(boards.length - 1);
         }
@@ -811,6 +860,13 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
           return useBoard(0);
         }
         break;
+      case 'lock':
+        return session.tweezers?.lock();
+      case 'hover':
+        return session.tweezers?.follow();
+      case 'track':
+        rebuild();
+        return session.tweezers?.follow(route);
       case 'preview':
         playing = !playing;
         view.updated = true;
@@ -835,6 +891,12 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
           (!session.running || !s.engine.endsWith('Seq') || session.engine !== s.engine || s.wait)
         )
           throw Error('SEQ_PLAY ?');
+        if (s.mode === 'tweezers') {
+          if (session.active.length) return;
+          playing = false;
+          simulation = null;
+          time = 0;
+        }
         if (session.running && id === 'run') {
           const epoch = session.epoch;
           await halt(true);
@@ -847,6 +909,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
         if (session.running) {
           time = id === 'swap' && s.keep ? fraction * session.period : 0;
           playing = true;
+          if (session.tweezers) ui.show('settings');
           tracked = null;
           last = performance.now();
         }
@@ -953,16 +1016,11 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
         break;
       case 'park':
       case 'recall': {
-        const token = ++scanId,
-          from = s.center.slice(),
-          to = id === 'park' ? [0, 0, 25] : (parked ?? [0, 0, 55]);
-        if (id === 'park') parked = from;
-        for (let i = 1; i <= 30 && token === scanId; i++) {
-          s.center = add(from, mul(sub(to, from), 0.5 - 0.5 * Math.cos((Math.PI * i) / 30)));
-          updateXYZ();
-          driveChanged();
-          await sleep(16);
-        }
+        if (id === 'park') parked = s.center.slice();
+        s.center = id === 'park' ? [0, 0, 35] : parked ?? [0, 0, 45];
+        updateXYZ();
+        rebuild();
+        driveChanged();
         return;
       }
       case 'draw':
@@ -1183,6 +1241,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       }
     } else {
       s.center = p.map((v) => round(v, 5));
+      if (s.mode === 'tweezers') s.center = trapPoint(s.center);
       s.offset = 0;
       refresh('s.offset');
       updateXYZ();
@@ -1393,7 +1452,16 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       if (dirty || view.updated) drawDepth();
       return;
     }
-    if (s.pad) gamepad(dt);
+    const dynamic = s.mode === 'tweezers', driver = session.tweezers;
+    if (dynamic && playing && !driver) {
+      if (!simulation) {
+        simulation = new TrapMotion(s);
+        simulation.follow(dynamicRoute(s, path));
+      }
+      for (let remaining = Math.min(0.1, dt); remaining > 0; remaining -= 1 / 60)
+        simulation.advance(remaining);
+    }
+    if (s.pad && !dynamic) gamepad(dt);
     if (playing && !session.active.some((v) => v.armed)) {
       previousRate = ramp > 0 ? previousRate + (s.rate - previousRate) * Math.min(1, dt / ramp) : s.rate;
       ramp -= dt;
@@ -1407,6 +1475,8 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       if (s.path === 'clock' && clockSecond !== Math.floor(Date.now() / 1000)) {
         clockSecond = Math.floor(Date.now() / 1000);
         rebuild();
+        const motion = driver?.motion ?? simulation;
+        if (dynamic && motion?.route) motion.nextLoop = route;
       }
     }
     const b = current(),
@@ -1431,10 +1501,27 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     const resident = ['rawSeq', 'phaseSeq'].includes(s.engine);
     const joint = resident ? null : jointFocus(s, visible, location);
     const entries = boards.map((v) => {
+      if (dynamic) {
+        if (v !== b) return { b: v };
+        const mode = driver?.mode ?? trapMode(s.trap, location.p);
+        const cycle = dynamicTrapFrames(mode, v, location.p).map(phasePairs);
+        const master = driver?.master ?? s.workMaster;
+        const slots = cycle.map((raw) => physical(raw, { ...v, master }, s));
+        const index = Math.floor(time * 2) % slots.length;
+        return { b: v, slots, raw: cycle[index], frame: slots[index] };
+      }
       const raw = resident ? apertureAt(s, v, path, time, visible) : rawFrame(s, v, location, time, joint);
       return { b: v, raw, frame: physical(raw, v, s, s.mode === 'cal' ? v.draft : v.trims, location.amp) };
     });
-    const { frame, raw } = entries[local.board];
+    const { frame, raw, slots } = entries[local.board];
+    if (dynamic) {
+      const stage = !driver ? t('Preview', '预览') : driver.stage === 'catch' ? t('Catch', '捕获')
+        : driver.stage === 'lock' ? t('Lock', '锁紧') : driver.resident ? t('On board', '片上常驻')
+        : driver.motion.route ? t('Track · USB', '轨迹 · USB') : t('Hover', '悬停');
+      const fallback = s.trap === 'vortexBottle' && location.p[2] > 48;
+      set('trap', `${stage}  /  ${slots.length} × ${1e6 / s.hz} μs  /  ${driver?.master ?? s.workMaster}` +
+        (fallback ? t('  Z > 48: alternating vortex', '  Z > 48：交替涡旋') : ''));
+    }
     if (dirty || view.updated || playing) {
       view.draw(
         s,
@@ -1454,9 +1541,9 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       'probe',
       `us_tx[${idx}]   ${b.profile.coordinates[idx].join(' / ')} µm\nφ ${raw[idx][0]} → ${frame[idx][0]}   PWM ${frame[idx][1]} / 128\nΔφ ${tr.phase}   G ${tr.gain}   ${tr.enabled ? 'ON' : 'OFF'}   ${t('Echo', '回波')} ${b.cal?.amplitude[idx] ?? '—'}`,
     );
-    set('count', `${frame.filter((v) => v[1]).length} / 84`);
-    const hz =
-      s.engine === 'env' && s.mode !== 'audio'
+    const slot = slots ? `TDM ${1 + Math.floor(time * 2) % slots.length}/${slots.length}   ` : '';
+    set('count', `${slot}${frame.filter((v) => v[1]).length} / 84`);
+    const hz = dynamic ? s.hz : s.engine === 'env' && s.mode !== 'audio'
         ? s.amHz
         : s.engine === 'env'
           ? s.output
@@ -1495,12 +1582,17 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
   }
   setInterval(() => {
     for (const b of linked()) {
+      const driver = session.tweezers;
+      if (driver?.b === b && (driver.inFlight || (driver.resident && el('device').hidden))) continue;
       if (b.polling || session.busy || (s.mode === 'depth' && task && current() === b)) continue;
       const epoch = session.epoch,
         prev = b.profile.generation;
       poll(b).then(
         () => {
+          if (session.tweezers && epoch === session.epoch && session.active.includes(b) && b.status.faults)
+            session.fail(epoch, Error(`FAULT ${b.status.faults}`));
           if (b.profile.generation !== prev) {
+            if (session.tweezers?.resident) session.tweezers.follow();
             dirty = true;
             if (b === current()) {
               selectTx(local.index);

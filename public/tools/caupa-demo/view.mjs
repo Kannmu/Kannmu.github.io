@@ -71,6 +71,7 @@ function ruler(c, s, map, scale, step, w, h, u, v, o) {
     c.fillStyle = '#dce7eab8';
   }
   c.restore();
+  if (s.mode === 'tweezers') return; // keep the axial well unobstructed
   const boardOrigin = o;
   const end = add(boardOrigin, [0, 0, Math.max(step * 5, 10)]);
   const a = map(boardOrigin), b = map(end);
@@ -120,6 +121,7 @@ export function emitters(s, entries, includeSilent = false) {
       // the inverse transmitter lag, even when bypassed or previewing a draft.
       const acoustic = phase(ph - b.trims.channels[i].phase);
       const q = [...tx[i], ...normal, k, (acoustic * tau) / 256, Math.sin((l * Math.PI) / 256)];
+      if (s.mode === 'tweezers') q.push(1); // piston directivity in the CPU reference
       sources.push(q);
       if (s.layout === 'down') sources.push(q.map((v, j) => (j === 2 || j === 5 ? -v : v)));
     });
@@ -260,12 +262,12 @@ export class View {
         this.fit = { measure, span: this.camera.span };
       }
     } else {
-      const p = focus ? s.center : center;
+      const p = focus || s.mode === 'tweezers' ? s.center : center;
       this.pan = [
         s.slice === 'YZ' ? p[1] : p[0],
         s.slice === 'XY' ? p[1] : p[2],
       ];
-      if (!focus) s.span = Math.max(148, ((extent + 64) * w) / h);
+      if (!focus) s.span = s.mode === 'tweezers' ? Math.max(56, 44 * w / h) : Math.max(148, ((extent + 64) * w) / h);
       s.offset = 0;
     }
     this.updated = true;
@@ -291,11 +293,16 @@ export class View {
   solve(s, entries, loc, t, w, h) {
     const orbit = s.slice === '3D';
     const hidden = orbit && !s.fieldVisible;
-    const sources = hidden ? [] : emitters(s, entries);
+    const cycle = !hidden && entries[0]?.slots;
+    const average = orbit ? s.envelope && s.field !== 'phase' : s.average && ['potential', 'force'].includes(s.field);
+    const frames = cycle && (average ? cycle : [cycle[s.slot % cycle.length]]);
+    const sources = hidden ? [] : frames
+      ? frames.flatMap((frame) => emitters(s, [{ b: entries[0].b, frame }]))
+      : emitters(s, entries);
     // Relative plots are invariant to a common nonzero gain (e.g. AM).
     const peak = sources.reduce((v, a) => Math.max(v, a[8]), 0);
     if (peak) for (const a of sources) a[8] /= peak;
-    const [u, v, o] = axes(s, this.pan);
+    const [u, v, o] = axes(cycle ? { ...s, center: loc.p } : s, this.pan);
     const W = Math.max(1, Math.round(Math.min(256, (w / h) * 240)));
     const input = orbit
       ? { sources, box: fieldBox(s, entries, loc, t), n: hidden ? 1 : 49 }
@@ -309,11 +316,13 @@ export class View {
           W,
           H: Math.max(1, Math.round((W * h) / w)),
         };
+    input.slots = frames ? frames.length : 1;
+    input.piston = !!cycle;
     // Rotating the camera and changing display layers reuse the pressure texture.
     const prev = this.computeInput;
     const same = (a, b) => a.every((v, i) => v === b[i]);
     if (
-      prev && input.n === prev.n &&
+      prev && input.n === prev.n && input.slots === prev.slots && input.piston === prev.piston &&
       (orbit
         ? same(input.box.min, prev.box.min) && same(input.box.size, prev.box.size)
         : input.energy === prev.energy && input.span === prev.span && input.W === prev.W && input.H === prev.H &&
@@ -561,7 +570,9 @@ export class View {
       for (let i = 0; i < points.length; i++) {
         const q = points[i];
         if ((!i && s.hold) || (q.jump && s.blank)) continue;
-        const age = (wrap(((t * 1e6) / s.stepUs - q.at) / period) * period * s.stepUs) / 1e6;
+        const age = s.mode === 'tweezers'
+          ? loc.index == null ? Infinity : wrap((loc.index - q.at) / period) / s.frequency
+          : (wrap(((t * 1e6) / s.stepUs - q.at) / period) * period * s.stepUs) / 1e6;
         const alpha = !t ? 1 : Math.max(0, 1 - age / (0.065 * s.rate || 1e-12));
         if (s.pov && alpha) {
           c.shadowColor = `rgb(${q.rgb})`;

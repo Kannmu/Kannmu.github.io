@@ -174,7 +174,7 @@ struct ComputeUniforms {
   axisU: vec3f, _pad3: f32,
   axisV: vec3f, span: f32,
   dimensions: vec3u, energy: u32,
-  sourceCount: u32,
+  sourceCount: u32, slots: u32, piston: u32,
 };
 @group(0) @binding(0) var<uniform> u: ComputeUniforms;
 @group(0) @binding(1) var<storage, read> sources: array<Source>;
@@ -192,32 +192,41 @@ fn samplePoint(id: vec3u) -> vec3f {
 fn main(@builtin(global_invocation_id) id: vec3u) {
   if (any(id >= u.dimensions)) { return; }
   let p = samplePoint(id);
-  var re = 0.;
-  var im = 0.;
-  var rx = 0.; var ry = 0.; var rz = 0.;
-  var ix = 0.; var iy = 0.; var iz = 0.;
-  for (var j = 0u; j < u.sourceCount; j++) {
-    let a = sources[j];
-    let delta = p - a.position;
-    let distance = length(delta);
-    let axial = dot(delta, a.normal);
-    if (axial <= 0. || distance < 2.) { continue; }
-    let factor = axial / distance;
-    let amp = a.amplitude * factor * factor * factor / max(distance, 5.);
-    let theta = distance * a.k + a.phase;
-    let real = amp * cos(theta);
-    let imag = amp * sin(theta);
-    re += real;
-    im += imag;
-    if (u.energy != 0u) {
-      rx += real * delta.x / distance; ry += real * delta.y / distance; rz += real * delta.z / distance;
-      ix += imag * delta.x / distance; iy += imag * delta.y / distance; iz += imag * delta.z / distance;
+  var sum = 0.;
+  var phase = vec2f(0.);
+  for (var slot = 0u; slot < u.slots; slot++) {
+    var pressure = vec2f(0.);
+    var vr = vec3f(0.); var vi = vec3f(0.);
+    for (var j = 0u; j < u.sourceCount; j++) {
+      let a = sources[slot * u.sourceCount + j];
+      let delta = p - a.position;
+      let distance = length(delta);
+      let axial = dot(delta, a.normal);
+      if (axial <= 0. || distance < 2.) { continue; }
+      let factor = axial / distance;
+      var response = factor * factor * factor / max(distance, 5.);
+      if (u.piston != 0u) {
+        let x = -5.0625 * a.k * a.k * max(0., 1. - factor * factor);
+        var d = 1.;
+        for (var n = 13; n > 0; n--) { d = 1. + x * d / f32(n * (n + 1)); }
+        response = max(d, 0.) / distance;
+      }
+      let theta = distance * a.k + a.phase;
+      let wave = a.amplitude * response * vec2f(cos(theta), sin(theta));
+      pressure += wave;
+      if (u.energy != 0u) {
+        vr += wave.x * delta / distance;
+        vi += wave.y * delta / distance;
+      }
     }
+    // Sum energies, not complex pressures. The fragment gradient is taken
+    // only after averaging, with one common normalization for the whole field.
+    sum += dot(pressure, pressure) - 1.5 * (dot(vr, vr) + dot(vi, vi));
+    if (u.slots == 1u) { phase = pressure / max(1e-8, length(pressure)); }
   }
-  var magnitude = sqrt(re * re + im * im);
-  if (u.energy != 0u) { magnitude = re * re + im * im - 1.5 * (rx * rx + ry * ry + rz * rz + ix * ix + iy * iy + iz * iz); }
-  let phaseLength = select(max(1e-8, magnitude), 1., u.energy != 0u);
-  textureStore(outputField, id, vec4f(magnitude, re / phaseLength, im / phaseLength, 1.));
+  var magnitude = sum / f32(u.slots);
+  if (u.energy == 0u) { magnitude = sqrt(max(0., magnitude)); }
+  textureStore(outputField, id, vec4f(magnitude, phase, 1.));
   if (magnitude > 0.) { atomicMax(&peak[0], bitcast<u32>(magnitude)); }
   if (magnitude < 0.) { atomicMax(&peak[1], bitcast<u32>(-magnitude)); }
 }`;
@@ -282,7 +291,7 @@ function hardwareInstances(s, entries, loc) {
     });
     for (const [x, y] of microphones) part(world([x, y, .2]), 1.8, 1, 1, metal);
     const gains = (s.mode === 'cal' ? b.draft : b.trims).rgb;
-    const light = (b.independent ? illumination({ ...s, color: b.color, paint: 'fixed' }, 0, 128, 0) : loc.rgb)
+    const light = (b.independent && s.mode !== 'tweezers' ? illumination({ ...s, color: b.color, paint: 'fixed' }, 0, 128, 0) : loc.rgb)
       .map((v, i) => byte((v * gains[i] * b.brightness) / 65025) / 255);
     for (const x of [-1, 1]) for (const y of [-1, 1]) part(world([33 * x, 33 * y, 7.2]), 1.25, 1, 0, light);
   }
@@ -309,7 +318,9 @@ function computeUniformData(input, dimensions) {
   f[19] = input.span ?? 1;
   u.set(dimensions, 20);
   u[23] = input.energy ? 1 : 0;
-  u[24] = input.sources.length;
+  u[25] = input.slots ?? 1;
+  u[24] = input.sources.length / u[25];
+  u[26] = +!!input.piston;
   return bytes;
 }
 
@@ -330,9 +341,10 @@ function fieldUniformData(cam, s, t, pitch, width, height, box) {
       f[35] = s.center[axis] + s.cutOffset;
     }
   }
-  f[29] = s.travel ? tau * (t % 1) : 0;
+  const travel = s.travel && !(box && s.mode === 'tweezers' && s.envelope && s.field !== 'phase');
+  f[29] = travel ? tau * (t % 1) : 0;
   u[36] = ['db', 'linear', 'phase', 'potential', 'force'].indexOf(s.field);
-  u[37] = +s.travel | (+s.gridVisible << 1) | (+(box ? s.surfaces : s.iso) << 2) | (box ? 0 : 8);
+  u[37] = +travel | (+s.gridVisible << 1) | (+(box ? s.surfaces : s.iso) << 2) | (box ? 0 : 8);
   return bytes;
 }
 

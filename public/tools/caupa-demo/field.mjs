@@ -409,7 +409,59 @@ export function jointFocus(s, boards, location) {
     active.map((b, i) => [b, values.slice(84 * i, 84 * (i + 1)).map(([a, l]) => [a + (b.bias * tau) / 256, l])]),
   );
 }
+// World mm from the emitting face. Only pose.local adds the microphone offset.
+export function trapPoint([x, y, z]) {
+  if (![x, y, z].every(Number.isFinite)) throw RangeError('XYZ');
+  const scale = 22 / Math.max(22, Math.hypot(x, y));
+  return [x * scale, y * scale, clamp(z, 28, 60)];
+}
+export const trapMode = (mode, p) => mode === 'vortexBottle' && p[2] > 48 ? 'altVortex' : mode;
+export const trapMaster = (value) => Math.round(clamp(value, 40, 154));
+
+// 2 J1(u)/u = sum (-u²/4)^n / (n! (n+1)!). u <= 5.66 over the MEDIUM range.
+export function piston(k, cosine) {
+  const x = -((k * 4.5) ** 2) * Math.max(0, 1 - cosine * cosine) / 4;
+  if (x > -2.5e-9) return 1;
+  let d = 1;
+  for (let n = 13; n > 0; n--) d = 1 + x * d / (n * (n + 1));
+  return Math.max(0, d);
+}
+export function equalFluxWeights(b, worldPos) {
+  const q = pose(b).local(worldPos), k = tau / wavelength(b.speed);
+  const channels = b.profile.coordinates.map((r, i) => {
+    const [x, y, z] = mul(r, 0.001);
+    const dz = q[2] - z, d = Math.hypot(q[0] - x, q[1] - y, dz);
+    const c = b.trims.channels[i], cosine = dz / (d || 1);
+    const w = c.enabled && dz > 0 ? c.gain / 255 * piston(k, cosine) / d : 0;
+    return { i, w, d, cosine, alpha: Math.atan2(y - q[1], x - q[0]), delay: -k * d / tau };
+  });
+  const active = channels.filter((c) => c.w > 0);
+  const total = active.reduce((sum, c) => sum + c.w, 0);
+  return { channels, active, total };
+}
+const signatures = { catch: [2, -2], altVortex: [1, -1], vortexBottle: [1, 0, -1, 0] };
+export function dynamicTrapFrames(mode, b, worldPos) {
+  const { active, total } = equalFluxWeights(b, worldPos);
+  const slots = signatures[mode];
+  const frames = slots.map(() => new Uint8Array(84));
+  // Midpoints in turns. Do not apply phase trims here: SEQ/CALIBRATED owns them.
+  const distribute = (compare, assign) => {
+    let sum = 0;
+    for (const c of active.sort(compare)) {
+      assign(c, (sum + c.w / 2) / total);
+      sum += c.w;
+    }
+  };
+  distribute((a, b) => a.alpha - b.alpha, (c, u) => { c.turn = u; });
+  if (slots.length === 4)
+    distribute((a, b) => b.cosine - a.cosine, (c, u) => { c.bottle = u < 0.5 ? 0 : 0.5; });
+  for (const c of active)
+    slots.forEach((l, j) => { frames[j][c.i] = phase(256 * (c.delay + (l ? l * c.turn : c.bottle))); });
+  return frames;
+}
+export const phasePairs = (frame) => Array.from(frame, (p) => [p, 128]);
 export function rawFrame(s, b, location, t, joint) {
+  if (s.mode === 'tweezers') return phasePairs(dynamicTrapFrames(trapMode(s.trap, location.p), b, location.p)[0]);
   const coords = b.profile.coordinates.map((p) => mul(p, 0.001)),
     k = tau / wavelength(b.speed),
     src = targets(s, location, b);
