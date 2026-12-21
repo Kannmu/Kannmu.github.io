@@ -1,5 +1,5 @@
 import { fft } from '../shared/fft.mjs';
-import { amplitude, tau, byte, wrap, wavelength, microphones, centerMic } from './field.mjs';
+import { amplitude, tau, byte, wrap, nominalHz, wavelength, microphones, centerMic } from './field.mjs';
 
 // Audio clock and filter history persist across ENV_FEED packet boundaries.
 export class AudioSource {
@@ -175,7 +175,8 @@ export function unpack(b, baseband) {
   );
 }
 export class Capture {
-  constructor(s) {
+  constructor(s, carrier = nominalHz) {
+    this.carrier = carrier;
     this.config = {
       start: s.start,
       step: s.step,
@@ -221,14 +222,16 @@ export class Capture {
         'width',
         'gap',
         ...(baseband ? ['D0', 'D1', 'D2', 'D3'] : ['I0', 'I1', 'I2', 'I3', 'Q0', 'Q1', 'Q2', 'Q3']),
+        'carrier_hz',
       ],
       ...this.rows.map((row, i) => [
         this.first + i,
         this.origin,
-        this.origin + 25 * (continuous ? (this.first + i) * width : start + i * step),
+        this.origin + (1e6 / this.carrier) * (continuous ? (this.first + i) * width : start + i * step),
         width,
         +!!this.broken,
         ...row,
+        this.carrier,
       ]),
     ];
   }
@@ -295,7 +298,7 @@ function arrivals(rows, traces, peaks, config, lambda, coherent) {
 }
 // For a single TX facing a parallel plane, each RX sees the image of that TX.
 // Use the leading half-height crossing, not the pulse-duration-dependent peak.
-function mirrorRange({ tx, config: { start, step, width } }, traces, peaks, speed) {
+function mirrorRange({ tx, carrier, config: { start, step, width } }, traces, peaks, speed) {
   const heights = [];
   const floor = Math.max(4, Math.max(...peaks) * 0.1);
   for (const [j, a] of traces.entries()) {
@@ -304,8 +307,8 @@ function mirrorRange({ tx, config: { start, step, width } }, traces, peaks, spee
     const i = a.findIndex((v) => v >= half);
     if (i < 1 || i === a.length - 1) continue;
     const g = i - 1 + (half - a[i - 1]) / (a[i] - a[i - 1]);
-    // Firmware's 95 µs t50 lag refers to the start of a 25 µs gate.
-    const us = (start + g * step + (width - 1) / 2) * 25 - 95;
+    // Firmware's 95 µs t50 lag refers to the start of a one-cycle gate.
+    const us = (start + g * step + (width - 1) / 2) * (1e6 / carrier) - 95;
     const [x, y] = microphones[j];
     const lateral = Math.hypot(tx[0] / 1000 - x, tx[1] / 1000 - y);
     const path = us * speed / 1000;
@@ -332,7 +335,7 @@ export function analyze(c, speed, N = 512, ch = 0, coherent = false, background)
   if (baseband) return result;
   const iq = rows.map((r) => [r[ch], r[ch + 4]]);
   const phases = iq.map(([i, q]) => Math.atan2(q, i));
-  const lambda = wavelength(speed);
+  const lambda = wavelength(speed, c.carrier);
   let unwrap = 0;
   const displacement = phases.map((a, i) => {
     const d = i ? a - phases[i - 1] : 0;
@@ -362,23 +365,23 @@ export function analyze(c, speed, N = 512, ch = 0, coherent = false, background)
     );
     const peak = power.indexOf(Math.max(...power));
     result.power = [...power.slice(N / 2), ...power.slice(0, N / 2)];
-    result.doppler = ((peak >= N / 2 ? peak - N : peak) * 40000) / (width * N);
+    result.doppler = ((peak >= N / 2 ? peak - N : peak) * c.carrier) / (width * N);
     result.velocity = (result.doppler * lambda) / 2000;
   }
   return result;
 }
 export function simulatedCapture(s, b, t) {
-  const cap = new Capture(s),
+  const cap = new Capture(s, b.profile.carrier),
     n = s.continuous ? s.fft : s.count,
     distance = s.layout === 'down' ? s.height : s.center[2];
   const [x, y] = s.layout === 'down' ? [0, 0] : s.center;
-  const lambda = wavelength(b.speed);
+  const lambda = wavelength(b.speed, b.profile.carrier);
   const delays = microphones.map(
     ([a, d]) => (Math.hypot(x, y, distance) + Math.hypot(x - a, y - d, distance + 7)) / lambda,
   );
   const gain = s.gridPoint ? Math.exp(-((x * x + y * y) / Math.max(1, s.extent ** 2))) : 1;
   for (let i = 0; i < n; i++) {
-    const time = t + (i * s.width) / 40000;
+    const time = t + (i * s.width) / cap.carrier;
     cap.rows.push(
       Array.from({ length: s.baseband ? 4 : 8 }, (_, j) => {
         const delay = delays[j % 4];

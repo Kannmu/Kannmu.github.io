@@ -24,13 +24,14 @@ function codes(b, level) {
 
 export function depthPlan(b) {
   if (!(b.speed >= 200 && b.speed <= 500)) throw RangeError('200–500 m/s');
-  const metres = wavelength(b.speed) / 2000;
+  const { carrier } = b.profile;
+  const metres = wavelength(b.speed, b.profile.carrier) / 2000;
   const tx = b.profile.coordinates.map(([x, y, z]) => [x * 1e-6, y * 1e-6, z * 1e-6 - 0.007]);
   function band(near, far, level, pulse) {
-    const count = 64, lag = pulse / 2 + 95 / 25;
+    const count = 64, lag = pulse / 2 + 95e-6 * carrier;
     const width = Math.ceil((far - near) / ((count - 2) * metres));
     const start = Math.max(0, Math.round((near + 0.0035) / metres + lag - 1.5 * width));
-    const gates = { start, step: width, width, count, pulse,
+    const gates = { start, step: width, width, count, pulse, carrier,
       continuous: false, wait: false, baseband: false, calibrated: true, linear: false };
     const frames = codes(b, level);
     // RAW playback adds the saved phase trims once. Only the corresponding

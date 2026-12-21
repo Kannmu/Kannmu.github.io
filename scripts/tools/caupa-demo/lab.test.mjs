@@ -22,6 +22,8 @@ import {
 } from '../../../public/tools/caupa-demo/protocol.mjs';
 import {
   source,
+  wavelength,
+  envelopeRate,
   participants,
   activeSources,
   jointFocus,
@@ -157,6 +159,7 @@ test('Web Serial loopback: handshake is read-only, rejects failed ACK, separates
           { 1: desc(), 2: new Uint8Array(28), 5: new Uint8Array(32), 98: encodeTrims(neutral()) }[op],
         );
         if (op === OP.RGB) response[3] = 2;
+        if (op === OP.RES_STATUS) response[3] = 6; // legacy v8
         if (op === OP.STATUS) reader.enqueue(packet(OP.MIC_DATA, 0, new Uint8Array(12)));
         reader.enqueue(response.slice(0, 4));
         reader.enqueue(response.slice(4));
@@ -170,7 +173,7 @@ test('Web Serial loopback: handshake is read-only, rejects failed ACK, separates
     () => {},
   );
   assert.equal((await link.open()).profile.speed, 343);
-  assert.deepEqual(seen, [1, 98, 2, 5]);
+  assert.deepEqual(seen, [1, 98, 2, 5, 101]);
   assert.equal(stream.length, 1);
   await assert.rejects(link.send(OP.RGB), /BUSY/);
   await link.send(OP.RGB, bytes(), NO_ACK);
@@ -815,6 +818,7 @@ test('EEPROM generation, not a CAL_STATUS race or just a browser job, controls t
   b.link.send = async (op) => {
     if (op === OP.STATUS) return { mode: 0, link: 1, generation, state };
     if (op === OP.CAL_STATUS) return { state };
+    if (op === OP.DESCRIBE) return { ...b.profile, generation };
     if (op === OP.CAL_READ) {
       reads++;
       const trims = neutral();
@@ -873,4 +877,71 @@ test('single-TX mirror distance uses the leading edge and TX offset, not pulse p
   assert.ok(m.tof > 800);
   for (const row of cap.rows) row[0] = 0;
   assert.equal(analyze(cap, 343).distance, undefined);
+});
+
+test('measured carrier follows DESCRIBE through phase, pressure, range, spectrum and timestamps', () => {
+  const b = board(), s = defaults(), d = desc();
+  const set = (hz) => { d.set(u32(hz), 12); return decode(OP.DESCRIBE, d); };
+  assert.throws(() => set(35999));
+  assert.throws(() => set(44001));
+  const point = { p: [0, 0, 50], amp: 128 };
+  const initial = rawFrame(s, b, point, 0);
+  b.profile = set(38000);
+  const frame = rawFrame(s, b, point, 0);
+  assert.notDeepEqual(frame, initial);
+  close(wavelength(b.speed, b.profile.carrier), 343 / 38);
+  close(emitters(s, [{ b, frame }])[0][6], tau * 38 / 343);
+  const plan = depthPlan(b);
+  close(plan.metres, 343 / 76000);
+  close(plan.bands[0].lag, 4 + 95e-6 * 38000);
+  assert.equal(envelopeRate(b, s), 38000);
+  assert.equal(envelopeRate(b, { ...s, outputDivider: 2 }), 19000);
+  const c = new Capture({ ...s, continuous: true, width: 2 }, b.profile.carrier);
+  c.origin = 10;
+  c.rows = Array.from({ length: 64 }, (_, i) => [Math.cos(tau * i / 8), 0, 0, 0, Math.sin(tau * i / 8), 0, 0, 0]);
+  close(c.csv()[2][2], 10 + 2e6 / 38000);
+  close(analyze(c, b.speed, 64).doppler, 38000 / 16);
+});
+
+test('sweep reloads frequency and invalidates old captures; repeat peak requires no new generation', async () => {
+  const { b, session } = mock();
+  let generation = 0, hz = 40000, state = 0, starts = 0;
+  const r = new Uint8Array(32);
+  r.set([5, 100, 0, 12]);
+  r.set(u32(40450), 4);
+  r.set(u32(40450), 12);
+  new DataView(r.buffer).setFloat32(20, 43.125, true);
+  b.resonance = decode(OP.RES_STATUS, r);
+  assert.equal(b.resonance.peak, 43.125);
+  assert.equal(b.resonance.receivers, 12);
+  assert.equal(b.resonance.best, 40450);
+  b.link.send = async (op) => {
+    if (op === OP.RES_START) { starts++; state = 2; }
+    if (op === OP.STATUS) return { mode: state === 2 ? 4 : 0, link: 1, generation, state };
+    if (op === OP.RES_STATUS) return { saved: hz, state };
+    if (op === OP.DESCRIBE) return { ...b.profile, generation, carrier: hz };
+    if (op === OP.CAL_READ) return neutral();
+  };
+  b.cap = new Capture(defaults());
+  await session.calibrate(b, false, true);
+  await poll(b);
+  assert.ok(b.job && b.cap);
+  generation++; hz = 40450; state = 5;
+  await poll(b);
+  assert.equal(b.profile.carrier, hz);
+  assert.equal(b.cap, null);
+  assert.equal(b.job, null);
+  await session.calibrate(b, false, true);
+  state = 5;
+  await poll(b);
+  assert.equal(b.job, null);
+  await session.calibrate(b, false, true);
+  state = 6;
+  await assert.rejects(poll(b), /RES FAIL/);
+  assert.equal(starts, 3);
+  assert.equal(b.profile.carrier, hz);
+  const other = board(1);
+  other.link = b.link;
+  session.boards.push(other);
+  await assert.rejects(session.run({ ...defaults(), layout: 'dual' }, []), /Carrier mismatch/);
 });

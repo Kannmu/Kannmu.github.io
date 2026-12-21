@@ -29,6 +29,8 @@ export const OP = {
   CAL_STATUS: 0x61,
   CAL_READ: 0x62,
   CAL_COMMIT: 0x63,
+  RES_START: 0x64,
+  RES_STATUS: 0x65,
 };
 export const NO_ACK = 1,
   WAIT_SYNC = 2;
@@ -159,6 +161,7 @@ const sizes = {
   MIC_ORIGIN: 4,
   CAL_STATUS: 112,
   CAL_READ: 256,
+  RES_STATUS: 32,
 };
 export function decode(op, b) {
   const d = view(b),
@@ -171,7 +174,7 @@ export function decode(op, b) {
   switch (op) {
     case OP.DESCRIBE: {
       const model = new TextDecoder().decode(b.subarray(0, 8)).replace(/\0+$/, '');
-      if (model !== 'UMH-84' || h(8) !== 8 || h(10) !== 84 || u(12) !== 40000 || u(16) !== 1e6 || u(24) !== 65536)
+      if (model !== 'UMH-84' || h(8) !== 8 || h(10) !== 84 || u(12) < 36000 || u(12) > 44000 || u(16) !== 1e6 || u(24) !== 65536)
         throw Error('UMH-84 v8 ?');
       return {
         model,
@@ -217,6 +220,12 @@ export function decode(op, b) {
       };
     case OP.ENV_STATUS:
       return { buffered: u(0), fifo: h(4), started: h(6), ppm: signed(8) };
+    case OP.RES_STATUS:
+      return {
+        state: b[0], progress: b[1], quality: b[2], receivers: b[3] & 15,
+        saved: u(4), test: u(8), best: u(12),
+        score: f(16), peak: f(20), nominal: f(24), distance: f(28),
+      };
     case OP.CAL_STATUS:
       return {
         state: b[0],
@@ -275,7 +284,11 @@ export class Link {
       const trims = await this.send(OP.CAL_READ);
       const status = await this.send(OP.STATUS);
       const sync = await this.send(OP.SYNC_GET);
-      return { profile, trims, status, sync };
+      const resonance = await this.send(OP.RES_STATUS).catch((error) => {
+        if (error.code === 6) return null; // original fixed-carrier v8
+        throw error;
+      });
+      return { profile, trims, status, sync, resonance };
     } catch (e) {
       await this.close();
       throw e;

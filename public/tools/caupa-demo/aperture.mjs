@@ -11,7 +11,8 @@ function excess([x, y, z], dir, r) {
 
 // Each receiver gets its own noise estimate. A missing, stuck, clipped or
 // high-variance input must not set the detection floor for the other inputs.
-function observe(rows, { count, width }) {
+function observe(rows, { count, width, carrier }) {
+  const limit = Math.ceil(4e6 * width / carrier);
   const energy = [], noise = [], channels = [];
   for (let ch = 0; ch < 4; ch++) {
     const levels = [], gates = buffer(count), largest = buffer(count);
@@ -19,7 +20,7 @@ function observe(rows, { count, width }) {
     for (const shot of rows) {
       for (let t = 0; t < count; t++) {
         const q = shot[t], p = power(q[ch], q[ch + 4]);
-        if (Math.max(Math.abs(q[ch]), Math.abs(q[ch + 4])) >= 100 * width) clipped = true;
+        if (Math.max(Math.abs(q[ch]), Math.abs(q[ch + 4])) >= limit) clipped = true;
         levels.push(p);
         largest[t] = Math.max(largest[t], p);
         gates[t] += p / rows.length;

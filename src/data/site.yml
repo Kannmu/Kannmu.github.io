@@ -44,7 +44,7 @@ asset_versions:
   research_css: '64b50480556f'
   localized_app_css: '5693906cb6da'
   tool_header_css: '4f7062ceadbf'
-  caupa_runtime: '40ed04d2f309'
+  caupa_runtime: 'd2a03a807808'
   tool_boot_js: '367e31d670b0'
   stash_runtime: '4299eec36d94'
   text_file_merger_runtime: '2e8743621aa6'

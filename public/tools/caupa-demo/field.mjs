@@ -34,7 +34,10 @@ export const microphones = [
   [-0.004, -49.994],
 ];
 export const centerMic = 2;
-export const wavelength = (speed) => speed / 40;
+export const nominalHz = 40000;
+export const wavelength = (speed, carrier = nominalHz) => (1000 * speed) / carrier;
+export const envelopeRate = (b, s) => b.profile.carrier / s.outputDivider;
+export const sameCarrier = (boards) => boards.every((b) => b.profile.carrier === boards[0].profile.carrier);
 export const planePhase = (dir, x, y, z, k) => (dot(dir, [x, y, z - 7]) * k * 256) / tau;
 export const neutral = () => ({
   channels: Array.from({ length: 84 }, () => ({ phase: 0, gain: 255, enabled: 1 })),
@@ -43,7 +46,7 @@ export const neutral = () => ({
 export function board(i = 0) {
   const trims = neutral();
   return {
-    profile: { coordinates, carrier: 40000, timebase: 1e6, arena: 65536, generation: null },
+    profile: { coordinates, carrier: nominalHz, timebase: 1e6, arena: 65536, generation: null },
     trims,
     draft: structuredClone(trims),
     master: 255,
@@ -216,7 +219,7 @@ export function defaults() {
     dwell: 0.5,
     scanLoops: 1,
     input: 48000,
-    output: 40000,
+    outputDivider: 1,
     prebuffer: 2048,
     signal: 'sine',
     tone: 440,
@@ -393,9 +396,9 @@ function focus(weights, matrix, iterations) {
 // bias is applied afterwards so opposed arrays can deliberately form a pressure node.
 export function jointFocus(s, boards, location) {
   const active = boards.filter((b) => b.enabled);
-  if (!s.iterations || activeSources(s, location.t).length < 2 || active.length < 2) return null;
+  if (!s.iterations || activeSources(s, location.t).length < 2 || active.length < 2 || !sameCarrier(active)) return null;
   const r = rotation(s.angles);
-  const tx = active.flatMap((b) => pose(b).tx.map((p) => ({ p, k: tau / wavelength(b.speed) })));
+  const tx = active.flatMap((b) => pose(b).tx.map((p) => ({ p, k: tau / wavelength(b.speed, b.profile.carrier) })));
   const matrix = s.sources.map((q) => {
     const p = add(location.p, rotate(r, sourcePoint(q, location.t)));
     return tx.map((c) => -c.k * length(sub(p, c.p)));
@@ -427,7 +430,7 @@ export function piston(k, cosine) {
   return Math.max(0, d);
 }
 export function equalFluxWeights(b, worldPos) {
-  const q = pose(b).local(worldPos), k = tau / wavelength(b.speed);
+  const q = pose(b).local(worldPos), k = tau / wavelength(b.speed, b.profile.carrier);
   const channels = b.profile.coordinates.map((r, i) => {
     const [x, y, z] = mul(r, 0.001);
     const dz = q[2] - z, d = Math.hypot(q[0] - x, q[1] - y, dz);
@@ -463,7 +466,7 @@ export const phasePairs = (frame) => Array.from(frame, (p) => [p, 128]);
 export function rawFrame(s, b, location, t, joint) {
   if (s.mode === 'tweezers') return phasePairs(dynamicTrapFrames(trapMode(s.trap, location.p), b, location.p)[0]);
   const coords = b.profile.coordinates.map((p) => mul(p, 0.001)),
-    k = tau / wavelength(b.speed),
+    k = tau / wavelength(b.speed, b.profile.carrier),
     src = targets(s, location, b);
   const base =
     joint?.get(b) ??

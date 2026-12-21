@@ -18,6 +18,8 @@ import {
   jointFocus,
   physical,
   wavelength,
+  envelopeRate,
+  sameCarrier,
   microphones,
   centerMic,
   pose,
@@ -207,6 +209,8 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
           (['solo', 'commit', 'cal', 'sync'].includes(k) && !current().link)
         );
     }
+    if (btn('resonate')) btn('resonate').disabled = !!(calibrating || session.busy || task ||
+      !current().link || !current().resonance || current().sync?.mode);
     if (btn('calHeight')) btn('calHeight').disabled = calibrating || !canUseHeight(current());
     btn('preview').lastChild.textContent = playing ? t('Pause', '暂停') : t('Preview', '预览');
     btn('preview')
@@ -487,7 +491,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       if (s.frequency > 0)
         s.stepUs = clamp(Math.round(1e6 / s.frequency / Math.max(1, s.nodes - Number(s.hold))), 25, 1e9);
     }
-    if (['s.input', 's.output', 's.prebuffer'].includes(k) && session.running && session.engine === 'env')
+    if (['s.input', 's.outputDivider', 's.prebuffer'].includes(k) && session.running && session.engine === 'env')
       void halt(true);
     if (k === 's.signal') {
       playing = false;
@@ -796,7 +800,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
   async function action(id) {
     const b = current(),
       link = b.link;
-    if (['stop', 'hard'].includes(id)) return halt(id === 'hard');
+    if (['stop', 'hard'].includes(id)) return halt(id === 'hard' || linked().some((v) => v.job || v.status?.mode === 4));
     notify('');
     switch (id) {
       case 'depth':
@@ -932,6 +936,8 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
           s.layout = 'dual';
           topology();
         }
+        if (!sameCarrier(boards.slice(0, 2).filter((v) => v.link)))
+          throw Error(t('Phase lock requires matching carrier frequencies.', '两块板的载波频率不同，无法锁相。'));
         boards[0].syncMode = 2;
         boards[1].syncMode = 1;
         for (const v of boards.slice(0, 2)) if (v.link) await synchronize(v);
@@ -977,7 +983,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
         const phi = (Math.atan2(row[ch + 4], row[ch]) * 128) / Math.PI;
         const radial = Math.hypot(...microphones[ch]);
         b.suggested =
-          Math.round(b.trim + phi - (Math.hypot(s.gap + 7, radial) / wavelength(b.speed)) * 256) & 255;
+          Math.round(b.trim + phi - (Math.hypot(s.gap + 7, radial) / wavelength(b.speed, b.profile.carrier)) * 256) & 255;
         set('phase', `φ ${round((phi * 360) / 256)}°   Δφ / trim ≈ ${b.suggested}`);
         return;
       }
@@ -1060,8 +1066,13 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       case 'saveCal':
         downloadFile(JSON.stringify(b.draft, null, 2), 'caupa-trims.json', 'application/json');
         return;
+      case 'resonate':
       case 'cal':
       case 'commit': {
+        if (id === 'resonate' && !confirm(t(
+          `Sweep ${b.name} with ultrasound and save the verified frequency to EEPROM?`,
+          `对 ${b.name} 板发射超声扫频，通过验证后将频率写入 EEPROM？`,
+        ))) return;
         if (
           id === 'commit' &&
           !confirm(t(`Write ${b.name} trims to EEPROM?`, `将 ${b.name} 的校准表写入 EEPROM？`))
@@ -1075,7 +1086,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
         task = true;
         status();
         try {
-          await session.calibrate(b, id === 'commit');
+          await session.calibrate(b, id === 'commit', id === 'resonate');
         } finally {
           task = false;
           status();
@@ -1187,7 +1198,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
               new Uint32Array([c.first, c.origin, c.rows.length, c.config.width, +c.config.baseband]),
               Int16Array.from(c.rows.flat()),
             ]),
-            'caupa-mic.bin',
+            `caupa-mic-${c.carrier}Hz.bin`,
           );
         return;
       }
@@ -1313,7 +1324,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       cal = [];
     let lines = [
       `UMH-84 v8   84 TX   4 RX\n${b.profile.carrier / 1000} kHz   ${b.profile.timebase / 1e6} MHz   ${b.profile.arena / 1024} KiB`,
-      `${b.speed} m/s   λ/2 = ${round(wavelength(b.speed) / 2, 3)} mm`,
+      `${b.speed} m/s   λ/2 = ${round(wavelength(b.speed, b.profile.carrier) / 2, 3)} mm`,
     ];
     if (b.link && m && y) {
       lines.push(
@@ -1345,6 +1356,27 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       if (!b.job && !m.mode && m.generation === b.profile.generation)
         cal.push(m.generation ? `${t('Read', '已读取')} EEPROM Gen ${m.generation}` : t('No EEPROM trims loaded', '未加载有效 EEPROM 校准表'));
     } else lines.push(t('No live telemetry', '未连接实机'));
+    if (el('sweep')) {
+      const r = b.link && b.resonance;
+      const source = !b.link ? t('Simulation', '仿真') : !r ? t('Fixed-carrier firmware', '固件不支持扫频')
+        : r.saved ? 'EEPROM' : t('Nominal', '未标定');
+      const result = [`${b.profile.carrier} Hz   ${source}`];
+      if (r && y?.mode) result.push(t('Set PA9 to Edge first.', '请先将 PA9 设为外触发。'));
+      if (r?.state) {
+        const stages = t(['', 'Waiting', 'Coarse', 'Fine', 'Verifying', 'Verified', 'Failed', 'Writing'],
+          ['', '等待', '粗扫', '细扫', '复测', '验证通过', '失败', '写入中']);
+        result.push(`${stages[r.state]}  ${r.progress}%`);
+        if (r.distance > 0) result.push(`H ${round(r.distance, 1)} mm`);
+        if (r.test) result.push(`${r.test} Hz   ${t('Echo', '回波')} ${round(r.score)}   ${flags(r.receivers, 'RX0 RX1 RX2 RX3')}`);
+        if (r.best) result.push(`${t('Peak', '峰值')} ${r.best} Hz   ${round(r.peak)}`);
+        if (r.state === 5 && r.nominal > 0 && r.score > 0)
+          result.push(`${t('Recheck vs 40 kHz', '相对 40 kHz 复测')}   ${round(20 * Math.log10(r.score / r.nominal))} dB`);
+        if (r.quality) result.push(flags(r.quality, t('— Weak-RX Unstable-peak EEPROM Weak-signal Geometry Verification Capture/abort',
+          '— 接收覆盖不足 峰位不稳或超界 EEPROM 信号不足 反射面距离异常 复测未通过 采集失败或中止')));
+      }
+      el('sweep').value = r?.progress ?? 0;
+      set('resonance', result.join('\n'));
+    }
     if (el('progress')) el('progress').value = g?.progress ?? 0;
     set('cal', cal.join('\n'));
     set('info', lines.join('\n'));
@@ -1410,7 +1442,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       set('time', `${round(audio.time)} s`);
       set(
         'reading',
-        `${s.input} → ${s.output} Hz    ${t('Input / envelope', '输入 / 包络')}   ${round(audio.time)} s`,
+        `${s.input} → ${envelopeRate(b, s)} Hz    ${t('Input / envelope', '输入 / 包络')}   ${round(audio.time)} s`,
       );
       return;
     }
@@ -1505,7 +1537,10 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     )
       return;
     lastDraw = now;
-    const visible = session.running ? session.active : participants(boards, s);
+    const candidates = session.running ? session.active : participants(boards, s);
+    // Never draw a stationary interference pattern from different carriers.
+    const mixed = !sameCarrier(candidates.filter((v) => v.enabled));
+    const visible = mixed ? [b] : candidates;
     const resident = ['rawSeq', 'phaseSeq'].includes(s.engine);
     const joint = resident ? null : jointFocus(s, visible, location);
     const entries = boards.map((v) => {
@@ -1554,11 +1589,11 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     const hz = dynamic ? s.hz : s.engine === 'env' && s.mode !== 'audio'
         ? s.amHz
         : s.engine === 'env'
-          ? s.output
+          ? envelopeRate(b, s)
           : s.frequency * s.rate;
     set(
       'metrics',
-      `${t('Model', '模型')} ${visible.map((x) => x.name).join('+')}   ${s.engine.toUpperCase()}     ${round(hz, 3)} Hz    ${round(s.velocity * s.rate, 3)} m/s    t ${round(time, 3)} s`,
+      `${mixed ? t('Different carriers: preview only', '载波不同，单板预览') : t('Model', '模型')} ${visible.map((x) => x.name).join('+')}   ${s.engine.toUpperCase()}     ${round(hz, 3)} Hz    ${round(s.velocity * s.rate, 3)} m/s    t ${round(time, 3)} s`,
     );
   }
   // DIRECT streaming has its own schedule: drawing the canvas should not cap a
@@ -1603,6 +1638,8 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
             if (session.tweezers?.resident) session.tweezers.follow();
             dirty = true;
             if (b === current()) {
+              depth = grid = measurement = null;
+              rebuild();
               selectTx(local.index);
               render();
             }
@@ -1639,9 +1676,15 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
   registerWebMCP({
     name: 'caupa_wave_spacing',
     description:
-      'Compute the 40 kHz wavelength and standing-wave spacing, in millimetres. No hardware access.',
-    inputSchema: schema({ speed: { type: 'number', minimum: 200, maximum: 500 } }),
+      'Compute the wavelength (optional carrierHz, otherwise the selected board) and standing-wave spacing, in millimetres. No hardware access.',
+    inputSchema: schema({
+      speed: { type: 'number', minimum: 200, maximum: 500 },
+      carrierHz: { type: 'integer', minimum: 36000, maximum: 44000 },
+    }, ['speed']),
     outputSchema: schema({ wavelengthMm: { type: 'number' }, spacingMm: { type: 'number' } }),
-    execute: ({ speed }) => ({ wavelengthMm: wavelength(speed), spacingMm: wavelength(speed) / 2 }),
+    execute: ({ speed, carrierHz = current().profile.carrier }) => {
+      const wavelengthMm = wavelength(speed, carrierHz);
+      return { wavelengthMm, spacingMm: wavelengthMm / 2 };
+    },
   });
 }

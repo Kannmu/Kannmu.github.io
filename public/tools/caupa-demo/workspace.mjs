@@ -137,7 +137,7 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
     for (const k of ['orbit', 'move', 'pan']) nav(k).setAttribute('aria-pressed', String(k === view.tool));
     map.dataset.tool = view.tool;
     el('hint').textContent = s.mode === 'depth'
-      ? t('Start emits 40 kHz bursts. Drag to rotate. Hover for XYZ.', '启动会发射 40 kHz 短脉冲。拖动旋转，悬停查看坐标')
+      ? t('Start emits ultrasound bursts. Drag to rotate. Hover for XYZ.', '启动会发射超声短脉冲。拖动旋转，悬停查看坐标')
       : s.draw
       ? t('Draw a path', '拖动绘制轨迹')
       : view.tool === 'move'

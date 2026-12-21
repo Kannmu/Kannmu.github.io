@@ -7,17 +7,20 @@ MOCK = r"""
 window.ports=[];
 Object.defineProperty(navigator,'serial',{value:{async requestPort(){
   const log=[];ports.push(log);
-  let rx,mask,staged,start,mode=0,role=0,trim=0,gen=2,gates=0,buffer=0;
+  let rx,mask,staged,start,carrier=40000,mode=0,role=0,trim=0,gen=2,gates=0,buffer=0;
   const port={async open(){},async close(){},readable:new ReadableStream({start(c){rx=c;window.unplug=()=>c.close()}}),
     writable:new WritableStream({write(q){
       const u=new DataView(q.buffer,q.byteOffset,q.byteLength),op=q[2],flags=q[10];
       if(u.getUint16(0,true)!==0x384d||q.length!==12+u.getUint16(8,true)) throw Error('header');
       log.push([op,flags,q[12],q.length]);
-      const n=({1:1040,2:28,5:32,51:12,66:gates*16,68:4,97:112,98:256})[op]||0;
+      const n=({1:1040,2:28,5:32,51:12,66:gates*16,68:4,97:112,98:256,101:32})[op]||0;
       const a=new Uint8Array(12+n),d=new DataView(a.buffer,12);a.set(q.slice(0,8));new DataView(a.buffer).setUint16(8,n,true);
       const h=(i,x)=>d.setUint16(i,x,true),w=(i,x)=>d.setUint32(i,x,true);
-      if(op===1){a.set(new TextEncoder().encode('UMH-84'),12);h(8,8);h(10,84);w(12,40000);w(16,1e6);w(20,343e6);w(24,65536);w(28,gen);
+      if(op===1){a.set(new TextEncoder().encode('UMH-84'),12);h(8,8);h(10,84);w(12,carrier);w(16,1e6);w(20,343e6);w(24,65536);w(28,gen);
         for(let i=0;i<84;i++){w(32+12*i,(i%9-4)*10000);w(36+12*i,(Math.floor(i/9)-4)*10000);w(40+12*i,7000);}}
+      if(op===100){carrier=40450;gen++;}
+      if(op===101&&carrier!==40000){a[12]=5;a[13]=100;a[15]=12;w(4,carrier);w(8,carrier);w(12,carrier);
+        d.setFloat32(16,43,true);d.setFloat32(20,43.1,true);d.setFloat32(24,41.8,true);}
       if(op===98){for(let i=0;i<84;i++)a.set([gen===2?0:(i%2?132:4),255,1],12+i*3);a.set([255,255,255],264);}
       if(op===2){w(8,gen);a[32]=mode;a[33]=25;a[37]=1;}
       if(op===4){role=q[12];trim=q[13];}
@@ -73,7 +76,7 @@ def check(browser, base):
     expect(state).to_have_text('Simulation')
     guide = page.locator('details[data-tool-guide="caupa-demo"]')
     expect(guide).to_have_count(1)
-    expect(guide.locator('li')).to_have_count(3)
+    expect(guide.locator('li')).to_have_count(4)
     # The workspace opens in immersive mode. Leave it before checking the
     # page-level guide and continue to exercise the same full-screen control
     # below.
@@ -296,6 +299,16 @@ def check(browser, base):
     btn('read').click()
     expect(get('local.phase')).to_have_value('4')
     assert focal_slice() == before
+    expect(page.locator('#cp-resonance')).to_contain_text('40000 Hz')
+    page.once('dialog', lambda d: d.accept())
+    btn('resonate').click()
+    expect(page.locator('#cp-resonance')).to_contain_text('40450 Hz   EEPROM')
+    expect(page.locator('#cp-resonance')).to_contain_text('0.25 dB')
+    expect(page.locator('#cp-info')).to_contain_text('λ/2 = 4.24 mm')
+    expect(result).to_contain_text('EEPROM Gen 4')
+    expect(btn('calHeight')).to_be_disabled()
+    btn('cal').click()
+    expect(result).to_contain_text('EEPROM Gen 5')
     btn('calHeight').click()
     expect(get('s.height')).to_have_value('95.5')
     expect(gl).to_have_attribute('data-webgpu', 'ready')
@@ -312,7 +325,7 @@ def check(browser, base):
     page.locator('a[data-tool-language]').click(force=True)
     expect(state).to_have_text('仿真')
     expect(gl).to_have_attribute('data-webgpu', 'ready', timeout=15000)
-    expect(guide.locator('li')).to_have_count(3)
+    expect(guide.locator('li')).to_have_count(4)
     expect(guide.locator('summary')).to_contain_text('快速上手')
     nav('settings').click()
     expect(viewport).to_be_visible()

@@ -114,7 +114,7 @@ export function emitters(s, entries, includeSilent = false) {
   const sources = [];
   for (const { b, frame } of entries) {
     const { tx, normal } = pose(b),
-      k = tau / wavelength(b.speed);
+      k = tau / wavelength(b.speed, b.profile.carrier);
     frame.forEach(([ph, l], i) => {
       if ((!l && !includeSilent) || !b.enabled) return;
       // Drive includes the requested correction. The stored correction estimates
@@ -516,7 +516,7 @@ export class View {
           white,
           3,
         );
-        const interval = wavelength(entries[0].b.speed) / 2;
+        const interval = wavelength(entries[0].b.speed, entries[0].b.profile.carrier) / 2;
         for (let z = interval / 2; z < s.height; z += interval) {
           const [x, y] = map([0, 0, z]);
           stroke(

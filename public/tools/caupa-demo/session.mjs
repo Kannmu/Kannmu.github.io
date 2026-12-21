@@ -16,7 +16,7 @@ import {
   sequence,
   encodeTrims,
 } from './protocol.mjs';
-import { transform, targets, participants, rawFrame, jointFocus, phase, illumination, spatialDrive, dynamicTrapFrames, trapMode, trapMaster } from './field.mjs';
+import { envelopeRate, sameCarrier, transform, targets, participants, rawFrame, jointFocus, phase, illumination, spatialDrive, dynamicTrapFrames, trapMode, trapMaster } from './field.mjs';
 import { compileSequence, options, sample, compileDynamicSequence, microSequence, TrapMotion } from './path.mjs';
 import { AudioSource, Capture, unpack, analyze } from './signal.mjs';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -24,7 +24,12 @@ const send = (b, ...args) => b.link.send(...args);
 // Two resident RAW frames: the board times the burst and holds silence
 // through the last gate, even when the browser stalls or USB disconnects.
 function burst(b, s, on) {
-  const timing = { hz: 10000, stepUs: s.pulse * 25, loops: 1, interpolation: 0 };
+  // Choose an integral number of sequencer updates per burst. At fixed
+  // 10 kHz a 210 µs node would otherwise stay on until the 300 µs tick.
+  const stepUs = Math.max(25, Math.round(s.pulse * 1e6 / b.profile.carrier));
+  const ticks = Math.max(1, Math.floor(stepUs / 100));
+  const hz = Math.min(10000, Math.floor(ticks * 1e6 / stepUs));
+  const timing = { hz, stepUs, loops: 1, interpolation: 0 };
   return sequence(timing, 0, [], [on, on.map(([p]) => [p, 0])], options(s) | 16, b.profile.arena);
 }
 const lighting = (b, s, n) =>
@@ -69,13 +74,23 @@ export async function poll(b) {
     if (status.mode === 3 && !b.env) b.env = await send(b, OP.ENV_STATUS);
     if (status.mode !== 3) b.env = null;
     const changed = status.generation !== b.profile.generation;
-    if (job || changed || (status.state && (status.mode === 4 || status.state !== b.cal?.state)))
+    if (b.resonance && (job?.sweep || changed || status.mode === 4 ||
+        [1, 2, 3, 4, 7].includes(b.resonance.state)))
+      b.resonance = await send(b, OP.RES_STATUS);
+    if (!job?.sweep && (job || changed || (status.state && (status.mode === 4 || status.state !== b.cal?.state))))
       b.cal = await send(b, OP.CAL_STATUS);
     // The panel can calibrate without a browser job. STATUS and CAL_STATUS
     // can also straddle a commit, so only a changed generation authorizes reload.
     if (changed) await readTrims(b, status.generation);
     if (job && b.job === job && !status.mode) {
-      if (b.profile.generation !== job.generation) b.job = null;
+      if (job.sweep) {
+        if (b.resonance.state === 6) {
+          b.job = null;
+          throw Error('RES FAIL');
+        }
+        // Saving an unchanged peak deliberately does not wear the EEPROM.
+        if (b.resonance.state === 5 && b.resonance.saved === b.profile.carrier) b.job = null;
+      } else if (b.profile.generation !== job.generation) b.job = null;
       else if (b.cal.state === 6) {
         b.job = null;
         throw Error('CAL FAIL');
@@ -87,9 +102,16 @@ export async function poll(b) {
   }
 }
 export async function readTrims(b, generation = b.status.generation) {
-  b.trims = await send(b, OP.CAL_READ);
-  b.draft = structuredClone(b.trims);
-  b.profile.generation = generation;
+  const profile = await send(b, OP.DESCRIBE);
+  if (profile.generation !== generation) throw Error('EEPROM: retry');
+  const trims = await send(b, OP.CAL_READ);
+  if (profile.carrier !== b.profile.carrier) {
+    b.cap = b.lastGates = b.background = b.suggested = null;
+    b.cal = null;
+  }
+  b.profile = profile;
+  b.trims = trims;
+  b.draft = structuredClone(trims);
 }
 export async function connect(b, port, fail, disconnect) {
   const link = new Link(
@@ -123,6 +145,8 @@ export async function connect(b, port, fail, disconnect) {
     armed: false,
     cap: null,
     lastGates: null,
+    background: null,
+    suggested: null,
     cal: null,
     env: null,
   });
@@ -208,7 +232,8 @@ export class Session {
       await send(b, OP.SEQ_WRITE, chunk);
     }
   }
-  async calibrate(b, commit) {
+  async calibrate(b, commit, sweep = false) {
+    if (sweep && (!b.resonance || b.sync?.mode)) throw Error('RES_START: PA9 → 0');
     const data = commit ? encodeTrims(b.draft) : undefined;
     const id = ++this.epoch;
     await this.idle(b, id);
@@ -216,15 +241,16 @@ export class Session {
     await send(b, OP.MEDIUM, medium(b));
     this.check(id);
     const generation = b.status.generation;
-    await send(b, commit ? OP.CAL_COMMIT : OP.CAL_START, data);
+    await send(b, sweep ? OP.RES_START : commit ? OP.CAL_COMMIT : OP.CAL_START, data);
     this.check(id);
-    b.cal = null;
-    b.job = { generation };
+    if (!sweep) b.cal = null;
+    b.job = { generation, sweep };
   }
   async run(s, path, hot = false) {
     if (this.busy) return;
     const boards = participants(this.boards, s).filter((b) => b.enabled && b.link);
     if (!boards.length) throw Error('USB');
+    if (!sameCarrier(boards)) throw Error('Carrier mismatch / 多板载波频率不同');
     if (s.mode === 'tweezers') {
       if (this.running || hot || boards.length !== 1 || s.layout !== 'up') throw Error('Catch: face up');
       const driver = new DynamicTweezersDriver(this, s, boards[0]);
@@ -274,6 +300,7 @@ export class Session {
       await Promise.all(
         boards.map(async (b, i) => {
           if (!hot) await this.idle(b, id);
+          if (b.status?.generation !== b.profile.generation) throw Error('CAL: retry');
           await command(b, OP.MEDIUM, medium(b));
           await command(b, OP.GUARD, guard(b));
           const p = programs[i];
@@ -284,7 +311,7 @@ export class Session {
             b.lastLight = null;
             const header = join(
               u32(integer(s.input, 1000, 192000)),
-              u16(s.output),
+              u16(Math.floor(envelopeRate(b, s))),
               u16(integer(s.prebuffer, 32, 32768)),
             );
             await command(b, OP.ENV_BEGIN, join(header, p));
@@ -403,7 +430,7 @@ export class Session {
   }
   async armMic(b, s, id) {
     this.check(id);
-    b.cap = new Capture(s);
+    b.cap = new Capture(s, b.profile.carrier);
     b.cap.epoch = id;
     await send(b, OP.MIC_START, sense(s), s.wait ? WAIT_SYNC : 0);
     this.check(id);
@@ -456,7 +483,7 @@ export class Session {
     await this.armMic(b, s, id);
     this.check(id);
     const cap = b.cap;
-    const due = performance.now() + (s.start + (s.count - 1) * s.step + s.width) / 40;
+    const due = performance.now() + (s.start + (s.count - 1) * s.step + s.width) * 1000 / b.profile.carrier;
     if (directFrame) await send(b, OP.DIRECT, directFrame);
     else await send(b, OP.SEQ_PLAY);
     this.check(id);

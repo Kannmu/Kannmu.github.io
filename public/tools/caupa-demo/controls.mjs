@@ -70,7 +70,7 @@ const beams = {
   formula: 'Expression|表达式',
 };
 const scenes = {
-  haptics: { engine: 'env', am: true, input: 40000 },
+  haptics: { engine: 'env', am: true },
   audio: { engine: 'env', beam: 'plane' },
   reflect: {
     engine: 'spaceSeq',
@@ -322,6 +322,15 @@ export function controls(ctx) {
       true,
     );
   const cal = () =>
+    section(
+      'resonance',
+      'Board resonance|整板谐振频率',
+      `<output id="cp-resonance"></output>` +
+        `<p>${label('Keep a flat reflector parallel, about 100 mm away. Turn off phase lock. The 36–44 kHz sweep emits ultrasound for about 90 s and saves one frequency without changing trims.|平整反射板与阵列平行，相距约 100 mm。关闭锁相。扫频会在 36–44 kHz 发射超声，约需 90 秒。只保存一个整板频率，保留阵元校准表。')}</p>` +
+        row(button('resonate', 'Calibrate frequency|校准谐振频率', 'focus'), button('hard', 'Abort|中止', 'square')) +
+        `<progress id="cp-sweep" aria-label="${label('Frequency sweep|扫频进度')}" max="100" value="0"></progress>`,
+      true,
+    ) +
     section(
       'calibration',
       'Mirror calibration|镜面回波自校准',
@@ -699,7 +708,7 @@ export function controls(ctx) {
           : ''),
     );
   const depth = () =>
-    `<p>${label('Start sends 40 kHz bursts from the selected array. Choose its USB port if prompted.|启动后，所选阵列将发射 40 kHz 短脉冲。未连接时请在弹窗中选择设备串口。')}</p>` +
+    `<p>${label('Start sends ultrasound bursts from the selected array. Choose its USB port if prompted.|启动后，所选阵列将发射超声短脉冲。未连接时请在弹窗中选择设备串口。')}</p>` +
     `<output id="cp-depth-stats" aria-live="off"></output>` +
     button('points', 'Point cloud CSV|点云 CSV', 'download') +
     `<p>${label('Move slowly. F frames the cloud, 7 looks down on XY. Stop freezes the last view. Points show likely reflectors, not solid surfaces. Distant points refresh more slowly.|请缓慢移动。按 F 框选点云，按 7 俯视 XY，停发后保留画面。点表示可能的反射位置，不是完整表面。远处更新较慢。')}</p>`;
@@ -745,7 +754,7 @@ export function controls(ctx) {
           'Envelope|包络',
           row(
             n('input', 'In / Hz', 1000, 192000, 1),
-            pick('output', 'Out / Hz', numOpts([20000, 40000])),
+            pick('outputDivider', 'Out / Hz', { 1: b.profile.carrier, 2: b.profile.carrier / 2 }),
             n('prebuffer', 'Buffer|预缓冲', 32, 32768, 1),
           ),
         )
