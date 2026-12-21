@@ -407,25 +407,6 @@
       "default_high": 0.15
     },
     {
-      "id": "openrouter-live-streamlake--fp8",
-      "name": "StreamLake",
-      "route": "streamlake/fp8",
-      "modelId": "deepseek/deepseek-v4.1-flash-1017",
-      "currency": "USD",
-      "mode": "live",
-      "quantization": "fp8",
-      "rates": {
-        "input": 0.075,
-        "output": 0.3,
-        "cachedInput": 0.0015
-      },
-      "source": "openrouter",
-      "publisher": "OpenRouter",
-      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
-      "default_low": 0.15,
-      "default_high": 0.15
-    },
-    {
       "id": "openrouter-live-wafer--us",
       "name": "Wafer",
       "route": "wafer/us",
@@ -618,6 +599,25 @@
       "modelId": "deepseek/deepseek-v4.1-flash-1017",
       "currency": "USD",
       "mode": "live",
+      "rates": {
+        "input": 0.105,
+        "output": 0.42,
+        "cachedInput": 0.0021
+      },
+      "source": "openrouter",
+      "publisher": "OpenRouter",
+      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
+      "default_low": 0.21,
+      "default_high": 0.21
+    },
+    {
+      "id": "openrouter-live-streamlake--fp8",
+      "name": "StreamLake",
+      "route": "streamlake/fp8",
+      "modelId": "deepseek/deepseek-v4.1-flash-1017",
+      "currency": "USD",
+      "mode": "live",
+      "quantization": "fp8",
       "rates": {
         "input": 0.105,
         "output": 0.42,
@@ -945,42 +945,6 @@
       "default_high": 0.45
     },
     {
-      "id": "openrouter-live-baseten",
-      "name": "BaseTen",
-      "route": "baseten",
-      "modelId": "deepseek/deepseek-v4.1-flash-1017",
-      "currency": "USD",
-      "mode": "live",
-      "rates": {
-        "input": 0.231,
-        "output": 0.924,
-        "cachedInput": 0.0054
-      },
-      "source": "openrouter",
-      "publisher": "OpenRouter",
-      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
-      "default_low": 0.462,
-      "default_high": 0.462
-    },
-    {
-      "id": "openrouter-live-baseten--us",
-      "name": "BaseTen",
-      "route": "baseten/us",
-      "modelId": "deepseek/deepseek-v4.1-flash-1017",
-      "currency": "USD",
-      "mode": "live",
-      "rates": {
-        "input": 0.231,
-        "output": 0.924,
-        "cachedInput": 0.0054
-      },
-      "source": "openrouter",
-      "publisher": "OpenRouter",
-      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
-      "default_low": 0.462,
-      "default_high": 0.462
-    },
-    {
       "id": "openrouter-live-mistral--contributor",
       "name": "Mistral",
       "route": "mistral/contributor",
@@ -1018,6 +982,25 @@
       "default_high": 0.5
     },
     {
+      "id": "openrouter-live-baidu--fp8",
+      "name": "Baidu",
+      "route": "baidu/fp8",
+      "modelId": "deepseek/deepseek-v4.1-flash-1017",
+      "currency": "USD",
+      "mode": "live",
+      "quantization": "fp8",
+      "rates": {
+        "input": 0.28,
+        "output": 1.13,
+        "cachedInput": 0.006
+      },
+      "source": "openrouter",
+      "publisher": "OpenRouter",
+      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
+      "default_low": 0.5625,
+      "default_high": 0.5625
+    },
+    {
       "id": "cloudflare-workers-live",
       "name": "",
       "modelId": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
@@ -1032,6 +1015,42 @@
       "source": "cloudflare-workers",
       "publisher": "Cloudflare Workers AI",
       "sourceUrl": "https://developers.cloudflare.com/workers-ai/models/deepseek-v4.1-flash-1017/",
+      "default_low": 0.6,
+      "default_high": 0.6
+    },
+    {
+      "id": "openrouter-live-baseten",
+      "name": "BaseTen",
+      "route": "baseten",
+      "modelId": "deepseek/deepseek-v4.1-flash-1017",
+      "currency": "USD",
+      "mode": "live",
+      "rates": {
+        "input": 0.3,
+        "output": 1.2,
+        "cachedInput": 0.007
+      },
+      "source": "openrouter",
+      "publisher": "OpenRouter",
+      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
+      "default_low": 0.6,
+      "default_high": 0.6
+    },
+    {
+      "id": "openrouter-live-baseten--us",
+      "name": "BaseTen",
+      "route": "baseten/us",
+      "modelId": "deepseek/deepseek-v4.1-flash-1017",
+      "currency": "USD",
+      "mode": "live",
+      "rates": {
+        "input": 0.3,
+        "output": 1.2,
+        "cachedInput": 0.007
+      },
+      "source": "openrouter",
+      "publisher": "OpenRouter",
+      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
       "default_low": 0.6,
       "default_high": 0.6
     },
@@ -1590,5 +1609,5 @@
     }
   ],
   "default_winner_id": "openrouter-live-ambient--fp4",
-  "updated_at": "2026-12-20T20:43:22Z"
+  "updated_at": "2026-12-21T02:38:11Z"
 }

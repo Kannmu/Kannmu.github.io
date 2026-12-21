@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "cadenceHours": 6,
-  "snapshotAt": "2026-12-18T21:19:16Z",
+  "snapshotAt": "2026-12-21T02:38:19Z",
   "providers": [
     {
       "id": "openai",
@@ -58,8 +58,8 @@
         "zh": "API 弃用时间表"
       },
       "url": "https://developers.openai.com/api/docs/deprecations/",
-      "snapshotAt": "2026-12-17T03:31:03Z",
-      "sha256": "67c928517d70c0036a5fff0560bfe6bedab74cb61199ab86a88cbec17f0baa8c"
+      "snapshotAt": "2026-12-21T02:38:19Z",
+      "sha256": "c32cc2dbe2926040d1da65c3b30483dc0dc85d2383efb4c4ad0cc8ee7a88e133"
     },
     {
       "id": "anthropic-privacy",
@@ -195,6 +195,155 @@
     }
   ],
   "events": [
+    {
+      "id": "openai-api-deprecations-2026-12-21-54795c4ae799",
+      "documentId": "openai-api-deprecations",
+      "providerId": "openai",
+      "category": "deprecations",
+      "observedAt": "2026-12-21T02:38:19Z",
+      "kind": "observed",
+      "sourceUrl": "https://developers.openai.com/api/docs/deprecations/",
+      "previousSourceUrl": null,
+      "beforeSha256": "67c928517d70c0036a5fff0560bfe6bedab74cb61199ab86a88cbec17f0baa8c",
+      "afterSha256": "c32cc2dbe2926040d1da65c3b30483dc0dc85d2383efb4c4ad0cc8ee7a88e133",
+      "counts": {
+        "added": 6,
+        "removed": 0
+      },
+      "hunks": [
+        {
+          "oldStart": 9,
+          "newStart": 9,
+          "lines": [
+            {
+              "type": "context",
+              "text": "See feature and endpoint deprecations for other upcoming API shutdowns.",
+              "oldNumber": 9,
+              "newNumber": 9
+            },
+            {
+              "type": "context",
+              "text": "Upcoming deprecations",
+              "oldNumber": 10,
+              "newNumber": 10
+            },
+            {
+              "type": "add",
+              "text": "The listed text-to-speech replacement can’t run on /v1/audio/speech. If you choose this replacement, use the Realtime API. Check the voice, audio format, and data retention requirements. The generated speech may not match your text word for word. If you need an exact reading, compare the complete recording with the source text.",
+              "oldNumber": null,
+              "newNumber": 11
+            },
+            {
+              "type": "context",
+              "text": "Shutdown date | Affected model | Status | Recommended replacement | Notice date",
+              "oldNumber": 11,
+              "newNumber": 12
+            },
+            {
+              "type": "context",
+              "text": "Jan 6, 2027 | tts-1 | Deprecated | gpt-realtime-2.1-mini | Oct 1, 2026",
+              "oldNumber": 12,
+              "newNumber": 13
+            }
+          ]
+        },
+        {
+          "oldStart": 54,
+          "newStart": 55,
+          "lines": [
+            {
+              "type": "context",
+              "text": "In CI, retrieve each model by its exact ID or list models. Check shutdown_date for both your current model and its proposed replacement. If the field is missing, check Upcoming deprecations and Past deprecations. A value of null means OpenAI hasn’t announced a shutdown date.",
+              "oldNumber": 54,
+              "newNumber": 55
+            },
+            {
+              "type": "context",
+              "text": "Migration guidance",
+              "oldNumber": 55,
+              "newNumber": 56
+            },
+            {
+              "type": "add",
+              "text": "A model_not_found error alone doesn’t confirm retirement. Check model availability. If the API confirms that the model has retired, stop retrying that ID.",
+              "oldNumber": null,
+              "newNumber": 57
+            },
+            {
+              "type": "context",
+              "text": "Check which parameters and tools the recommended replacement supports.",
+              "oldNumber": 56,
+              "newNumber": 58
+            },
+            {
+              "type": "context",
+              "text": "For gpt-6.2-sol, check the API and model parameters.",
+              "oldNumber": 57,
+              "newNumber": 59
+            }
+          ]
+        },
+        {
+          "oldStart": 59,
+          "newStart": 61,
+          "lines": [
+            {
+              "type": "context",
+              "text": "In Codex, invoke the OpenAI Docs skill with $openai-docs and ask it to migrate your project to the recommended replacement.",
+              "oldNumber": 59,
+              "newNumber": 61
+            },
+            {
+              "type": "context",
+              "text": "Before switching production traffic, use the same tasks to compare quality, latency, and cost per successful task, including usage from retries and corrections. If the old model has shut down, use saved outputs, timings, and usage as your baseline.",
+              "oldNumber": 60,
+              "newNumber": 62
+            },
+            {
+              "type": "add",
+              "text": "For jobs that send requests in parallel, test the replacement before resuming the queue.",
+              "oldNumber": null,
+              "newNumber": 63
+            },
+            {
+              "type": "add",
+              "text": "Choose a replacement model explicitly and check its pricing.",
+              "oldNumber": null,
+              "newNumber": 64
+            },
+            {
+              "type": "add",
+              "text": "Run one pending item with the credentials, organization, project, endpoint, and settings the updated job will use. If the job lacks access to that model, leave the remaining items queued.",
+              "oldNumber": null,
+              "newNumber": 65
+            },
+            {
+              "type": "add",
+              "text": "Wait for a complete, usable result. Keep the result and resume only the unfinished items.",
+              "oldNumber": null,
+              "newNumber": 66
+            },
+            {
+              "type": "context",
+              "text": "Look for model IDs in your eval assertions, including nested ones. If you replace a grader, check how often the new grader agrees with human labels. Use the same grader and rubric to score saved and new outputs.",
+              "oldNumber": 61,
+              "newNumber": 67
+            },
+            {
+              "type": "context",
+              "text": "If you have no saved results or only scores from a different grader, compare the replacement model against your application’s targets.",
+              "oldNumber": 62,
+              "newNumber": 68
+            }
+          ]
+        }
+      ],
+      "summary": {
+        "en": "Text about data retention or deletion and deprecation or shutdown changed.",
+        "zh": "更新了涉及数据保留或删除、弃用或下线的文字。"
+      },
+      "summaryMethod": "diff"
+    },
     {
       "id": "anthropic-api-deprecations-2026-12-18-0ecf2c664797",
       "documentId": "anthropic-api-deprecations",
