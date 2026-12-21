@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "met-chinese-art",
-  "as_of": "2026-12-14",
+  "as_of": "2026-12-21",
   "sources": [
     {
       "name": "The Metropolitan Museum of Art Collection API",
@@ -1186,11 +1186,11 @@
       "object_url": "https://www.metmuseum.org/art/collection/search/41925",
       "is_public_domain": true,
       "thumbnail": {
-        "path": "thumbs/41925-2dd4132d139acb4684176ea87f02b3800d9e94b979fead6287fdfa6330995593.jpg",
+        "path": "thumbs/41925-fd0a963deb6160dd18ba7322f09520886f283e4bbd2577fa104008c198bda52f.jpg",
         "width": 599,
         "height": 442,
-        "sha256": "2dd4132d139acb4684176ea87f02b3800d9e94b979fead6287fdfa6330995593",
-        "bytes": 110207
+        "sha256": "fd0a963deb6160dd18ba7322f09520886f283e4bbd2577fa104008c198bda52f",
+        "bytes": 115559
       }
     },
     {
@@ -1316,11 +1316,11 @@
       "object_url": "https://www.metmuseum.org/art/collection/search/48348",
       "is_public_domain": true,
       "thumbnail": {
-        "path": "thumbs/48348-92fae32c7078ee653f42e1818c7ce5a0eaeb4872426472fe636555006a1f725e.jpg",
+        "path": "thumbs/48348-0d54b858427d3ad11b24b540951032daac5085e62e33faa38738a042bb242a7e.jpg",
         "width": 468,
         "height": 624,
-        "sha256": "92fae32c7078ee653f42e1818c7ce5a0eaeb4872426472fe636555006a1f725e",
-        "bytes": 47293
+        "sha256": "0d54b858427d3ad11b24b540951032daac5085e62e33faa38738a042bb242a7e",
+        "bytes": 70299
       }
     },
     {

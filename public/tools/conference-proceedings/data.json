@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "conference-proceedings",
-  "updated_at": "2026-12-14T23:28:37Z",
+  "updated_at": "2026-12-21T13:34:25Z",
   "sources": [
     {
       "name": "DBLP Computer Science Bibliography",
@@ -16,7 +16,7 @@
     "by_year": [
       {
         "year": 2026,
-        "volume_count": 34
+        "volume_count": 37
       },
       {
         "year": 2025,
@@ -352,7 +352,7 @@
       "index_url": "https://dblp.org/db/conf/uss/index"
     }
   ],
-  "record_count": 279,
+  "record_count": 282,
   "records": [
     {
       "series_id": "acl",
@@ -505,6 +505,26 @@
       "sample_title": "ReVision: Scaling Computer-Use Agents via Temporal Visual Redundancy Reduction."
     },
     {
+      "series_id": "emnlp",
+      "year": 2026,
+      "title": "Proceedings of the 2026 Conference on Empirical Methods in Natural Language Processing, EMNLP 2026 - Industry Track, Budapest, Hungary, October 24-29, 2026",
+      "toc_url": "https://dblp.org/db/conf/emnlp/emnlp2026i",
+      "volume_url": "https://dblp.org/rec/conf/emnlp/2026i",
+      "indexed_count": 266,
+      "sample_url": "https://dblp.org/rec/conf/emnlp/AchkarSGPC26",
+      "sample_title": "The Cost of Decomposition: Trade-Offs in Long-Context Aspect-Based Scientific Summarization."
+    },
+    {
+      "series_id": "emnlp",
+      "year": 2026,
+      "title": "Proceedings of the 2026 Conference on Empirical Methods in Natural Language Processing, EMNLP 2026 - System Demonstrations, Budapest, Hungary, October 24-29, 2026",
+      "toc_url": "https://dblp.org/db/conf/emnlp/emnlp2026d",
+      "volume_url": "https://dblp.org/rec/conf/emnlp/2026d",
+      "indexed_count": 86,
+      "sample_url": "https://dblp.org/rec/conf/emnlp/AkbudakUES26",
+      "sample_title": "TreeThink: A Modular Tree Search Library for Mathematical Reasoning with LLMs."
+    },
+    {
       "series_id": "icde",
       "year": 2026,
       "title": "42nd IEEE International Conference on Data Engineering, ICDE 2026, Montreal, QC, Canada, May 4-8, 2026",
@@ -543,6 +563,16 @@
       "indexed_count": 1873,
       "sample_url": "https://dblp.org/rec/conf/icra/AbatiSTBS26",
       "sample_title": "Proprioceptive Image: An Image Representation of Proprioceptive Data from Quadruped Robots for Contact Estimation Learning."
+    },
+    {
+      "series_id": "icse",
+      "year": 2026,
+      "title": "48th IEEE/ACM International Conference on Software Engineering, ICSE 2026, Rio de Janeiro, Brazil, April 10-19, 2026",
+      "toc_url": "https://dblp.org/db/conf/icse/icse2026",
+      "volume_url": "https://dblp.org/rec/conf/icse/2026",
+      "indexed_count": 321,
+      "sample_url": "https://dblp.org/rec/conf/icse/AbdelsalamPMTA26",
+      "sample_title": "Are Humans and LLMs Confused by the Same Code? An Empirical Study on Fixation-Related Potentials and LLM Perplexity."
     },
     {
       "series_id": "icse",

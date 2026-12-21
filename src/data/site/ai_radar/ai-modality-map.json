@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-modality-map",
-  "updated_at": "2026-12-20T11:09:01.283Z",
+  "updated_at": "2026-12-21T13:32:56.451Z",
   "sources": [
     {
       "name": "OpenRouter Models API",
@@ -15,7 +15,7 @@
   "metrics": [
     {
       "key": "routes",
-      "value": 787
+      "value": 791
     },
     {
       "key": "output_modalities",
@@ -23,17 +23,17 @@
     },
     {
       "key": "tool_routes",
-      "value": 422
+      "value": 425
     },
     {
       "key": "structured_routes",
-      "value": 428
+      "value": 431
     }
   ],
   "chart": [
     {
       "label": "text",
-      "value": 479
+      "value": 482
     },
     {
       "label": "image",
@@ -53,7 +53,7 @@
     },
     {
       "label": "transcription",
-      "value": 40
+      "value": 41
     },
     {
       "label": "video",
@@ -2314,6 +2314,20 @@
       "url": "https://openrouter.ai/elevenlabs/scribe-v2-medical",
       "cells": {
         "route": "elevenlabs/scribe-v2-medical",
+        "input_modalities": "audio",
+        "output_modalities": "transcription",
+        "context_tokens": null,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "elevenlabs/scribe-v3",
+      "url": "https://openrouter.ai/elevenlabs/scribe-v3",
+      "cells": {
+        "route": "elevenlabs/scribe-v3",
         "input_modalities": "audio",
         "output_modalities": "transcription",
         "context_tokens": null,
@@ -5315,8 +5329,8 @@
         "context_tokens": 262144,
         "tool_calling": "tools",
         "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "listed",
-        "expires_on": null
+        "catalog_status": "expiry_listed",
+        "expires_on": "2027-01-26"
       }
     },
     {
@@ -9814,6 +9828,20 @@
       }
     },
     {
+      "id": "thinkingmachines/inkling-2-small:tee",
+      "url": "https://openrouter.ai/thinkingmachines/inkling-2-small:tee",
+      "cells": {
+        "route": "thinkingmachines/inkling-2-small:tee",
+        "input_modalities": "image|text",
+        "output_modalities": "text",
+        "context_tokens": 524288,
+        "tool_calling": "tools",
+        "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
       "id": "thinkingmachines/inkling-small",
       "url": "https://openrouter.ai/thinkingmachines/inkling-small",
       "cells": {
@@ -10542,6 +10570,20 @@
       }
     },
     {
+      "id": "z-ai/glm-5.3:tee",
+      "url": "https://openrouter.ai/z-ai/glm-5.3:tee",
+      "cells": {
+        "route": "z-ai/glm-5.3:tee",
+        "input_modalities": "text",
+        "output_modalities": "text",
+        "context_tokens": 1048576,
+        "tool_calling": "tools",
+        "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
       "id": "z-ai/glm-5.4",
       "url": "https://openrouter.ai/z-ai/glm-5.4",
       "cells": {
@@ -11078,6 +11120,20 @@
       "url": "https://openrouter.ai/~z-ai/glm-latest:free",
       "cells": {
         "route": "~z-ai/glm-latest:free",
+        "input_modalities": "text",
+        "output_modalities": "text",
+        "context_tokens": 1048576,
+        "tool_calling": "tools",
+        "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "~z-ai/glm-latest:tee",
+      "url": "https://openrouter.ai/~z-ai/glm-latest:tee",
+      "cells": {
+        "route": "~z-ai/glm-latest:tee",
         "input_modalities": "text",
         "output_modalities": "text",
         "context_tokens": 1048576,

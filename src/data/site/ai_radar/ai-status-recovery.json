@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-status-recovery",
-  "updated_at": "2026-12-20T11:09:01.283Z",
+  "updated_at": "2026-12-21T13:32:56.451Z",
   "sources": [
     {
       "name": "OpenAI",
@@ -27,7 +27,7 @@
   "metrics": [
     {
       "key": "window_utc",
-      "value": "2026-11-21 → 2026-12-20"
+      "value": "2026-11-22 → 2026-12-21"
     },
     {
       "key": "incidents",
@@ -47,10 +47,6 @@
     }
   ],
   "chart": [
-    {
-      "label": "2026-11-21",
-      "value": 0
-    },
     {
       "label": "2026-11-22",
       "value": 0
@@ -166,6 +162,10 @@
     {
       "label": "2026-12-20",
       "value": 1
+    },
+    {
+      "label": "2026-12-21",
+      "value": 0
     }
   ],
   "rows": [
