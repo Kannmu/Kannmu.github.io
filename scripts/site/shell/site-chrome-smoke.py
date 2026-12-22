@@ -67,21 +67,25 @@ def check(base, browser):
     for width, path in ((1000, '/about/'), (390, '/zh/about/')):
         page.set_viewport_size({'width': width, 'height': 850})
         visit(path)
-        keys = page.locator('.profile-keys button')
-        keys.first.scroll_into_view_if_needed()
-        bounds = lambda: keys.evaluate_all('els => els.map(e => [e.offsetLeft, e.offsetTop, e.offsetWidth, e.offsetHeight])')
-        initial = bounds()
+        keys = page.locator('.profile-keys a')
+        expect(keys).to_have_count(8)
+        expect(page.locator('.profile-panel:visible')).to_have_count(7)
+        expect(page.locator('.research-keys a svg.research-art:visible')).to_have_count(4)
+        page.emulate_media(reduced_motion='reduce')
         for key in keys.all():
-            panel = page.locator('#' + key.get_attribute('aria-controls'))
-            key.click()
-            expect(panel).to_be_visible()
-            expect(page.locator('.profile-panel:visible')).to_have_count(1)
-            before = key.bounding_box()
-            page.mouse.click(before['x'] + 16, before['y'] + 16)
-            expect(panel).to_be_hidden()
-            assert bounds() == initial and key.bounding_box() == before
+            fragment = key.get_attribute('href')
+            key.press('Enter')
+            expect(page).to_have_url(base + path + fragment)
+            expect(page.locator(fragment)).to_be_in_viewport()
+            expect(key).to_have_attribute('aria-current', 'location')
+            expect(page.locator('.profile-panel:visible')).to_have_count(7)
         page.goto(base + path + '#projects')
-        expect(page.locator('#research')).to_be_visible()
+        expect(page.locator('#projects')).to_be_in_viewport()
+        expect(keys.nth(1)).to_have_attribute('aria-current', 'location')
+        page.locator('.research-keys a').nth(1).click()
+        expect(page.locator('#research-gaze')).to_be_in_viewport()
+        assert page.locator('#research-gaze').bounding_box()['y'] >= page.locator('.profile-keys').bounding_box()['height']
+        page.emulate_media(reduced_motion='no-preference')
     page.set_viewport_size({'width': 1280, 'height': 850})
 
     # Visiting a page (and even opening an empty search) should not load search data or helpers.
@@ -1084,7 +1088,7 @@ def games_and_tool_themes(base, browser):
 
 
 CONTRAST = '''el => {
-      const lane = el.closest('.rd-lane, .band--paper');
+      const lane = el.closest('.rd-lane, .band--paper, body');
       const canvas = document.createElement('canvas');
       const context = canvas.getContext('2d');
       const rgb = color => {
@@ -1343,7 +1347,7 @@ def scrollable_tool_tables(base, browser):
 
 
 def about_profile_links(base, browser):
-    page = browser.new_page(viewport={'width': 390, 'height': 844}, service_workers='block')
+    page = browser.new_page(viewport={'width': 360, 'height': 844}, service_workers='block')
     response = page.goto(base + '/about/', wait_until='domcontentloaded')
     assert response and response.ok
     links = page.locator('.about-profile-link')
@@ -1354,6 +1358,8 @@ def about_profile_links(base, browser):
     center = lambda row: (min(item['left'] for item in row) + max(item['right'] for item in row)) / 2
     assert abs(center(rows[0]) - center(rows[1])) <= 1, rows
     assert all(abs(item['width'] - 44) <= 1 and abs(item['height'] - 44) <= 1 for row in rows for item in row), rows
+    page.set_viewport_size({'width': 390, 'height': 844})
+    assert links.evaluate_all('items => items.every(link => link.offsetTop === items[0].offsetTop && link.offsetWidth === 44)')
     assert page.evaluate('document.documentElement.scrollWidth === innerWidth')
     page.close()
 

@@ -3,6 +3,7 @@
 
 import argparse
 import json
+import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -12,13 +13,15 @@ from playwright.sync_api import expect, sync_playwright
 def check_directory_illustrations(page, minimum_width=64):
     directory = page.locator('[data-toolbox]')
     cards = directory.locator('[data-tool-card]')
+    if cards.count() > 1:
+        assert directory.get_attribute('data-solo') is None
     art = directory.locator('.catalog-illustration')
     assert art.count() == cards.count(), (art.count(), cards.count())
     assert art.evaluate_all("""items => items.every(item => item.dataset.motif && item.getAttribute('aria-hidden') === 'true' &&
       (item.matches('svg') ? item.getAttribute('viewBox') === '0 0 160 96' :
       item.matches('img[alt=""][width="400"][height="240"][srcset]') && item.src.startsWith(location.origin + '/_astro/')))""")
     assert art.evaluate_all("""items => items.every((item, index) => item.matches('svg') ||
-      item.loading === (index < 3 && !item.closest('details:not([open])') ? 'eager' : 'lazy'))""")
+      item.loading === (index < 3 ? 'eager' : 'lazy'))""")
     assert cards.evaluate_all("""cards => cards.every(card => {
       const edge = getComputedStyle(card);
       const extras = card.querySelector('p, img:not(.catalog-illustration), .toolbox-card-foot, .toolbox-note, .toolbox-access, .toolbox-cover, .toolbox-updated');
@@ -244,17 +247,23 @@ def check_gyms(browser, base):
 
     def check_locale(path, language, minimum_width):
         page.goto(f"{base}{path}", wait_until="domcontentloaded")
-        expect(page.locator("[data-tool-card]")).to_have_count(len(catalog["gyms"]))
+        expect(page.locator("[data-tool-card]:visible")).to_have_count(len(catalog["gyms"]))
         check_directory_illustrations(page, minimum_width=minimum_width)
-        for entry in catalog["gyms"]:
-            gym_id = entry["id"]
+        if len(catalog["gyms"]) == 1:
+            expect(page.locator('.toolbox[data-solo] .catalog-illustration')).to_be_in_viewport()
 
-    check_locale("/gyms/", "en", 64)
+    check_locale("/gyms/", "en", 400 if len(catalog["gyms"]) == 1 else 64)
     card = page.locator("[data-tool-card]").first
     assert float(card.evaluate("element => getComputedStyle(element).borderTopWidth.replace(\"px\", \"\")")) >= 1
 
+    link = card.locator('a.exhibit-key')
+    link.hover(position={"x": 50, "y": 50})
+    assert not link.evaluate('el => el.style.getPropertyValue("--aim-x")')
+    page.emulate_media(reduced_motion='no-preference')
+    link.hover(position={"x": 64, "y": 64})
+    expect(link).to_have_attribute('style', re.compile(r'--aim-x: -'))
     page.set_viewport_size({"width": 390, "height": 844})
-    check_locale("/zh/gyms/", "zh", 64)
+    check_locale("/zh/gyms/", "zh", 250 if len(catalog["gyms"]) == 1 else 64)
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     page.close()
     context.close()
@@ -299,14 +308,15 @@ def main():
         check_jumps(desktop, ("Back to top", "Jump to bottom"), lambda link: link.press("Enter"))
         catalog = desktop.request.get(f"{base}/tools/catalog.json").json()
         expect(desktop.locator("[data-tool-card]")).to_have_count(len(catalog['tools']))
-        expect(desktop.locator('.toolbox-bank[open]')).to_have_count(1)
-        bank = desktop.locator('.toolbox-bank:not([open])').first
+        expect(desktop.locator('[data-tool-card]:visible')).to_have_count(len(catalog['tools']))
+        expect(desktop.locator('.toolbox-bank:not([open])')).to_have_count(0)
+        expect(desktop.locator('.toolbox-bank').nth(1).locator('[data-tool-card]').first).to_be_in_viewport()
+        bank = desktop.locator('.toolbox-bank').first
         bank.locator('summary').press('Space')
-        expect(desktop.locator('.toolbox-bank[open]')).to_have_count(2)
-        for card_id in ('tool-text-file-merger','tool-kannmu-culling'):
-            drawer = desktop.locator('#' + card_id).locator('xpath=ancestor::details[1]')
-            if not drawer.evaluate('node => node.open'):
-                drawer.locator(':scope > summary').press('Enter')
+        expect(bank.locator('[data-tool-card]').first).to_be_hidden()
+        expect(desktop.locator('.toolbox-bank:not([open])')).to_have_count(1)
+        bank.locator('summary').press('Enter')
+        expect(desktop.locator('[data-tool-card]:visible')).to_have_count(len(catalog['tools']))
         merger = desktop.locator("#tool-text-file-merger").get_by_role("link", name="Text File Merger", exact=True)
         expect(merger).to_have_attribute("href", "/tools/text-file-merger/")
         culling = desktop.locator("#tool-kannmu-culling").get_by_role("link", name="Kannmu Culling", exact=True)
@@ -390,12 +400,17 @@ def main():
         expect(branch).to_be_focused()
         expect(leaf).to_be_hidden()
         branch.press("Space")
+        # Exercise the complete smooth jump from the toolbar, not just its first frame.
+        desktop.evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
+        desktop.emulate_media(reduced_motion="no-preference")
         leaf.press("Enter")
         first = desktop.locator("#sp-tools-data--model-deployment [data-tool-card]").first
         expect(first).to_be_focused()
         expect(first).to_be_in_viewport()
+        desktop.wait_for_function("document.activeElement.getBoundingClientRect().top < 100")
         assert desktop.url.endswith("#sp-tools-data--model-deployment")
         expect(toc.locator("[aria-current]")).to_have_attribute("href", "#sp-tools-data--model-deployment")
+        desktop.emulate_media(reduced_motion="reduce")
         assert not errors, errors
 
         mobile = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
@@ -454,8 +469,7 @@ def main():
                                   viewport={"width": 320, "height": 360})
         static.route("**/tools/shared/icons.svg*", lambda route: route.abort())
         static.goto(f"{base}/tools/", wait_until="domcontentloaded")
-        while static.locator('.toolbox-bank:not([open])').count():
-            static.locator('.toolbox-bank:not([open]) > summary').first.press('Enter')
+        expect(static.locator('.toolbox-bank:not([open])')).to_have_count(0)
         expect(static.locator("a.toolbox-open:visible")).to_have_count(len(catalog["tools"]))
         fallback_summary = static.locator(".toolbox-sidebar > summary")
         expect(static.locator("#toolbox-query")).to_be_hidden()

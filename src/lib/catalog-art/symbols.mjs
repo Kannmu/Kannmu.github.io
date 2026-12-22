@@ -3,7 +3,16 @@ import { ink, fill, p, r, c, dot } from './svg.mjs';
 // Only for unambiguous actions and subjects without a better content sample.
 export const symbols = {
   // Image-making and workbench controls.
-  calculator: r(54, 18, 52, 60, 6) + r(62, 26, 36, 13) + p('M68 33h11m6 0h7M65 49h4m9 0h4m10 0h4M65 58h4m9 0h4M65 67h4m9 0h4') + r(91, 56, 6, 12, 1, fill),
+  calculator: `<g stroke="none" transform="matrix(1 -.23 .43 .74 31 20)">
+    <g fill="#141510" opacity=".15" transform="translate(0 12)">${r(0,0,65,92,7)}</g>
+    <g fill="#8e897c">${r(0,6,65,92,7)}</g><g fill="#c9c5b7">${r(0,0,65,92,7)}</g>
+    <g fill="#464940">${r(5,5,55,23,4)}</g><g fill="#b0b699">${r(9,9,47,15,1)}</g>
+    <path stroke="#565a4d" stroke-width="2.5" d="M49 13h3v7h-3z"/>
+    <g fill="#353833">${Array.from({length: 15}, (_,i) => r(6 + i%4*14,34 + Math.floor(i/4)*14,11,10,3)).join('')}</g>
+    <g fill="#fffdf6">${[0,1,2,3].map(i => r(6+i*14,33,11,10,3)).join('')}</g>
+    ${r(48,76,11,10,2,fill)}
+    <path stroke="#fffdf6" stroke-width="1.25" d="M51 80h5m-5 2h5"/>
+  </g>`,
   pen: p('M48 69c9-16 20-20 33-18M91 52c11 4 19 1 24-7M86 52l8-21 13-13 13 13-13 13-21 8m5-5 9-9M48 59v10h10') + r(81, 47, 8, 8, 1, fill),
   video: p('M38 40V26h15m53 0h16v14m0 16v14h-16M53 70H38V56') + r(52, 34, 56, 28, 4) + dot(80, 48, 7),
   monitor: p('M39 61V29h61v10M39 61h45m-21 0v12m-10 0h20M52 50l7-7 8 5 10-10 7 6') + r(88, 46, 31, 24, 4) + p('M96 54h14m-14 8h7', ink),

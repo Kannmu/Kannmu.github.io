@@ -1,6 +1,7 @@
 ---
 import Icon from './Icon.astro';
 import Card from './CatalogCard.astro';
+import stationArt from '../render/station-art.js';
 import { directory, labels } from '../lib/catalog.js';
 const { section, lang } = Astro.props;
 const zh = lang === 'zh-CN';
@@ -17,13 +18,17 @@ const shelves = groups.map(group => {
     id: `${prefix}${group.id}--${id}`, sub: group.subgroups.find(sub => sub.id === id), rows: rows.filter(row => row.entry.subgroup === id) }));
   return { group, rows, children, id: prefix + group.id };
 }).filter(g => g.rows.length);
-// Only the first tool group is expanded. Budget one desktop row across open groups.
-const leading = new Set((section === 'tools' ? shelves.slice(0, 1) : shelves)
-  .flatMap(group => group.children.flatMap(child => child.rows)).slice(0, 3));
+const showcase = section !== 'articles';
+// Preload at most three entries in display order, even across category boundaries.
+const leading = new Set(shelves.flatMap(group => group.children.flatMap(child => child.rows)).slice(0, 3));
 ---
-<article class="shell toolbox" data-toolbox={section} data-results-label={ui.matches} data-single-label={ui.match_one} data-empty-label={ui.no_matches} data-overview-label={ui.overview} data-matches-label={common.all_results}>
+<article class:list={['shell', 'toolbox', { showcase }]} data-solo={showcase && entries.length === 1 ? '' : undefined} data-toolbox={section} data-results-label={ui.matches} data-single-label={ui.match_one} data-empty-label={ui.no_matches} data-overview-label={ui.overview} data-matches-label={common.all_results}>
   <header class="toolbox-heading toolbox-directory-heading" id={prefix+'index'} tabindex="-1">
-    <h1>{ui.title}</h1>
+    <div class="toolbox-identity">
+      {showcase && <span class="station-art" data-station={section} set:html={stationArt(section)} />}
+      <h1>{ui.title}</h1>
+      {showcase && <span class="toolbox-size" aria-hidden="true">{entries.length}</span>}
+    </div>
     <div class="toolbox-directory-actions">
       <details class="toolbox-favorites" data-directory-favorites data-count-label={common.favorites_count} data-remove-label={common.favorite_remove}>
         <summary class="toolbox-filter" title={common.favorites}><Icon inline name="bookmark" /><span class="sr-only">{common.favorites}</span></summary>
@@ -61,11 +66,11 @@ const leading = new Set((section === 'tools' ? shelves.slice(0, 1) : shelves)
     </details>
     <div class="toolbox-main"><p class="toolbox-results" id="toolbox-status" role="status" aria-atomic="true">{entries.length === 1 ? ui.total_one : ui.total.replace('%count%', entries.length)}</p><div class="toolbox-list" id="toolbox-list">
       <div class="toolbox-empty" hidden><button type="button" data-reset>{ui.reset}</button></div>
-      {shelves.map(({group, rows, id, children}, gi) => <section class="toolbox-group" id={id} tabindex="-1" data-group={group.id} data-category-terms={`${group.en} ${group.name}`} aria-labelledby={`group-${group.id}`}>
-        <details class="toolbox-bank" open={section !== 'tools' || gi === 0}><summary class="toolbox-group-head"><span class="toolbox-group-icon"><Icon inline name={group.icon} /></span><h2 id={`group-${group.id}`}>{name(group)}</h2><span class="toolbox-group-count" data-group-count aria-hidden="true">{rows.length}</span>
+      {shelves.map(({group, rows, id, children}) => <section class="toolbox-group" id={id} tabindex="-1" data-group={group.id} data-category-terms={`${group.en} ${group.name}`} aria-labelledby={`group-${group.id}`}>
+        <details class="toolbox-bank" open><summary class="toolbox-group-head"><span class="toolbox-group-icon"><Icon inline name={group.icon} /></span><h2 id={`group-${group.id}`}>{name(group)}</h2><span class="toolbox-group-count" data-group-count aria-hidden="true">{rows.length}</span>
           <Icon inline name="chevron-down" /></summary>
         <div class="toolbox-shelves" id={`tools-${group.id}`}>{children.map(c => <div class="toolbox-shelf" id={c.id} tabindex="-1" data-shelf data-category-terms={`${c.sub.en} ${c.sub.name}`}>
-          <h3 class="sr-only" id={`shelf-${c.id}`}>{name(c.sub)}</h3><ul class="toolbox-grid" role="list" aria-labelledby={`shelf-${c.id}`}>{c.rows.map(row => <Card {row} {section} {zh} eager={leading.has(row)} />)}</ul>
+          <h3 class="sr-only" id={`shelf-${c.id}`}>{name(c.sub)}</h3><ul class="toolbox-grid" role="list" aria-labelledby={`shelf-${c.id}`}>{c.rows.map((row, index) => <Card {row} position={index} {section} {zh} eager={leading.has(row)} />)}</ul>
         </div>)}</div></details>
       </section>)}
     </div></div>

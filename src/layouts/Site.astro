@@ -1,4 +1,5 @@
 ---
+import exhibitMotion from '../lib/exhibit-motion.js?raw';
 import header from '../render/header.js';
 import footer from '../render/footer.js';
 import head from '../render/head.js';
@@ -19,6 +20,7 @@ const bodyClass = reading ? 'sp-body' : [page['body-class'], page.url === '/' ? 
     <main id={mainId} tabindex="-1" class={reading ? 'sp-track' : undefined}>
       <slot />
     </main>
+    {['tools', 'games', 'gyms', 'author'].includes(page.translation_key) && <script is:inline data-cfasync="false" set:html={exhibitMotion} />}
     <Fragment set:html={footer(context,reading ? {interactions:false} : {})} />
   </body>
 </html>

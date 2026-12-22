@@ -168,31 +168,26 @@ html:not(.js) .toolbox :is(.toolbox-favorites, .toolbox-search, .toolbox-favorit
 .toolbox[data-toolbox] .toolbox-shelf,
 .toolbox[data-toolbox] .toolbox-shelf > .toolbox-grid { display: contents; }
 .toolbox[data-toolbox] .toolbox-shelf > h3 { display: none; }
-/* An isolated result gets one horizontal key, including the first calculator. */
-.toolbox-shelves:has(> .toolbox-shelf:only-child [data-tool-card]:only-child) {
-  --tool-columns: 1;
+/* Keep single article entries horizontal; app cards adapt to their own width. */
+.toolbox[data-toolbox="articles"] .toolbox-shelves:has(> .toolbox-shelf:only-child [data-tool-card]:only-child) { --tool-columns: 1; }
+.toolbox[data-toolbox="articles"] .toolbox-shelf:only-child:has([data-tool-card]:only-child) {
+  .toolbox-card { min-height: 5.5rem; }
+  .toolbox-open {
+    grid-template: auto / clamp(5.5rem, 16vw, 9rem) minmax(0, 1fr);
+    align-items: center; min-height: 5.5rem; padding: 0 3rem 0 .25rem;
+  }
+  .toolbox-open:has(img) { grid-template-columns: clamp(7rem, 32vw, 11rem) minmax(0, 1fr); column-gap: .5rem; }
+  img.catalog-illustration { max-width: 100%; }
+  .toolbox-open h3 { align-self: center; text-align: start; }
+  .toolbox-favorite { top: 50%; transform: translateY(-50%); right: .5rem; }
 }
-.toolbox-shelf:only-child:has([data-tool-card]:only-child) .toolbox-card { min-height: 5.5rem; }
-.toolbox-shelf:only-child:has([data-tool-card]:only-child) .toolbox-open {
-  grid-template: auto / clamp(5.5rem, 16vw, 9rem) minmax(0, 1fr);
-  align-items: center; min-height: 5.5rem; padding: 0 3rem 0 .25rem;
-}
-.toolbox-shelf:only-child:has([data-tool-card]:only-child) .toolbox-open h3 { align-self: center; text-align: start; }
-.toolbox-shelf:only-child:has([data-tool-card]:only-child) .toolbox-favorite { top: 50%; transform: translateY(-50%); right: .5rem; }
-/* Let horizontal keys use the full plate. On narrow stacked keys keep the art
-   below the bookmark glyph, without shrinking the tap target. */
-.toolbox-shelf:only-child:has([data-tool-card]:only-child) .toolbox-open:has(img, [data-motif="atrium"]) {
-  grid-template-columns: clamp(7rem, 32vw, 11rem) minmax(0, 1fr);
-  column-gap: .5rem;
-}
-.toolbox[data-toolbox] .toolbox-shelf:only-child:has([data-tool-card]:only-child) :is(img.catalog-illustration, [data-motif="atrium"]) { max-width: 100%; }
 @container (max-width: 14rem) {
   .toolbox[data-toolbox] .catalog-illustration { max-width: min(8.25rem, 80%); margin-top: 1.25rem; }
   .toolbox-favorite.is-favorite, .toolbox-favorite:hover { border-color: transparent; background: transparent; }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .catalog-illustration { transition: transform .18s ease-out; }
-  .toolbox-open:is(:hover, :focus-visible) .catalog-illustration { transform: translateY(-3px); }
+  .toolbox:not(.showcase) .catalog-illustration { transition: transform .18s ease-out; }
+  .toolbox:not(.showcase) .toolbox-open:is(:hover, :focus-visible) .catalog-illustration { transform: translateY(-3px); }
 }
 /* Download entries have multiple actions and a full, wrapping title. */
 .toolbox-summary, .toolbox-summary div, .toolbox-filters, .toolbox-downloads { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin: 0; }
@@ -207,3 +202,107 @@ html:not(.js) .toolbox :is(.toolbox-favorites, .toolbox-search, .toolbox-favorit
 .dataset-drawer .toolbox-open { display: flex; width: fit-content; min-height: 2.75rem; align-items: center; gap: .4rem; }
 .dataset-drawer .toolbox-note { min-height: 44px; padding-inline: .35rem; }
 .dataset-drawer a:is(:hover, :focus-visible) { color: var(--tool-accent); text-decoration: underline; }
+
+/* App directories: one compact control row and a continuous, open collection. */
+.showcase {
+  display: grid;
+  grid-template: 'heading toolbar sidebar' auto 'results results results' auto / minmax(0, 1fr) min(32vw, 22rem) auto;
+  gap: 1.1rem .5rem;
+  align-items: center;
+  max-width: 74rem;
+  padding-top: clamp(1rem, 3.5svh, 2.5rem);
+}
+.showcase .toolbox-layout { display: contents; }
+.showcase .toolbox-heading { grid-area: heading; margin: 0; min-width: 0; }
+.toolbox-identity { display: flex; gap: .75rem; align-items: center; }
+.showcase .toolbox-heading h1 { font-size: clamp(1.25rem, 2.55vw, 2.125rem); letter-spacing: -.035em; }
+.showcase .station-art svg { display: block; width: clamp(3.5rem, 7vw, 5.75rem); height: auto; fill: var(--solid); stroke: none; }
+.showcase .mechanism { transform-origin: var(--axis, center); transition: transform .32s var(--ease-out); }
+.showcase .toolbox-identity:hover .mechanism, .showcase:has(:is(.toolbox-search, .toolbox-directory-actions):focus-within) .mechanism { transform: var(--throw); }
+.toolbox-size { color: var(--text-muted); font: 500 .9rem/1 var(--ui-mono); }
+.showcase:not([data-filtering]) .toolbox-results { position: absolute; width: 1px; height: 1px; min-height: 0; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
+.showcase[data-filtering] .toolbox-size { display: none; }
+.showcase .toolbox-toolbar { min-height: 0; }
+.showcase .toolbox-search { border-color: var(--key-edge); box-shadow: inset 0 2px 4px rgb(0 0 0 / .06); }
+.showcase .toolbox-search:focus-within { border-color: var(--tool-accent); box-shadow: 0 0 0 2px var(--tool-tint); }
+.showcase :is(.toolbox-filter, .toolbox-toc-toggle) {
+  background: var(--key-face); border-color: var(--key-edge); box-shadow: var(--key-relief); color: var(--text-primary);
+}
+.showcase :is(.toolbox-filter, .toolbox-toc-toggle):is(:hover,:focus-visible) { color: var(--tool-accent); border-color: currentColor; }
+.showcase :is(.toolbox-filter, .toolbox-toc-toggle):active { translate: 0 2px; box-shadow: none; }
+.showcase .toolbox-group-head { padding: 0; border: 0; gap: .65rem; min-height: 3.25rem; }
+.showcase .toolbox-group-icon { width: 1.25rem; background: none; }
+.showcase .toolbox-group-head h2 { font-weight: 650; }
+.showcase .toolbox-group-count { margin: 0; }
+.showcase .toolbox-bank .toolbox-group-head::before {
+  content: ''; position: static; flex: 1; height: 1px; order: 1;
+  background: linear-gradient(var(--signal), var(--signal)) left / 0 100% no-repeat, var(--key-edge);
+  transition: background-size .42s var(--ease-out);
+}
+.showcase .toolbox-bank[open] .toolbox-group-head::before { background-size: 2.5rem 100%; }
+.showcase .toolbox-bank .toolbox-group-head:is(:hover,:focus-visible)::before { background-size: 100% 100%; }
+.showcase .toolbox-group-head > svg:last-child { order: 2; margin: 0; }
+/* Short final rows share the remaining width, including after a search. */
+.showcase .toolbox-shelves {
+  --across: 4; --gap: clamp(.7rem, 1.2vw, 1rem);
+  display: flex; flex-wrap: wrap; gap: var(--gap); margin: 0; padding-block: .25rem 1.25rem;
+}
+.showcase .toolbox-card {
+  flex: 1 1 calc((100% + var(--gap)) / var(--across) - var(--gap) - 1px);
+  border-color: var(--key-edge); min-height: 0;
+}
+.showcase .toolbox-card:is(:hover, :focus-within) { border-color: var(--tool-accent); }
+.showcase .toolbox-open {
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  min-height: 10.5rem; padding: .75rem .5rem .25rem; color: var(--text-primary);
+}
+.showcase .toolbox-card h3 { padding: .35rem .5rem; font-weight: 600; }
+.showcase .toolbox-open:is(:hover, :focus-visible) h3 { color: var(--tool-accent); }
+.showcase[data-toolbox] .catalog-illustration { margin: 0; max-width: min(12rem, 80%); }
+.showcase[data-toolbox] img.catalog-illustration { max-width: min(17rem, 90%); }
+.showcase .toolbox-favorite { inset: .125rem .125rem auto auto; transform: none; }
+.showcase .toolbox-favorite:is(:hover,.is-favorite) { border-color: transparent; background: transparent; }
+.showcase .toolbox-favorite.is-favorite svg { animation: bookmark-set .32s var(--ease-out); }
+@keyframes bookmark-set { 40% { transform: translateY(-2px) scale(1.22); } }
+@media (max-width: 61rem) { .showcase .toolbox-shelves { --across: 3; } }
+@media (max-width: 47.5rem) {
+  .showcase { grid-template: 'heading heading' auto 'toolbar sidebar' auto 'results results' auto / minmax(0, 1fr) auto; row-gap: .8rem; }
+  .showcase .toolbox-shelves { --across: 2; --gap: .65rem; padding-bottom: .8rem; }
+  .toolbox-identity { gap: .5rem; }
+}
+@media (max-width: 25rem) { .showcase .toolbox-size { display: none; } }
+@media (max-width: 21rem) { .showcase .station-art { display: none; } }
+@media (max-width: 18rem) { .showcase .toolbox-shelves { --across: 1; } }
+@container (max-width: 14rem) {
+  .showcase .toolbox-open { min-height: 9rem; padding: 1.85rem .125rem 0; }
+  .showcase .toolbox-card h3 { padding-inline: .25rem; font-size: .9rem; }
+  .showcase[data-toolbox] img.catalog-illustration { max-width: 100%; }
+}
+@container (min-width: 24rem) {
+  .showcase:not([data-solo]) .toolbox-open {
+    grid-template: auto / clamp(9rem, 39cqw, 14rem) minmax(0,1fr);
+    align-items: center; padding: .2rem 2.8rem .2rem 0; min-height: 7.75rem;
+  }
+  .showcase:not([data-solo]) .toolbox-open h3 { text-align: start; font-size: 1.125rem; }
+  .showcase:not([data-solo]) .toolbox-open .catalog-illustration { max-width: min(100%, 11rem); }
+  .showcase:not([data-solo]) .exhibit-arrow { inset: auto 1rem 1rem auto; }
+}
+/* A one-item collection is a launch surface rather than a mostly empty grid. */
+.showcase[data-solo] .toolbox-open {
+  grid-template: 1fr auto / minmax(0, 1fr); justify-items: center; gap: 1.25rem;
+  padding: clamp(3rem, 7svh, 5rem) .5rem; min-height: clamp(21rem, 56svh, 38rem);
+}
+.showcase[data-solo] .toolbox-open::before { background-size: 14px 14px; mask-image: radial-gradient(ellipse, #000 25%, #0004); }
+.showcase[data-solo] .toolbox-open .catalog-illustration { max-width: min(100%, 35rem, 60svh); }
+.showcase[data-solo] .toolbox-open h3 { width: auto; text-align: center; font-size: clamp(1.4rem, 4vw, 2.25rem); height: auto; letter-spacing: -.04em; }
+.showcase[data-solo] .exhibit-arrow { inset: auto 1.25rem 1.25rem auto; width: 3rem; height: 3rem; color: var(--key-face); background: var(--accent-primary); }
+.showcase[data-solo] .exhibit-arrow svg { width: 1.6rem; height: 1.6rem; }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (interpolate-size: allow-keywords) {
+    .showcase .toolbox-bank::details-content {
+      interpolate-size: allow-keywords; overflow: clip; overflow-clip-margin: 4px; block-size: 0; opacity: 0;
+      transition: block-size .35s var(--ease-out), opacity .22s, content-visibility .35s allow-discrete;
+    }
+    .showcase .toolbox-bank[open]::details-content { block-size: auto; opacity: 1; }
+  }
+}
