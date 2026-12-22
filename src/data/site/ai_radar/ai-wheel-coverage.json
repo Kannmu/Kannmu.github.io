@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-wheel-coverage",
-  "updated_at": "2026-12-18T11:38:03.454Z",
+  "updated_at": "2026-12-22T12:58:19.829Z",
   "sources": [
     {
       "name": "PyPA: Platform compatibility tags",
@@ -53,7 +53,7 @@
     },
     {
       "name": "PyPI: qdrant-client",
-      "url": "https://pypi.org/project/qdrant-client/1.20.1/#files"
+      "url": "https://pypi.org/project/qdrant-client/1.21.0/#files"
     },
     {
       "name": "PyPI: safetensors",
@@ -343,11 +343,11 @@
     },
     {
       "id": "qdrant-client",
-      "url": "https://pypi.org/project/qdrant-client/1.20.1/#files",
+      "url": "https://pypi.org/project/qdrant-client/1.21.0/#files",
       "cells": {
         "package": "qdrant-client",
         "category": "Vector tooling",
-        "version": "1.20.1",
+        "version": "1.21.0",
         "linux_x64": "Any-platform wheel only",
         "linux_arm64": "Any-platform wheel only",
         "windows_x64": "Any-platform wheel only",
@@ -357,7 +357,7 @@
         "universal": "Any platform",
         "linux_tags": null,
         "python_abi": "py3-none",
-        "requires_python": ">=3.10",
+        "requires_python": ">=3.11",
         "source_dist": "Available"
       }
     },

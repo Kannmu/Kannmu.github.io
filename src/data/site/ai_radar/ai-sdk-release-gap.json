@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-sdk-release-gap",
-  "updated_at": "2026-12-20T11:09:01.283Z",
+  "updated_at": "2026-12-22T12:58:19.829Z",
   "sources": [
     {
       "name": "npm: replicate",
@@ -20,28 +20,12 @@
       "url": "https://pypi.org/pypi/ollama/0.6.5/json"
     },
     {
-      "name": "npm: @qdrant/js-client-rest",
-      "url": "https://registry.npmjs.org/%40qdrant%2Fjs-client-rest"
-    },
-    {
-      "name": "PyPI: qdrant-client",
-      "url": "https://pypi.org/pypi/qdrant-client/1.20.1/json"
-    },
-    {
       "name": "npm: cohere-ai",
       "url": "https://registry.npmjs.org/cohere-ai"
     },
     {
       "name": "PyPI: cohere",
       "url": "https://pypi.org/pypi/cohere/7.4.0/json"
-    },
-    {
-      "name": "npm: @mistralai/mistralai",
-      "url": "https://registry.npmjs.org/%40mistralai%2Fmistralai"
-    },
-    {
-      "name": "PyPI: mistralai",
-      "url": "https://pypi.org/pypi/mistralai/3.12.0/json"
     },
     {
       "name": "npm: openai",
@@ -52,6 +36,14 @@
       "url": "https://pypi.org/pypi/openai/3.74.1/json"
     },
     {
+      "name": "npm: @mistralai/mistralai",
+      "url": "https://registry.npmjs.org/%40mistralai%2Fmistralai"
+    },
+    {
+      "name": "PyPI: mistralai",
+      "url": "https://pypi.org/pypi/mistralai/3.14.0/json"
+    },
+    {
       "name": "npm: @pinecone-database/pinecone",
       "url": "https://registry.npmjs.org/%40pinecone-database%2Fpinecone"
     },
@@ -60,12 +52,12 @@
       "url": "https://pypi.org/pypi/pinecone/11.1.0/json"
     },
     {
-      "name": "npm: @google/genai",
-      "url": "https://registry.npmjs.org/%40google%2Fgenai"
+      "name": "npm: @qdrant/js-client-rest",
+      "url": "https://registry.npmjs.org/%40qdrant%2Fjs-client-rest"
     },
     {
-      "name": "PyPI: google-genai",
-      "url": "https://pypi.org/pypi/google-genai/3.12.0/json"
+      "name": "PyPI: qdrant-client",
+      "url": "https://pypi.org/pypi/qdrant-client/1.21.0/json"
     },
     {
       "name": "npm: @anthropic-ai/sdk",
@@ -73,7 +65,15 @@
     },
     {
       "name": "PyPI: anthropic",
-      "url": "https://pypi.org/pypi/anthropic/2.23.0/json"
+      "url": "https://pypi.org/pypi/anthropic/2.24.0/json"
+    },
+    {
+      "name": "npm: @google/genai",
+      "url": "https://registry.npmjs.org/%40google%2Fgenai"
+    },
+    {
+      "name": "PyPI: google-genai",
+      "url": "https://pypi.org/pypi/google-genai/3.12.0/json"
     },
     {
       "name": "npm: together-ai",
@@ -99,15 +99,15 @@
     },
     {
       "key": "js_leading",
-      "value": 7
+      "value": 6
     },
     {
       "key": "python_leading",
-      "value": 4
+      "value": 5
     },
     {
       "key": "median_gap_days",
-      "value": 0.9284867
+      "value": 0.03063983
     }
   ],
   "chart": [
@@ -120,32 +120,32 @@
       "value": 65.87499
     },
     {
-      "label": "Qdrant",
-      "value": 50.09083
-    },
-    {
       "label": "Cohere",
       "value": 40.7923
-    },
-    {
-      "label": "Mistral AI",
-      "value": 1.686111
     },
     {
       "label": "OpenAI",
       "value": 0.9284867
     },
     {
+      "label": "Mistral AI",
+      "value": 0.7364388
+    },
+    {
       "label": "Pinecone",
       "value": 0.03063983
     },
     {
-      "label": "Google Gen AI",
-      "value": 0.007436015
+      "label": "Qdrant",
+      "value": 0.02218241
     },
     {
       "label": "Anthropic",
-      "value": 0.005301498
+      "value": 0.009234381
+    },
+    {
+      "label": "Google Gen AI",
+      "value": 0.007436015
     },
     {
       "label": "Together AI",
@@ -188,21 +188,6 @@
       }
     },
     {
-      "id": "qdrant",
-      "url": "https://www.npmjs.com/package/@qdrant/js-client-rest/v/1.20.0",
-      "cells": {
-        "provider": "Qdrant",
-        "js_package": "@qdrant/js-client-rest",
-        "js_version": "1.20.0",
-        "js_published": "2026-10-22T09:02:34.576Z",
-        "python_package": "qdrant-client",
-        "python_version": "1.20.1",
-        "python_published": "2026-12-11T11:13:21.975270Z",
-        "leading": "Python",
-        "gap_days": 50.09083
-      }
-    },
-    {
       "id": "cohere",
       "url": "https://www.npmjs.com/package/cohere-ai/v/8.3.1",
       "cells": {
@@ -215,21 +200,6 @@
         "python_published": "2026-12-15T16:25:20.011367Z",
         "leading": "Python",
         "gap_days": 40.7923
-      }
-    },
-    {
-      "id": "mistral",
-      "url": "https://www.npmjs.com/package/@mistralai/mistralai/v/4.2.0",
-      "cells": {
-        "provider": "Mistral AI",
-        "js_package": "@mistralai/mistralai",
-        "js_version": "4.2.0",
-        "js_published": "2026-12-16T07:38:41.034Z",
-        "python_package": "mistralai",
-        "python_version": "3.12.0",
-        "python_published": "2026-12-14T15:10:41.042850Z",
-        "leading": "JavaScript",
-        "gap_days": 1.686111
       }
     },
     {
@@ -248,6 +218,21 @@
       }
     },
     {
+      "id": "mistral",
+      "url": "https://www.npmjs.com/package/@mistralai/mistralai/v/4.3.0",
+      "cells": {
+        "provider": "Mistral AI",
+        "js_package": "@mistralai/mistralai",
+        "js_version": "4.3.0",
+        "js_published": "2026-12-21T18:45:44.245Z",
+        "python_package": "mistralai",
+        "python_version": "3.14.0",
+        "python_published": "2026-12-22T12:26:12.559488Z",
+        "leading": "Python",
+        "gap_days": 0.7364388
+      }
+    },
+    {
       "id": "pinecone",
       "url": "https://www.npmjs.com/package/@pinecone-database/pinecone/v/10.1.0",
       "cells": {
@@ -263,6 +248,36 @@
       }
     },
     {
+      "id": "qdrant",
+      "url": "https://www.npmjs.com/package/@qdrant/js-client-rest/v/1.21.0",
+      "cells": {
+        "provider": "Qdrant",
+        "js_package": "@qdrant/js-client-rest",
+        "js_version": "1.21.0",
+        "js_published": "2026-12-21T16:14:25.980Z",
+        "python_package": "qdrant-client",
+        "python_version": "1.21.0",
+        "python_published": "2026-12-21T16:46:22.540220Z",
+        "leading": "Python",
+        "gap_days": 0.02218241
+      }
+    },
+    {
+      "id": "anthropic",
+      "url": "https://www.npmjs.com/package/@anthropic-ai/sdk/v/1.24.0",
+      "cells": {
+        "provider": "Anthropic",
+        "js_package": "@anthropic-ai/sdk",
+        "js_version": "1.24.0",
+        "js_published": "2026-12-21T19:45:43.946Z",
+        "python_package": "anthropic",
+        "python_version": "2.24.0",
+        "python_published": "2026-12-21T19:32:26.095515Z",
+        "leading": "JavaScript",
+        "gap_days": 0.009234381
+      }
+    },
+    {
       "id": "google-gen-ai",
       "url": "https://www.npmjs.com/package/@google/genai/v/3.12.0",
       "cells": {
@@ -275,21 +290,6 @@
         "python_published": "2026-12-18T16:51:03.161337Z",
         "leading": "JavaScript",
         "gap_days": 0.007436015
-      }
-    },
-    {
-      "id": "anthropic",
-      "url": "https://www.npmjs.com/package/@anthropic-ai/sdk/v/1.23.0",
-      "cells": {
-        "provider": "Anthropic",
-        "js_package": "@anthropic-ai/sdk",
-        "js_version": "1.23.0",
-        "js_published": "2026-12-18T18:51:36.363Z",
-        "python_package": "anthropic",
-        "python_version": "2.23.0",
-        "python_published": "2026-12-18T18:43:58.313567Z",
-        "leading": "JavaScript",
-        "gap_days": 0.005301498
       }
     },
     {

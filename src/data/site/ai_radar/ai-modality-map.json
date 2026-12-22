@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-modality-map",
-  "updated_at": "2026-12-21T13:32:56.451Z",
+  "updated_at": "2026-12-22T12:58:19.829Z",
   "sources": [
     {
       "name": "OpenRouter Models API",
@@ -15,7 +15,7 @@
   "metrics": [
     {
       "key": "routes",
-      "value": 791
+      "value": 808
     },
     {
       "key": "output_modalities",
@@ -23,17 +23,17 @@
     },
     {
       "key": "tool_routes",
-      "value": 425
+      "value": 431
     },
     {
       "key": "structured_routes",
-      "value": 431
+      "value": 438
     }
   ],
   "chart": [
     {
       "label": "text",
-      "value": 482
+      "value": 489
     },
     {
       "label": "image",
@@ -41,11 +41,11 @@
     },
     {
       "label": "decisions",
-      "value": 57
+      "value": 58
     },
     {
       "label": "speech",
-      "value": 51
+      "value": 54
     },
     {
       "label": "embeddings",
@@ -53,11 +53,11 @@
     },
     {
       "label": "transcription",
-      "value": 41
+      "value": 46
     },
     {
       "label": "video",
-      "value": 35
+      "value": 36
     },
     {
       "label": "rerank",
@@ -770,6 +770,20 @@
       }
     },
     {
+      "id": "anthropic/claude-opus-5.6",
+      "url": "https://openrouter.ai/anthropic/claude-opus-5.6",
+      "cells": {
+        "route": "anthropic/claude-opus-5.6",
+        "input_modalities": "file|image|text",
+        "output_modalities": "text",
+        "context_tokens": 1000000,
+        "tool_calling": "tools",
+        "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
       "id": "anthropic/claude-opus-5:batch",
       "url": "https://openrouter.ai/anthropic/claude-opus-5:batch",
       "cells": {
@@ -858,6 +872,20 @@
       "url": "https://openrouter.ai/anthropic/claude-sonnet-5.5:batch",
       "cells": {
         "route": "anthropic/claude-sonnet-5.5:batch",
+        "input_modalities": "file|image|text",
+        "output_modalities": "text",
+        "context_tokens": 1000000,
+        "tool_calling": "tools",
+        "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "anthropic/claude-sonnet-5.6",
+      "url": "https://openrouter.ai/anthropic/claude-sonnet-5.6",
+      "cells": {
+        "route": "anthropic/claude-sonnet-5.6",
         "input_modalities": "file|image|text",
         "output_modalities": "text",
         "context_tokens": 1000000,
@@ -2473,8 +2501,8 @@
         "context_tokens": null,
         "tool_calling": "not_listed",
         "structured_parameters": "not_listed",
-        "catalog_status": "listed",
-        "expires_on": null
+        "catalog_status": "expiry_listed",
+        "expires_on": "2026-12-31"
       }
     },
     {
@@ -3822,6 +3850,48 @@
       }
     },
     {
+      "id": "inworld/inworld-stt-1.5",
+      "url": "https://openrouter.ai/inworld/inworld-stt-1.5",
+      "cells": {
+        "route": "inworld/inworld-stt-1.5",
+        "input_modalities": "audio",
+        "output_modalities": "transcription",
+        "context_tokens": null,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "inworld/inworld-tts-2",
+      "url": "https://openrouter.ai/inworld/inworld-tts-2",
+      "cells": {
+        "route": "inworld/inworld-tts-2",
+        "input_modalities": "text",
+        "output_modalities": "speech",
+        "context_tokens": null,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "inworld/inworld-tts-2-flash",
+      "url": "https://openrouter.ai/inworld/inworld-tts-2-flash",
+      "cells": {
+        "route": "inworld/inworld-tts-2-flash",
+        "input_modalities": "text",
+        "output_modalities": "speech",
+        "context_tokens": null,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
       "id": "jaredpalmer/kev-4b",
       "url": "https://openrouter.ai/jaredpalmer/kev-4b",
       "cells": {
@@ -5096,6 +5166,34 @@
       }
     },
     {
+      "id": "mistralai/voxtral-mini-transcribe-3-1",
+      "url": "https://openrouter.ai/mistralai/voxtral-mini-transcribe-3-1",
+      "cells": {
+        "route": "mistralai/voxtral-mini-transcribe-3-1",
+        "input_modalities": "audio",
+        "output_modalities": "transcription",
+        "context_tokens": 65536,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "mistralai/voxtral-mini-transcribe-3-1:batch",
+      "url": "https://openrouter.ai/mistralai/voxtral-mini-transcribe-3-1:batch",
+      "cells": {
+        "route": "mistralai/voxtral-mini-transcribe-3-1:batch",
+        "input_modalities": "audio",
+        "output_modalities": "transcription",
+        "context_tokens": 65536,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
       "id": "mistralai/voxtral-mini-tts-2603",
       "url": "https://openrouter.ai/mistralai/voxtral-mini-tts-2603",
       "cells": {
@@ -5114,6 +5212,20 @@
       "url": "https://openrouter.ai/mistralai/voxtral-mini-tts-3-0",
       "cells": {
         "route": "mistralai/voxtral-mini-tts-3-0",
+        "input_modalities": "text",
+        "output_modalities": "speech",
+        "context_tokens": 4096,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "mistralai/voxtral-mini-tts-3-1",
+      "url": "https://openrouter.ai/mistralai/voxtral-mini-tts-3-1",
+      "cells": {
+        "route": "mistralai/voxtral-mini-tts-3-1",
         "input_modalities": "text",
         "output_modalities": "speech",
         "context_tokens": 4096,
@@ -5170,6 +5282,34 @@
       "url": "https://openrouter.ai/mistralai/voxtral-small-transcribe-3-0:batch",
       "cells": {
         "route": "mistralai/voxtral-small-transcribe-3-0:batch",
+        "input_modalities": "audio",
+        "output_modalities": "transcription",
+        "context_tokens": 65536,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "mistralai/voxtral-small-transcribe-3-1",
+      "url": "https://openrouter.ai/mistralai/voxtral-small-transcribe-3-1",
+      "cells": {
+        "route": "mistralai/voxtral-small-transcribe-3-1",
+        "input_modalities": "audio",
+        "output_modalities": "transcription",
+        "context_tokens": 65536,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "mistralai/voxtral-small-transcribe-3-1:batch",
+      "url": "https://openrouter.ai/mistralai/voxtral-small-transcribe-3-1:batch",
+      "cells": {
+        "route": "mistralai/voxtral-small-transcribe-3-1:batch",
         "input_modalities": "audio",
         "output_modalities": "transcription",
         "context_tokens": 65536,
@@ -5394,6 +5534,20 @@
       "url": "https://openrouter.ai/moonshotai/kimi-k3.1-pro:batch",
       "cells": {
         "route": "moonshotai/kimi-k3.1-pro:batch",
+        "input_modalities": "image|text|video",
+        "output_modalities": "text",
+        "context_tokens": 1048576,
+        "tool_calling": "tools",
+        "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "moonshotai/kimi-k3.1-pro:tee",
+      "url": "https://openrouter.ai/moonshotai/kimi-k3.1-pro:tee",
+      "cells": {
+        "route": "moonshotai/kimi-k3.1-pro:tee",
         "input_modalities": "image|text|video",
         "output_modalities": "text",
         "context_tokens": 1048576,
@@ -6972,6 +7126,20 @@
       }
     },
     {
+      "id": "openai/gpt-6.2-cyber",
+      "url": "https://openrouter.ai/openai/gpt-6.2-cyber",
+      "cells": {
+        "route": "openai/gpt-6.2-cyber",
+        "input_modalities": "text",
+        "output_modalities": "text",
+        "context_tokens": 1050000,
+        "tool_calling": "not_listed",
+        "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
       "id": "openai/gpt-6.2-sol",
       "url": "https://openrouter.ai/openai/gpt-6.2-sol",
       "cells": {
@@ -7550,6 +7718,20 @@
       "url": "https://openrouter.ai/particle-ai/particle-1",
       "cells": {
         "route": "particle-ai/particle-1",
+        "input_modalities": "image|text",
+        "output_modalities": "text",
+        "context_tokens": 1048576,
+        "tool_calling": "tools",
+        "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "particle-ai/particle-1:free",
+      "url": "https://openrouter.ai/particle-ai/particle-1:free",
+      "cells": {
+        "route": "particle-ai/particle-1:free",
         "input_modalities": "image|text",
         "output_modalities": "text",
         "context_tokens": 1048576,
@@ -9590,10 +9772,52 @@
       }
     },
     {
+      "id": "subquadratic/subq-savant-1.5",
+      "url": "https://openrouter.ai/subquadratic/subq-savant-1.5",
+      "cells": {
+        "route": "subquadratic/subq-savant-1.5",
+        "input_modalities": "file|image|text",
+        "output_modalities": "text",
+        "context_tokens": 4194304,
+        "tool_calling": "tools",
+        "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "subquadratic/subq-snap-1.3",
+      "url": "https://openrouter.ai/subquadratic/subq-snap-1.3",
+      "cells": {
+        "route": "subquadratic/subq-snap-1.3",
+        "input_modalities": "image|text",
+        "output_modalities": "decisions",
+        "context_tokens": 393216,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
       "id": "tbc/mischief-1",
       "url": "https://openrouter.ai/tbc/mischief-1",
       "cells": {
         "route": "tbc/mischief-1",
+        "input_modalities": "image|text",
+        "output_modalities": "video",
+        "context_tokens": null,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "tbc/mischief-2",
+      "url": "https://openrouter.ai/tbc/mischief-2",
+      "cells": {
+        "route": "tbc/mischief-2",
         "input_modalities": "image|text",
         "output_modalities": "video",
         "context_tokens": null,
@@ -10868,6 +11092,20 @@
       "url": "https://openrouter.ai/~moonshotai/kimi-pro-latest",
       "cells": {
         "route": "~moonshotai/kimi-pro-latest",
+        "input_modalities": "image|text|video",
+        "output_modalities": "text",
+        "context_tokens": 1048576,
+        "tool_calling": "tools",
+        "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "~moonshotai/kimi-pro-latest:tee",
+      "url": "https://openrouter.ai/~moonshotai/kimi-pro-latest:tee",
+      "cells": {
+        "route": "~moonshotai/kimi-pro-latest:tee",
         "input_modalities": "image|text|video",
         "output_modalities": "text",
         "context_tokens": 1048576,
