@@ -12,6 +12,45 @@ const tall = {
   seats: [[-.02, 1.38, 1.1], [-1.39, 2.02, 1.02], [-.44, 5.18, 1.38],
     [-.96, 3.45, .826], [1, 3.25, 1.2], [1.38, 1.91, .87], [.54, 5.17, 1.7]],
 };
+
+// A model take may start with just one instrument. Compose smaller lineups
+// from their projected silhouettes, leaving room behind each front row.
+function arrange(voices, portrait) {
+  const full = portrait ? tall : wide;
+  if (!voices || voices.size === parts.length) return full;
+  const line = [1, 0, 5, 3, 2, 6, 4].filter(v => voices.has(v));
+  const rows = [];
+  const capacity = portrait ? 2 : 4;
+  if (portrait && line.length % 2 && line.includes(0)) rows.push([line.splice(line.indexOf(0), 1)[0]]);
+  while (line.length) rows.push(line.splice(0, Math.ceil(line.length/Math.ceil(line.length/capacity))));
+  const seats = [...full.seats];
+  const gap = portrait ? .18 : .28;
+  const solo = voices.size === 1;
+  let width = 0, y = solo ? .18 : .06;
+  for (const row of rows) {
+    const boxes = row.map(i => {
+      const [l, t, w, h] = parts[i].bounds;
+      const s = wide.seats[i][2];
+      return { i, l, t, s, w: w*s, h: h*s };
+    });
+    const span = boxes.reduce((sum, box) => sum+box.w+gap, -gap);
+    const height = Math.max(...boxes.map(box => box.h));
+    let x = -span/2;
+    for (const box of boxes) {
+      const { i, l, t, w, s } = box;
+      const arc = row.length > 2 ? .22 * Math.abs(x+w/2) : 0;
+      seats[i] = [x-l*s, y+height-(box.h+t*s)+arc, s];
+      x += w+gap;
+    }
+    width = Math.max(width, span);
+    y += height + (row.length > 2 ? .22*span/2 : 0) + gap;
+    if (!portrait && row !== rows.at(-1)) y -= .38;
+  }
+  const w = Math.max(portrait ? 1.15 : 2.3, width + (portrait ? .5 : solo ? .9 : 1.1));
+  const h = y-gap + (solo ? .48 : .55);
+  const top = rows.length > 1 ? .55 : Math.min(.94, h*.4);
+  return { size: [w+.12, h+.15], platform: [.06, top, w, h-top], seats };
+}
 const strings = { 1: [28, 33, 38, 43], 2: [40, 45, 50, 55, 59, 64], 5: [36, 43, 50, 57] };
 export const headFor = pitch => {
   if ([35, 36].includes(pitch)) return 'kick';
@@ -156,7 +195,7 @@ export function stage(host, labels, back) {
   plinth.className = 'ir-plinth';
   host.append(plinth);
   let selected = -1;
-  let frozen;
+  let frozen, voiceCount;
   const players = parts.map((part, voice) => {
     const button = document.createElement('button');
     button.className = 'ir-player';
@@ -194,12 +233,18 @@ export function stage(host, labels, back) {
   function layout() {
     const width = host.clientWidth, height = host.clientHeight;
     if (!width || !height) return;
-    const { size, seats, platform } = width/height < 1 ? tall : wide;
+    const { size, seats, platform } = arrange(frozen?.voices, width < height);
     const scale = Math.min(width/size[0], height/size[1]);
     const dx = (width-scale*size[0])/2, dy = (height-scale*size[1])/2;
     const [a, b, w, h] = platform;
-    plinth.style.cssText = `left:${dx+a*scale}px;top:${dy+b*scale}px;width:${w*scale}px;height:${h*scale}px;--lip:${scale*.104}px`;
+    plinth.style.cssText = `left:${dx+a*scale}px;top:${dy+b*scale}px;width:${w*scale}px;height:${h*scale}px;--lip:${Math.min(scale*.104,height*.029)}px`;
     players.forEach(({ button, canvas, part }, i) => {
+      if (!frozen?.voices.has(i)) {
+        button.hidden = true;
+        canvas.width = canvas.height = 0;
+        return;
+      }
+      button.hidden = false;
       const [x, y, s] = seats[i];
       const [l, t, bw, bh] = part.bounds;
       const enlarged = selected === i;
@@ -222,13 +267,15 @@ export function stage(host, labels, back) {
   layout();
 
   function frame(performance) {
-    frozen = performance;
     const { now, events, voices } = performance;
-    if (selected !== -1 && !voices.has(selected)) focus(-1);
+    // Voice membership only grows within a take. A new take has a new Set.
+    const changed = frozen?.voices !== voices || voiceCount !== voices.size;
+    frozen = performance;
+    voiceCount = voices.size;
+    if (selected !== -1 && !voices.has(selected)) return focus(-1);
+    if (changed) return layout();
     players.forEach((p, i) => {
       const { button, ctx, canvas, part } = p;
-      const hidden = !voices.has(i);
-      if (button.hidden !== hidden) button.hidden = hidden;
       if (button.hidden || button.inert) return;
       const notes = events.filter(e => e.voice === i && e.at <= now &&
         now-e.at < (i === 0 ? .27 : Math.max(.09, e.duration)+.13));

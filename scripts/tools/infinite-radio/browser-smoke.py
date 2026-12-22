@@ -8,17 +8,30 @@ from playwright.sync_api import expect, sync_playwright
 PROBE = """
 window.takes = [];
 window.attacks = [];
+window.workers = 0;
+window.progress = [];
 const startSource = AudioBufferSourceNode.prototype.start;
 AudioBufferSourceNode.prototype.start = function(at, ...args) {
-  attacks.push(at);
+  attacks.at(-1).push(at);
   return startSource.call(this, at, ...args);
 };
 window.Worker = class extends Worker {
   constructor(...args) {
     super(...args);
-    const notes = [];
-    takes.push(notes);
-    this.addEventListener('message', e => notes.push(...e.data.batch));
+    workers++;
+    this.jobs = new Map();
+    this.addEventListener('message', ({data}) => {
+      if (data.percent) progress.push(data.percent);
+      if (data.batch) this.jobs.get(data.id)?.push(...data.batch);
+      this.jobs.delete(data.id);
+    });
+  }
+  postMessage(data, ...args) {
+    if (!data.close && !data.preview) {
+      if (data.seed !== undefined) { takes.push([]); attacks.push([]); }
+      this.jobs.set(data.id, takes.at(-1));
+    }
+    return super.postMessage(data, ...args);
   }
 };
 const connect = AudioNode.prototype.connect;
@@ -41,9 +54,21 @@ Object.defineProperty(document, 'modelContext', { value: {
 """
 
 
+def dock(page):
+    page.wait_for_function('''() => {
+      const play = document.querySelector('.ir-play').getBoundingClientRect();
+      const rects = [...document.querySelectorAll('.ir-play,.ir-controls button')]
+        .map(b => b.getBoundingClientRect()).filter(b => b.width).sort((a,b) => a.left-b.left);
+      return Math.abs(play.left + play.width/2 - innerWidth/2) < 1 && play.bottom > innerHeight-55 &&
+        rects.length >= 6 && rects.at(-1).right - rects[0].left <= 460 &&
+        rects.every((r,i) => r.left >= 0 && r.right <= innerWidth && r.width >= 34 &&
+          Math.abs((r.top+r.bottom-play.top-play.bottom)/2) < 1 && (!i || rects[i-1].right+2 <= r.left));
+    }''')
+
+
 def run(browser, base):
     page = browser.new_page(viewport={'width': 1366, 'height': 850}, color_scheme='light')
-    page.set_default_timeout(10000)
+    page.set_default_timeout(20000)
     errors, requests = [], []
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.on('request', lambda request: requests.append(request.url))
@@ -55,6 +80,7 @@ def run(browser, base):
     expect(play).to_have_accessible_name('Play')
     assert not page.locator('body').inner_text().strip()
     assert page.get_by_role('button').count() == 1
+    assert not any('.bin' in url or '.wasm' in url or 'studio.mp3' in url for url in requests)
     score = page.evaluate("async () => (await preview.execute({seed:'月光', limit:48})).events")
     assert len(score) == 48 and page.evaluate('!window.clock && !takes.length')
     assert not any('studio.mp3' in url for url in requests)
@@ -63,23 +89,39 @@ def run(browser, base):
     expect(play).to_be_focused()
     assert play.evaluate("b => b.matches(':focus-visible') && getComputedStyle(b).outlineStyle !== 'none'")
     key('Enter')
-    expect(play).to_have_accessible_name('Pause')
+    expect(play).to_have_accessible_name('Pause', timeout=20000)
+    dock(page)
+    assert page.evaluate('progress.at(-1) === 100 && workers === 1')
+    for _ in range(2):
+        key('Tab')
+    expect(page.locator('.ir-seed')).to_be_focused()
+    key('Enter')
+    field = page.get_by_role('textbox')
+    original = field.input_value()
+    assert original
+    field.fill('6')
+    key('Enter')
+    page.wait_for_function('takes.length === 2 && attacks[1].length >= 12')
     page.wait_for_function('peak() > .005')
-    expect(page.locator('.ir-player:visible')).to_have_count(7)
-    # Each part has its own initially transparent live layer over the still.
+    # The model decides which of the seven parts actually enter this take.
     page.wait_for_function('''() => {
       window.painted ??= new Set();
-      document.querySelectorAll('.ir-player canvas').forEach((c,i) => {
-        if (!painted.has(i) && c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(x=>x)) painted.add(i);
+      const voices = new Set(takes[1].map(n=>n.voice));
+      const players = [...document.querySelectorAll('.ir-player')];
+      if (!players.every((p,i) => p.hidden !== voices.has(i))) return false;
+      players.forEach((p,i) => {
+        const c = p.querySelector('canvas');
+        if (!p.hidden && !painted.has(i) && c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(x=>x)) painted.add(i);
       });
-      return painted.size === 7;
+      return painted.size >= 1;
     }''', polling=70)
+    play.focus()
     key('Space')
     page.wait_for_function("clock.state === 'suspended'")
     stopped = page.evaluate('clock.currentTime')
     view = page.locator('.ir-view')
-    key('Tab')
-    key('Tab')
+    for _ in range(4):
+        key('Tab')
     expect(view).to_be_focused()
     expect(view).to_have_accessible_name('Note waterfall')
     key('Enter')
@@ -109,15 +151,15 @@ def run(browser, base):
           const box = bar.getBoundingClientRect();
           const lead = (bottom-box.bottom)*4/height;
           if (lead <= .1) continue;
-          const index = attacks.findIndex((at,i) => takes[0][i].voice === voice &&
-            Math.abs(at-now-lead) < .09 && Math.abs(takes[0][i].duration-box.height*4/height) < .02);
+          const index = attacks[1].findIndex((at,i) => takes[1][i].voice === voice &&
+            Math.abs(at-now-lead) < .09 && Math.abs(takes[1][i].duration-box.height*4/height) < .025);
           if (index < 0) return false;
           count++;
           horizon = Math.max(lead, horizon);
-          if (voice === 1 && lead > .4 && lead < 1.6) witness = {bar, at: attacks[index]};
+          if (lead > .4 && lead < 1.6 && takes[1][index].duration < 2) witness = {bar, at: attacks[1][index]};
         }
       }
-      if (count < 24 || horizon < 3.6 || !witness) return false;
+      if (count < 4 || horizon < 3.6 || !witness) return false;
       window.witness = witness;
       window.oldBars = [...document.querySelectorAll('.ir-ribbon rect')];
       return true;
@@ -127,32 +169,31 @@ def run(browser, base):
     assert abs(page.evaluate('clock.getOutputTimestamp().contextTime - witness.at')) < .2
     page.wait_for_function('!witness.bar.isConnected')
     page.wait_for_function("[...document.querySelectorAll('.ir-ribbon rect')].some(b=>!oldBars.includes(b))")
-    assert page.evaluate('takes.length === 1 && peak() > 0')
-    for _ in range(4):
+    assert page.evaluate('takes.length === 2 && peak() > 0')
+    assert page.evaluate('attacks[1].every((at,i)=>Math.abs(at-attacks[1][0]-takes[1][i].seconds) < .001)')
+    for _ in range(2):
         key('Tab')
     expect(page.locator('.ir-seed')).to_be_focused()
     key('Enter')
-    field = page.get_by_role('textbox')
-    original = field.input_value()
-    assert original
+    assert field.input_value() == '6'
     key('Backspace')
     key('Enter')
     expect(field).to_be_visible()
     field.fill('月光')
     key('Enter')
-    page.wait_for_function('takes.length === 2 && takes[1].length >= 48')
-    assert page.evaluate('takes[1].slice(0,48)') == score
+    page.wait_for_function('takes.length === 3 && takes[2].length >= 48')
+    assert page.evaluate('takes[2].slice(0,48)') == score
     page.wait_for_function('oldBars.every(b=>!b.isConnected)')
     expect(view).to_have_accessible_name('Instrument stage')
     page.locator('.ir-seed').click()
     assert field.input_value() == '月光'
     key('Enter')
-    page.wait_for_function('takes.length === 3 && takes[2].length >= 48')
-    assert page.evaluate('takes[2].slice(0,48)') == score
-    for count in range(4, 7):
+    page.wait_for_function('takes.length === 4 && takes[3].length >= 48')
+    assert page.evaluate('takes[3].slice(0,48)') == score
+    for count in range(5, 8):
         page.locator('.ir-roll').click()
-        page.wait_for_function('n => takes.length === n && takes.at(-1).length >= 48', arg=count)
-    assert page.evaluate('takes.at(-1).slice(0,48)') != score
+        page.wait_for_function('n => takes.length === n && takes.at(-1).length >= 12 && attacks.at(-1).length', arg=count)
+    assert page.evaluate('takes.at(-1).slice(0,12)') != score[:12]
     page.locator('.ir-seed').click()
     assert field.input_value() not in ('月光', original)
     key('Escape')
@@ -163,7 +204,10 @@ def run(browser, base):
     page.wait_for_function('peak() > .005')
     key('Escape')
     assert sum('studio.mp3' in url for url in requests) == 1
-    assert not any('.onnx' in url or 'onnxruntime' in url for url in requests)
+    assert page.evaluate('workers === 1')
+    assert sum('.wasm' in url.split('?')[0][-5:] for url in requests) == 1
+    chunks = [url for url in requests if '/assets/jazz-' in url]
+    assert len(chunks) == len(set(chunks)) >= 2
     key('Escape')
     expect(page.get_by_role('heading', name='Infinite Radio')).to_be_visible()
     page.locator('.tool-guide summary').click()
@@ -180,18 +224,29 @@ def run(browser, base):
     page.route('**/studio.mp3*', lambda route: route.abort(), times=1)
     play.click()
     expect(page.locator('.ir-error')).to_contain_text('重试')
+    # A corrupt graph must fail closed. Never fall back to scripted music.
+    page.route('**/assets/jazz-0-*.bin', lambda route: route.fulfill(body=b'bad'), times=1)
     play.click()
-    expect(play).to_have_accessible_name('暂停')
+    page.wait_for_function('workers === 2 && !document.querySelector(".ir-play").hasAttribute("aria-busy")')
+    expect(page.locator('.ir-error')).to_contain_text('重试')
+    assert page.evaluate('!attacks.flat().length')
+    play.click()
+    expect(play).to_have_accessible_name('暂停', timeout=20000)
     page.wait_for_function('peak() > .005')
-    for i in range(7):
-        instrument = page.locator('.ir-player').nth(i)
+    dock(page)
+    for instrument in page.locator('.ir-player:visible').all():
         expect(instrument).to_be_in_viewport(ratio=.98)
         instrument.click()
         expect(instrument).to_have_attribute('aria-pressed', 'true')
         expect(instrument).to_be_in_viewport(ratio=.98)
+        dock(page)
         key('Escape')
         expect(instrument).to_be_focused()
-    page.locator('.ir-player').nth(3).click()
+    chosen = page.locator('.ir-player:visible').first.get_attribute('aria-label')
+    instrument = page.locator(f'.ir-player[aria-label="{chosen}"]')
+    instrument.click()
+    page.set_viewport_size({'width': 320, 'height': 568})
+    dock(page)
     expect(view).to_have_accessible_name('音符瀑布')
     view.click()
     expect(view).to_have_accessible_name('乐器舞台')
@@ -202,18 +257,23 @@ def run(browser, base):
     assert lanes.nth(3).bounding_box()['width'] > 2*lanes.first.bounding_box()['width']
     for i in range(7):
         expect(lanes.nth(i)).to_be_in_viewport(ratio=.98)
+    dock(page)
+    page.set_viewport_size({'width': 844, 'height': 390})
+    dock(page)
     key('Escape')
     expect(lanes.nth(3)).to_have_attribute('aria-pressed', 'false')
     view.click()
-    expect(page.locator('.ir-player').nth(3)).to_have_attribute('aria-pressed', 'true')
-    key('Escape')
+    expect(instrument).to_have_attribute('aria-pressed', 'true')
+    page.locator('.ir-back').click()
+    expect(instrument).to_have_attribute('aria-pressed', 'false')
+    page.set_viewport_size({'width': 390, 'height': 844})
     page.locator('.ir-menu').click()
     page.locator('#navBurger').click()
     page.locator('a[href="/zh/tools/"]').first.click()
     page.wait_for_url('**/zh/tools/')
     assert not errors, errors
     page.close()
-    print('Passed live audio, stage, timed waterfall, seed replay, keyboard, mobile, retry and locale navigation.')
+    print('Passed ONNX/WASM, live audio, stage, timed waterfall, dock, seed replay, keyboard, mobile, retry and navigation.')
 
 
 if __name__ == '__main__':

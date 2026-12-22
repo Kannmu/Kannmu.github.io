@@ -1,14 +1,25 @@
 # 无限电台 / Infinite Radio
 
-`/tools/infinite-radio/` 和 `/tools/infinite-radio/zh/` 共用 `standalone-tool` 与 `public/tools/infinite-radio/app.mjs`。这是**脚本演奏**，不是模型试听：没有模型文件、推理运行库、推理服务或录音上传。静态部署只需 `dist/`。工作区不开自动广告或站点按钮音。首次只显示播放键，播放后左上角菜单或 Esc 可回到共享外壳、指南、主题、语言和工具目录。
+`/tools/infinite-radio/` 和 `/tools/infinite-radio/zh/` 共用 `standalone-tool` 与 `public/tools/infinite-radio/app.mjs`。静态部署只需 `dist/`；浏览器本地执行 JAZZ 的 ONNX 单图，不上传种子、不请求远端推理，不使用脚本补音。工作区不开自动广告或站点按钮音。首次只显示播放键。底栏从左到右依次为菜单、输入种子、随机换台、播放/暂停、视图、音量。近景用音量刻度的位置放返回键。菜单或 Esc 回到共享外壳、指南、主题、语言和工具目录。
 
 ## 演奏与接入边界
 
-- `score.mjs` 的 `openStream(seed)` 生成可复现的排练；`worker.mjs` 每次换台只建一个迭代器，串行拉取完整音符。首播与换台组合点击时间和随机量；笔形键显示当前种子，提交同一种子从头播放。种子不写入地址或持久存储。`infinite_radio_preview` 只读预览复用相同脚本，见公开 `llms.txt`。
+- `source.mjs` 在第一次播放或 WebMCP 预览时启动模块 Worker。`worker.mjs` 并行加载同源模型分片与站内已有的 ONNX Runtime Web 单线程 SIMD（`../shared/onnx-wasm.mjs`，运行库实际 URL 保持在 `kannmu-culling/runtime/ort/`）。从响应流读入指定区间，按完整字节数与原始 SHA-256 校验；下载环按模型和 WASM 共约 47 MB 计量。图和运行库只加载一次。失败销毁 Worker，用户重试强制重新取文件。无脚本回退。
+- 首播与换台组合点击时间和随机量；笔形键显示当前种子，提交同一种子从头播放。种子不写入地址或持久存储。文字按 Unicode 码点哈希，由 `mixUint32` 驱动导出解码器的随机源。温度、Min-P 均取 `stream.mjs` 的默认值。网页种子不是训练项目的 NumPy 种子，重播以相同导出、运行时和设备为准。换台串行释放旧会话后从空缓存开始；一次只跑一步推理。`infinite_radio_preview` 使用同一 Worker 里独立的临时会话，见公开 `llms.txt`。
 - 事件 `{ seconds, voice, pitch, velocity, duration }`：首音相对零点的绝对秒数（5 ms 精度）、0–6 声部、MIDI 键号、力度、时长秒数。同刻按声部、键号递增，和弦可以跨批。声部依次为架子鼓、低音提琴、爵士吉他、三角钢琴、电钢琴、大提琴、中音萨克斯。GM 鼓 35–81 逐键取样不移调；旋律按最近采样移调。鼓组其余键用近邻音色，萨克斯是近似指法，琴键越界只折叠显示。
-- `audio.mjs` 用 Web Audio 预调度并独立释音；同一批带 `at` 的事件经输出时间戳驱动 `stage.mjs` 或 `waterfall.mjs`。暂停淡出后挂起时钟，不重建乐谱。切台销毁旧 Worker，忽略迟到的消息，复用解码后的音色。模块 Worker、Web Audio、WebP、Canvas 2D 和原生 dialog 需现代浏览器。用 HTTP(S) 访问，不支持直接双击 HTML。
-- 右上角瀑布键与立方体键切换视图，不新建演奏流。瀑布预看 `previewSeconds`（4 秒），只画已调度的音，流供应不足时不补假音。各轨独立映射到八个鼓垫或固定音区的小键盘，超出音区按八度折回。纵向 100 单位/秒，长度表示时值，深浅随力度变化，发声时键和音条变橙。点轨道可加宽，再点或按 Esc 复原。`miniatures.mjs` 手绘七件 SVG 器物，复用首页的 `.station-art` 配色和 136 × 104 坐标。
-- 后续接模型时对照训练项目的 `CONTRACT.md`，只在 Worker 的生产端适配异步迭代器，按种子注入采样随机源，`return()` 释放会话。切勿在窗口线程的 WebMCP 预览里初始化模型；接入时同时更新预览、指南、元数据与许可声明。实测输出密度、延时、内存、权重下载与播出授权后才能替换。当前不读取训练目录。
+- `audio.mjs` 每批拉取 12 音，先缓冲至少 4 音乐秒，按 Web Audio 时钟预调度并独立释音。等下一起音出现才发出上一和弦。推理落后时等待满一窗再续播，不补音、不换种子。同一批带 `at` 的事件经输出时间戳驱动 `stage.mjs` 或 `waterfall.mjs`。暂停淡出后挂起时钟并停止新请求，保留演奏与缓存。切台忽略迟到的消息，复用解码后的音色。需 HTTPS 或 localhost、Web Crypto、模块 Worker、WASM SIMD、Web Audio、WebP、Canvas 2D 与原生 dialog。
+- 舞台只展示该次流已生成的声部，随编制扩展重新排位。瀑布键与立方体键切换视图，不新建演奏流。瀑布预看 `previewSeconds`（4 秒），只画已调度的音，流供应不足时不补假音。各轨独立映射到八个鼓垫或固定音区的小键盘，超出音区按八度折回。纵向 100 单位/秒，长度表示时值，深浅随力度变化，发声时键和音条变橙。点轨道可加宽，再点或按 Esc 复原。`miniatures.mjs` 手绘七件 SVG 器物，复用首页的 `.station-art` 配色和 136 × 104 坐标。
+
+## 更换模型（正常构建不访问训练目录）
+
+```powershell
+node scripts/tools/infinite-radio/package-model.mjs K:\Work\JAZZ\export
+python -B scripts/site/release/asset-versions.py --write
+```
+
+先检查同次交付的 `NOTICE.md`、`CONTRACT.md`、`REPORT.md`、数据许可和发布授权。脚本只读 `model.onnx`、`stream.mjs` 和 `SHA256SUMS`。校验完整图，把不超过 16 MiB 的内容寻址片写入 `public/tools/infinite-radio/assets/`（Cloudflare 单文件上限 25 MiB），删除过期片；把清单和配套解码器的浏览器部分一起生成到 `stream.mjs`，不带 Node 验证器。禁止手改生成文件。更换时连同测试、许可及资源指纹一起验收。不要提交原始训练集、检查点或训练日志。
+
+本次交付为冷启第 28,000 步，6 层 × 1,365 词，T=1、Min-P=0.02。发布按站点所有者明确指示执行；训练方的音乐验收未通过，四条长流均有内部重复，部分超密或只剩鼓声。工程回归只验证图、协议、播放与交互，不能代替听感验收或商用核权。训练来源与采样、运行库许可见 `public/tools/infinite-radio/LICENSE.txt`。
 
 ## 重制资产（正常构建不需要）
 
@@ -36,6 +47,7 @@ python -B scripts/tools/infinite-radio/samples.py $fluidSynthLibrary $fluidR3GmS
 npm ci
 python -B scripts/site/release/asset-versions.py --write
 node --test scripts/tools/infinite-radio/radio.test.mjs scripts/tools/directory-dates.test.mjs
+node --test scripts/tools/kannmu-culling/kannmu-culling.test.mjs # 共用 WASM 加载器
 npm run check:covers
 npm run build
 npm test
@@ -47,4 +59,4 @@ python -B scripts/tools/infinite-radio/browser-smoke.py http://127.0.0.1:4321
 python -B scripts/site/shell/directory-smoke.py http://127.0.0.1:4321
 ```
 
-专项测试检查长流、重播、采样与几何对应，实测解码后的非静音输出、七层动作、瀑布预告与发声时刻、跨视图暂停、连续换台、音量、资源失败重试、键盘与手机导航。人工对照浅深主题、横竖屏和近景，重点看和弦落键、弓弦接触、鼓点位置和换台淡入淡出。
+专项测试检查分片、真实 WASM 跨缓存窗推理、重播、采样与几何对应，实测解码后的非静音输出、舞台与实际声部对应、瀑布预告与发声时刻、跨视图暂停、连续换台、单次加载、音量、损坏文件重试、底栏、键盘与手机导航。人工对照浅深主题、横竖屏和近景，重点看和弦落键、弓弦接触、鼓点位置和换台淡入淡出。

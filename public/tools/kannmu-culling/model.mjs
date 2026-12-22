@@ -1,9 +1,6 @@
-import { sha256Hex } from '../shared/sha256.mjs';
+import { loadOnnxWasm, modelRequest, verifiedBytes } from '../shared/onnx-wasm.mjs';
 
 const MANIFEST = new URL('./model.json', import.meta.url);
-const ORT_WASM = new URL('./runtime/ort/ort-wasm-simd-threaded.wasm', import.meta.url);
-const WASM_BYTES = 14_848_852;
-const WASM_SHA256 = '4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d';
 const FORMAT = 'kannmu-culling-practical-v1';
 const MAX_MODEL_BYTES = 16 * 1024 * 1024;
 
@@ -21,53 +18,7 @@ function validateManifest(meta) {
       meta.artifact !== `culling-${meta.sha256.slice(0, 12)}.onnx`) throw new Error('Invalid culling model manifest');
 }
 
-function request(url, cache) {
-  return fetch(url, {
-    cache, mode: 'same-origin', credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(20_000),
-  });
-}
-
-async function verifiedBytes(url, { bytes, sha256 }, label, cache) {
-  const response = await request(url, cache);
-  if (!response.ok || !response.body) throw new Error(`${label} unavailable`);
-  const raw = new Uint8Array(bytes);
-  const reader = response.body.getReader();
-  let offset = 0;
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (offset + value.byteLength > bytes) {
-        await reader.cancel();
-        throw new Error(`Invalid ${label} length`);
-      }
-      raw.set(value, offset);
-      offset += value.byteLength;
-    }
-  } finally { reader.releaseLock(); }
-  if (offset !== bytes) throw new Error(`Invalid ${label} length`);
-  if (await sha256Hex(raw) !== sha256) {
-    throw new Error(`${label} fingerprint mismatch`);
-  }
-  return raw;
-}
-
 let runtime;
-function loadRuntime() {
-  runtime ??= Promise.all([
-    import('./runtime/ort/ort.wasm.min.mjs'),
-    verifiedBytes(ORT_WASM, { bytes: WASM_BYTES, sha256: WASM_SHA256 }, 'Culling WASM runtime', 'default'),
-  ]).then(([ort, wasm]) => {
-    ort.env.wasm.numThreads = 1;
-    ort.env.wasm.proxy = false; // The app already owns its worker; no nested proxy or isolation.
-    ort.env.wasm.wasmPaths = { mjs: new URL('./runtime/ort/ort-wasm-simd-threaded.mjs', import.meta.url) };
-    // Fetch/check the bytes before ORT's singleton initializes so a failed network
-    // fetch or corrupt binary is retryable even in the document fallback.
-    ort.env.wasm.wasmBinary = wasm.buffer;
-    return ort;
-  }).catch(error => { runtime = undefined; throw error; });
-  return runtime;
-}
 
 function sameShape(actual, expected) {
   return actual.length === expected.length && expected.every((size, axis) => size === null
@@ -81,12 +32,13 @@ function isTensor(metadata, name, type, shape) {
 }
 
 async function getModel() {
-  const description = await request(MANIFEST, 'no-cache');
+  const description = await modelRequest(MANIFEST, { cache: 'no-cache' });
   if (!description.ok) throw new Error('Culling model manifest unavailable');
   const meta = await description.json();
   validateManifest(meta);
-  const raw = await verifiedBytes(new URL(meta.artifact, MANIFEST), meta, 'Culling model weights', 'default');
-  const ort = await loadRuntime();
+  const raw = await verifiedBytes(new URL(meta.artifact, MANIFEST), meta, 'Culling model weights');
+  runtime ??= loadOnnxWasm().catch(error => { runtime = undefined; throw error; });
+  const ort = await runtime;
   let session;
   try {
     session = await ort.InferenceSession.create(raw, { executionProviders: ['wasm'] });

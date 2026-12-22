@@ -43,7 +43,7 @@ function strike(ctx, buffer, outputs, event) {
   return source;
 }
 
-export function createRadio(ctx, { ready, failed }) {
+export function createRadio(ctx, { ready, failed, pull, buffering }) {
   const volume = ctx.createGain(), limiter = ctx.createDynamicsCompressor();
   limiter.threshold.value = -12;
   limiter.ratio.value = 6;
@@ -55,7 +55,7 @@ export function createRadio(ctx, { ready, failed }) {
   send.connect(room.input);
   room.output.connect(limiter);
   limiter.connect(volume).connect(ctx.destination);
-  let reel, current, pauseTimer, playing = false, loudness = .83;
+  let reel, current, pauseTimer, playing = false, loudness = .6;
 
   function fade(param, to, seconds) {
     const now = ctx.currentTime;
@@ -66,50 +66,56 @@ export function createRadio(ctx, { ready, failed }) {
   function dispose(take) {
     if (!take) return;
     clearInterval(take.timer);
-    clearTimeout(take.timeout);
-    take.worker.postMessage({ close: true });
     const tail = playing ? .32 : 0;
     fade(take.bus.gain, 0, tail || .01);
     for (const source of take.sources) source.stop(ctx.currentTime + tail);
-    setTimeout(() => {
-      take.worker.terminate();
-      take.bus.disconnect();
-    }, 380);
+    setTimeout(() => take.bus.disconnect(), 380);
     current = null;
   }
 
-  function fail(take) {
+  function fail(take, error) {
     if (take !== current) return;
     dispose(take);
     playing = false;
     reel = undefined;
     void ctx.suspend();
-    failed();
+    failed(error);
+  }
+
+  async function refill(take, seed) {
+    take.pulling = true;
+    try {
+      const notes = await pull({ count: 12, seed });
+      if (take !== current) return;
+      for (const note of notes) take.voices.add(note.voice);
+      take.pending.push(...notes);
+      take.pulling = false;
+      pump(take);
+    } catch (error) { fail(take, error); }
   }
 
   function pump(take) {
     if (take !== current || !playing || !take.buffer) return;
     const now = ctx.currentTime;
     const { pending, events } = take;
-    if (!take.pulling && pending.length < 384 &&
-        (!pending.length || pending.at(-1).seconds + (take.origin ?? now) < now + previewSeconds + 1.5)) {
-      take.pulling = true;
-      take.worker.postMessage({ count: 24, seed: take.seed });
-      take.timeout = setTimeout(() => fail(take), 30000);
-    }
-    if (!pending.length) return;
-    // The last onset in a batch can be an incomplete chord. Leave that
-    // group in the queue until its continuation arrives, within the cap.
-    const boundary = take.pulling ? pending.at(-1).seconds : Infinity;
-    if (pending[0].seconds === boundary) return;
     const first = take.origin === null;
+    const next = pending[0]?.seconds ?? 0;
+    const boundary = pending.at(-1)?.seconds ?? 0;
+    const late = !first && next + take.origin < now;
+    // If inference falls behind, refill a whole window instead of playing
+    // a succession of short, late batches. Keep the same iterator and tempo.
+    const ahead = first || late ? boundary - next : boundary + take.origin - now;
+    if (!take.pulling && ahead < previewSeconds + 2) void refill(take);
+    if (late) buffering(Math.min(1, ahead / previewSeconds));
+    if ((first || late) && ahead < previewSeconds) return;
+    // An onset is complete only once the decoder advances. Never schedule
+    // part of a chord just because an inference batch ended.
+    if (next === boundary) return;
     if (first) {
       take.origin = now + (take.opening ? .29 : .085);
       take.bus.gain.setTargetAtTime(1, take.origin - .055, take.opening ? .24 : .095);
     }
-    // Recover from a throttled tab / slow producer by moving the transport,
-    // never by bursting a backlog of attacks or dropping part of a chord.
-    if (pending[0].seconds + take.origin < now) take.origin = now + .06 - pending[0].seconds;
+    if (late) take.origin = now + .06 - next;
     // Keep a small margin beyond the top of the roll. A visible note is
     // always a real scheduled source, even across a transport correction.
     while (pending.length && pending[0].seconds < boundary && pending[0].seconds + take.origin < now + previewSeconds + .35) {
@@ -139,23 +145,13 @@ export function createRadio(ctx, { ready, failed }) {
       panner.connect(bus);
       return panner;
     });
-    const worker = new Worker(asset('worker.mjs'), { type: 'module' });
-    const take = current = { worker, bus, outputs, origin: null, seed, opening, pending: [], events: [],
+    const take = current = { bus, outputs, origin: null, opening, pending: [], events: [],
       voices: new Set(), sources: new Set() };
     playing = true;
-    worker.onerror = () => fail(take);
-    worker.onmessage = ({ data }) => {
-      if (current !== take) return;
-      clearTimeout(take.timeout);
-      if (data.error) return fail(take);
-      for (const note of data.batch) take.voices.add(note.voice);
-      take.pending.push(...data.batch);
-      take.pulling = false;
-      pump(take);
-    };
     try {
       const running = ctx.resume();
-      reel ??= fetch(asset('studio.mp3'), { signal: AbortSignal.timeout(30000) }).then(response => {
+      void refill(take, seed);
+      reel ??= fetch(asset('studio.mp3'), { signal: AbortSignal.timeout(120000) }).then(response => {
         if (!response.ok) throw Error(`Sample reel: ${response.status}`);
         return response.arrayBuffer();
       }).then(bytes => ctx.decodeAudioData(bytes));
@@ -164,7 +160,7 @@ export function createRadio(ctx, { ready, failed }) {
       fade(volume.gain, loudness, .1);
       take.timer = setInterval(() => pump(take), 90);
       pump(take);
-    } catch { fail(take); }
+    } catch (error) { fail(take, error); }
   }
 
   return {
@@ -184,7 +180,7 @@ export function createRadio(ctx, { ready, failed }) {
           fade(volume.gain, loudness, .18);
           pump(take);
         }
-      } catch { fail(take); }
+      } catch (error) { fail(take, error); }
     },
     level(value) {
       loudness = value;
