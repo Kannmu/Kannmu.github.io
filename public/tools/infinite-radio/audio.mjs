@@ -106,8 +106,12 @@ export function createRadio(ctx, { ready, failed, pull, buffering }) {
     // a succession of short, late batches. Keep the same iterator and tempo.
     const ahead = first || late ? boundary - next : boundary + take.origin - now;
     if (!take.pulling && ahead < previewSeconds + 2) void refill(take);
-    if (late) buffering(Math.min(1, ahead / previewSeconds));
-    if ((first || late) && ahead < previewSeconds) return;
+    if (first || late) {
+      const fraction = Math.min(1, ahead / previewSeconds);
+      if (take.buffered !== fraction) buffering(fraction);
+      take.buffered = fraction;
+      if (fraction < 1) return;
+    }
     // An onset is complete only once the decoder advances. Never schedule
     // part of a chord just because an inference batch ended.
     if (next === boundary) return;
