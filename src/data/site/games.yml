@@ -55,6 +55,20 @@ games:
       name: 织霞
       description: 骑赤龙穿过金环，用琴音唤回山间的朝阳。
       access: 按住上升，松开俯冲
+- id: still-tide
+  group: exploration
+  subgroup: sandbox
+  name: 停潮
+  updated_at: '2026-12-23'
+  tags: [3D, first-person, liminal, exploration, spatial audio, 池核, 阈限空间, 无限探索]
+  copy:
+    name: Still Tide
+    description: Walk through flooded halls. Listen for the next opening in the dark.
+    access: Click for sound · WASD to walk · Drag to look
+    zh:
+      name: 停潮
+      description: 涉水穿过无尽的空池与天井，听回声在转角后消散。
+      access: 点击开启声音，WASD 行走，拖动环视
 - id: white-vault
   group: exploration
   subgroup: sandbox

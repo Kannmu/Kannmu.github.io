@@ -47,6 +47,60 @@
       "/games/skyloom/stage.mjs"
     ]
   },
+  "/games/still-tide/": {
+    "layout": "standalone-game",
+    "game_id": "still-tide",
+    "translation_key": "game-still-tide",
+    "lang": "en",
+    "permalink": "/games/still-tide/",
+    "title": "Still Tide",
+    "description": "Wade through an endless succession of tiled baths, light wells and quiet galleries. A first-person exploration game with spatial sound and no interface.",
+    "no_ads": true,
+    "immersive": true,
+    "theme_color": "#0d201f",
+    "view": "still-tide",
+    "game_entry": "app.mjs",
+    "game_versioned_imports": [
+      "/games/shared/navigation.js",
+      "/games/shared/world-hash.mjs",
+      "/games/shared/ray-index.mjs",
+      "/games/shared/diffuse-tail.mjs",
+      "/games/still-tide/basins.mjs",
+      "/games/still-tide/walk.mjs",
+      "/games/still-tide/acoustics.mjs",
+      "/games/still-tide/shaders.mjs",
+      "/games/still-tide/lens.mjs",
+      "/assets/vendor/three/three.core.js",
+      "/assets/vendor/three/three.module.js"
+    ]
+  },
+  "/games/still-tide/zh/": {
+    "layout": "standalone-game",
+    "game_id": "still-tide",
+    "translation_key": "game-still-tide",
+    "lang": "zh-CN",
+    "permalink": "/games/still-tide/zh/",
+    "title": "停潮",
+    "description": "踏过没入池水的台阶，循着回声走进下一座天井。一个没有界面和配乐的第一人称无限探索游戏。",
+    "no_ads": true,
+    "immersive": true,
+    "theme_color": "#0d201f",
+    "view": "still-tide",
+    "game_entry": "app.mjs",
+    "game_versioned_imports": [
+      "/games/shared/navigation.js",
+      "/games/shared/world-hash.mjs",
+      "/games/shared/ray-index.mjs",
+      "/games/shared/diffuse-tail.mjs",
+      "/games/still-tide/basins.mjs",
+      "/games/still-tide/walk.mjs",
+      "/games/still-tide/acoustics.mjs",
+      "/games/still-tide/shaders.mjs",
+      "/games/still-tide/lens.mjs",
+      "/assets/vendor/three/three.core.js",
+      "/assets/vendor/three/three.module.js"
+    ]
+  },
   "/games/white-vault/": {
     "layout": "standalone-game",
     "game_id": "white-vault",

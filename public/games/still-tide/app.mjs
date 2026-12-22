@@ -1,0 +1,115 @@
+import { navigation } from '../shared/navigation.js';
+import { SPAN, SUN, building } from './basins.mjs';
+import { walker, walk, look } from './walk.mjs';
+import { acoustics } from './acoustics.mjs';
+import { lens } from './lens.mjs';
+
+const canvas=document.getElementById('tide');
+const fallback=canvas.firstElementChild;
+function unavailable(error){
+  console.error(error);
+  if(!canvas.isConnected) return;
+  fallback.inert=false;
+  canvas.replaceWith(fallback);
+}
+fallback.inert=true;
+try { start(); } catch(error) { unavailable(error); }
+
+function start(){
+const player=walker(), rooms=new Map();
+const scene=lens(canvas);
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const filename=new URL('./kiln.mjs',import.meta.url);
+filename.search=new URL(import.meta.url).search;
+const oven=new Worker(filename,{type:'module'});
+oven.onerror=unavailable;
+const sound=acoustics(scene.ring);
+let pending, lastCell;
+
+// A moving neighbourhood, not a retained map of the route. Queue by
+// distance to room bounds so a player arriving at an arch never needs
+// to wait for unrelated far rooms to finish. Only one bake in flight.
+function request(){
+  if(pending) return;
+  const {ix,iz,x,z}=player;
+  let nearest=Infinity;
+  for(let i=-2;i<=2;i++) for(let j=-2;j<=2;j++){
+    const key=`${ix+i},${iz+j}`;
+    if(rooms.has(key)) continue;
+    const dx=Math.abs(i*SPAN-x),dz=Math.abs(j*SPAN-z);
+    const range=Math.hypot(Math.max(0,dx-15),Math.max(0,dz-15));
+    const priority=range+Math.hypot(dx,dz)*.05;
+    if(range>51 || priority>=nearest) continue;
+    nearest=priority; pending={key,ix:ix+i,iz:iz+j};
+  }
+  if(!pending) return;
+  pending=building(pending.ix,pending.iz);
+  for(const room of pending) rooms.set(`${room.ix},${room.iz}`,room);
+  const center=pending[Math.floor(pending.length/2)];
+  const cells=pending.map(room=>({faces:room.faces, dx:(room.ix-center.ix)*SPAN, dz:(room.iz-center.iz)*SPAN}));
+  oven.postMessage({cells,sun:SUN,air:center.air,aperture:center.aperture});
+  for(const room of pending) delete room.faces;
+}
+oven.onmessage=({data})=>{
+  pending.forEach((room,i)=>{
+    room.tree=data[i].tree;
+    scene.install(room,data[i],pending);
+  });
+  pending=null;
+  request();
+};
+function refresh(){
+  const {ix,iz,x,z}=player;
+  const cell=`${ix},${iz},${Math.floor(x/3)},${Math.floor(z/3)}`;
+  if(cell===lastCell) return;
+  lastCell=cell;
+  function far(room){
+    const dx=Math.abs((ix-room.ix)*SPAN+x), dz=Math.abs((iz-room.iz)*SPAN+z);
+    return Math.hypot(Math.max(0,dx-15),Math.max(0,dz-15))>56;
+  }
+  for(const room of rooms.values()){
+    if(room.group?.every(far)) for(const part of room.group){
+      scene.remove(part); rooms.delete(`${part.ix},${part.iz}`);
+    }
+  }
+  request();
+}
+refresh();
+
+// The shared input adapter also handles pointer lock denial, touch and
+// controllers. Never mount its optional joystick artwork on the page.
+const stick=document.createElement('span');
+stick.append(document.createElement('span'));
+const input=navigation(canvas,stick,{}, {
+  look:(dx,dy)=>look(player,dx,dy),
+  pause:()=>input.enable(true),
+  wake:()=>{},
+});
+input.enable(true);
+canvas.focus({preventScroll:true});
+canvas.addEventListener('pointerdown',event=>{
+  sound.activate();
+  if(event.button===0 && event.pointerType==='mouse') input.capture();
+});
+canvas.addEventListener('pointerup',sound.activate);
+canvas.addEventListener('keydown',event=>{ if(!event.repeat) sound.activate(); });
+canvas.addEventListener('contextmenu',event=>event.preventDefault());
+canvas.addEventListener('webglcontextrestored',()=>{
+  for(const room of rooms.values()) { room.map?.dispose(); room.map=null; }
+});
+const step=(p,run)=>sound.step(p,rooms,run);
+let previous;
+function frame(now){
+  if(!canvas.isConnected) return;
+  requestAnimationFrame(frame);
+  const dt=Math.max(.001, Math.min(.09,previous?(now-previous)/1000:1/60));
+  previous=now;
+  if(document.hidden || !rooms.get(`${player.ix},${player.iz}`)?.mesh) return;
+  input.flushLook();
+  walk(player,rooms,input.axes(),dt,step,!reduced.matches);
+  refresh();
+  sound.listen(player,rooms);
+  scene.render(player,rooms,dt);
+}
+requestAnimationFrame(frame);
+}
