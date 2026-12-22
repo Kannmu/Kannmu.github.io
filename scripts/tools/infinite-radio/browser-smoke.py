@@ -77,12 +77,15 @@ def run(browser, base):
     page.route('https://pagead2.googlesyndication.com/**', lambda route: route.abort())
     page.goto(base + '/tools/infinite-radio/', wait_until='domcontentloaded')
     play = page.locator('.ir-play')
+    bar = page.locator('.ir-loading progress')
     expect(play).to_have_accessible_name('Play')
+    expect(bar).to_be_hidden()
     assert not page.locator('body').inner_text().strip()
     assert page.get_by_role('button').count() == 1
     assert not any('.bin' in url or '.wasm' in url or 'studio.mp3' in url for url in requests)
     score = page.evaluate("async () => (await preview.execute({seed:'月光', limit:48})).events")
     assert len(score) == 48 and page.evaluate('!window.clock && !takes.length')
+    expect(bar).to_be_hidden()
     assert not any('studio.mp3' in url for url in requests)
     key = page.keyboard.press
     key('Tab')
@@ -91,6 +94,8 @@ def run(browser, base):
     key('Enter')
     expect(play).to_have_accessible_name('Pause', timeout=20000)
     dock(page)
+    expect(bar).to_be_hidden()
+    expect(bar).to_have_attribute('value', '100')
     assert page.evaluate('progress.at(-1) === 100 && workers === 1')
     for _ in range(2):
         key('Tab')
@@ -224,14 +229,37 @@ def run(browser, base):
     page.route('**/studio.mp3*', lambda route: route.abort(), times=1)
     play.click()
     expect(page.locator('.ir-error')).to_contain_text('重试')
+    expect(bar).to_be_hidden()
     # A corrupt graph must fail closed. Never fall back to scripted music.
     page.route('**/assets/jazz-0-*.bin', lambda route: route.fulfill(body=b'bad'), times=1)
     play.click()
     page.wait_for_function('workers === 2 && !document.querySelector(".ir-play").hasAttribute("aria-busy")')
     expect(page.locator('.ir-error')).to_contain_text('重试')
+    expect(bar).to_be_hidden()
     assert page.evaluate('!attacks.flat().length')
+    # Hold one real shard, then the real sample reel. The player must not
+    # claim to be ready while either download or the opening buffer is pending.
+    shard, reel = [], []
+    page.route('**/assets/jazz-0-*.bin', lambda route: shard.append(route), times=1)
+    page.route('**/studio.mp3*', lambda route: reel.append(route), times=1)
+    bar.evaluate('''bar => {
+      window.readings = [];
+      new MutationObserver(() => readings.push(bar.value)).observe(bar, {attributeFilter: ['value']});
+    }''')
     play.click()
+    expect(bar).to_have_accessible_name('正在加载模型')
+    expect(bar).to_be_in_viewport(ratio=1)
+    page.wait_for_function('readings.at(-1) > 20')
+    assert bar.evaluate('b => b.value < 85 && b.parentElement.innerText.includes(b.value + "%")')
+    shard[0].continue_()
+    expect(bar).to_have_accessible_name('正在准备乐器')
+    expect(bar).to_have_attribute('value', '85')
+    reel[0].continue_()
     expect(play).to_have_accessible_name('暂停', timeout=20000)
+    expect(bar).to_be_hidden()
+    readings = page.evaluate('readings')
+    assert readings == sorted(readings) and readings[0] == 0 and readings[-1] == 100
+    expect(page.locator('#ir-phase')).to_have_text('正在生成音乐')
     page.wait_for_function('peak() > .005')
     dock(page)
     for instrument in page.locator('.ir-player:visible').all():

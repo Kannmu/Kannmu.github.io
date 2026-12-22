@@ -30,7 +30,7 @@ export function mount({ root, lang, icon }) {
     volume: '音量', done: '确定', close: '关闭', menu: '显示导航和指南', focus: '沉浸模式', back: '回到乐队',
     waterfall: '音符瀑布', stage: '乐器舞台',
     players: ['架子鼓', '低音提琴', '爵士吉他', '三角钢琴', '电钢琴', '大提琴', '中音萨克斯'],
-    loading: '正在加载模型', generating: '正在生成音乐',
+    loading: '正在加载模型', preparing: '正在准备乐器', generating: '正在生成音乐',
     error: '无法开始演奏，请检查网络和音频权限，再按播放重试。',
     unsupported: '请用支持 WebAssembly SIMD 和 Web Audio 的浏览器，通过 HTTPS 打开。',
   } : {
@@ -38,12 +38,16 @@ export function mount({ root, lang, icon }) {
     volume: 'Volume', done: 'Done', close: 'Close', menu: 'Show navigation and guide', focus: 'Immersive mode', back: 'Back to the band',
     waterfall: 'Note waterfall', stage: 'Instrument stage',
     players: ['Drum kit', 'Double bass', 'Jazz guitar', 'Grand piano', 'Electric piano', 'Cello', 'Alto saxophone'],
-    loading: 'Loading model', generating: 'Generating music',
+    loading: 'Loading model', preparing: 'Preparing instruments', generating: 'Generating music',
     error: 'Check the connection and audio permissions, then press Play to try again.',
     unsupported: 'Open over HTTPS in a browser with WebAssembly SIMD and Web Audio.',
   };
   root.innerHTML = `
     <button class="ir-play" type="button"></button>
+    <div class="ir-loading" hidden>
+      <span id="ir-phase" role="status"></span><span aria-hidden="true"></span>
+      <progress max="100" value="0" aria-labelledby="ir-phase"></progress>
+    </div>
     <div class="ir-controls" inert>
       <div>
         <button class="kt-button ir-menu" type="button"></button>
@@ -88,11 +92,23 @@ export function mount({ root, lang, icon }) {
   const host = find('.ir-stage'), controls = find('.ir-controls');
   const panel = find('dialog'), field = find('[type=text]'), level = find('[type=range]');
   const error = find('.ir-error');
-  const source = createSource(percent => {
-    if (!play.hasAttribute('aria-busy')) return;
-    play.style.setProperty('--loaded', `${percent}%`);
-    play.setAttribute('aria-label', percent === 100 ? text.generating : `${text.loading} ${percent}%`);
-  });
+  const loading = find('.ir-loading');
+  const [phase, reading, bar] = loading.children;
+  const source = createSource(updateLoading);
+  let buffered;
+  function updateLoading() {
+    if (loading.hidden) return;
+    // Downloads and instrument decoding run in parallel. Reserve the last
+    // ten points for the actual duration of the opening music buffer.
+    const label = source.percent < 100 ? text.loading : buffered === undefined ? text.preparing : text.generating;
+    const percent = Math.floor(source.percent * .85 + (buffered === undefined ? 0 : 5 + 10 * buffered));
+    if (play.getAttribute('aria-label') !== label) {
+      phase.textContent = label;
+      play.setAttribute('aria-label', label);
+    }
+    bar.value = percent;
+    reading.textContent = `${percent}%`;
+  }
   field.setAttribute('aria-label', text.seed);
   level.setAttribute('aria-label', text.volume);
   const scene = find('.ir-band'), tracks = find('.ir-fall');
@@ -123,11 +139,16 @@ export function mount({ root, lang, icon }) {
     if (on) update();
   }
   function buffering(fraction) {
+    if (!loading.hidden) {
+      buffered = fraction;
+      return updateLoading();
+    }
     play.classList.toggle('ir-buffering', fraction < 1);
     play.style.setProperty('--loaded', `${fraction*100}%`);
   }
   function failed(reason) {
     console.error('Infinite Radio:', reason);
+    loading.hidden = true;
     source.close(reason);
     radio?.close();
     radio = undefined;
@@ -144,6 +165,7 @@ export function mount({ root, lang, icon }) {
     play.focus();
   }
   function ready() {
+    loading.hidden = true;
     play.removeAttribute('aria-busy');
     enter.disabled = roll.disabled = false;
     root.classList.add('ir-live');
@@ -156,7 +178,12 @@ export function mount({ root, lang, icon }) {
     play.classList.remove('ir-buffering');
     enter.disabled = roll.disabled = true;
     play.style.removeProperty('--loaded');
-    play.setAttribute('aria-label', text.generating);
+    if (radio) play.setAttribute('aria-label', text.generating);
+    else {
+      buffered = undefined;
+      loading.hidden = false;
+      updateLoading();
+    }
     error.textContent = '';
     seed = next;
     try {

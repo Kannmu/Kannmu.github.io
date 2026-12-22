@@ -4,7 +4,8 @@
 
 ## 演奏与接入边界
 
-- `source.mjs` 在第一次播放或 WebMCP 预览时启动模块 Worker。`worker.mjs` 并行加载同源模型分片与站内已有的 ONNX Runtime Web 单线程 SIMD（`../shared/onnx-wasm.mjs`，运行库实际 URL 保持在 `kannmu-culling/runtime/ort/`）。从响应流读入指定区间，按完整字节数与原始 SHA-256 校验；下载环按模型和 WASM 共约 47 MB 计量。图和运行库只加载一次。失败销毁 Worker，用户重试强制重新取文件。无脚本回退。
+- `source.mjs` 在第一次播放或 WebMCP 预览时启动模块 Worker。`worker.mjs` 并行加载同源模型分片与站内已有的 ONNX Runtime Web 单线程 SIMD（`../shared/onnx-wasm.mjs`，运行库实际 URL 保持在 `kannmu-culling/runtime/ort/`）。从响应流读入指定区间，按完整字节数与原始 SHA-256 校验。图和运行库只加载一次。失败销毁 Worker，用户重试强制重新取文件。无脚本回退。
+- 点击首播键后，下方的原生进度条显示整体准备进度，不估算剩余时间。模型和 WASM（约 47 MB）按已读字节占 85%，并行准备的音色、舞台和音频上下文就绪占 5%，最后 10% 按首段已缓冲的音乐秒数推进。WebMCP 预览不显示进度条；首播沿用当前 Worker 的下载进度。起播或失败时收起，换台和中途缓冲只在底栏播放键外显示进度环。
 - 首播与换台组合点击时间和随机量；笔形键显示当前种子，提交同一种子从头播放。种子不写入地址或持久存储。文字按 Unicode 码点哈希，由 `mixUint32` 驱动导出解码器的随机源。温度、Min-P 均取 `stream.mjs` 的默认值。网页种子不是训练项目的 NumPy 种子，重播以相同导出、运行时和设备为准。换台串行释放旧会话后从空缓存开始；一次只跑一步推理。`infinite_radio_preview` 使用同一 Worker 里独立的临时会话，见公开 `llms.txt`。
 - 事件 `{ seconds, voice, pitch, velocity, duration }`：首音相对零点的绝对秒数（5 ms 精度）、0–6 声部、MIDI 键号、力度、时长秒数。同刻按声部、键号递增，和弦可以跨批。声部依次为架子鼓、低音提琴、爵士吉他、三角钢琴、电钢琴、大提琴、中音萨克斯。GM 鼓 35–81 逐键取样不移调；旋律按最近采样移调。鼓组其余键用近邻音色，萨克斯是近似指法，琴键越界只折叠显示。
 - `audio.mjs` 每批拉取 12 音，先缓冲至少 4 音乐秒，按 Web Audio 时钟预调度并独立释音。等下一起音出现才发出上一和弦。推理落后时等待满一窗再续播，不补音、不换种子。同一批带 `at` 的事件经输出时间戳驱动 `stage.mjs` 或 `waterfall.mjs`。暂停淡出后挂起时钟并停止新请求，保留演奏与缓存。切台忽略迟到的消息，复用解码后的音色。需 HTTPS 或 localhost、Web Crypto、模块 Worker、WASM SIMD、Web Audio、WebP、Canvas 2D 与原生 dialog。
