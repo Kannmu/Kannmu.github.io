@@ -227,6 +227,7 @@ LOCAL = {
 # Canvas selector, reference dimensions and composition (CSS pixels at 960 x 650).
 FRAMES = {
     "skyloom": ("#scroll", (960, 650), lambda im: scene(im, (156, 110, 933, 544))),
+    "still-tide": ("#tide", (960, 650), lambda im: scene(im, (0, 57, 960, 593))),
     "white-vault": ("#vault", (960, 650), lambda im: scene(im, (0, 57, 960, 593))),
     "castle": ("#city", (960, 650), lambda im: scene(im, (0, 112, 915, 623), grade=(1.02, 1.19, 1.24))),
     "courts": ("#city", (960, 576), lambda im: scene(im, (68, 0, 892, 460), grade=(1, 1.16, 1.1))),

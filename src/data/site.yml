@@ -17,6 +17,8 @@ tool_icon_path: /tools/shared/icons.svg?v=7
 asset_versions:
   skyloom_css: 'a59e60796ab6'
   skyloom_runtime: '7dbaae252925'
+  still_tide_css: '4c55ad799475'
+  still_tide_runtime: '35f607bbdfe5'
   white_vault_css: '56c7aa1fd9a3'
   white_vault_runtime: 'e0a99cc39f2a'
   about_page_css: 'cde49d6a1daf'
