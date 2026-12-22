@@ -65,6 +65,17 @@
   --chrome-hover: var(--accent-soft);
 }
 
+/* Small vector mechanisms, shared by the home stations and radio. */
+.station-art {
+  --face: #c6c0b0;
+  --side: #918c80;
+  --light: #fffdf6;
+  --solid: #353833;
+}
+[data-theme='dark'] .station-art { --solid: #141614; --face: #d0ccba; --side: #908e80; }
+.station-art .station-foot { fill: #141510; opacity: .115; }
+[data-theme='dark'] .station-art .station-foot { opacity: .44; }
+
 :root:has(> head > meta[name='color-scheme'][content='light']) { color-scheme: light; }
 @supports not selector(:has(meta)) {
   :root[data-theme='light'] { color-scheme: light; }

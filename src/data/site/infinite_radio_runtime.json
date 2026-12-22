@@ -1,0 +1,19 @@
+{
+  "icons": "/tools/shared/icons.svg",
+  "modules": [
+    "/tools/infinite-radio/app.mjs",
+    "/tools/infinite-radio/stage.mjs",
+    "/tools/infinite-radio/waterfall.mjs",
+    "/tools/infinite-radio/miniatures.mjs",
+    "/tools/infinite-radio/instruments.mjs",
+    "/tools/infinite-radio/audio.mjs",
+    "/tools/infinite-radio/samples.mjs",
+    "/tools/infinite-radio/score.mjs",
+    "/tools/shared/dialog-events.mjs",
+    "/tools/shared/webmcp.mjs",
+    "/js/webmcp.mjs",
+    "/games/shared/diffuse-tail.mjs",
+    "/games/shared/world-hash.mjs"
+  ],
+  "styles": ["/tools/infinite-radio/style.css"]
+}

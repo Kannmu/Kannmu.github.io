@@ -164,6 +164,7 @@ def dominoes(frame):
 # Keys are preview filenames without the extension; directory IDs live only in the registry.
 # fmt: off
 LOCAL = {
+    "infinite-radio": lambda: exhibit(load(PUBLIC / "tools/infinite-radio/drums.webp")),
     "specimen": lambda: plant(1070, 536),
     "seed": lambda: plant(0, 1070),
     "porcelain": porcelain,
