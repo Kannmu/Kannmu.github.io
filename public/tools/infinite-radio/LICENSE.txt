@@ -1,3 +1,21 @@
+Infinite Radio — JAZZ symbolic music model and decoder, Kannmu.
+The following notices cover the respective sources, not a license for the model.
+
+Symbolic training sources (MIDI, transcriptions, and performance events):
+  Aria MIDI, CC BY-NC-SA — https://huggingface.co/datasets/loubb/aria-midi
+  Monster MIDI, CC BY-NC-SA — https://huggingface.co/datasets/projectlosangeles/Monster-MIDI-Dataset
+  MidiCaps, CC BY-SA — https://github.com/AMAAI-Lab/MidiCaps
+  JazzSAMBA, CC BY-NC-SA — https://doi.org/10.5281/zenodo.24626406
+  MAESTRO, CC BY-NC-SA — https://magenta.tensorflow.org/datasets/maestro
+  PiJAMA, CC BY-NC — https://doi.org/10.5281/zenodo.8354955
+  Lakh Clean, CC BY — https://colinraffel.com/projects/lmd/
+  Jazz Trio Database, MIT project — https://github.com/HuwCheston/Jazz-Trio-Database
+  Weimar Jazz Database — https://jazzomat.hfm-weimar.de/dbformat/dboverview.html
+
+ONNX Runtime Web, Microsoft (MIT), same-origin WASM distribution:
+  https://kannmu.com/tools/kannmu-culling/runtime/ort/LICENSE.txt
+  https://kannmu.com/tools/kannmu-culling/runtime/ort/ThirdPartyNotices.txt
+
 studio.mp3: individual notes rendered from FluidR3 GM with FluidSynth, edited and encoded for Infinite Radio.
 
 Upstream Author:

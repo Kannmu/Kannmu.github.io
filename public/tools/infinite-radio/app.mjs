@@ -3,23 +3,22 @@ import { registerWebMCP, schema } from '../shared/webmcp.mjs';
 import { createRadio } from './audio.mjs';
 import { stage } from './stage.mjs';
 import { waterfall } from './waterfall.mjs';
-import { openStream } from './score.mjs';
+import { createSource } from './source.mjs';
 
 const freshSeed = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
-function previewTool() {
+function previewTool(source) {
   const number = { type: 'number' }, integer = { type: 'integer' };
   registerWebMCP({
     name: 'infinite_radio_preview',
-    description: 'Read the opening note events of a seeded scripted rehearsal. Does not play audio or change the station.',
+    description: 'Generate opening notes with the local JAZZ model. Loads model assets on first use. Does not play audio or change the station.',
     inputSchema: schema({ seed: { type: 'string', minLength: 1, maxLength: 64 },
       limit: { type: 'integer', minimum: 1, maximum: 64 } }, ['seed']),
     outputSchema: schema({ events: { type: 'array', maxItems: 64, items: schema({
       seconds: number, voice: integer, pitch: integer, velocity: integer, duration: number,
     }) } }),
-    execute({ seed, limit = 16 }) {
-      const stream = openStream(seed);
-      return { events: Array.from({ length: limit }, () => stream.next().value) };
+    async execute({ seed, limit = 16 }, { signal }) {
+      return { events: await source.pull({ seed, count: limit, preview: true }, signal) };
     },
   });
 }
@@ -31,23 +30,31 @@ export function mount({ root, lang, icon }) {
     volume: '音量', done: '确定', close: '关闭', menu: '显示导航和指南', focus: '沉浸模式', back: '回到乐队',
     waterfall: '音符瀑布', stage: '乐器舞台',
     players: ['架子鼓', '低音提琴', '爵士吉他', '三角钢琴', '电钢琴', '大提琴', '中音萨克斯'],
-    error: '无法开始演奏，请检查网络和浏览器音频权限，再按播放重试。',
+    loading: '正在加载模型', generating: '正在生成音乐',
+    error: '无法开始演奏，请检查网络和音频权限，再按播放重试。',
+    unsupported: '请用支持 WebAssembly SIMD 和 Web Audio 的浏览器，通过 HTTPS 打开。',
   } : {
     play: 'Play', pause: 'Pause', another: 'Random station', seed: 'Enter seed', confirm: 'Play from the start',
     volume: 'Volume', done: 'Done', close: 'Close', menu: 'Show navigation and guide', focus: 'Immersive mode', back: 'Back to the band',
     waterfall: 'Note waterfall', stage: 'Instrument stage',
     players: ['Drum kit', 'Double bass', 'Jazz guitar', 'Grand piano', 'Electric piano', 'Cello', 'Alto saxophone'],
+    loading: 'Loading model', generating: 'Generating music',
     error: 'Check the connection and audio permissions, then press Play to try again.',
+    unsupported: 'Open over HTTPS in a browser with WebAssembly SIMD and Web Audio.',
   };
   root.innerHTML = `
     <button class="ir-play" type="button"></button>
     <div class="ir-controls" inert>
-      <button class="kt-button ir-menu" type="button"></button>
-      <button class="kt-button ir-back" type="button" hidden></button>
-      <button class="kt-button ir-view" type="button"></button>
-      <button class="kt-button ir-level" type="button" aria-haspopup="dialog"></button>
-      <button class="kt-button ir-seed" type="button" aria-haspopup="dialog"></button>
-      <button class="kt-button ir-roll" type="button"></button>
+      <div>
+        <button class="kt-button ir-menu" type="button"></button>
+        <button class="kt-button ir-seed" type="button" aria-haspopup="dialog"></button>
+        <button class="kt-button ir-roll" type="button"></button>
+      </div>
+      <div>
+        <button class="kt-button ir-view" type="button"></button>
+        <button class="kt-button ir-level" type="button" aria-haspopup="dialog"></button>
+        <button class="kt-button ir-back" type="button" hidden></button>
+      </div>
     </div>
     <div class="ir-stage" inert>
       <div class="ir-band"></div>
@@ -56,7 +63,7 @@ export function mount({ root, lang, icon }) {
     <dialog class="ir-panel"><form method="dialog">
       <button class="kt-button ir-close" type="button"></button>
       <input class="kt-field" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="64" required>
-      <input type="range" min="0" max="100" value="83" hidden>
+      <input type="range" min="0" max="100" value="60" hidden>
       <button class="kt-button ir-apply" type="submit"></button>
     </form></dialog>
     <p class="ir-error" role="alert"></p>`;
@@ -73,11 +80,19 @@ export function mount({ root, lang, icon }) {
   const roll = decorate(find('.ir-roll'), 'refresh-cw', text.another);
   const enter = decorate(find('.ir-seed'), 'pen-line', text.seed);
   const volume = decorate(find('.ir-level'), 'sliders', text.volume);
+  const meter = document.createElement('span');
+  meter.setAttribute('aria-hidden', 'true');
+  volume.append(meter);
   const close = decorate(find('.ir-close'), 'x', text.close);
   const back = decorate(find('.ir-back'), 'arrow-left', text.back);
   const host = find('.ir-stage'), controls = find('.ir-controls');
   const panel = find('dialog'), field = find('[type=text]'), level = find('[type=range]');
   const error = find('.ir-error');
+  const source = createSource(percent => {
+    if (!play.hasAttribute('aria-busy')) return;
+    play.style.setProperty('--loaded', `${percent}%`);
+    play.setAttribute('aria-label', percent === 100 ? text.generating : `${text.loading} ${percent}%`);
+  });
   field.setAttribute('aria-label', text.seed);
   level.setAttribute('aria-label', text.volume);
   const scene = find('.ir-band'), tracks = find('.ir-fall');
@@ -107,7 +122,13 @@ export function mount({ root, lang, icon }) {
     cancelAnimationFrame(drawing);
     if (on) update();
   }
-  function failed() {
+  function buffering(fraction) {
+    play.classList.toggle('ir-buffering', fraction < 1);
+    play.style.setProperty('--loaded', `${fraction*100}%`);
+  }
+  function failed(reason) {
+    console.error('Infinite Radio:', reason);
+    source.close(reason);
     radio?.close();
     radio = undefined;
     toggle(false);
@@ -115,14 +136,16 @@ export function mount({ root, lang, icon }) {
     snapshot = undefined;
     showNotes(false);
     band.exit();
+    play.classList.remove('ir-buffering');
     play.removeAttribute('aria-busy');
     root.classList.remove('ir-live');
     host.inert = controls.inert = true;
-    error.textContent = text.error;
+    error.textContent = reason?.name === 'NotSupportedError' ? text.unsupported : text.error;
     play.focus();
   }
   function ready() {
     play.removeAttribute('aria-busy');
+    enter.disabled = roll.disabled = false;
     root.classList.add('ir-live');
     host.inert = controls.inert = false;
     toggle(true);
@@ -130,17 +153,24 @@ export function mount({ root, lang, icon }) {
   async function start(next) {
     if (play.hasAttribute('aria-busy')) return;
     play.setAttribute('aria-busy', 'true');
+    play.classList.remove('ir-buffering');
+    enter.disabled = roll.disabled = true;
+    play.style.removeProperty('--loaded');
+    play.setAttribute('aria-label', text.generating);
     error.textContent = '';
     seed = next;
     try {
-      radio ??= createRadio(new AudioContext(), { ready, failed });
+      if (!window.AudioContext || !window.crypto?.subtle || !window.Worker || !window.WebAssembly) {
+        throw new DOMException(text.unsupported, 'NotSupportedError');
+      }
+      radio ??= createRadio(new AudioContext(), { ready, failed, buffering, pull: source.pull });
       radio.level(level.valueAsNumber/100);
       await radio.start(seed, band.load());
-    } catch { failed(); }
+    } catch (error) { failed(error); }
   }
   function playback() {
     if (play.hasAttribute('aria-busy')) return;
-    if (!radio) return start(freshSeed());
+    if (!radio) return start(seed ?? freshSeed());
     if (playing) radio.pause();
     else void radio.resume();
     toggle(!playing);
@@ -165,7 +195,12 @@ export function mount({ root, lang, icon }) {
   }
   enter.onclick = () => showPanel(true);
   volume.onclick = () => showPanel(false);
-  level.oninput = () => radio.level(level.valueAsNumber/100);
+  level.oninput = () => {
+    meter.style.setProperty('--volume', `${level.value}%`);
+    volume.title = `${text.volume} ${level.value}%`;
+    radio?.level(level.valueAsNumber/100);
+  };
+  level.oninput();
   bindDialogDismiss(panel, () => panel.close(), { button: close });
   find('form').onsubmit = event => {
     event.preventDefault();
@@ -188,7 +223,8 @@ export function mount({ root, lang, icon }) {
     } else {
       cancelAnimationFrame(drawing);
       radio?.close();
+      source.close();
     }
   });
-  previewTool();
+  previewTool(source);
 }
