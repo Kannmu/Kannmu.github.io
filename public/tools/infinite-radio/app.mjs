@@ -95,13 +95,16 @@ export function mount({ root, lang, icon }) {
   const loading = find('.ir-loading');
   const [phase, reading, bar] = loading.children;
   const source = createSource(updateLoading);
-  let buffered;
-  function updateLoading() {
+  let downloaded = 0, buffered;
+  function updateLoading(value = source.percent) {
+    // During a CDN rollout the cached source may only report progress via
+    // the callback. A missing snapshot must never prevent Play from starting.
+    if (Number.isFinite(value)) downloaded = value;
     if (loading.hidden) return;
     // Downloads and instrument decoding run in parallel. Reserve the last
     // ten points for the actual duration of the opening music buffer.
-    const label = source.percent < 100 ? text.loading : buffered === undefined ? text.preparing : text.generating;
-    const percent = Math.floor(source.percent * .85 + (buffered === undefined ? 0 : 5 + 10 * buffered));
+    const label = downloaded < 100 ? text.loading : buffered === undefined ? text.preparing : text.generating;
+    const percent = Math.floor(downloaded * .85 + (buffered === undefined ? 0 : 5 + 10 * buffered));
     if (play.getAttribute('aria-label') !== label) {
       phase.textContent = label;
       play.setAttribute('aria-label', label);
@@ -149,6 +152,7 @@ export function mount({ root, lang, icon }) {
   function failed(reason) {
     console.error('Infinite Radio:', reason);
     loading.hidden = true;
+    downloaded = 0;
     source.close(reason);
     radio?.close();
     radio = undefined;

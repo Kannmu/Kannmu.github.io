@@ -28,7 +28,7 @@ export function createSource(progress) {
       if (worker !== active) return;
       if (data.percent !== undefined) {
         percent = data.percent;
-        return progress();
+        return progress(percent);
       }
       const job = pending.get(data.id);
       if (data.error) {
