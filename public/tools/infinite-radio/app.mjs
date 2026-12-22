@@ -27,26 +27,30 @@ export function mount({ root, lang, icon }) {
   const zh = lang === 'zh-CN';
   const text = zh ? {
     play: '播放', pause: '暂停', another: '随机换台', seed: '输入种子', confirm: '从头播放',
-    volume: '音量', done: '确定', close: '关闭', menu: '显示导航和指南', focus: '沉浸模式', back: '回到乐队',
+    volume: '音量', done: '确定', close: '关闭', menu: '显示站点导航', focus: '收起站点导航', back: '回到乐队',
     waterfall: '音符瀑布', stage: '乐器舞台',
     players: ['架子鼓', '低音提琴', '爵士吉他', '三角钢琴', '电钢琴', '大提琴', '中音萨克斯'],
+    hint: '首次播放需加载约 37 MB', starting: '正在启动模型',
     loading: '正在加载模型', preparing: '正在准备乐器', generating: '正在生成音乐',
     error: '无法开始演奏，请检查网络和音频权限，再按播放重试。',
     unsupported: '请用支持 WebAssembly SIMD 和 Web Audio 的浏览器，通过 HTTPS 打开。',
   } : {
     play: 'Play', pause: 'Pause', another: 'Random station', seed: 'Enter seed', confirm: 'Play from the start',
-    volume: 'Volume', done: 'Done', close: 'Close', menu: 'Show navigation and guide', focus: 'Immersive mode', back: 'Back to the band',
+    volume: 'Volume', done: 'Done', close: 'Close', menu: 'Show site navigation', focus: 'Hide site navigation', back: 'Back to the band',
     waterfall: 'Note waterfall', stage: 'Instrument stage',
     players: ['Drum kit', 'Double bass', 'Jazz guitar', 'Grand piano', 'Electric piano', 'Cello', 'Alto saxophone'],
+    hint: 'First play loads about 37 MB', starting: 'Starting model',
     loading: 'Loading model', preparing: 'Preparing instruments', generating: 'Generating music',
     error: 'Check the connection and audio permissions, then press Play to try again.',
     unsupported: 'Open over HTTPS in a browser with WebAssembly SIMD and Web Audio.',
   };
   root.innerHTML = `
     <button class="ir-play" type="button"></button>
+    <p class="ir-hint">${text.hint}</p>
     <div class="ir-loading" hidden>
       <span id="ir-phase" role="status"></span><span aria-hidden="true"></span>
       <progress max="100" value="0" aria-labelledby="ir-phase"></progress>
+      <span class="ir-bytes" aria-hidden="true"></span>
     </div>
     <div class="ir-controls" inert>
       <div>
@@ -93,24 +97,29 @@ export function mount({ root, lang, icon }) {
   const panel = find('dialog'), field = find('[type=text]'), level = find('[type=range]');
   const error = find('.ir-error');
   const loading = find('.ir-loading');
-  const [phase, reading, bar] = loading.children;
+  const [phase, reading, bar, bytes] = loading.children;
   const source = createSource(updateLoading);
-  let downloaded = 0, buffered;
-  function updateLoading(value = source.percent) {
-    // During a CDN rollout the cached source may only report progress via
-    // the callback. A missing snapshot must never prevent Play from starting.
-    if (Number.isFinite(value)) downloaded = value;
+  let instrumentsReady, buffered, downloaded = 0;
+  function prepared() {
+    instrumentsReady = true;
+    updateLoading();
+  }
+  function updateLoading(snapshot = source.percent) {
+    // Older cached modules may only supply the callback, not the snapshot.
+    if (Number.isFinite(snapshot)) downloaded = snapshot;
     if (loading.hidden) return;
-    // Downloads and instrument decoding run in parallel. Reserve the last
-    // ten points for the actual duration of the opening music buffer.
-    const label = downloaded < 100 ? text.loading : buffered === undefined ? text.preparing : text.generating;
-    const percent = Math.floor(downloaded * .85 + (buffered === undefined ? 0 : 5 + 10 * buffered));
-    if (play.getAttribute('aria-label') !== label) {
-      phase.textContent = label;
-      play.setAttribute('aria-label', label);
-    }
-    bar.value = percent;
-    reading.textContent = `${percent}%`;
+    const { received, total } = source.download ?? {};
+    // Independent milestones: verified assets still need a working session,
+    // decoded instruments and four seconds of real music before we can play.
+    const label = downloaded < 100 ? text.loading : !instrumentsReady ? text.preparing :
+      !buffered ? text.starting : text.generating;
+    const value = Math.floor(downloaded * .8 + (instrumentsReady ? 5 : 0) + (buffered ? 5 + 10 * buffered : 0));
+    if (phase.textContent !== label) phase.textContent = label;
+    play.setAttribute('aria-label', label);
+    play.style.setProperty('--loaded', `${value}%`);
+    bar.value = value;
+    reading.textContent = `${value}%`;
+    bytes.textContent = total && downloaded < 100 ? `${(received / 1e6).toFixed(1)} / ${(total / 1e6).toFixed(1)} MB` : '';
   }
   field.setAttribute('aria-label', text.seed);
   level.setAttribute('aria-label', text.volume);
@@ -163,13 +172,16 @@ export function mount({ root, lang, icon }) {
     band.exit();
     play.classList.remove('ir-buffering');
     play.removeAttribute('aria-busy');
+    play.style.removeProperty('--loaded');
     root.classList.remove('ir-live');
+    shell(false);
     host.inert = controls.inert = true;
     error.textContent = reason?.name === 'NotSupportedError' ? text.unsupported : text.error;
     play.focus();
   }
   function ready() {
     loading.hidden = true;
+    play.style.removeProperty('--loaded');
     play.removeAttribute('aria-busy');
     enter.disabled = roll.disabled = false;
     root.classList.add('ir-live');
@@ -184,7 +196,8 @@ export function mount({ root, lang, icon }) {
     play.style.removeProperty('--loaded');
     if (radio) play.setAttribute('aria-label', text.generating);
     else {
-      buffered = undefined;
+      instrumentsReady = false;
+      buffered = 0;
       loading.hidden = false;
       updateLoading();
     }
@@ -194,7 +207,7 @@ export function mount({ root, lang, icon }) {
       if (!window.AudioContext || !window.crypto?.subtle || !window.Worker || !window.WebAssembly) {
         throw new DOMException(text.unsupported, 'NotSupportedError');
       }
-      radio ??= createRadio(new AudioContext(), { ready, failed, buffering, pull: source.pull });
+      radio ??= createRadio(new AudioContext(), { ready, failed, buffering, prepared, pull: source.pull });
       radio.level(level.valueAsNumber/100);
       await radio.start(seed, band.load());
     } catch (error) { failed(error); }
@@ -206,6 +219,15 @@ export function mount({ root, lang, icon }) {
     else void radio.resume();
     toggle(!playing);
   }
+  // Hover, touch-down or keyboard focus can cover the worker module round trips.
+  // A failed warm-up is optional; the click path still reports actionable errors.
+  function prepare() {
+    if (window.Worker && !radio) {
+      try { source.prepare?.(); } catch { /* Retry on Play. */ }
+    }
+  }
+  play.addEventListener('pointerenter', prepare, { once: true });
+  play.addEventListener('focus', prepare, { once: true });
   play.onclick = playback;
   roll.onclick = () => start(freshSeed());
   const shell = open => {
@@ -238,11 +260,22 @@ export function mount({ root, lang, icon }) {
     panel.close();
     if (!field.disabled) void start(field.value);
   };
+  const guide = document.querySelector('.kt-title .tool-guide');
+  function dismissGuide(event) {
+    if (guide?.open && !guide.contains(event.target)) guide.open = false;
+  }
+  document.addEventListener('pointerdown', dismissGuide);
+  document.addEventListener('focusin', dismissGuide);
   window.addEventListener('keydown', event => {
     if (event.defaultPrevented || panel.open || event.isComposing || event.repeat ||
         event.altKey || event.ctrlKey || event.metaKey || document.querySelector('dialog[open]')) return;
     if (event.key === 'Escape') {
-      if (!renderer.exit()) shell(!root.classList.contains('ir-window'));
+      if (guide?.open) {
+        guide.open = false;
+        guide.querySelector('summary').focus();
+      } else if (root.classList.contains('ir-live') && !document.querySelector('.nav-open') && !renderer.exit()) {
+        shell(!root.classList.contains('ir-window'));
+      }
     } else if (event.code === 'Space' && !event.target.closest('input,button,summary,a,textarea,select')) {
       event.preventDefault();
       playback();

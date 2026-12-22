@@ -3,7 +3,7 @@ import test from 'node:test';
 import { readFile, readdir } from 'node:fs/promises';
 import { sha256Hex } from '../../../public/tools/shared/sha256.mjs';
 import { loadOnnxWasm, verifiedBytes, wasmBytes } from '../../../public/tools/shared/onnx-wasm.mjs';
-import { model, createStream, notes } from '../../../public/tools/infinite-radio/stream.mjs';
+import { model, createStream, notes, sample } from '../../../public/tools/infinite-radio/stream.mjs';
 import { hashSeedCodePoints, mixUint32 } from '../../../public/games/shared/world-hash.mjs';
 import { sampleFor } from '../../../public/tools/infinite-radio/audio.mjs';
 import instruments from '../../../public/tools/infinite-radio/instruments.mjs';
@@ -45,6 +45,12 @@ test('all seven waterfall lanes map MIDI notes to fixed keys or drum surfaces', 
   }
 });
 
+test('export defaults use nucleus sampling, not a relative probability cutoff', () => {
+  const logits = [0, Math.log(.015), Math.log(.01), -10000];
+  assert.equal(sample(logits, undefined, undefined, () => .999), 1);
+  assert.equal(sample(logits, undefined, undefined, () => .999, 1), 2);
+});
+
 test('packaged WASM graph streams past the KV window; fresh sessions replay the same seed', async t => {
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     assert.equal(options.mode, 'same-origin');
@@ -56,10 +62,12 @@ test('packaged WASM graph streams past the KV window; fresh sessions replay the 
   const [ort, graph] = await Promise.all([loadOnnxWasm(options), verifiedBytes(parts, model, 'JAZZ', options)]);
   assert.equal(progress, wasmBytes + model.bytes);
   assert.equal(ort.env.wasm.numThreads, 1);
-  const holds = new Set(Array.from({ length: 256 }, (_, k) =>
-    k < 128 ? k+1 : Math.round(129*(12000/129)**((k-128)/127))));
+  const velocities = new Set(Array.from({ length: 24 }, (_, v) => Math.floor((2*v+1)*128/48)));
+  const holds = new Set(Array.from({ length: 48 }, (_, k) =>
+    k < 7 ? k+1 : Math.round(8 * 1500 ** ((k-7)/40))));
   async function generate(seed, count) {
     const session = await createStream(ort, graph);
+    assert.equal(session.bytes, 6 * 2 * 2 * 1365 * 64 * 4);
     delete ort.env.wasm.wasmBinary;
     const events = [];
     let word = hashSeedCodePoints(seed), steps = 0;
@@ -77,7 +85,7 @@ test('packaged WASM graph streams past the KV window; fresh sessions replay the 
         assert.ok(next === tick ? key > tone : next > tick && next-tick <= 1600);
         assert.ok(Number.isInteger(voice) && instruments[voice]);
         assert.ok(Number.isInteger(pitch) && pitch >= 0 && pitch < 128);
-        assert.ok(velocity % 4 === 2 && velocity < 128);
+        assert.ok(velocities.has(velocity));
         assert.ok(holds.has(Math.round(duration*200)));
         assert.ok(sampleFor(event).rate > 0);
         tick = next;
@@ -86,11 +94,11 @@ test('packaged WASM graph streams past the KV window; fresh sessions replay the 
         if (events.length === count) break;
       }
     } finally { await session.close(); }
-    if (count >= 512) assert.ok(steps > 1365 && tick > 0);
+    if (count >= 684) assert.ok(steps > 1365 && tick > 0);
     return events;
   }
   const seed = '今夜 🎷 01';
-  const stream = await generate(seed, 512);
+  const stream = await generate(seed, 684);
   assert.deepEqual(await generate(seed, 48), stream.slice(0, 48));
   assert.notDeepEqual(await generate('月光', 48), stream.slice(0, 48));
 });

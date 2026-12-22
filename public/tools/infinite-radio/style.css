@@ -1,22 +1,85 @@
-/* The immersive workspace covers the shared shell. Escape or the menu key
-   returns to the ordinary, scrollable tool, including its locale and guide. */
-@media (scripting:enabled) {
-  .kt-infinite-radio:has(#tool-app:not(.ir-window)):not(:has([data-tool-toast]:not([hidden]))) {
-    overflow: hidden;
-    > :not(.kt-main), .kt-main > :not(#tool-app) { visibility: hidden; }
-  }
+/* Keep the catalog exit and guide outside the moving player. The full site
+   dock gives its space to the transport during playback, not during loading. */
+.kt-infinite-radio .kt-title {
+  position: relative;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: max(10px, env(safe-area-inset-top)) max(14px, 3vw, env(safe-area-inset-left), env(safe-area-inset-right)) 6px;
+  margin: 0;
+}
+.kt-infinite-radio .kt-main .kt-title h1 {
+  margin: 0;
+  font-size: clamp(1rem, 2vw, 1.25rem);
+  font-weight: 650;
+  text-align: center;
+}
+.kt-infinite-radio .kt-title :is(.kt-nav-link, summary) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 24px;
+  color: var(--text-primary);
+  background: var(--key-face);
+  box-shadow: var(--key-relief);
+}
+.kt-infinite-radio .kt-nav-link {
+  justify-self: start;
+  padding-inline: 15px;
+  text-decoration: none;
+  font-size: .875rem;
+  font-weight: 600;
+}
+.kt-infinite-radio .kt-title :is(.kt-nav-link, summary):hover { color: var(--accent-primary); }
+.kt-infinite-radio .tool-guide { justify-self: end; }
+.kt-infinite-radio .tool-guide-body {
+  position: absolute;
+  top: 100%;
+  right: max(14px, 3vw, env(safe-area-inset-right));
+  width: min(26rem, 92vw);
+  max-height: calc(100dvh - var(--site-dock-clearance) - 82px);
+  overflow: auto;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface);
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: var(--shadow-md);
+}
+@media (max-width: 460px) {
+  .kt-infinite-radio .kt-nav-link { font-size: .8125rem; padding-inline: 10px; gap: 4px; }
+}
+@media (max-width: 390px) {
+  .kt-infinite-radio .kt-title .workspace-cover { display: none; }
+}
+@media (max-width: 349px) {
+  .kt-infinite-radio .kt-nav-link { padding: 0; }
+  .kt-infinite-radio .kt-nav-link span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+}
+.kt-infinite-radio .kt-main:has(#tool-app:not(:empty)) {
+  display: grid;
+  grid-template-rows: auto minmax(180px, 1fr);
+  width: 100%;
+  height: 100dvh;
+  padding: 0 0 var(--site-dock-clearance);
+}
+.kt-infinite-radio:has(.ir-live:not(.ir-window)) {
+  .kt-main:has(#tool-app) { padding-bottom: 0; }
+  .site-header, .kt-footer { display: none; }
 }
 .kt-infinite-radio #tool-app {
   --edge: clamp(16px, 3.8vmin, 42px);
   --bottom: max(var(--edge), env(safe-area-inset-bottom));
-  --top: max(var(--edge), env(safe-area-inset-top));
+  --top: 8px;
   --key-size: clamp(54px, 8.6vmin, 76px);
-  --start-size: min(clamp(188px, 35vmin, 346px), max(88px, 100dvh - 140px - 2*env(safe-area-inset-bottom)));
-  container-type: inline-size;
+  --start-size: min(clamp(132px, 23vmin, 192px), max(72px, 100cqh - 162px));
+  container-type: size;
   --ease: cubic-bezier(.22,.74,.18,1);
-  position: fixed;
-  inset: 0;
-  z-index: 20;
+  position: relative;
   background: var(--bg-canvas);
   isolation: isolate;
   overflow: clip;
@@ -24,19 +87,12 @@
   -webkit-tap-highlight-color: transparent;
 }
 .kt-infinite-radio #tool-app:empty { display: none; }
-.kt-infinite-radio #tool-app.ir-window {
-  position: relative;
-  height: max(430px, 68dvh);
-  border-radius: 20px;
-  background: color-mix(in srgb, var(--bg-canvas) 66%, var(--bg-subtle));
-  z-index: 0;
-}
 .kt-infinite-radio .ir-play {
   --size: var(--start-size);
   --edge-depth: calc(var(--size)*.034);
   position: absolute;
   left: 50%;
-  top: 50%;
+  top: calc(50% - 20px);
   width: var(--size);
   height: var(--size);
   margin: 0;
@@ -60,7 +116,26 @@
     0 3px 1px calc(var(--edge-depth)*.68) #fff9;
   transition: top .86s var(--ease), width .82s var(--ease), height .82s var(--ease), box-shadow .82s var(--ease), filter .18s;
 }
-.kt-infinite-radio .ir-play svg { width: 58%; height: 58%; fill: currentColor; stroke: none; filter: drop-shadow(0 1px 1px #772c1759); }
+/* Fine dial marks surround the same orange transport key on the opening screen. */
+.kt-infinite-radio .ir-play::before {
+  content: '';
+  position: absolute;
+  inset: -18%;
+  border-radius: 50%;
+  background: conic-gradient(var(--signal) var(--loaded, 0%), var(--text-secondary) 0);
+  mask: radial-gradient(closest-side, transparent 88%, black 89%), repeating-conic-gradient(black 0deg 1deg, transparent 1deg 6deg);
+  mask-composite: intersect;
+  opacity: .55;
+  pointer-events: none;
+  transition: opacity .2s;
+}
+.kt-infinite-radio .ir-play[aria-busy]::before { opacity: 1; }
+.kt-infinite-radio .ir-live .ir-play::before { opacity: 0; }
+@container (height < 300px) {
+  .kt-infinite-radio #tool-app:not(.ir-live) .ir-play { top: calc(50% - 32px); }
+  .kt-infinite-radio #tool-app :is(.ir-loading, .ir-hint, .ir-error) { top: calc(50% + var(--start-size)*.68 - 20px); }
+}
+.kt-infinite-radio .ir-play svg { width: 52%; height: 52%; fill: currentColor; stroke: none; filter: drop-shadow(0 1px 1px #772c1759); }
 .kt-infinite-radio .ir-play:hover { filter: brightness(1.055); }
 .kt-infinite-radio .ir-play:active { translate: 0 calc(var(--edge-depth)*.6); filter: brightness(.96); }
 .kt-infinite-radio .ir-play[aria-busy] { cursor: progress; }
@@ -74,23 +149,30 @@
 }
 .kt-infinite-radio .ir-play[aria-busy] svg { animation: ir-wait .64s ease-in-out infinite alternate; }
 @keyframes ir-wait { to { opacity: .43; } }
-.kt-infinite-radio .ir-loading {
+.kt-infinite-radio :is(.ir-loading, .ir-hint, .ir-error) {
   position: absolute;
-  top: calc(50% + var(--start-size)/2 + clamp(24px, 5vmin, 48px));
+  top: calc(50% + var(--start-size)*.68);
   left: 50%;
   translate: -50% 0;
-  width: min(82%, max(224px, var(--start-size)));
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 9px;
+  margin: 0;
+  width: min(88%, 300px);
   color: var(--text-secondary);
-  font-size: 14px;
+  text-align: center;
+  font-size: .875rem;
+}
+.kt-infinite-radio :is(.ir-live, :has(> .ir-play[aria-busy]), :has(> .ir-error:not(:empty))) > .ir-hint { display: none; }
+.kt-infinite-radio .ir-loading {
+  display: grid;
+  text-align: start;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   line-height: 1.4;
   pointer-events: none;
   transition: opacity .16s, display .16s allow-discrete;
 }
+.kt-infinite-radio .ir-bytes { grid-column: 1 / -1; font-size: .8125rem; }
 .kt-infinite-radio .ir-loading[hidden] { opacity: 0; }
 .kt-infinite-radio .ir-loading progress {
   grid-column: 1 / -1;
@@ -295,7 +377,7 @@
 .kt-infinite-radio .ir-panel form { display: grid; align-items: center; gap: 12px; grid-template-columns: auto 1fr auto; }
 .kt-infinite-radio .ir-panel input { min-width: 0; width: 100%; }
 .kt-infinite-radio .ir-panel .kt-field { border-radius: 9px; font: 500 16px/1.5 ui-monospace, monospace; }
-.kt-infinite-radio .ir-error { position: absolute; inset: auto 10% 5%; color: var(--tool-error); text-align: center; }
+.kt-infinite-radio #tool-app .ir-error { color: var(--tool-error); }
 @media (max-aspect-ratio:1/1) {
   .kt-infinite-radio .ir-stage { inset-inline: 1.5%; }
   .kt-infinite-radio .ir-plinth { border-radius: 50% / 34%; }

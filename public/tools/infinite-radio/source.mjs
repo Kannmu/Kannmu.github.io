@@ -1,6 +1,6 @@
 // Keep weights and the WASM heap in one lazy worker across station changes.
 export function createSource(progress) {
-  let worker, sequence = 0, percent = 0, warm = false, retry = false;
+  let worker, sequence = 0, download, warm = false, retry = false;
   const pending = new Map();
 
   function close(error) {
@@ -12,7 +12,7 @@ export function createSource(progress) {
       setTimeout(() => old.terminate(), 1000);
     }
     worker = undefined;
-    percent = 0;
+    download = undefined;
     warm = false;
     retry = !!error;
     for (const { reject } of pending.values()) reject(error ?? new DOMException('Closed', 'AbortError'));
@@ -27,8 +27,8 @@ export function createSource(progress) {
     active.onmessage = ({ data }) => {
       if (worker !== active) return;
       if (data.percent !== undefined) {
-        percent = data.percent;
-        return progress(percent);
+        download = data;
+        return progress(data.percent);
       }
       const job = pending.get(data.id);
       if (data.error) {
@@ -42,10 +42,14 @@ export function createSource(progress) {
     };
   }
 
+  function prepare() {
+    if (!worker) connect();
+  }
+
   async function pull({ seed, count, preview = false }, signal) {
     signal?.throwIfAborted();
     if (preview && [...pending.values()].some(job => job.preview)) throw Error('Preview in progress');
-    if (!worker) connect();
+    prepare();
     const id = ++sequence;
     const job = Promise.withResolvers();
     pending.set(id, { ...job, preview });
@@ -63,5 +67,9 @@ export function createSource(progress) {
     }
   }
   // A WebMCP preview can start or finish downloading before the first Play.
-  return { pull, close, get percent() { return percent; } };
+  return {
+    prepare, pull, close,
+    get percent() { return download?.percent ?? 0; },
+    get download() { return download; },
+  };
 }
