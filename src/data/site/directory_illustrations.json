@@ -48,6 +48,7 @@
     "caupa-demo": "phased-array"
   },
   "games": {
+    "skyloom": "skyloom.webp",
     "white-vault": "white-vault.webp",
     "infinite-castle": "castle.webp",
     "strata-courts": "courts.webp",
