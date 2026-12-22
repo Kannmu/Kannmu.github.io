@@ -1400,10 +1400,11 @@
       "src/render/theme-toggle.js",
       "src/render/site-theme-runtime.js"
     ],
-    "usage": "优先从现有布局获取主题；自定义外壳复用 site-palette 与主题入口，组件消费现有语义变量并将特例限制在组件内。",
+    "usage": "优先从现有布局获取主题；自定义外壳复用 site-palette 与主题入口。首页风格的矢量器物用 .station-art 取得 --face、--side、--light、--solid 与 .station-foot 投影。",
     "examples": [
       "src/layouts/Gym.astro",
-      "src/render/static-tools/app-head.js"
+      "src/render/static-tools/app-head.js",
+      "public/tools/infinite-radio/waterfall.mjs"
     ],
     "tests": [
       "scripts/site/shell/site-chrome-smoke.py",

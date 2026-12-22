@@ -547,3 +547,16 @@ caupa-demo:
     - 用桌面版 Chrome 或 Edge 选「3D 探测」，点「启动」。如有提示，选择设备串口。阵列会发射超声短脉冲，请缓慢移动。
     - 在「校准与诊断」中，让反射板与阵列平行，相距约 100 mm。先点「校准谐振频率」，发射超声并保存通过验证的频率，再做阵元相位校准。
     - 按 F 看点云，按 7 俯视，悬停读毫米坐标。点「停发」冻结画面，在「参数」导出点云 CSV。按 Esc 向所有已连接板卡请求急停。
+infinite-radio:
+  en:
+    intro: A local script plays an endless jazz set. Each seed starts a different performance.
+    steps:
+    - Press Play. Tap an instrument for a closer look. Tap again to return to the band.
+    - Choose Note waterfall to see four seconds ahead. Tap a lane to widen it. The cube returns to Instrument stage.
+    - Use Enter seed to replay a set or Random station for a new one. Pause keeps your place. The menu shows site controls.
+  zh-CN:
+    intro: 本地脚本持续编排爵士乐，每个种子对应一场演奏。
+    steps:
+    - 按「播放」。点乐器看近景，再点一次回到乐队。
+    - 点「音符瀑布」预看未来四秒，点任一轨道把它加宽。点立方体回到「乐器舞台」。
+    - 点笔形键「输入种子」从头重听，或点环形箭头「随机换台」。「暂停」保留进度，菜单显示站点导航。

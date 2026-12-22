@@ -72,7 +72,7 @@ const drawings = {
 
 export default function home({page}) {
   const zh = page.lang === 'zh-CN';
-  return `<div class="workbench" role="navigation" aria-label="${zh ? '探索' : 'Explore'}">
+  return `<div class="workbench station-art" role="navigation" aria-label="${zh ? '探索' : 'Explore'}">
     <div class="stations">
       <h1 class="signature"><span class="sr-only">${zh ? '涵无' : 'Kannmu'}</span>
         <svg viewBox="0 0 111 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.7">

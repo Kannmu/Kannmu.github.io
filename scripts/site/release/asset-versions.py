@@ -21,6 +21,8 @@ CIVIL_DATE = 'tools/shared/civil-date.mjs'
 STASH_MANIFEST = '../src/data/site/stash_runtime.json'
 STASH = json.loads((DOCS / STASH_MANIFEST).read_text(encoding='utf-8'))
 CAUPA = json.loads((DOCS.parent / 'src/data/site/caupa_runtime.json').read_text(encoding='utf-8'))
+RADIO_MANIFEST = '../src/data/site/infinite_radio_runtime.json'
+RADIO = json.loads((DOCS / RADIO_MANIFEST).read_text(encoding='utf-8'))
 OFFLINE_SHELL = ('../src/lib/tool-offline-worker.js', '../src/lib/offline-chrome.js', '../src/lib/asset-url.js')
 ASSETS = {
     'white_vault_css': 'games/white-vault/game.css',
@@ -58,6 +60,10 @@ ASSETS = {
     'caupa_runtime': ('../src/data/site/caupa_runtime.json', '../src/render/pages/tools/caupa-demo/sw.js',
                       *OFFLINE_SHELL,
                       *(path.lstrip('/') for path in CAUPA['modules'] + CAUPA['styles'] + [CAUPA['icons']])),
+    'infinite_radio_runtime': (RADIO_MANIFEST, 'tools/infinite-radio/worker.mjs',
+                               *(path.lstrip('/') for path in RADIO['modules'] + RADIO['styles'] + [RADIO['icons']]),
+                               *(p.relative_to(DOCS).as_posix() for p in sorted((DOCS / 'tools/infinite-radio').iterdir())
+                                 if p.suffix in ('.webp', '.mp3'))),
     'tool_boot_js': 'tools/shared/boot.js',
     'stash_runtime': (STASH_MANIFEST, '../src/render/pages/tools/kannmu-stash/sw.js', *OFFLINE_SHELL,
                       *(p.lstrip('/') for p in STASH['modules'] + STASH['styles'] + [STASH['icons']])),

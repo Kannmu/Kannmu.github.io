@@ -300,16 +300,11 @@ html[data-lang="en"] .lang-only-zh {
 
 /* Six objects, each with one moving part. */
 .workbench {
-  --face: #c6c0b0;
-  --side: #918c80;
-  --light: #fffdf6;
-  --solid: #353833;
   display: grid;
   place-items: center;
   min-block-size: 100svh;
   padding: clamp(1.5rem, 5svh, 4rem) 1.5rem calc(var(--site-dock-clearance, 4rem) + 2rem);
 }
-[data-theme='dark'] .workbench { --solid: #141614; --face: #d0ccba; --side: #908e80; }
 [data-theme='dark'] :is([data-station='games'], [data-station='gyms']) { --solid: #b1aea0; }
 [data-theme='dark'] [data-station='games'] .mechanism { --face: #faf7ec; }
 .stations {
@@ -355,8 +350,6 @@ html[data-lang="en"] .lang-only-zh {
   font: 550 .9rem/1.4 var(--ui-sans);
 }
 .station svg { display: block; width: 100%; max-width: min(11rem, 23svh); height: auto; fill: var(--solid); }
-.station-foot { fill: #141510; opacity: .115; }
-[data-theme='dark'] .station-foot { opacity: .44; }
 [data-station='tools'] { --throw: translate(18px,-4.8px); }
 [data-station='games'] { --throw: rotate(26deg); --axis: 60px 62px; }
 [data-station='gyms'] { --throw: translateY(-9px) rotate(5deg); --axis: 68px 55px; }

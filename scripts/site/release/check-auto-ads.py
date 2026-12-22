@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 import yaml
 
 REPO = Path(__file__).resolve().parents[3]
-# Non-content screens, consent disclosures and workspaces for private content.
+# Non-content screens, consent disclosures, private and immersive workspaces.
 AD_FREE = {
     'games/white-vault/index.html', 'games/white-vault/zh/index.html',
     '404.html', 'zh/404.html', 'offline.html', 'zh/offline.html',
@@ -19,6 +19,7 @@ AD_FREE = {
     'games/strata-courts/index.html', 'games/strata-courts/zh/index.html',
     'games/tactile-field/index.html', 'games/tactile-field/zh/index.html',
     'tools/caupa-demo/index.html', 'tools/caupa-demo/zh/index.html',
+    'tools/infinite-radio/index.html', 'tools/infinite-radio/zh/index.html',
     'tools/screen-recorder/index.html', 'tools/screen-recorder/zh/index.html',
     'tools/kannmu-stash/index.html', 'tools/kannmu-stash/zh/index.html',
 }

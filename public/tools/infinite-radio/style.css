@@ -1,0 +1,228 @@
+/* The immersive workspace covers the shared shell. Escape or the menu key
+   returns to the ordinary, scrollable tool, including its locale and guide. */
+@media (scripting:enabled) {
+  .kt-infinite-radio:has(#tool-app:not(.ir-window)):not(:has([data-tool-toast]:not([hidden]))) {
+    overflow: hidden;
+    > :not(.kt-main), .kt-main > :not(#tool-app) { visibility: hidden; }
+  }
+}
+.kt-infinite-radio #tool-app {
+  --edge: clamp(16px, 3.8vmin, 42px);
+  --bottom: max(var(--edge), env(safe-area-inset-bottom));
+  --top: max(var(--edge), env(safe-area-inset-top));
+  --key-size: clamp(54px, 8.6vmin, 76px);
+  --ease: cubic-bezier(.22,.74,.18,1);
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: var(--bg-canvas);
+  isolation: isolate;
+  overflow: clip;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.kt-infinite-radio #tool-app:empty { display: none; }
+.kt-infinite-radio #tool-app.ir-window {
+  position: relative;
+  height: max(430px, 68dvh);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--bg-canvas) 66%, var(--bg-subtle));
+  z-index: 0;
+}
+.kt-infinite-radio .ir-play {
+  --size: clamp(188px, 35vmin, 346px);
+  --edge-depth: calc(var(--size)*.034);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--size);
+  height: var(--size);
+  margin: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  transform: translate(-50%, -50%);
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  outline-offset: 10px;
+  color: #fffaf0;
+  z-index: 3;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--signal) 84%, #ffb078), var(--signal) 62%, #b55230);
+  box-shadow:
+    inset 0 2px 2px #fff5, inset 0 -2px 3px #64220c3d,
+    0 calc(var(--edge-depth)*.72) calc(var(--edge-depth)*.25) #893e22,
+    0 var(--edge-depth) calc(var(--edge-depth)*.42) #261b17aa,
+    0 calc(var(--edge-depth)*1.8) calc(var(--edge-depth)*2.8) #37281b38,
+    0 1px 0 calc(var(--edge-depth)*.54) #302923,
+    0 3px 1px calc(var(--edge-depth)*.68) #fff9;
+  transition: top .86s var(--ease), width .82s var(--ease), height .82s var(--ease), box-shadow .82s var(--ease), filter .18s;
+}
+.kt-infinite-radio .ir-play svg { width: 58%; height: 58%; fill: currentColor; stroke: none; filter: drop-shadow(0 1px 1px #772c1759); }
+.kt-infinite-radio .ir-play:hover { filter: brightness(1.055); }
+.kt-infinite-radio .ir-play:active { translate: 0 calc(var(--edge-depth)*.6); filter: brightness(.96); }
+.kt-infinite-radio .ir-play[aria-busy] { cursor: progress; }
+.kt-infinite-radio .ir-play[aria-busy] svg { animation: ir-wait .64s ease-in-out infinite alternate; }
+@keyframes ir-wait { to { opacity: .43; } }
+.kt-infinite-radio .ir-live .ir-play, .kt-infinite-radio .ir-play[aria-busy] {
+  --size: var(--key-size);
+  top: calc(100% - var(--bottom) - var(--key-size)/2);
+}
+.kt-infinite-radio .ir-controls,
+.kt-infinite-radio .ir-stage {
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity .78s ease .21s, scale 1.15s var(--ease) .12s;
+}
+.kt-infinite-radio .ir-controls { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.kt-infinite-radio .ir-controls button { position: absolute; pointer-events: auto; }
+.kt-infinite-radio #tool-app .kt-button {
+  width: 46px;
+  height: 46px;
+  border: 0;
+  padding: 0;
+  background: var(--key-face);
+  color: var(--text-primary);
+  border-radius: 50%;
+}
+.kt-infinite-radio #tool-app .kt-button:hover { color: var(--accent-primary); }
+.kt-infinite-radio .ir-controls svg { width: 20px; height: 20px; }
+.kt-infinite-radio .ir-menu { left: max(var(--edge), env(safe-area-inset-left)); top: var(--top); }
+.kt-infinite-radio .ir-back { left: calc(max(var(--edge), env(safe-area-inset-left)) + 58px); top: var(--top); }
+.kt-infinite-radio .ir-notes .ir-back { display: none; }
+.kt-infinite-radio .ir-view { right: calc(max(var(--edge), env(safe-area-inset-right)) + 58px); top: var(--top); }
+.kt-infinite-radio .ir-level { right: max(var(--edge), env(safe-area-inset-right)); top: var(--top); }
+.kt-infinite-radio .ir-seed { left: max(var(--edge), env(safe-area-inset-left)); bottom: var(--bottom); }
+.kt-infinite-radio .ir-roll { right: max(var(--edge), env(safe-area-inset-right)); bottom: var(--bottom); }
+.kt-infinite-radio .ir-stage {
+  position: absolute;
+  inset: calc(var(--top) + 52px) 6vw calc(var(--bottom) + var(--key-size) + 24px);
+  scale: .93;
+  z-index: 1;
+}
+.kt-infinite-radio .ir-window .ir-stage { inset-inline: 3%; }
+.kt-infinite-radio .ir-live :is(.ir-controls, .ir-stage) { visibility: visible; opacity: 1; scale: 1; }
+.kt-infinite-radio :is(.ir-band, .ir-fall) {
+  position: absolute;
+  inset: 0;
+  transition: opacity .32s ease, visibility 0s;
+}
+.kt-infinite-radio :is(.ir-band, .ir-fall)[inert] {
+  opacity: 0;
+  visibility: hidden;
+  transition-delay: 0s, .32s;
+}
+.kt-infinite-radio .ir-fall {
+  display: flex;
+  max-width: 1540px;
+  margin-inline: auto;
+  container-type: size;
+}
+.kt-infinite-radio .ir-lane {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr min(4cqw, 8cqh) min(11cqw, 25cqh);
+  transition: flex-grow .4s var(--ease);
+}
+.kt-infinite-radio .ir-lane[aria-pressed=true] { flex-grow: 2.6; cursor: zoom-out; }
+.kt-infinite-radio .ir-lane svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  stroke: none;
+  stroke-width: 1;
+}
+.kt-infinite-radio .ir-ribbon {
+  overflow: hidden;
+  fill: var(--text-primary);
+  background: linear-gradient(var(--border-hairline), var(--border-hairline)) left / 1px 100% no-repeat;
+  mask-image: linear-gradient(transparent, black 10%);
+}
+.kt-infinite-radio .ir-lane:first-child .ir-ribbon { background: none; }
+.kt-infinite-radio .ir-keys :is(.black, .pad), .kt-infinite-radio .ir-mark { fill: var(--solid); }
+[data-theme='dark'] .kt-infinite-radio .ir-mark { --solid: color-mix(in srgb, var(--side) 51%, var(--bg-canvas)); }
+.kt-infinite-radio .ir-keys .white { fill: var(--light); }
+.kt-infinite-radio .ir-lane .ir-down { fill: var(--signal); opacity: 1; }
+.kt-infinite-radio .ir-action { fill: var(--signal); opacity: .46; transition: opacity .12s, transform .12s; }
+.kt-infinite-radio .ir-down .ir-action { opacity: 1; transform: translateY(2px); }
+@container (width < 590px) {
+  .kt-infinite-radio .ir-ribbon rect { stroke: var(--text-primary); stroke-width: 1.5; }
+  .kt-infinite-radio .ir-ribbon .ir-down { stroke: var(--signal); }
+}
+.kt-infinite-radio .ir-plinth {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 50%;
+  background: linear-gradient(166deg, var(--bg-surface) 16%, color-mix(in srgb, var(--bg-surface) 68%, var(--bg-subtle)) 88%);
+  box-shadow:
+    inset 0 1px 3px #fffffff0,
+    inset 0 -1px 2px #0001,
+    0 calc(var(--lip)*.52) 1px color-mix(in srgb, var(--bg-subtle) 75%, var(--border-control)),
+    0 calc(var(--lip)*.6) 1px var(--border-control),
+    0 calc(var(--lip)*.91) 1px color-mix(in srgb, var(--bg-subtle) 69%, var(--border-control)),
+    0 var(--lip) 1px var(--border-control),
+    0 calc(var(--lip)*1.5) calc(var(--lip)*1.54) calc(var(--lip)*-.51) #21190f42,
+    0 calc(var(--lip)*2.2) calc(var(--lip)*3.1) calc(var(--lip)*-.36) #29251a26;
+  transition: opacity .44s, transform .65s var(--ease);
+}
+.kt-infinite-radio .ir-plinth::before {
+  content: '';
+  position: absolute;
+  inset: 3.2%;
+  border-radius: inherit;
+  box-shadow: inset 0 1px 1px #19160520, 0 1px 1px #ffffff57;
+  border: 1px solid color-mix(in srgb, var(--border-control) 18%, transparent);
+}
+.kt-infinite-radio .ir-player {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border: 0;
+  border-radius: 12%;
+  background: none;
+  padding: 0;
+  cursor: zoom-in;
+  transform-origin: top left;
+  transition: opacity .38s, transform .72s var(--ease);
+}
+.kt-infinite-radio .ir-player :is(img, canvas) { position: absolute; max-width: none; pointer-events: none; }
+.kt-infinite-radio .ir-player img { transition: filter .2s; }
+@media (hover:hover) {
+  .kt-infinite-radio .ir-player:hover img { filter: brightness(1.07); }
+}
+.kt-infinite-radio .ir-solo .ir-player[aria-pressed=true] { cursor: zoom-out; }
+.kt-infinite-radio .ir-solo .ir-player[inert], .kt-infinite-radio .ir-solo .ir-plinth { opacity: 0; }
+.kt-infinite-radio .ir-solo .ir-plinth { transform: scale(1.24); }
+.kt-infinite-radio .ir-panel {
+  border: 0;
+  border-radius: 36px;
+  box-shadow: var(--shadow-md);
+  background: var(--bg-subtle);
+  padding: 12px;
+  width: min(390px, 92%);
+}
+.kt-infinite-radio .ir-panel::backdrop { background: #1c1d1938; backdrop-filter: blur(7px); }
+.kt-infinite-radio .ir-panel form { display: grid; align-items: center; gap: 12px; grid-template-columns: auto 1fr auto; }
+.kt-infinite-radio .ir-panel input { min-width: 0; width: 100%; }
+.kt-infinite-radio .ir-panel .kt-field { border-radius: 9px; font: 500 16px/1.5 ui-monospace, monospace; }
+.kt-infinite-radio .ir-error { position: absolute; inset: auto 10% 5%; color: var(--tool-error); text-align: center; }
+@media (max-aspect-ratio:1/1) {
+  .kt-infinite-radio .ir-stage { inset-inline: 1.5%; }
+  .kt-infinite-radio .ir-plinth { border-radius: 50% / 34%; }
+}
+@media (max-height:520px) and (orientation:landscape) {
+  .kt-infinite-radio .ir-stage { inset: 6px 12% calc(var(--bottom) + var(--key-size) + 10px); }
+  .kt-infinite-radio .ir-back { left: max(var(--edge), env(safe-area-inset-left)); top: 50%; margin-top: -23px; }
+  .kt-infinite-radio .ir-view { right: max(var(--edge), env(safe-area-inset-right)); top: 50%; margin-top: -23px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kt-infinite-radio #tool-app *, .kt-infinite-radio #tool-app .ir-play[aria-busy] svg { transition: none; animation: none; }
+}
