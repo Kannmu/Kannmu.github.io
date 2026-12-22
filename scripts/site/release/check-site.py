@@ -86,7 +86,6 @@ class Document(HTMLParser):
         self._directory_group = None
         self._directory_shelf = None
         self._directory_card = None
-        self._bank_open = False
         html = filename.read_text(encoding="utf-8")
         require(not re.search(r"<{7,}\s+HEAD\b|>{7,}\s+[0-9a-f]{7,64}\b", unescape(html)),
                 f"Published Git conflict markers in {filename.relative_to(ROOT)}")
@@ -172,7 +171,7 @@ class Document(HTMLParser):
                 self.directory_groups.append(self._directory_group)
                 self.directory_shelves[self._directory_group] = {}
         if tag == 'details' and 'toolbox-bank' in classes:
-            self._bank_open = 'open' in attr
+            require('open' in attr, f'Hidden directory group: {self._directory_group}')
         if "data-toc-link" in attr:
             self.directory_anchors.append(attr.get("href"))
         if "data-shelf" in attr:
@@ -193,12 +192,12 @@ class Document(HTMLParser):
             if tag == "img":
                 src = attr.get("src", "")
                 compact = attr.get('srcset', '').split(' ', 1)[0]
-                loading = 'eager' if len(self.directory_cards) <= 3 and self._bank_open else 'lazy'
+                loading = 'eager' if len(self.directory_cards) <= 3 else 'lazy'
                 require(re.fullmatch(r"[a-z0-9-]+\.webp", motif)
                         and re.fullmatch(r"/_astro/[a-z0-9-]+\.[\w-]+\.webp", src) and output(src).is_file()
                         and output(src).read_bytes() == (REPO / "src/assets/catalog" / motif).read_bytes()
                         and re.fullmatch(r"/_astro/[\w.-]+\.webp", compact) and output(compact).is_file()
-                        and compact != src and attr['srcset'] == f'{compact} 1x, {src} 2x'
+                        and compact != src and attr.get('sizes') and attr['srcset'] == f'{compact} 200w, {src} 400w'
                         and attr.get("loading") == loading and attr.get("alt") == ""
                         and (attr.get("width"), attr.get("height")) == ("400", "240"),
                         f"Expected local, fingerprinted responsive preview ({loading}): {motif}")

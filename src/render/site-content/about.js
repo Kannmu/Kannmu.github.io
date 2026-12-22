@@ -1,5 +1,6 @@
 import profileControls from '../../lib/profile-controls.js?raw';
-import panelKey from '../panel-key.js';
+import renderIcon from '../ui-icon.js';
+import { researchArt } from '../../lib/research-art.js';
 import renderSiteContentAboutCopyHtml from './about-copy.js';
 import renderSiteContentArticleDateHtml from './article-date.js';
 import renderSiteContentIconHtml from './icon.js';
@@ -10,33 +11,26 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
   const P = site.data.profile;
   const about_zh = page.lang === 'zh-CN';
   const about_lang = about_zh ? 'zh' : 'en';
-  const sectionKey = (id, icon) => panelKey({site}, {icon, controls:id, label:escapeHtml(P.sections.find(section => section.id === id)[about_lang])});
+  const sectionIcons = { overview: 'user', research: 'focus', news: 'rss', publications: 'book-open',
+    cv: 'calendar', awards: 'circle-check', skills: 'code', contact: 'mail' };
+  const icon = name => renderIcon({ site }, { name, inline: true });
   const { publications: pubs, metrics } = site.data;
   const byId = new Map(pubs.map(p => [p.id, p]));
   const firstAuthor = p => p.author_role === 'first' || p.author_role === 'cofirst';
   const totalCites = pubs.reduce((sum, p) => sum + Number(p.citation_count ?? 0), 0);
   const firstAuthorCount = pubs.filter(firstAuthor).length;
-  output += `<!-- ======================================================================
-     Masthead
-     ====================================================================== -->
-<section class="about-hero">
+  output += `
+<section class="about-hero profile-panel" id="overview" tabindex="-1">
   <div class="shell about-hero__inner">
-    <div>
-      <h1 id="linhan-fan">
-        ${
-          about_zh
-            ? `
-        ${escapeHtml(P?.name?.zh)}
-        <span class="about-hero__zh" lang="en">${escapeHtml(P?.name?.en)}</span>
-        `
-            : `
-        Linhan <em>Fan</em>
-        <span class="about-hero__zh">${escapeHtml(P?.handle)}</span>
-        `
-        }
+    <div class="about-identity">
+      <h1 id="linhan-fan">${escapeHtml(P.name[about_lang])}
+        <span class="about-handle" lang="en">${escapeHtml(about_zh ? P.name.en : P.handle)}</span>
       </h1>
+      <p class="profile-role">
+        ${escapeHtml(P.role[about_lang])}<br>
+        ${escapeHtml(P.affiliation[about_lang])}${about_zh ? '，导师：' : '. Advisor: '}<a href="${escapeHtml(P.advisor.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(P.advisor[about_lang])}</a>
+      </p>
     </div>
-
     <figure class="about-portrait">
       <picture>
         <source type="image/webp" srcset="/img/Kannmu-Avatar.webp">
@@ -44,9 +38,6 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
              alt="${about_zh ? `范林涵的照片` : `Portrait of Linhan Fan`}" width="320" height="401" loading="eager" decoding="async" fetchpriority="high">
       </picture>
     </figure>
-  </div>
-
-  <div class="shell">
     <div class="about-links">`;
   for (const link of entriesOf(P?.links)) {
     const icon = link.icon ?? 'external-link';
@@ -58,56 +49,31 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
   </div>
 </section>
 
-<!-- ======================================================================
-     Body
-     ====================================================================== -->
-<div class="band band--paper">
-  <div class="shell about-body">
-
-    <div class="about-main">
-      <div class="profile-keys" hidden>
-        ${sectionKey('overview','user')}
-        ${sectionKey('research','focus')}
-        ${sectionKey('news','rss')}
-        ${sectionKey('publications','book-open')}
-        ${sectionKey('cv','calendar')}
-        ${sectionKey('awards','circle-check')}
-        ${sectionKey('skills','code')}
+<nav class="shell profile-keys" aria-label="${about_zh ? '关于' : 'About'}">
+  ${P.sections.map(section => `<a href="#${section.id}">${icon(sectionIcons[section.id])}<span>${escapeHtml(section[about_lang])}</span></a>`).join('')}
+</nav>
+<div class="shell about-body">
+  <div class="about-main">
+    <section id="research" class="profile-panel" tabindex="-1">
+      <div class="sec-head">
+        <h2 class="sec-title">${about_zh ? '研究主题' : 'Research topics'}</h2>
       </div>
-
-      <!-- 01 · Overview ------------------------------------------------- -->
-      <section id="overview" class="profile-panel">
-        <div class="sec-head">
-          <h2 class="sec-title">
-            ${about_zh ? '人机交互研究概览' : 'Research overview'}
-          </h2>
-        </div>
-
-        <p class="profile-role">
-          ${escapeHtml(P.role[about_lang])}<br>
-          ${escapeHtml(P.affiliation[about_lang])}${about_zh ? '，导师：' : '. Advisor: '}<a href="${escapeHtml(P.advisor.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(P.advisor[about_lang])}</a>
-        </p>
-        <div class="statement">`;
+      <div class="research-keys station-art">
+        ${P.research.map((area, i) => `<a href="#research-${area.key}" class="exhibit-key" style="--slot:${i}">
+          <span class="exhibit-arrow">${icon('arrow-down')}</span>
+          <svg class="research-art" viewBox="0 0 160 96" aria-hidden="true" focusable="false">${researchArt[area.key]}</svg>
+          <span>${escapeHtml(area.title[about_lang])}</span>
+        </a>`).join('')}
+      </div>
+      <div class="statement">`;
   for (const para of entriesOf(P?.statement)) {
     output += `<p>${para?.[about_lang] ?? ''}</p>`;
   }
   output += `</div>
-      </section>
-
-      <!-- 02 · Research -------------------------------------------------- -->
-      <section id="research" class="profile-panel">
-        <div class="sec-head">
-          <h2 class="sec-title">
-            ${about_zh ? '研究主题' : 'Research topics'}
-          </h2>
-          <p class="sec-lede">
-            ${about_zh ? '部分主题链接到我担任第一作者或共同第一作者的代表性论文。' : 'Some topics link to selected papers where I’m first or co-first author.'}
-          </p>
-        </div>
 
         <div class="area-list">`;
   for (const area of entriesOf(P?.research)) {
-    output += `<article class="area">
+    output += `<article class="area" id="research-${area.key}" tabindex="-1">
             <div class="area__no">${area?.index ?? ''}</div>
             <div>
               <h3>
@@ -192,7 +158,7 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
       </section>
 
       <!-- 03 · News ----------------------------------------------------- -->
-      <section id="news" class="profile-panel">
+      <section id="news" class="profile-panel" tabindex="-1">
         <div class="sec-head">
           <h2 class="sec-title">
             ${about_zh ? '论文与会议动态' : 'Papers &amp; conference activity'}
@@ -217,7 +183,7 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
       </section>
 
       <!-- 04 · Publications --------------------------------------------- -->
-      <section id="publications" class="profile-panel">
+      <section id="publications" class="profile-panel" tabindex="-1">
         <div class="sec-head">
           <h2 class="sec-title" id="sp-about-publications">
             ${about_zh ? '论文与引用' : 'Publications &amp; citations'}
@@ -394,7 +360,7 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
       </section>
 
       <!-- 05 · CV ------------------------------------------------------- -->
-      <section id="cv" class="profile-panel">
+      <section id="cv" class="profile-panel" tabindex="-1">
         <div class="sec-head">
           <h2 class="sec-title">
             ${about_zh ? '教育与经历' : 'Education &amp; experience'}
@@ -449,7 +415,7 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
       </section>
 
       <!-- 06 · Honors --------------------------------------------------- -->
-      <section id="awards" class="profile-panel">
+      <section id="awards" class="profile-panel" tabindex="-1">
         <div class="sec-head">
           <h2 class="sec-title">
             ${about_zh ? '获奖与荣誉' : 'Awards &amp; honors'}
@@ -469,7 +435,7 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
       </section>
 
       <!-- 07 · Toolkit -------------------------------------------------- -->
-      <section id="skills" class="profile-panel">
+      <section id="skills" class="profile-panel" tabindex="-1">
         <div class="sec-head">
           <h2 class="sec-title">
             ${about_zh ? '工程与研究技能' : 'What I build with'}
@@ -498,9 +464,6 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
           <p>${P?.beyond?.[about_lang] ?? ''}</p>
         </div>
       </section>
-
-      <script data-cfasync="false">${profileControls}</script>
-    </div>
   </div>
 </div>
 
@@ -536,6 +499,7 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
   </div>
 </section>
 
+<script data-cfasync="false">${profileControls}</script>
 ${renderSiteContentAboutCopyHtml({})}
 `;
   return output;

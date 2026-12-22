@@ -188,13 +188,15 @@ function enhanceDirectory(toolbox, toc) {
         if (candidate.element.getBoundingClientRect().top > line) break;
         group = candidate;
       }
-      // Keep an explicit shelf/card choice while its start is still visible, including near page end.
+      // A smooth jump can take several frames to bring the chosen shelf into view.
+      // Track the passing groups without discarding the explicit destination.
+      let selected;
       if (anchor && !anchor.element.closest('[hidden]')) {
-        const top = anchorBox(anchor).getBoundingClientRect().top;
-        if (top < line - 64 || top >= innerHeight) anchor = null;
+        const { top, height } = anchorBox(anchor).getBoundingClientRect();
+        if (height && top >= line - 64 && top < innerHeight) selected = anchor;
       }
-      const branch = anchor?.group ?? group ?? visibleGroups[0];
-      const next = anchor?.link ?? group?.link ?? overview;
+      const branch = selected?.group ?? group ?? visibleGroups[0];
+      const next = selected?.link ?? group?.link ?? overview;
       if (branch !== activeBranch) {
         activeBranch = branch;
         syncBranches();
@@ -254,6 +256,7 @@ function enhanceDirectory(toolbox, toc) {
       ? toolbox.dataset.singleLabel : toolbox.dataset.resultsLabel.replace('{count}', matchedTotal);
     text(overviewText, filtering() ? toolbox.dataset.matchesLabel : toolbox.dataset.overviewLabel);
     text(overviewCount, matchedTotal);
+    toolbox.toggleAttribute('data-filtering', filtering());
     text(status, label);
     restoreFocus(focused);
     syncBranches();
@@ -283,7 +286,7 @@ function enhanceDirectory(toolbox, toc) {
     }
     const box = anchorBox(target);
     if (focus) box.focus({ preventScroll: true });
-    box.scrollIntoView({ behavior: 'instant' });
+    box.scrollIntoView({ behavior: focus ? 'auto' : 'instant' });
     scheduleOutline();
     return true;
   }

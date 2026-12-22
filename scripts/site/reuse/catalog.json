@@ -508,6 +508,16 @@
     ]
   },
   {
+    "id": "exhibit-motion",
+    "kind": "browser",
+    "summary": "目录与研究主题共用的图形按键：进场、指针跟随、焦点、按压和 SVG 局部动效。",
+    "keywords": ["card", "tilt", "pointer", "motion", "卡片", "动效"],
+    "source": ["src/lib/exhibit-motion.js"],
+    "usage": "Site.astro 按页面引入。链接加 .exhibit-key，图形用 .catalog-illustration 或 .research-art，可选 .exhibit-arrow 和 --slot。站点 CSS 保持点击面固定，细指针按帧更新方向，尊重减少动态效果偏好。",
+    "examples": ["src/components/CatalogCard.astro", "src/render/site-content/about.js"],
+    "tests": ["scripts/site/shell/directory-smoke.py", "scripts/site/shell/site-chrome-smoke.py"]
+  },
+  {
     "id": "fetch-json",
     "kind": "browser",
     "summary": "带响应及响应体时限的 JSON 请求。",
@@ -1118,7 +1128,7 @@
     ],
     "usage": "panelKey({site},{icon,label,compact}) 放在 details 的首个子节点。label 使用已转义文案。",
     "examples": [
-      "src/render/site-content/about.js",
+      "src/render/ai-radar.js",
       "src/render/site-content/datasets.js"
     ],
     "tests": [
@@ -1340,6 +1350,7 @@
       "src/render/site-nav.js",
       "src/render/site-nav-links.js",
       "src/data/site/stations.json",
+      "src/render/station-art.js",
       "src/render/site-footer.js",
       "src/render/site-chrome-assets.js",
       "public/css/site-chrome.css",
@@ -1350,7 +1361,7 @@
       "src/render/page-jump-link.js",
       "src/render/page-jumps.js"
     ],
-    "usage": "普通内容按现有入口使用 page、default 或 space，使用布局提供的导航和 #main 跳转，不逐页重写。 首页与 Dock 入口顺序和双语名称来自 stations.json。主要页面通过 page_jumps 将页首/页尾键收入同一底部 Dock。",
+    "usage": "普通内容按现有入口使用 page、default 或 space，使用布局提供的导航和 #main 跳转，不逐页重写。 首页与 Dock 入口顺序和双语名称来自 stations.json；站点器物图形用 stationArt(route) 和 .station-art。主要页面通过 page_jumps 将页首/页尾键收入同一底部 Dock。",
     "examples": [
       "src/render/site-content/home.js",
       "src/render/site-content/about.js"

@@ -157,9 +157,9 @@ async function verifyFeedAndFallback(browser) {
       await page.keyboard.press('Escape');
 
       await go(`${prefix}/about/`);
-      await page.locator('.profile-keys [aria-controls="news"]').click();
+      await page.locator('.profile-keys a[href="#news"]').click();
       assert.match(await page.locator('#news time').first().innerText(), zh ? /^\d{4}年\d+月\d+日$/ : /^\w{3} \d+, \d{4}$/);
-      await page.locator('.profile-keys [aria-controls="publications"]').click();
+      await page.locator('.profile-keys a[href="#publications"]').click();
       const paper = page.locator('#fan2024blink');
       assert.match(await paper.locator('.pub__venue').innerText(), zh ? /文章编号 102489/ : /Article 102489/);
       assert.match(await paper.locator('.pub__badges').textContent(), zh ? /眼动追踪/ : /Eye tracking/);
