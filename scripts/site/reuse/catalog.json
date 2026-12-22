@@ -1195,7 +1195,7 @@
     "summary": "对有向四边形场景采样双向可见性，计算天空光、面光源和太阳光的多次漫反射。",
     "keywords": ["radiosity", "global illumination", "form factors", "辐射度", "全局光照"],
     "source": ["public/games/shared/quad-radiosity.mjs"],
-    "usage": "radiosity(quads, { sky, sun, direction, pitch, rays, bounces }) 接受局部坐标下的凸面 {v:[a,b,c,d], n, albedo, emission?}，输入为线性 RGB，direction 指向太阳。按 grids 的 start/width/height 索引 rgb 的三通道天空及间接辐照度，直射日光另算。静态场景建议放入 Worker。",
+    "usage": "radiosity(quads, { sky, sun, direction, pitch, rays, bounces }) 接受局部坐标下的凸面 {v:[a,b,c,d], n, albedo, emission?}，输入为线性 RGB，direction 指向太阳。按 grids 的 start/width/height 索引 rgb 的三通道天空及间接辐照度，直射日光另算。可选 irradiance(quad,u,v) 在每个单元中心补充单独积分的小光源，不要对同一光源重复传 emission。静态场景建议放入 Worker。",
     "examples": ["public/games/still-tide/kiln.mjs"],
     "tests": ["scripts/site/reuse/quad-radiosity.test.mjs"]
   },

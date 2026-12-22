@@ -39,3 +39,11 @@ test('solar energy bounces from a partially lit floor into a shaded soffit', () 
   assert.ok(rgb[48] > 0 && rgb[48] === 2 * rgb[49] && rgb[50] === 0);
   assert.deepEqual(radiosity(geometry, opts).rgb, rgb);
 });
+
+test('directly sampled small sources illuminate their receiver and its neighbours', () => {
+  const floor = panel(0, 1, lit), lid = panel(1, -1);
+  const irradiance = (q,u,v) => q === floor ? [u, 0, v] : dark;
+  const { rgb } = radiosity([floor,lid], { ...options, irradiance, bounces: 1 });
+  assert.deepEqual([...rgb.slice(0,6)], [.125,0,.125,.375,0,.125]);
+  assert.ok(rgb[48] > 0 && rgb[49] === 0 && rgb[50] > 0);
+});

@@ -33,7 +33,9 @@ float visibility(float cosine){
               texture(sunDepth,vec3(Q.xy+d.yx,z))+texture(sunDepth,vec3(Q.xy-d.yx,z)));
 }
 void main(){
-  if(mirrored>0. && P.y<-.002) discard;
+  // Cover the half-resolution reflection filter footprint at the waterline
+  // with the same vertical face, never with the sky behind the clipped wall.
+  if(mirrored>0. && P.y < (abs(N.y)<.01 ? -.085 : -.002)) discard;
   // A skylight looks out into air, not the next hall's interior.
   vec2 approach=abs(cameraPosition.xz-origin)-15.;
   vec2 reach=approach/max(abs(P.xz-cameraPosition.xz),vec2(.0001));
@@ -114,7 +116,7 @@ void main(){
     col=env*(.17+1.3*pow(abs(R.y),3.))+.25*fres+vec3(4.)*smoothstep(.7,.76,R.y);
     col+=sunlight*direct*6.*pow(max(0.,dot(R,sunDir)),100.);
   }
-  if(abs(id-5.)<.5) col=vec3(8.,10.,9.);
+  if(abs(id-5.)<.5) col=E;
   float fog=1.-exp(-.000153*dist*dist);
   col=mix(col,haze,mix(fog,1.,smoothstep(26.,51.,dist)));
   gl_FragColor=vec4(col,1.);
@@ -198,6 +200,20 @@ void main(){
     col=mix(col,haze,smoothstep(33.,47.,length(p-eye)));
   }
   gl_FragColor=vec4(col,1.);
+}`;
+
+// Average a five-pixel footprint before scattering. A narrow luminous
+// strip must not wink in and out between taps as the camera moves.
+export const gatherFragment=`
+varying vec2 tex;
+uniform sampler2D source;
+uniform vec2 stepUV;
+void main(){
+  vec3 color=vec3(0.);
+  for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++){
+    color+=texture2D(source,tex+vec2(float(x),float(y))*1.66667*stepUV).rgb;
+  }
+  gl_FragColor=vec4(color/9.,1.);
 }`;
 
 export const scatterFragment=`

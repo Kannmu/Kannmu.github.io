@@ -11,6 +11,14 @@ const seed = (x, z, salt) => mixUint32(Math.imul(x, 0x35a78f2d) ^ mixUint32(z) ^
 const unit = (x, z, salt) => seed(x, z, salt) / 4294967296;
 const snap = n => Math.round(n * 5) / 5;
 
+// A slow change of proportion, independent of the choice of plan. Sample
+// at a building's centre for its structure, at the common edge for an
+// opening. No timer or journey counter: the same path unwinds in reverse.
+function swell(x,z) {
+  const r=Math.hypot(x,z), u=Math.min(1,Math.max(0,(r-4)/5));
+  return u*u*(3-2*u)*sin(.53*r+1.65*sin(.29*x+.17*z)+.72*cos(.24*z-.12*x));
+}
+
 // The climate varies more slowly than the plan. The same air continues
 // across thresholds, including when retracing a route backwards.
 export function climate(x, z) {
@@ -19,7 +27,7 @@ export function climate(x, z) {
   const tide = .5 + .3 * sin(r * 1.32 + z * .37) + .2 * sin(x * 2.12 - z * .45);
   const dusk = (.5 - .5 * cos(x * 1.04 + z * .76 + .42 * sin(r))) ** 2;
   const amber = Math.max(0, sin(.55*x - .63*z - 1.1)) ** 3 * Math.min(1, r*.28);
-  return { heat, tide, dusk, amber };
+  return { heat, tide, dusk, amber, swell:swell(x,z) };
 }
 
 // Inside some four-cell districts three addresses share one roofline.
@@ -28,6 +36,16 @@ export function climate(x, z) {
 function concourse(ix,iz) {
   const x = 4*Math.floor((ix+1)/4), z = 4*Math.floor((iz+1)/4);
   if (!x && !z) return;
+  // Some districts fold four cells around a single point instead of
+  // following an axis. The quarter turns all share a north-west pivot.
+  const firstCourt = x===z && Math.abs(x)===4;
+  if(firstCourt || (Math.abs(x)+Math.abs(z)>=8 && unit(x,z,705)<.29)) {
+    const cx=x+(firstCourt ? -.5*Math.sign(x) : seed(x,z,706)%3-.5);
+    const cz=z+(firstCourt ? -.5*Math.sign(z) : seed(x,z,707)%3-.5);
+    if(Math.abs(ix-cx)!==.5 || Math.abs(iz-cz)!==.5) return;
+    const rot=iz>cz ? (ix>cx?0:1) : (ix>cx?3:2);
+    return {cx,cz,rot,plan:'oculus', H:13+seed(x,z,708)%6};
+  }
   const rot = !x ? 1 : !z ? 0 : seed(x,z,701) % 2;
   const slot = rot ? x-ix : iz-z;
   const lane = rot ? iz-z : ix-x;
@@ -42,6 +60,9 @@ function concourse(ix,iz) {
 
 export function opening(ix, iz, side) {
   const hall = concourse(ix,iz);
+  if(hall?.plan==='oculus' && (side===hall.rot || (side+1)%4===hall.rot)) {
+    return { center:0, width:SPAN, rise:hall.H, round:false, continuous:true };
+  }
   if (hall && ((side===hall.rot && hall.slot>-1) || (side===hall.rot+2 && hall.slot<1))) {
     return { center:0, width:25.6, rise:hall.H, round:false, continuous:true };
   }
@@ -50,6 +71,9 @@ export function opening(ix, iz, side) {
   const shape = hash(3), wide = shape > .76;
   let center = snap((hash(5) - .5) * 13), width = snap(2.4 + hash(1) * (wide ? 6.8 : 3.8));
   let rise = snap(2.6 + hash(2) * 1.6), round = shape > .36;
+  const scale=swell(x-.5*vertical,z-.5*(1-vertical));
+  width=snap(Math.max(1.8,Math.min(10,width*(1+.32*scale))));
+  rise=snap(Math.max(2.4,Math.min(4.8,rise*(1+.29*scale))));
   if (!vertical && !x && z === 0) { center = -3.2; width = 7.6; rise = 5.8; round = true; }
   if (vertical && x === 1 && !z) { center = -2; width = 6; rise = 3; round = false; }
   if (vertical && !x && !z) { center = -6; width = 3; rise = 3.8; round = true; }
@@ -158,14 +182,14 @@ function masonry() {
     }
     for(let y=0;y>base;y-=.26) box(x-.29,z-.69,x+.29,z-.61,y-.025,y+.01,metal,metal);
   }
-  return { faces, floors, barriers, rotate, face, slab, panel, box, arch, pier, ladder, arc, ring };
+  return { faces, floors, barriers, rotate, point, face, slab, panel, box, arch, pier, ladder, arc, ring };
 }
 
-function roof(m,H,kind,offset) {
+function roof(m,H,kind,offset,scale) {
   const { slab, panel, face, arc, box, ring } = m;
   const lid = (x,z,X,Z) => slab(x,z,X,Z,H,soffit,-1);
   if (kind === 'eye' || kind === 'well') {
-    const x = offset, z = -1, r = kind === 'eye' ? 6.65 : 4.8;
+    const x = offset, z = -1, r = (kind === 'eye' ? 6.65 : 4.8)*(1+.29*scale);
     const h = H + (kind === 'well' ? 4.8 : .65);
     const corner = (t,edge) => {
       const dx = cos(t), dz = sin(t), s = edge ? r/Math.max(Math.abs(dx),Math.abs(dz)) : r;
@@ -186,14 +210,31 @@ function roof(m,H,kind,offset) {
     lid(-15,-15,x-r,15); lid(x+r,-15,15,15);
     lid(x-r,-15,x+r,z-r); lid(x-r,z+r,x+r,15);
   } else if(kind === 'night') {
+    // Seat each fixture in a free patch of soffit. An arcade, beam or
+    // column might already occupy its nominal position in this plan.
+    const occupied=[];
+    for(const {v} of m.faces){
+      if(v.every(p=>p[1]<H-.75)) continue;
+      const x=v.map(p=>p[0]), z=v.map(p=>p[2]);
+      occupied.push([Math.min(...x),Math.min(...z),Math.max(...x),Math.max(...z)]);
+    }
     lid(-15,-15,15,15);
-    for (let k=-1;k<=1;k++) {
-      box(k*8-1.8,-k*6, k*8+1.8,.26-k*6,H-.18,H-.02,china);
-      slab(k*8-1.7,.02-k*6,k*8+1.7,.24-k*6,H-.185,lamp,-1);
+    for(let k=-1;k<=1;k++){
+      for(let i=0;i<80;i++){
+        const x=k*8+Math.round(.82*Math.sqrt(i)*cos(i*2.4));
+        const z=-k*6+Math.round(.82*Math.sqrt(i)*sin(i*2.4));
+        if(Math.abs(x)>9 || Math.abs(z)>11) continue;
+        const [a,,b]=m.point(x-2,0,z-.4),[c,,d]=m.point(x+2,0,z+.4);
+        if(occupied.some(([l,t,r,h])=>Math.max(a,c)>l && Math.min(a,c)<r && Math.max(b,d)>t && Math.min(b,d)<h)) continue;
+        occupied.push([Math.min(a,c),Math.min(b,d),Math.max(a,c),Math.max(b,d)]);
+        box(x-1.8,z-.13,x+1.8,z+.13,H-.18,H-.02,china);
+        slab(x-1.7,z-.11,x+1.7,z+.11,H-.185,lamp,-1);
+        break;
+      }
     }
   } else {
     const n = kind === 'comb' ? 6 : kind === 'sky' ? 1 : 2;
-    const gap = kind === 'sky' ? 21 : kind === 'comb' ? 1.16 : 3.6;
+    const gap = kind === 'sky' ? 21+3*scale : (kind === 'comb' ? 1.16 : 3.6)*(1+.62*scale);
     let edge=-15;
     for(let i=0;i<n;i++) {
       const x = (i-(n-1)*.5)*24/n - gap/2 + offset*.36, X=x+gap;
@@ -213,7 +254,7 @@ function vestibules(m, ports, H, bottom, depth) {
     const {center:x, width:w, rise:h, round, continuous} = ports[s];
     const z = -15+depth, a = x-w/2, b = x+w/2;
     if (continuous) {
-      slab(a,-15,b,z,bottom);
+      if(w<SPAN) slab(a,-15,b,z,bottom);
       return;
     }
     panel(-15,z,a,z,bottom,H); panel(b,z,15,z,bottom,H);
@@ -282,8 +323,11 @@ function longBath(m, hall, y) {
     // In the low gallery the strips of sky become progressively narrower.
     for (let i=-2;i<=2;i++) {
       const z=5.8*i, h=2.4+.18*(i+2+5*(slot+1));
-      box(-12.8,z-1.44,12.8,z+1.44,h,H,china);
-      for (const x of [-9,-3,3,9]) box(x-.44,z-1.44,x+.44,z+1.44,y,h,mosaic);
+      // Leave a clear cross aisle at the two ends of the building. Even
+      // the narrowest outside portal can land directly in front of a pier.
+      const a=Math.max(start,z-1.44), b=Math.min(end,z+1.44);
+      box(-12.8,a,12.8,b,h,H,china);
+      for (const x of [-9,-3,3,9]) box(x-.44,Math.max(a,start+1.1),x+.44,Math.min(b,end-1.1),y,h,mosaic);
     }
   } else if (kind===3) {
     // At either end a flight disappears into the high gallery. There are
@@ -324,12 +368,42 @@ function longBath(m, hall, y) {
   }
 }
 
+// A stepped, inverted rotunda seen from below. A little aperture pierces
+// its centre. Outside it the entire annulus is open to the sky. Model a
+// single quadrant in metres, not four overlapping copies of the building.
+function rotunda(m,H,y,air) {
+  const {arc,ring,face,pier}=m, c=-15, end=PI/2, n=36;
+  const inner=1.6+air.tide*1.6, outer=12+air.heat*4;
+  const lip=outer+6.6, base=2.28+air.heat*1.32, low=4.2+air.tide*2;
+  const height=i=>base+(H-base)*i/9;
+  const radius=i=>inner+(outer-inner)*i/9;
+  for(let i=0;i<9;i++) {
+    const r=radius(i+1);
+    ring(c,c,radius(i),r,height(i),soffit,-1,0,end,n);
+    arc(c,c,r,height(i),height(i+1),china,1,0,end,n);
+  }
+  arc(c,c,inner,base,H,china,-1,0,end,n);
+  ring(c,c,inner,outer,H,china,1,0,end,n);
+  const point=(i,r)=>{
+    const a=i*end/n, x=cos(a), z=sin(a);
+    const d=r || SPAN/Math.max(x,z);
+    return [c+d*x,low,c+d*z];
+  };
+  for(let i=0;i<n;i++) face(point(i,lip),point(i+1,lip),point(i+1),point(i),[0,-1,0],soffit);
+  arc(c,c,lip,low,low+.95,china,-1,0,end,n);
+  for(let i=0;i<7;i++) {
+    const a=(i+.5)*end/7, r=lip+1.12;
+    pier(c+r*cos(a),c+r*sin(a),.78,y,low);
+  }
+}
+
 // Segments of a long bath stream as one building. Lighting, shadows
 // and eviction all see the same group, even when entering from one end.
 export function building(ix,iz) {
   const hall = concourse(ix,iz);
   if (!hall) return [basin(ix,iz)];
   const { cx,cz,rot }=hall;
+  if(hall.plan==='oculus') return [-.5,.5].flatMap(x=>[-.5,.5].map(z=>basin(cx+x,cz+z)));
   return [-1,0,1].map(i=>basin(cx-rot*i,cz+(1-rot)*i));
 }
 
@@ -422,21 +496,28 @@ export function basin(ix,iz) {
   const plan=hall?.plan ?? planAt(ix,iz);
   const ports = Array.from({length:4},(_,i)=>opening(ix,iz,i));
   const height = plan==='sluice' ? 14.4+6*dice(22) : plan==='iris' ? 14+6*air.tide : plan === 'blades' ? 3.3 : plan === 'wells' ? 21 : plan==='reservoir'? 17 : plan==='nave'? 10 : 4.5+air.tide*9+dice(5)*3;
-  const H = hall ? hall.H : home ? 7.4 : Math.max(['spillway','rings'].includes(plan)?6.2:0,Math.max(...ports.map(p=>p.rise))+.34,snap(height));
+  // The vault, the stranded flight and the upper landings impose a
+  // minimum height, even at the most compressed part of a district.
+  const minimum={sluice:14.4,iris:13,nave:7.6,reservoir:9,spillway:6.2,wells:6.2,rings:6.2,
+    pier:4.6,forest:4.6,screens:4.8,blades:3.3}[plan] ?? 3.6;
+  const headroom=Math.max(...ports.map(p=>p.rise))+.34;
+  const H = hall ? hall.H : home ? 7.4 : Math.max(minimum,headroom,snap(Math.min(22,height*(1+.62*air.swell))));
   const y = hall ? -.4 : home ? -.68 : plan==='iris' ? -.6 : air.tide < .24 ? .14 : snap(-.19-air.tide*.75);
   const D = hall ? 2.2 : home ? 1.6 : 1.6+dice(12)*1.55;
-  const aperture = hall ? (hall.kind===0 || hall.kind===3 ? (hall.slot ? 'slits' : 'sky') : hall.kind===1 ? 'comb' : 'sky') :
+  const aperture = plan==='oculus' ? 'sky' : hall ? (hall.kind===0 || hall.kind===3 ? (hall.slot ? 'slits' : 'sky') : hall.kind===1 ? 'comb' : 'sky') :
     home ? 'eye' : plan==='sluice' ? 'shaft' : plan==='iris' ? (air.dusk>.5?'slits':'comb') : air.dusk > .73 && dice(11) < .7 ? 'night' :
     plan==='nave' ? 'slits' : plan==='reservoir' ? 'comb' : plan === 'rings' ? 'well' : plan === 'arcade' ? 'sky' : plan === 'blades' ? 'comb' :
     ['slits','eye','comb','well','sky'][Math.floor(dice(2)*5)];
   const sign = dice(4) < .5 ? 1 : -1;
   const rot = hall ? hall.rot : home || r===1 || (!ix && iz===-4) ? 0 : Math.floor(dice(6)*4);
   const inset = 15-D;
-  slab(-inset,-inset,inset,inset,y);
+  if(plan==='oculus') rotate(rot,()=>slab(-15,-15,inset,inset,y));
+  else slab(-inset,-inset,inset,inset,y);
   vestibules(m,ports,plan==='sluice' ? 5 : H,y,D);
   if(plan==='sluice') sluice(m,ports,inset,H,y,dice);
   rotate(rot, () => {
-    if(plan!=='sluice') roof(m,H,aperture,hall ? 0 : home ? -2.85 : sign*dice(13)*3);
+    if(plan==='oculus') return rotunda(m,H,y,air);
+    if(plan!=='sluice' && aperture!=='night') roof(m,H,aperture,hall ? 0 : home ? -2.85 : sign*dice(13)*3,air.swell);
     if (hall) longBath(m,hall,y);
     if (home) firstBath(m,H,y);
     if (plan==='iris') iris(m,y,air,sign);
@@ -470,13 +551,15 @@ export function basin(ix,iz) {
       for(let i=-2;i<=2;i++) for(let j=-2;j<=2;j++) {
         const x=i*4.62,z=j*4.62;
         if(i===0 && j===0) continue;
-        const low=dice(200+i*5+j), h=low<.16 ? y : 2.12+9*low**4;
+        const low=dice(200+i*5+j), h=low<.16 ? y : 2.12+.6*(H-2)*low**4;
         box(x-1.94,z-1.94,x+1.94,z+1.94,h,H-2,low<.16?mosaic:lime);
       }
     }
     if (plan === 'forest' || plan === 'pier') {
-      const rows = plan === 'forest' ? 5 : 3, spacing = rows === 5 ? 4.6 : 8;
-      const size = .42 + dice(9)*.96;
+      const forest=plan==='forest';
+      const rows=Math.max(2,(forest?5:3)-Math.round(air.swell*2));
+      const spacing=(forest?18.4:16)/(rows-1);
+      const size=Math.min(.42+dice(9)*.96,spacing*.3);
       for (let i=0;i<rows;i++) {
         const x=(i-(rows-1)/2)*spacing;
         for(let j=-2;j<=2;j++) {
@@ -484,7 +567,7 @@ export function basin(ix,iz) {
           if (plan==='pier') box(x-size,j*4.4-size,x+size,j*4.4+size,y,H);
           else pier(x,j*4.6,size,y,H,dice(14)<.3?mosaic:wall);
         }
-        if (plan==='pier' || i%2===0) box(x-size,-inset,x+size,inset,3.3,4.4,china);
+        if (plan==='pier' || i%2===0) box(x-size-.04,-inset,x+size+.04,inset,3.3,4.4,china);
       }
       if(y<0) box(-6,-inset,-3.3,inset,y,.16,china);
     }
@@ -501,10 +584,10 @@ export function basin(ix,iz) {
       }
     }
     if(plan === 'blades' || plan === 'screens') {
-      const n = plan==='blades' ? 6 : 4;
+      const n = (plan==='blades' ? 6 : 4)-Math.round(air.swell*2);
       for(let i=0;i<n;i++) {
         const x = (i-(n-1)/2)*20/n, end=(i%2?1:-1)*sign;
-        const z = end*(2.2+dice(i+3)*4);
+        const z = end*Math.min(inset-7.1,2.2+dice(i+3)*4);
         const h = i%3===1 ? H : 2.24+dice(i+14)*.85;
         box(x-.5,z-6,x+.5,z+6,y,h,i%3===2?mosaic:wall);
         if(h<H-.85) box(x-.5,z-6,x+.5,z+6,h+.82,H,lime);
@@ -542,6 +625,7 @@ export function basin(ix,iz) {
         for(let h=4.8;h<H;h+=4) box(k-2.2,-inset,k+2.2,inset,h,h+.65,lime);
       }
     }
+    if(aperture==='night') roof(m,H,aperture,0,air.swell);
   });
   return { ix, iz, faces:m.faces, floors:m.floors, barriers:m.barriers, H, y, aperture, plan, air, ports };
 }

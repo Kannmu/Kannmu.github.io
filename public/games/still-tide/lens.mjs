@@ -1,7 +1,7 @@
 import * as T from '../../assets/vendor/three/three.module.js';
 import { mixUint32 } from '../shared/world-hash.mjs';
 import { SPAN, SUN } from './basins.mjs';
-import { masonryVertex, masonryFragment, planeVertex, poolFragment, scatterFragment, filmFragment } from './shaders.mjs';
+import { masonryVertex, masonryFragment, planeVertex, poolFragment, gatherFragment, scatterFragment, filmFragment } from './shaders.mjs';
 
 // A repeating water spectrum. RG encodes slopes; in B we count rays per
 // receiver pixel after refraction through those slopes. A is the glaze grain.
@@ -119,7 +119,8 @@ export function lens(canvas){
   const skyCard=new T.Mesh(quad,dome); skyCard.frustumCulled=false; sky.add(skyCard);
   const pool=pass(poolFragment,{sceneTex:uniform(opaque.texture),depths:uniform(opaque.depthTexture),
     mirrorTex:uniform(upside.texture),waves,stepUV,eye,time,tangent,basis,drift,wakes,haze});
-  const lateral=pass(scatterFragment,{source:uniform(water.texture),delta:uniform(new T.Vector2())});
+  const gather=pass(gatherFragment,{source:uniform(water.texture),stepUV});
+  const lateral=pass(scatterFragment,{source:uniform(veil.texture),delta:uniform(new T.Vector2())});
   const vertical=pass(scatterFragment,{source:uniform(blur.texture),delta:uniform(new T.Vector2())});
   const film=pass(filmFragment,{image:uniform(water.texture),veil:uniform(veil.texture),exposure,fade});
   const card=new T.Mesh(quad,pool); card.frustumCulled=false; screen.add(card);
@@ -136,8 +137,8 @@ export function lens(canvas){
     upside.setSize(Math.ceil(x*.68),Math.ceil(y*.68));
     blur.setSize(Math.ceil(x/5),Math.ceil(y/5)); veil.setSize(blur.width,blur.height);
     stepUV.value.set(1/x,1/y);
-    lateral.uniforms.delta.value.set(1.6/blur.width,0);
-    vertical.uniforms.delta.value.set(0,1.6/blur.height);
+    lateral.uniforms.delta.value.set(1/blur.width,0);
+    vertical.uniforms.delta.value.set(0,1/blur.height);
     camera.aspect=w/h;
     camera.fov=Math.max(63,Math.min(89,2*Math.atan(1.12/camera.aspect)*180/Math.PI));
     camera.updateProjectionMatrix(); reflected.copy(camera);
@@ -243,7 +244,7 @@ export function lens(canvas){
     mirror.value=1; view(reflected,upside);
     mirror.value=0; view(camera,opaque);
     basis.value.setFromMatrix4(camera.matrixWorld);
-    filter(pool,water); filter(lateral,blur); filter(vertical,veil); filter(film,null);
+    filter(pool,water); filter(gather,veil); filter(lateral,blur); filter(vertical,veil); filter(film,null);
     first=false;
     // Avoid repeatedly reallocating the frame buffers for isolated stalls.
     if(time.value>2){

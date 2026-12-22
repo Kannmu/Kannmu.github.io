@@ -1,5 +1,6 @@
 import { firstHit } from '../shared/ray-index.mjs';
 import { diffuseTail } from '../shared/diffuse-tail.mjs';
+import { mixUint32 } from '../shared/world-hash.mjs';
 import { SPAN } from './basins.mjs';
 
 const sub=(a,b)=>a.map((v,i)=>v-b[i]);
@@ -81,6 +82,23 @@ export function reflections({cast,ear},planes,source){
   return rays.sort((a,b)=>a.distance-b.distance).slice(0,6);
 }
 
+// Fix leaks to the roof, not to the moving listener. A drip needs solid
+// cover, clear air below it and a submerged floor. The same address gets
+// the same impact points when it streams in again from the opposite side.
+export function leaks({ix,iz,tree}) {
+  const points=[];
+  const seed=mixUint32(ix)^mixUint32(iz+731);
+  for(let i=0;i<36;i++){
+    const offset=k=>.15+.7*mixUint32(seed^k)/4294967296;
+    const x=(i%6-3+offset(2*i))*SPAN/6, z=(Math.floor(i/6)-3+offset(2*i+1))*SPAN/6;
+    const source=[x,.036,z];
+    const roof=firstHit(tree,source,[0,1,0]);
+    if(!roof || roof.distance<1.85 || !firstHit(tree,source,[0,-1,0],1.2)) continue;
+    points.push(source);
+  }
+  return points;
+}
+
 // Small pressure impulses only. A detuned cluster of damped air bubbles
 // follows a wet impact; dry steps have a second, much shorter toe contact.
 function impulse(ctx,kind){
@@ -116,7 +134,16 @@ export function acoustics(ring){
     if(!window.AudioContext) return;
     if(!ctx){
       ctx=new AudioContext({latencyHint:'interactive'});
-      bus=ctx.createGain(); bus.gain.value=.82; bus.connect(ctx.destination);
+      // A low ear can receive the direct splash and its water image in
+      // phase. Reserve headroom *before* shaping. Keep quiet reflections
+      // linear; round only exceptional peaks, without pumping the tail.
+      bus=ctx.createGain(); bus.gain.value=.2;
+      const peaks=ctx.createWaveShaper();
+      peaks.curve=Float32Array.from({length:4097},(_,i)=>{
+        const v=i/1024-2;
+        return Math.abs(v)<=.6 ? v : Math.sign(v)*(.6+.32*Math.tanh((Math.abs(v)-.6)/.32));
+      });
+      bus.connect(peaks).connect(ctx.destination);
       samples=Object.fromEntries(['drop','stone','splash'].map(k=>[k,Array.from({length:5},()=>impulse(ctx,k))]));
       nextDrop=ctx.currentTime+1.6;
     }
@@ -201,15 +228,20 @@ export function acoustics(ring){
     if(time<nextDrop) return;
     nextDrop=time+3.8+Math.random()**2*11;
     const space=field(p,rooms);
-    for(let i=0;i<9;i++){
-      const angle=Math.random()*Math.PI*2, r=2.3+Math.random()*9;
-      const source=[p.x+r*Math.sin(angle),.036,p.z+r*Math.cos(angle)];
-      const floor=space.cast([source[0],p.y,source[2]],[0,-1,0]);
-      if(!floor || Math.abs(floor.distance-p.y)>.01) continue;
-      ring(source[0]+p.ix*SPAN,source[2]+p.iz*SPAN,.092);
-      emit(p,space,source,'drop',.98);
-      break;
+    const nearby=[];
+    for(let i=-1;i<=1;i++) for(let j=-1;j<=1;j++){
+      const room=rooms.get(`${p.ix+i},${p.iz+j}`);
+      if(!room?.tree) continue;
+      room.leaks??=leaks(room);
+      for(const [x,y,z] of room.leaks){
+        const source=[x+i*SPAN,y,z+j*SPAN];
+        if(length(sub(source,space.ear))<13) nearby.push(source);
+      }
     }
+    if(!nearby.length) return;
+    const source=nearby[Math.floor(Math.random()*nearby.length)];
+    ring(source[0]+p.ix*SPAN,source[2]+p.iz*SPAN,.092);
+    emit(p,space,source,'drop',.98);
   }
   return {activate,step,listen};
 }

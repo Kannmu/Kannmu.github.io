@@ -7,7 +7,9 @@ const dot = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const length = (a,b) => Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
 const unit = a => a.map(x => x / Math.hypot(...a));
 
-export function radiosity(quads, { sky, sun, direction, pitch = .6, rays = 40, bounces = 5 }) {
+// Optional irradiance(quad, u, v) integrates small sources at cell centres.
+// A source sampled this way should not also be supplied as emission.
+export function radiosity(quads, { sky, sun, direction, irradiance, pitch = .6, rays = 40, bounces = 5 }) {
   let cells = 0, radius = 0;
   const grids = quads.map(({v:[a,b,c,d]}) => {
     const width = Math.ceil(Math.max(length(a,b),length(d,c))/pitch);
@@ -123,9 +125,11 @@ export function radiosity(quads, { sky, sun, direction, pitch = .6, rays = 40, b
       const {start,width,height}=grids[j], {albedo, emission}=quads[j];
       for(let k=start;k<start+width*height;k++) {
         const weight=1/Math.max(1,count[k]);
+        const area = !step && irradiance ? irradiance(quads[j],
+          ((k-start)%width+.5)/width, (Math.floor((k-start)/width)+.5)/height) : null;
         for(let c=0;c<3;c++) {
           const i=3*k+c;
-          const e=(step?incident[i]:open[k]*sky[c])*weight;
+          const e=(step?incident[i]:open[k]*sky[c])*weight+(area ? area[c] : 0);
           rgb[i]+=e;
           flux[i]=albedo[c]*(e+(step?0:solar[k]*sun[c])) + (!step && emission ? emission[c] : 0);
         }
