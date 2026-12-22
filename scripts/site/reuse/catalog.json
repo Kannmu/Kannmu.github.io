@@ -1658,7 +1658,7 @@
       "src/render/native-tool.js",
       "public/tools/shared/boot.js"
     ],
-    "usage": "新建工具复用 src/layouts/Tool.astro；原生 mount({ root, lang, … }) 只实现业务，工具样式和共享交互由外壳提供。原生离线构建可在 build.json 用 offlineShared 声明要预缓存的共享模块文件名。自带离线控制的工具用 toolOfflineShellAssets(site) 获取共用外壳的预缓存清单。",
+    "usage": "新建工具复用 src/layouts/Tool.astro；沉浸式原生工具可设 tool_back: true 在标题旁保留共用目录链接；原生 mount({ root, lang, … }) 只实现业务，工具样式和共享交互由外壳提供。原生离线构建可在 build.json 用 offlineShared 声明要预缓存的共享模块文件名。自带离线控制的工具用 toolOfflineShellAssets(site) 获取共用外壳的预缓存清单。",
     "examples": [
       "scripts/tools/README.md"
     ],
@@ -1727,13 +1727,14 @@
       "public/tools/shared/tool.css",
       "public/tools/shared/tool-keys.css"
     ],
-    "usage": "工具页面引入 tool.css 与 tool-keys.css 后共享 kt-key 按键和 kt-keybank 分组；搭配 tool-header.css 复用页眉，通用横向表格容器与专用画布各自归位。",
+    "usage": "工具页面引入 tool.css 与 tool-keys.css 后共享 kt-key 按键和 kt-keybank 分组；搭配 tool-header.css 复用页眉，renderToolBackHtml({ page, site }) 单独渲染本语言目录返回键，通用横向表格容器与专用画布各自归位。",
     "examples": [
       "src/layouts/Tool.astro",
       "src/layouts/Gym.astro"
     ],
     "tests": [
       "scripts/site/shell/site-chrome-smoke.py",
+      "scripts/tools/infinite-radio/browser-smoke.py",
       "scripts/site/release/check-site.py"
     ]
   },

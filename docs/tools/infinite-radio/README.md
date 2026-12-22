@@ -1,12 +1,12 @@
 # 无限电台 / Infinite Radio
 
-`/tools/infinite-radio/` 和 `/tools/infinite-radio/zh/` 共用 `standalone-tool` 与 `public/tools/infinite-radio/app.mjs`。静态部署只需 `dist/`；浏览器本地执行 JAZZ 的 ONNX 单图，不上传种子、不请求远端推理，不使用脚本补音。工作区不开自动广告或站点按钮音。首次只显示播放键。底栏从左到右依次为菜单、输入种子、随机换台、播放/暂停、视图、音量。近景用音量刻度的位置放返回键。菜单或 Esc 回到共享外壳、指南、主题、语言和工具目录。
+`/tools/infinite-radio/` 和 `/tools/infinite-radio/zh/` 共用 `standalone-tool` 与 `public/tools/infinite-radio/app.mjs`。静态部署只需 `dist/`；浏览器本地执行 JAZZ 的 ONNX 单图，不上传种子、不请求远端推理，不使用脚本补音。工作区不开自动广告或站点按钮音。顶部复用原生工具的 `tool_back` 目录链接、标题和快速上手，开屏和加载时保留站点 Dock。底栏从左到右依次为菜单、输入种子、随机换台、播放/暂停、视图、音量。近景用音量刻度的位置放返回键。演奏时菜单或 Esc 可展开站点 Dock（主题、语言和站内导航），不用展开即可返回工具目录。
 
 ## 演奏与接入边界
 
-- `source.mjs` 在第一次播放或 WebMCP 预览时启动模块 Worker。`worker.mjs` 并行加载同源模型分片与站内已有的 ONNX Runtime Web 单线程 SIMD（`../shared/onnx-wasm.mjs`，运行库实际 URL 保持在 `kannmu-culling/runtime/ort/`）。从响应流读入指定区间，按完整字节数与原始 SHA-256 校验。图和运行库只加载一次。失败销毁 Worker，用户重试强制重新取文件。无脚本回退。
-- 点击首播键后，下方的原生进度条显示整体准备进度，不估算剩余时间。模型和 WASM（约 47 MB）按已读字节占 85%，并行准备的音色、舞台和音频上下文就绪占 5%，最后 10% 按首段已缓冲的音乐秒数推进。WebMCP 预览不显示进度条；首播沿用当前 Worker 的下载进度。起播或失败时收起，换台和中途缓冲只在底栏播放键外显示进度环。
-- 首播与换台组合点击时间和随机量；笔形键显示当前种子，提交同一种子从头播放。种子不写入地址或持久存储。文字按 Unicode 码点哈希，由 `mixUint32` 驱动导出解码器的随机源。温度、Min-P 均取 `stream.mjs` 的默认值。网页种子不是训练项目的 NumPy 种子，重播以相同导出、运行时和设备为准。换台串行释放旧会话后从空缓存开始；一次只跑一步推理。`infinite_radio_preview` 使用同一 Worker 里独立的临时会话，见公开 `llms.txt`。
+- `source.mjs` 在播放键收到指针或焦点时预热模块 Worker 和小型解码器；只有播放或 WebMCP 预览才取模型和 WASM。`worker.mjs` 并行加载同源模型分片与站内已有的 ONNX Runtime Web 单线程 SIMD（`../shared/onnx-wasm.mjs`，运行库实际 URL 保持在 `kannmu-culling/runtime/ort/`）。从响应流读入指定区间，按完整字节数与原始 SHA-256 校验。图和运行库只加载一次。失败销毁 Worker，用户重试强制重新取文件。无脚本回退。
+- 点击首播键后，刻度盘与原生进度条显示整体准备进度，不估算剩余时间。模型和 WASM（约 34 MB，含音色及图片合计约 37 MB，传输压缩前）按已读字节占 80%，音色、舞台和音频上下文就绪占 5%，模型生成可用时间跨度占 5%，最后 10% 按首段已缓冲的音乐秒数推进。等待音色时可并行生成到首个 4 秒窗，未就绪前不调度音源。WebMCP 预览不显示进度条；首播沿用当前 Worker 的下载进度。起播或失败时收起，换台和中途缓冲只在底栏播放键外显示进度环。
+- 首播与换台组合点击时间和随机量；笔形键显示当前种子，提交同一种子从头播放。种子不写入地址或持久存储。文字按 Unicode 码点哈希，由 `mixUint32` 驱动导出解码器的随机源。温度、Min-P、Top-P 均取 `stream.mjs` 的默认值。网页种子不是训练项目的 NumPy 种子，重播以相同导出、运行时和设备为准。换台串行释放旧会话后从空缓存开始；一次只跑一步推理。`infinite_radio_preview` 使用同一 Worker 里独立的临时会话，见公开 `llms.txt`。
 - 事件 `{ seconds, voice, pitch, velocity, duration }`：首音相对零点的绝对秒数（5 ms 精度）、0–6 声部、MIDI 键号、力度、时长秒数。同刻按声部、键号递增，和弦可以跨批。声部依次为架子鼓、低音提琴、爵士吉他、三角钢琴、电钢琴、大提琴、中音萨克斯。GM 鼓 35–81 逐键取样不移调；旋律按最近采样移调。鼓组其余键用近邻音色，萨克斯是近似指法，琴键越界只折叠显示。
 - `audio.mjs` 每批拉取 12 音，先缓冲至少 4 音乐秒，按 Web Audio 时钟预调度并独立释音。等下一起音出现才发出上一和弦。推理落后时等待满一窗再续播，不补音、不换种子。同一批带 `at` 的事件经输出时间戳驱动 `stage.mjs` 或 `waterfall.mjs`。暂停淡出后挂起时钟并停止新请求，保留演奏与缓存。切台忽略迟到的消息，复用解码后的音色。需 HTTPS 或 localhost、Web Crypto、模块 Worker、WASM SIMD、Web Audio、WebP、Canvas 2D 与原生 dialog。
 - 舞台只展示该次流已生成的声部，随编制扩展重新排位。瀑布键与立方体键切换视图，不新建演奏流。瀑布预看 `previewSeconds`（4 秒），只画已调度的音，流供应不足时不补假音。各轨独立映射到八个鼓垫或固定音区的小键盘，超出音区按八度折回。纵向 100 单位/秒，长度表示时值，深浅随力度变化，发声时键和音条变橙。点轨道可加宽，再点或按 Esc 复原。`miniatures.mjs` 手绘七件 SVG 器物，复用首页的 `.station-art` 配色和 136 × 104 坐标。
@@ -18,9 +18,9 @@ node scripts/tools/infinite-radio/package-model.mjs K:\Work\JAZZ\export
 python -B scripts/site/release/asset-versions.py --write
 ```
 
-先检查同次交付的 `NOTICE.md`、`CONTRACT.md`、`REPORT.md`、数据许可和发布授权。脚本只读 `model.onnx`、`stream.mjs` 和 `SHA256SUMS`。校验完整图，把不超过 16 MiB 的内容寻址片写入 `public/tools/infinite-radio/assets/`（Cloudflare 单文件上限 25 MiB），删除过期片；把清单和配套解码器的浏览器部分一起生成到 `stream.mjs`，不带 Node 验证器。禁止手改生成文件。更换时连同测试、许可及资源指纹一起验收。不要提交原始训练集、检查点或训练日志。
+先检查同次交付的 `DATA.md`、`CONTRACT.md`、`REPORT.md`、数据许可和发布授权。脚本只读 `model.onnx`、`stream.mjs` 和 `SHA256SUMS`。校验完整图，把不超过 16 MiB 的内容寻址片写入 `public/tools/infinite-radio/assets/`（Cloudflare 单文件上限 25 MiB），删除过期片；把清单和配套解码器的浏览器部分一起生成到 `stream.mjs`，不带 Node 验证器。禁止手改生成文件。更换时连同测试、许可及资源指纹一起验收。不要提交原始训练集、检查点或训练日志。
 
-本次交付为冷启第 28,000 步，6 层 × 1,365 词，T=1、Min-P=0.02。发布按站点所有者明确指示执行；训练方的音乐验收未通过，四条长流均有内部重复，部分超密或只剩鼓声。工程回归只验证图、协议、播放与交互，不能代替听感验收或商用核权。训练来源与采样、运行库许可见 `public/tools/infinite-radio/LICENSE.txt`。
+本次交付为冷启第 40,500 步，图 19,177,637 字节，6 层 × 2 KV 头 × 1,365 槽，3,649 词（24 档力度、48 档时值），T=1、Min-P=0、Top-P=0.98。发布按站点所有者明确指示执行；训练方的音乐验收未通过，四条长流仍有密度、并发及连续单声部超限。工程回归只验证图、协议、播放与交互，不能代替听感验收或商用核权。训练来源与采样、运行库许可见 `public/tools/infinite-radio/LICENSE.txt`。
 
 ## 重制资产（正常构建不需要）
 

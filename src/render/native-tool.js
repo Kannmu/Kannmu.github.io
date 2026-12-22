@@ -1,3 +1,4 @@
+import { renderToolBackHtml } from './tool-header.js';
 import renderToolGuideHtml from './tool-guide.js';
 import { escapeHtml, fallback } from '../lib/format.js';
 export default function renderNativeToolHtml({ page, site, tool_base, tool_meta, tool_icons } = {}) {
@@ -5,7 +6,7 @@ export default function renderNativeToolHtml({ page, site, tool_base, tool_meta,
   let output = '';
   tool_intro = '';
   tool_intro += `<header class="kt-title${page.tool_compact ? ' kt-title--compact' : ''}">
-  <h1>${escapeHtml(page.title)}</h1>
+  ${page.tool_back ? renderToolBackHtml({ page, site }) : ''}<h1>${escapeHtml(page.title)}</h1>
 ${page.tool_compact ? '' : '</header>'}
 ${renderToolGuideHtml(
   {

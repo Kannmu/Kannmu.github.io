@@ -43,7 +43,7 @@ function strike(ctx, buffer, outputs, event) {
   return source;
 }
 
-export function createRadio(ctx, { ready, failed, pull, buffering }) {
+export function createRadio(ctx, { ready, failed, pull, buffering, prepared }) {
   const volume = ctx.createGain(), limiter = ctx.createDynamicsCompressor();
   limiter.threshold.value = -12;
   limiter.ratio.value = 6;
@@ -95,7 +95,7 @@ export function createRadio(ctx, { ready, failed, pull, buffering }) {
   }
 
   function pump(take) {
-    if (take !== current || !playing || !take.buffer) return;
+    if (take !== current || !playing) return;
     const now = ctx.currentTime;
     const { pending, events } = take;
     const first = take.origin === null;
@@ -105,12 +105,14 @@ export function createRadio(ctx, { ready, failed, pull, buffering }) {
     // If inference falls behind, refill a whole window instead of playing
     // a succession of short, late batches. Keep the same iterator and tempo.
     const ahead = first || late ? boundary - next : boundary + take.origin - now;
-    if (!take.pulling && ahead < previewSeconds + 2) void refill(take);
+    // Generate a full opening window even while the sample reel is decoding.
+    // Bound speculative work and never schedule until all audio assets are ready.
+    if (!take.pulling && ahead < previewSeconds + (take.buffer ? 2 : 0)) void refill(take);
     if (first || late) {
       const fraction = Math.min(1, ahead / previewSeconds);
       if (take.buffered !== fraction) buffering(fraction);
       take.buffered = fraction;
-      if (fraction < 1) return;
+      if (!take.buffer || fraction < 1) return;
     }
     // An onset is complete only once the decoder advances. Never schedule
     // part of a chord just because an inference batch ended.
@@ -161,6 +163,7 @@ export function createRadio(ctx, { ready, failed, pull, buffering }) {
       }).then(bytes => ctx.decodeAudioData(bytes));
       [take.buffer] = await Promise.all([reel, running, visuals]);
       if (take !== current) return;
+      if (opening) prepared?.();
       fade(volume.gain, loudness, .1);
       take.timer = setInterval(() => pump(take), 90);
       pump(take);

@@ -6,6 +6,8 @@ from playwright.sync_api import expect, sync_playwright
 
 # Observe the existing signal and real Worker; do not mock playback or the score.
 PROBE = """
+// Isolate Web Audio measurements from the site guide and navigation clicks.
+localStorage.setItem('kannmu-ui-sound-muted', 'true');
 window.takes = [];
 window.attacks = [];
 window.workers = 0;
@@ -80,20 +82,33 @@ def run(browser, base):
     bar = page.locator('.ir-loading progress')
     expect(play).to_have_accessible_name('Play')
     expect(bar).to_be_hidden()
-    assert not page.locator('body').inner_text().strip()
-    assert page.get_by_role('button').count() == 1
+    back = page.locator('.kt-title .kt-nav-link')
+    expect(back).to_have_accessible_name('All tools')
+    expect(back).to_have_attribute('href', '/tools/')
+    expect(back).to_be_in_viewport(ratio=1)
+    expect(page.locator('#siteHeader')).to_be_visible()
+    expect(page.locator('.ir-hint')).to_contain_text('37 MB')
+    key = page.keyboard.press
+    back.focus()
+    key('Tab')
+    key('Enter')
+    expect(page.locator('.tool-guide li:visible')).to_have_count(3)
+    key('Escape')
+    key('Tab')
+    expect(play).to_be_focused()
+    page.wait_for_function('workers === 1')
     assert not any('.bin' in url or '.wasm' in url or 'studio.mp3' in url for url in requests)
     score = page.evaluate("async () => (await preview.execute({seed:'月光', limit:48})).events")
     assert len(score) == 48 and page.evaluate('!window.clock && !takes.length')
     expect(bar).to_be_hidden()
     assert not any('studio.mp3' in url for url in requests)
-    key = page.keyboard.press
-    key('Tab')
     expect(play).to_be_focused()
     assert play.evaluate("b => b.matches(':focus-visible') && getComputedStyle(b).outlineStyle !== 'none'")
     key('Enter')
     expect(play).to_have_accessible_name('Pause', timeout=20000)
     dock(page)
+    expect(back).to_be_in_viewport(ratio=1)
+    expect(page.locator('#siteHeader')).to_be_hidden()
     expect(bar).to_be_hidden()
     expect(bar).to_have_attribute('value', '100')
     assert page.evaluate('progress.at(-1) === 100 && workers === 1')
@@ -131,6 +146,7 @@ def run(browser, base):
     expect(view).to_have_accessible_name('Note waterfall')
     key('Enter')
     expect(view).to_have_accessible_name('Instrument stage')
+    expect(back).to_be_in_viewport(ratio=1)
     lanes = page.locator('.ir-lane')
     expect(lanes).to_have_count(7)
     expect(page.locator('.ir-player').first).to_be_hidden()
@@ -225,6 +241,9 @@ def run(browser, base):
     page.wait_for_function('!document.activeViewTransition')
     page.set_viewport_size({'width': 390, 'height': 844})
     page.emulate_media(color_scheme='dark', reduced_motion='reduce')
+    expect(back).to_have_accessible_name('全部工具')
+    expect(back).to_have_attribute('href', '/zh/tools/')
+    expect(back).to_be_in_viewport(ratio=1)
     # A missing reel must be retryable, not leave a muted, inert player.
     page.route('**/studio.mp3*', lambda route: route.abort(), times=1)
     play.click()
@@ -251,9 +270,17 @@ def run(browser, base):
     expect(bar).to_be_in_viewport(ratio=1)
     page.wait_for_function('readings.at(-1) > 20')
     assert bar.evaluate('b => b.value < 85 && b.parentElement.innerText.includes(b.value + "%")')
+    expect(back).to_be_in_viewport(ratio=1)
+    expect(page.locator('.ir-bytes')).to_contain_text('/ 34.0 MB')
+    page.set_viewport_size({'width': 740, 'height': 320})
+    assert page.evaluate('''() => document.querySelector('.ir-loading').getBoundingClientRect().bottom <
+      document.querySelector('.site-header__inner').getBoundingClientRect().top''')
+    page.set_viewport_size({'width': 390, 'height': 844})
     shard[0].continue_()
     expect(bar).to_have_accessible_name('正在准备乐器')
-    expect(bar).to_have_attribute('value', '85')
+    # Even with the reel stalled we can finish generating the first four seconds.
+    expect(bar).to_have_attribute('value', '95', timeout=20000)
+    assert page.evaluate('takes.at(-1).at(-1).seconds >= 4 && !attacks.flat().length')
     reel[0].continue_()
     expect(play).to_have_accessible_name('暂停', timeout=20000)
     expect(bar).to_be_hidden()
@@ -296,8 +323,10 @@ def run(browser, base):
     expect(instrument).to_have_attribute('aria-pressed', 'false')
     page.set_viewport_size({'width': 390, 'height': 844})
     page.locator('.ir-menu').click()
-    page.locator('#navBurger').click()
-    page.locator('a[href="/zh/tools/"]').first.click()
+    expect(page.locator('#navBurger')).to_be_in_viewport(ratio=1)
+    page.locator('.ir-menu').click()
+    expect(back).to_be_in_viewport(ratio=1)
+    back.click()
     page.wait_for_url('**/zh/tools/')
     assert not errors, errors
     page.close()
