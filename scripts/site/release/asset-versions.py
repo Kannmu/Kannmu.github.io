@@ -25,6 +25,9 @@ RADIO_MANIFEST = '../src/data/site/infinite_radio_runtime.json'
 RADIO = json.loads((DOCS / RADIO_MANIFEST).read_text(encoding='utf-8'))
 OFFLINE_SHELL = ('../src/lib/tool-offline-worker.js', '../src/lib/offline-chrome.js', '../src/lib/asset-url.js')
 ASSETS = {
+    'skyloom_css': 'games/skyloom/game.css',
+    'skyloom_runtime': ('games/shared/world-hash.mjs', 'games/shared/game-storage.mjs', 'js/browser-utils.mjs',
+                        *(p.relative_to(DOCS).as_posix() for p in sorted((DOCS / 'games/skyloom').glob('*.mjs')))),
     'white_vault_css': 'games/white-vault/game.css',
     'white_vault_runtime': ('games/shared/navigation.js', 'games/shared/world-hash.mjs',
                             'games/shared/diffuse-tail.mjs',

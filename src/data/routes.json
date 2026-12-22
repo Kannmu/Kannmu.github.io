@@ -1,4 +1,52 @@
 {
+  "/games/skyloom/": {
+    "layout": "standalone-game",
+    "game_id": "skyloom",
+    "translation_key": "game-skyloom",
+    "lang": "en",
+    "permalink": "/games/skyloom/",
+    "title": "Skyloom",
+    "description": "Ride a scarlet dragon through a moving landscape. Hold to rise, release to dive and play a melody through the sun rings.",
+    "no_ads": true,
+    "immersive": true,
+    "theme_color": "#152f39",
+    "view": "skyloom",
+    "game_entry": "app.mjs",
+    "game_versioned_imports": [
+      "/games/shared/world-hash.mjs",
+      "/games/shared/game-storage.mjs",
+      "/js/browser-utils.mjs",
+      "/games/skyloom/flight.mjs",
+      "/games/skyloom/music.mjs",
+      "/games/skyloom/dragon.mjs",
+      "/games/skyloom/scroll.mjs",
+      "/games/skyloom/stage.mjs"
+    ]
+  },
+  "/games/skyloom/zh/": {
+    "layout": "standalone-game",
+    "game_id": "skyloom",
+    "translation_key": "game-skyloom",
+    "lang": "zh-CN",
+    "permalink": "/games/skyloom/zh/",
+    "title": "织霞",
+    "description": "按住上升，松开俯冲。带赤龙穿过山水长卷中的金环，用琴音唤回朝阳。",
+    "no_ads": true,
+    "immersive": true,
+    "theme_color": "#152f39",
+    "view": "skyloom",
+    "game_entry": "app.mjs",
+    "game_versioned_imports": [
+      "/games/shared/world-hash.mjs",
+      "/games/shared/game-storage.mjs",
+      "/js/browser-utils.mjs",
+      "/games/skyloom/flight.mjs",
+      "/games/skyloom/music.mjs",
+      "/games/skyloom/dragon.mjs",
+      "/games/skyloom/scroll.mjs",
+      "/games/skyloom/stage.mjs"
+    ]
+  },
   "/games/white-vault/": {
     "layout": "standalone-game",
     "game_id": "white-vault",
