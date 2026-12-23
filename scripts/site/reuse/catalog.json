@@ -1180,6 +1180,28 @@
     ]
   },
   {
+    "id": "pholo-layout",
+    "kind": "browser",
+    "summary": "按组调用 PhoLo 拼图引擎，返回不裁切、不拉伸的照片坐标。",
+    "keywords": [
+      "拼图",
+      "相册",
+      "collage",
+      "photo layout"
+    ],
+    "source": [
+      "public/js/pholo-layout.mjs",
+      "public/tools/pholo/assets/layout.worker-Dk5caGeU.js"
+    ],
+    "usage": "layoutSpreads([{images, config}], signal) 依次计算各组，每组至少两张。使用 PhoLo 的 LayoutImage 与 SearchConfig，fixedFrame 为 false 时按自然高度排满。更新 PhoLo 时同步 Worker 路径。",
+    "examples": [
+      "public/js/site-portfolio.mjs"
+    ],
+    "tests": [
+      "scripts/site/portfolio/gallery-smoke.py"
+    ]
+  },
+  {
     "id": "post-layout",
     "kind": "layout",
     "summary": "文章、读物与作品的文档排版及页内跳转。",

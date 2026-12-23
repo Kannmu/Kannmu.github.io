@@ -72,7 +72,7 @@ export default function renderSiteContentPortfolioHtml({ page, site }) {
 
     <ul class="pf-grid" role="list">`;
   for (const [index, photo] of photos.entries()) {
-    output += `<li class="pf-tile" data-pf-tile data-year="${photo.year ?? ''}">${photoLink(photo, index)}</li>`;
+    output += `<li class="pf-tile" data-pf-tile data-year="${photo.year ?? ''}" style="--ratio:${photo.thumb.width / photo.thumb.height}">${photoLink(photo, index)}</li>`;
   }
   output += `</ul>
   </section>

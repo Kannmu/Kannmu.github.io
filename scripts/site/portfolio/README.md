@@ -58,6 +58,12 @@ python -B scripts/site/portfolio/portfolio-thumbnails.py `
 
 离线预览时用第二个 Astro 配置把 `photography_media_origin` 设为 `""`，在生成站点根目录复制 `public/catalog.json` 和 `public/photos`（只在临时预览目录），再用[本地服务器](../preview/serve-site.py)启动。
 
+## 图库拼图
+
+下方图库直接调用 [PhoLo 的布局 Worker](../../../public/js/pholo-layout.mjs)。[页面脚本](../../../public/js/site-portfolio.mjs)按可见照片的缩略图宽高分组，使用有序行和三联画，保留清单、键盘和大图浏览顺序。坐标按比例随容器缩放，跨屏宽档位、切换年份或更新清单时重新计算。单张、无脚本或 Worker 不可用时按原比例流式排列。无需重新导出图片。
+
+重新构建 PhoLo 时同步检查 `layout.worker-*.js` 的文件名、[复用库](../reuse/catalog.json)和调用接口，更新站点指纹后运行下方浏览器验收。
+
 ## 三维展馆
 
 两种语言共用 [模板](../../../src/render/site-content/portfolio.js)、[图库和大图查看器](../../../public/js/site-portfolio.mjs) 与 [展馆](../../../public/portfolio/gallery/)。浏览器只请求一次在线清单。顺序、图片链接和替代文字来自通过校验的图库，清单不可用时复用静态页面数据。图库年份筛选只影响下方网格。展馆始终可以选择整个相册的作品。

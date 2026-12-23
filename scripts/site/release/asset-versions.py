@@ -72,7 +72,7 @@ ASSETS = {
         'tools/shared/orbit-camera.mjs', FETCH_JSON,
         *(p.relative_to(DOCS).as_posix() for p in sorted((DOCS / 'portfolio/gallery').glob('*')) if p.is_file())),
     'portfolio_gallery_js': (
-        'js/site-portfolio.mjs', FETCH_JSON, 'js/copy-feedback.mjs', 'js/browser-utils.mjs'),
+        'js/site-portfolio.mjs', 'js/pholo-layout.mjs', FETCH_JSON, 'js/copy-feedback.mjs', 'js/browser-utils.mjs'),
     'prose_css': 'assets/space/css/prose.css',
     'reading_css': 'css/reading.css',
     'tool_css': 'tools/shared/tool.css',
