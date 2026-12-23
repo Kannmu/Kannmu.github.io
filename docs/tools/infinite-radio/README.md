@@ -18,7 +18,7 @@ node scripts/tools/infinite-radio/package-model.mjs K:\Work\Continuo\public\tool
 python -B scripts/site/release/asset-versions.py --write
 ```
 
-核对训练项目的 README、验收记录、数据来源与许可。打包器读取 `continuo.bin`、`continuo.wasm`、`model.mjs`、`engine.mjs` 和 `stream.mjs`。按导出清单核对哈希、大小、头部与音源，写入 `assets/` 下唯一一组按内容命名的模型和内核，删除过期二进制文件。权重必须严格小于 25 MiB。合并引擎与解码器到 `stream.mjs`，清单写入 `model.mjs`，二者随 Worker 指纹加载。不要手改生成文件。站点维护 Worker、音频图和分片音源，不复制训练项目的整包录音或依赖。
+核对训练项目的 README、验收记录、数据来源与许可。打包器读取 `continuo.bin`、`continuo.wasm`、`model.mjs`、`engine.mjs` 和 `stream.mjs`。按导出清单核对哈希、大小、头部与音源，写入 `assets/` 下唯一一组按内容命名的模型和内核，删除过期二进制文件。权重必须严格小于 25 MiB。Pages 的 `_routes.json` 让 `assets/continuo-*` 直接走静态缓存。已退役的模型和整包录音由 `functions/_middleware.js` 返回 410，避免内部缓存继续提供已删除的资源。更换模型文件名前缀时同时更新路由、拦截规则和验收。合并引擎与解码器到 `stream.mjs`，清单写入 `model.mjs`，二者随 Worker 指纹加载。不要手改生成文件。站点维护 Worker、音频图和分片音源，不复制训练项目的整包录音或依赖。
 
 Continuo 微调第 21,272 步，25,885,184 个参数，模型 26,204,464 字节，内核 17,771 字节。8 层、宽 512、8 头，默认上下文容量 1,280。单次主干推理预测一个音符，416 个声部与音高组合、64 档时值、32 档力度。种子选择编制、调性和段落，按演奏时间渐变，重建上下文时保留最近的自生成乐句。有界前瞻调节重奏、换气和音尾。核对新导出时，用相同种子逐音对照原始 `createStream(module, model, seed)` 和站点 `createStream(net, seed)`，覆盖编制变化、换台、重放和独立预览。数据与录音署名见 `public/tools/infinite-radio/LICENSE.txt`。
 

@@ -560,7 +560,12 @@ def check_cloudflare_headers():
         "version": 1,
         "include": ["/*"],
         "exclude": {
-            "/api/*", "/css/*", "/js/*", "/assets/*", "/img/*", "/tools/*/assets/*",
+            "/api/*", "/css/*", "/js/*", "/assets/*", "/img/*",
+            # Live tool assets bypass Functions. Retired radio binaries must
+            # reach the 410 handler, even if Pages still has a cached copy.
+            *(f"/tools/{folder.parent.name}/assets/*" for folder in ROOT.glob("tools/*/assets")
+              if folder.is_dir() and folder.parent.name != "infinite-radio"),
+            "/tools/infinite-radio/assets/continuo-*",
             "/games/tactile-field/assets/*", "/portfolio/dist/assets/*", "/pwa/*", "/.well-known/*", "/auth.md", "/feed.xml", "/en/feed.xml",
             "/ads.txt", "/sw.js", "/robots.txt", "/sitemap.xml", "/llms.txt", "/tools/catalog.json",
             "/games/catalog.json", "/gyms/catalog.json",
