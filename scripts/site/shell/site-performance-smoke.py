@@ -300,22 +300,14 @@ def gallery_asset_boundaries(browser, base):
         expect(page.locator('[data-pf-id="live-test-addition"]')).to_have_count(1)
         assert page.evaluate('n => initialPhotos.length === n && initialPhotos.every(img => img.isConnected)', len(snapshot))
 
-        featured = page.locator('[data-pf-feature] [data-pf-photo] img')
-        # No loading attribute also means eager; the browser must request it before any scrolling.
-        assert featured.get_attribute('loading') in (None, 'eager'), url
-        expect(featured).to_have_attribute('fetchpriority', 'high')
-        feature = featured.evaluate('''img => ({
-          full: img.closest('[data-pf-photo]').href,
-          src: img.src,
-          candidates: [img, ...img.parentElement.querySelectorAll('source[srcset]')]
-            .flatMap(node => node.srcset.split(',').filter(Boolean).map(candidate =>
-              new URL(candidate.trim().split(/\\s+/)[0], document.baseURI).href)),
-        })''')
-        assert len(set(feature['candidates'])) > 1, (url, feature)
-        featured.evaluate('img => img.decode()')
-        feature_src = featured.evaluate('img => img.currentSrc')
-        assert feature_src in feature['candidates'] and feature_src in requested, (url, feature_src, feature)
-        check_webp(responses.get(feature_src), feature_src)
+        # The eager exhibit poster contains no artwork. All photos start at thumbnail resolution.
+        poster = page.locator('.pf-poster')
+        expect(poster).to_have_attribute('fetchpriority', 'high')
+        poster.evaluate('img => img.decode()')
+        poster_url = poster.evaluate('img => img.currentSrc')
+        assert urlsplit(poster_url).path == '/portfolio/gallery/poster.webp'
+        assert poster_url in requested
+        check_webp(responses.get(poster_url), poster_url)
 
         tiles = page.locator('#sp-pf-photography [data-pf-tile]')
         grid = tiles.evaluate_all('''tiles => tiles.map(tile => {
@@ -330,13 +322,13 @@ def gallery_asset_boundaries(browser, base):
         for tile in grid:
             assert tile and tile['alt'].strip() and tile['loading'] == 'lazy', (url, tile)
             assert tile['width'] > 0 and tile['height'] > 0, (url, tile)
-        paths = {feature['full'], feature['src'], *feature['candidates']}
-        paths.update(tile[key] for tile in grid for key in ('src', 'full'))
+        assert len(grid) == len(catalog)
+        paths = {tile[key] for tile in grid for key in ('src', 'full')}
         invalid = sorted(path for path in paths if not urlsplit(path).path.endswith('.webp'))
         assert not invalid, f'Non-WebP gallery URLs in {url}: {invalid[:5]}'
 
-        display = {feature_src, *(tile['src'] for tile in grid)}
-        full_only = {feature['full'], *(tile['full'] for tile in grid)} - display
+        display = {tile['src'] for tile in grid}
+        full_only = {tile['full'] for tile in grid} - display
         # Exercise real lazy decoding at both ends without loading every image in large albums.
         thumbnails = page.locator('#sp-pf-photography :is(img[data-pf-tile], [data-pf-tile] img)')
         expect(thumbnails).to_have_count(len(grid))
