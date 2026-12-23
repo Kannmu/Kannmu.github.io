@@ -1,4 +1,4 @@
-// Decode independent audio files packed into a single Uint8Array. Active
+// Decode clips from a Uint8Array or an asynchronous range reader. Active
 // sources retain their buffers even after these cache references are evicted.
 export function audioClipCache(context, bytes, budget) {
   const pending = new Map(), recent = new Map();
@@ -16,7 +16,12 @@ export function audioClipCache(context, bytes, budget) {
     }
     if (pending.has(key)) return pending.get(key);
     // decodeAudioData detaches its argument. Only give it a copy of this clip.
-    const job = context.decodeAudioData(bytes.slice(offset, offset + length).buffer);
+    const job = (async () => {
+      const clip = bytes instanceof Uint8Array ? bytes.subarray(offset, offset + length) :
+        await bytes.read(offset, length);
+      if (!(clip instanceof Uint8Array) || clip.length !== length) throw RangeError('Invalid audio clip data');
+      return context.decodeAudioData(new Uint8Array(clip).buffer);
+    })();
     pending.set(key, job);
     try {
       const buffer = await job;

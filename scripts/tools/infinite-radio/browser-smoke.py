@@ -10,11 +10,23 @@ PROBE = """
 localStorage.setItem('kannmu-ui-sound-muted', 'true');
 window.takes = [];
 window.attacks = [];
+window.cancelled = [];
+const startTimes = new WeakMap();
+const stopSource = AudioBufferSourceNode.prototype.stop;
+AudioBufferSourceNode.prototype.stop = function(at) {
+  const start = startTimes.get(this);
+  // During a switch, even notes less than one fade length away must stop
+  // before their scheduled onset. Ignore normal releases at the note end.
+  if (start > this.context.currentTime + .005 && at <= this.context.currentTime + .321 &&
+      at < start) cancelled.push(at - this.context.currentTime);
+  return stopSource.call(this, at);
+};
 window.workers = 0;
 window.progress = [];
 const startSource = AudioBufferSourceNode.prototype.start;
 AudioBufferSourceNode.prototype.start = function(at, ...args) {
   attacks.at(-1).push(at);
+  startTimes.set(this, at);
   return startSource.call(this, at, ...args);
 };
 window.Worker = class extends Worker {
@@ -74,8 +86,12 @@ def check_samples(browser, base):
     # Decode every indexed file, including rare articulations and the upper
     # register. Use a different device rate from the 44.1 kHz source.
     page.evaluate("""async () => {
-      const {default: voices} = await import('./samples.mjs');
-      const data = await (await fetch('./studio.bin')).arrayBuffer();
+      const {default: voices, bank} = await import('./samples.mjs');
+      const data = new ArrayBuffer(bank.bytes);
+      for (const part of bank.parts) {
+        const response = await fetch('./recordings/' + part.file);
+        new Uint8Array(data, part.offset, part.bytes).set(new Uint8Array(await response.arrayBuffer()));
+      }
       const ctx = new OfflineAudioContext(2, 1, 48000);
       for (const [voice, rows] of voices.entries()) {
         for (const [key, velocity, short, offset, length, start, end] of rows) {
@@ -99,6 +115,47 @@ def check_samples(browser, base):
     page.close()
 
 
+def check_mix(browser, base):
+    # Render one short gate, a dense chord and its tail through the real
+    # sampler, room and compressor. Offline rendering avoids device gain.
+    page = browser.new_page()
+    page.goto(base + '/tools/infinite-radio/', wait_until='domcontentloaded')
+    levels = page.evaluate("""async () => {
+      const { createRadio, createRecordings } = await import('./audio.mjs');
+      const rate = 48000, ctx = new OfflineAudioContext(2, 4*rate, rate);
+      ctx.resume = async () => {};
+      ctx.close = async () => {};
+      const gate = {seconds:0, voice:3, pitch:60, velocity:90, duration:.005};
+      const chord = [36,36,52,60,67,48,65].map((pitch, voice) =>
+        ({seconds:1, voice, pitch, velocity:112, duration:.35}));
+      const done = Promise.withResolvers();
+      const radio = createRadio(ctx, {
+        ready:done.resolve, failed:done.reject, buffering() {}, recordings:createRecordings(),
+        pull:async () => [gate, ...chord, {...gate, seconds:8}],
+      });
+      radio.level(1);
+      await radio.start('mix', () => {});
+      await done.promise;
+      const start = radio.performance().events[0].at;
+      const audio = await ctx.startRendering();
+      radio.close();
+      function rms(channel, from, to) {
+        const x = audio.getChannelData(channel).subarray(Math.round((start+from)*rate), Math.round((start+to)*rate));
+        return Math.sqrt(x.reduce((sum,v)=>sum+v*v,0)/x.length);
+      }
+      return [0,1].map(channel => {
+        let peak = 0;
+        for (const v of audio.getChannelData(channel)) peak = Math.max(peak, Math.abs(v));
+        return [peak, rms(channel, .01, .05), rms(channel, .06, .12),
+          rms(channel, 1, 1.3), rms(channel, 3.2, 3.5)];
+      });
+    }""")
+    for peak, onset, release, chord, tail in levels:
+        assert .05 < peak < 1 and onset > .003 and .0001 < release < onset, levels
+        assert chord > .01 and tail < .001, levels
+    page.close()
+
+
 def run(browser, base):
     page = browser.new_page(viewport={'width': 1366, 'height': 850}, color_scheme='light')
     page.set_default_timeout(20000)
@@ -118,7 +175,7 @@ def run(browser, base):
     expect(back).to_have_attribute('href', '/tools/')
     expect(back).to_be_in_viewport(ratio=1)
     expect(page.locator('#siteHeader')).to_be_visible()
-    expect(page.locator('.ir-hint')).to_contain_text('52 MB')
+    expect(page.locator('.ir-hint')).to_contain_text('34 MB')
     key = page.keyboard.press
     back.focus()
     key('Tab')
@@ -132,7 +189,7 @@ def run(browser, base):
     score = page.evaluate("async () => (await preview.execute({seed:'月光', limit:48})).events")
     assert len(score) == 48 and page.evaluate('!window.clock && !takes.length')
     expect(bar).to_be_hidden()
-    assert not any('studio.bin' in url for url in requests)
+    assert not any('/recordings/' in url or ('/infinite-radio/' in url and '.webp' in url) for url in requests)
     expect(play).to_be_focused()
     assert play.evaluate("b => b.matches(':focus-visible') && getComputedStyle(b).outlineStyle !== 'none'")
     key('Enter')
@@ -143,6 +200,9 @@ def run(browser, base):
     expect(bar).to_be_hidden()
     expect(bar).to_have_attribute('value', '100')
     assert page.evaluate('progress.at(-1) === 100 && workers === 1')
+    assert 0 < sum('/recordings/' in url for url in requests) < 60
+    assert page.evaluate('''() => [...document.querySelectorAll('.ir-player img')].every((img, i) =>
+      !!img.getAttribute("src") === takes[0].some(n => n.voice === i))''')
     for _ in range(2):
         key('Tab')
     expect(page.locator('.ir-seed')).to_be_focused()
@@ -185,6 +245,9 @@ def run(browser, base):
     page.wait_for_timeout(175)
     assert page.evaluate('clock.currentTime') == stopped
     assert frozen == page.locator('.ir-fall').inner_html()
+    # A preview interleaved with a live station must leave its KV cache intact.
+    assert page.evaluate("async () => (await preview.execute({seed:'月光', limit:48})).events") == score
+    assert page.evaluate('clock.currentTime') == stopped
     key('Enter')
     key('Enter')
     assert frozen == page.locator('.ir-fall').inner_html()
@@ -245,6 +308,7 @@ def run(browser, base):
     for count in range(5, 8):
         page.locator('.ir-roll').click()
         page.wait_for_function('n => takes.length === n && takes.at(-1).length >= 12 && attacks.at(-1).length', arg=count)
+    assert page.evaluate('cancelled.length > 0 && cancelled.every(delay => delay <= .005)')
     assert page.evaluate('takes.at(-1).slice(0,12)') != score[:12]
     page.locator('.ir-seed').click()
     assert field.input_value() not in ('月光', original)
@@ -255,7 +319,8 @@ def run(browser, base):
     key('End')
     page.wait_for_function('peak() > .005')
     key('Escape')
-    assert sum('studio.bin' in url for url in requests) == 1
+    samples = [url for url in requests if '/recordings/' in url]
+    assert 0 < len(samples) == len(set(samples)) <= 60
     assert page.evaluate('workers === 1')
     assert sum('.wasm' in url.split('?')[0][-5:] for url in requests) == 1
     chunks = [url for url in requests if '/assets/jazz-' in url]
@@ -275,15 +340,10 @@ def run(browser, base):
     expect(back).to_have_accessible_name('全部工具')
     expect(back).to_have_attribute('href', '/zh/tools/')
     expect(back).to_be_in_viewport(ratio=1)
-    # A missing bank must be retryable, not leave a muted, inert player.
-    page.route('**/studio.bin*', lambda route: route.abort(), times=1)
-    play.click()
-    expect(page.locator('.ir-error')).to_contain_text('重试')
-    expect(bar).to_be_hidden()
     # A corrupt graph must fail closed. Never fall back to scripted music.
     page.route('**/assets/jazz-0-*.bin', lambda route: route.fulfill(body=b'bad'), times=1)
     play.click()
-    page.wait_for_function('workers === 2 && !document.querySelector(".ir-play").hasAttribute("aria-busy")')
+    page.wait_for_function('workers === 1 && !document.querySelector(".ir-play").hasAttribute("aria-busy")')
     expect(page.locator('.ir-error')).to_contain_text('重试')
     expect(bar).to_be_hidden()
     assert page.evaluate('!attacks.flat().length')
@@ -291,7 +351,7 @@ def run(browser, base):
     # claim to be ready while either download or the opening buffer is pending.
     shard, bank = [], []
     page.route('**/assets/jazz-0-*.bin', lambda route: shard.append(route), times=1)
-    page.route('**/studio.bin*', lambda route: bank.append(route), times=1)
+    page.route('**/recordings/*.bin', lambda route: bank.append(route), times=1)
     bar.evaluate('''bar => {
       window.readings = [];
       new MutationObserver(() => readings.push(bar.value)).observe(bar, {attributeFilter: ['value']});
@@ -302,21 +362,34 @@ def run(browser, base):
     page.wait_for_function('readings.at(-1) > 20')
     assert bar.evaluate('b => b.value < 85 && b.parentElement.innerText.includes(b.value + "%")')
     expect(back).to_be_in_viewport(ratio=1)
-    expect(page.locator('.ir-bytes')).to_contain_text('/ 50.7 MB')
+    expect(page.locator('.ir-bytes')).to_contain_text('/ 34.0 MB')
     page.set_viewport_size({'width': 740, 'height': 320})
     assert page.evaluate('''() => document.querySelector('.ir-loading').getBoundingClientRect().bottom <
       document.querySelector('.site-header__inner').getBoundingClientRect().top''')
     page.set_viewport_size({'width': 390, 'height': 844})
     shard[0].continue_()
-    expect(bar).to_have_accessible_name('正在准备乐器')
+    expect(bar).to_have_accessible_name('正在准备乐器', timeout=20000)
     # Even with the bank stalled we can finish generating the first four seconds.
-    expect(bar).to_have_attribute('value', '68', timeout=20000)
+    expect(bar).to_have_attribute('value', '95', timeout=20000)
     assert page.evaluate('takes.at(-1).at(-1).seconds >= 4 && !attacks.flat().length')
-    bank[0].continue_()
+    # Fail one actual sample request. Keep the verified graph and other
+    # instrument ranges on retry, including when a batch is still in flight.
+    missing = bank[0].request.url
+    bank[0].abort()
+    expect(page.locator('.ir-error')).to_contain_text('重试')
+    expect(bar).to_be_hidden()
+    assert page.evaluate('!attacks.flat().length')
+    downloads = len([url for url in requests if '/assets/jazz-' in url or '.wasm' in url])
+    play.click()
     expect(play).to_have_accessible_name('暂停', timeout=20000)
     expect(bar).to_be_hidden()
     readings = page.evaluate('readings')
-    assert readings == sorted(readings) and readings[0] == 0 and readings[-1] == 100
+    split = readings.index(95) + 1
+    assert readings[:split] == sorted(readings[:split]) and readings[0] == 0
+    assert readings[split:] == sorted(readings[split:]) and readings[-1] == 100
+    assert page.evaluate('workers === 2')
+    assert len([url for url in requests if '/assets/jazz-' in url or '.wasm' in url]) == downloads
+    assert requests.count(missing) >= 2
     expect(page.locator('#ir-phase')).to_have_text('正在生成音乐')
     page.wait_for_function('peak() > .005')
     dock(page)
@@ -370,4 +443,5 @@ if __name__ == '__main__':
         base = (sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:4321').rstrip('/')
         run(chromium, base)
         check_samples(chromium, base)
+        check_mix(chromium, base)
         chromium.close()

@@ -16,7 +16,7 @@ ONNX Runtime Web, Microsoft (MIT), same-origin WASM distribution:
   https://kannmu.com/tools/kannmu-culling/runtime/ort/LICENSE.txt
   https://kannmu.com/tools/kannmu-culling/runtime/ort/ThirdPartyNotices.txt
 
-studio.bin — instrument recordings for Infinite Radio
+recordings/ — instrument recordings for Infinite Radio
 
 Selected recordings were trimmed, resampled, level-matched and encoded as
 independent MP3 clips. Some drum microphones were mixed, toms were tuned,

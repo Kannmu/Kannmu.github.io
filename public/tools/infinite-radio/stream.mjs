@@ -22,21 +22,33 @@ const note = 1600, touch = note + 7*128, bos = touch + 24*48;
 export function sample(logits, temperature = defaults[0], minP = defaults[1], random = Math.random, topP = defaults[2]) {
   if (!(temperature > 0 && Number.isFinite(temperature) && minP >= 0 && minP <= 1 && topP > 0 && topP <= 1)) throw new RangeError('invalid sampling parameters');
   let peak = -Infinity;
-  for (const x of logits) peak = Math.max(peak, x);
+  for (let i = 0; i < logits.length; i++) peak = Math.max(peak, logits[i]);
   if (!Number.isFinite(peak)) throw new Error('nonfinite distribution');
   const weights = new Float64Array(logits.length);
-  let mass = 0;
+  const sorted = topP < 1 ? new Float64Array(logits.length) : null;
+  let mass = 0, count = 0;
   for (let i = 0; i < logits.length; i++) {
+    if (logits[i] <= -9999) continue;
     const p = Math.exp((logits[i] - peak) / temperature);
-    if (logits[i] > -9999 && p >= minP) mass += (weights[i] = p);
+    if (p < minP || !p) continue;
+    mass += (weights[i] = p);
+    if (sorted) sorted[count++] = p;
   }
-  if (topP < 1) {
-    const order = Array.from(weights.keys()).sort((i,j)=>weights[j]-weights[i]);
-    const limit = topP*mass;
+  if (sorted && count) {
+    // Sort only positive weights natively. Restore stable ID order at
+    // the cutoff, including ties that straddle the nucleus boundary.
+    sorted.subarray(0, count).sort();
+    const limit = topP * mass;
     mass = 0;
-    for (const i of order) {
-      if (mass < limit) mass += weights[i];
-      else weights[i] = 0;
+    let cutoff, ties = 0;
+    while (count && mass < limit) {
+      const weight = sorted[--count];
+      ties = weight === cutoff ? ties + 1 : 1;
+      cutoff = weight;
+      mass += weight;
+    }
+    for (let i = 0; i < weights.length; i++) {
+      if (weights[i] < cutoff || (weights[i] === cutoff && ties-- <= 0)) weights[i] = 0;
     }
   }
   let u = random() * mass;
@@ -46,6 +58,11 @@ export function sample(logits, temperature = defaults[0], minP = defaults[1], ra
 
 export async function createStream(ort, bytes) {
   const session = await ort.InferenceSession.create(bytes, {executionProviders: ['wasm']});
+  return { ...createState(ort, session), close: () => session.release() };
+}
+
+// The graph has no mutable musical state. Each iterator owns its KV cache.
+export function createState(ort, session) {
   const memory = new Float32Array(depth * 2 * kv * slots * width);
   let size = 0, cursor = 0, position = 0, b = bos;
   const integer = (n, dims) => new ort.Tensor('int64', BigInt64Array.of(BigInt(n)), dims);
@@ -66,7 +83,7 @@ export async function createStream(ort, bytes) {
     b = token;
     return output.logits.data;
   }
-  return {step, bytes: memory.byteLength, close: () => session.release()};
+  return {step, bytes: memory.byteLength};
 }
 
 export async function* notes(stream, temperature = defaults[0], minP = defaults[1], random = Math.random, topP = defaults[2]) {

@@ -8,7 +8,29 @@ export const previewSeconds = 4;
 const pan = [0, -.12, -.36, -.16, .29, .38, .12];
 const level = [.68, .9, .56, .64, .5, .42, .48];
 const release = [0, .23, .28, .52, .57, .34, .18];
-const asset = name => new URL(name + new URL(import.meta.url).search, import.meta.url);
+
+// The MP3s keep their original byte offsets. Only touch pages for the
+// pitch ranges requested by this station, and share in-flight fetches.
+export function createRecordings() {
+  const parts = new Map(), retry = new Set();
+  async function read(offset, length) {
+    const part = bank.parts.findLast(p => p.offset <= offset);
+    if (!parts.has(part)) {
+      const url = new URL('recordings/' + part.file, import.meta.url);
+      parts.set(part, verifiedBytes(url, part, 'Instrument samples', {
+        timeout: 150_000, cache: retry.delete(part) ? 'reload' : 'default',
+      }).catch(error => {
+        parts.delete(part);
+        retry.add(part);
+        throw error;
+      }));
+    }
+    const bytes = await parts.get(part);
+    const start = offset - part.offset;
+    return bytes.subarray(start, start + length);
+  }
+  return { length: bank.bytes, read };
+}
 
 const instruments = samples.map(rows => {
   const keys = new Map();
@@ -61,34 +83,45 @@ function strike(ctx, take, event, clip, buffer) {
   gain.connect(take.outputs[voice]);
   source.start(at);
   if (voice && !short) {
-    const off = at + duration;
+    // Let a hammer, string or breath speak even for a 5 ms MIDI gate.
+    const off = at + Math.max(duration, .025);
     const end = off + release[voice];
     // Do not attenuate the recorded attack to simulate a long note. Only
     // continue the decay of plucked strings and keys once the sustain loops.
     const natural = loopEnd && voice <= 4 ? Math.min(duration, loopEnd/rate) : duration;
     gain.gain.setValueAtTime(amp, at + natural);
-    if (natural < duration) {
-      gain.gain.exponentialRampToValueAtTime(Math.max(.00001, amp*Math.exp((natural-duration)*.95)), off);
-    }
-    gain.gain.exponentialRampToValueAtTime(.00001, end);
+    // Keep the first part of the damped resonance audible, then taper
+    // smoothly to silence. Long decayed loops must never swell on release.
+    const sustain = Math.max(.00001, amp * Math.exp((natural-duration)*.95));
+    if (natural < duration) gain.gain.exponentialRampToValueAtTime(sustain, off);
+    else gain.gain.setValueAtTime(sustain, off);
+    gain.gain.exponentialRampToValueAtTime(sustain * .18, off + release[voice] * .38);
+    gain.gain.exponentialRampToValueAtTime(.000001, end);
     source.stop(end);
   }
   return source;
 }
 
-export function createRadio(ctx, { ready, failed, pull, buffering, prepared, onBytes, refresh }) {
+export function createRadio(ctx, { ready, failed, pull, buffering, prepared, recordings }) {
   const volume = ctx.createGain(), limiter = ctx.createDynamicsCompressor();
   limiter.threshold.value = -12;
   limiter.ratio.value = 6;
   limiter.knee.value = 12;
   limiter.release.value = .21;
   const room = diffuseTail(ctx, [.037, .043, .053, .061, .071, .079], 1.42, .71);
-  const send = ctx.createGain();
-  send.gain.value = .17;
-  send.connect(room.input);
+  // Keep the direct stereo recordings intact. Roll off bass in the room
+  // send so successive kick and double-bass notes don't mask each other.
+  const send = ctx.createBiquadFilter();
+  send.type = 'highpass';
+  send.frequency.value = 155;
+  send.Q.value = -3;
+  const wet = ctx.createGain();
+  wet.gain.value = .18;
+  send.connect(wet).connect(room.input);
   room.output.connect(limiter);
   limiter.connect(volume).connect(ctx.destination);
-  let library, current, pauseTimer, playing = false, loudness = .6;
+  const decode = audioClipCache(ctx, recordings, 48 * 1024**2);
+  let current, pauseTimer, playing = false, loudness = .6;
 
   function fade(param, to, seconds) {
     const now = ctx.currentTime;
@@ -101,7 +134,11 @@ export function createRadio(ctx, { ready, failed, pull, buffering, prepared, onB
     clearInterval(take.timer);
     const tail = playing ? .32 : 0;
     fade(take.bus.gain, 0, tail || .01);
-    for (const source of take.sources) source.stop(ctx.currentTime + tail);
+    // Fade sounding voices only. A scheduled attack from the old station
+    // must not start during the crossfade.
+    for (const [source, at] of take.sources) {
+      source.stop(ctx.currentTime + (at <= ctx.currentTime ? tail : 0));
+    }
     setTimeout(() => take.bus.disconnect(), 380);
     current = null;
   }
@@ -110,7 +147,6 @@ export function createRadio(ctx, { ready, failed, pull, buffering, prepared, onB
     if (take !== current) return;
     dispose(take);
     playing = false;
-    library = undefined;
     void ctx.suspend();
     failed(error);
   }
@@ -120,22 +156,18 @@ export function createRadio(ctx, { ready, failed, pull, buffering, prepared, onB
     try {
       const notes = await pull({ count: 12, seed });
       if (take !== current) return;
-      for (const note of notes) {
-        take.voices.add(note.voice);
-        take.pending.push({ note, clip: sampleFor(note, take.turns) });
-      }
+      const batch = notes.map(note => ({ note, clip: sampleFor(note, take.turns) }));
+      take.pending.push(...batch);
       take.pulling = false;
+      // Prepare independent batches concurrently with the next inference.
+      // An unresolved clip is a barrier for its entire onset, not earlier ones.
+      const decoding = batch.map(async item => {
+        const [buffer] = await Promise.all([decode(item.clip.offset, item.clip.length), take.visuals(item.note.voice)]);
+        item.buffer = buffer;
+        take.voices.add(item.note.voice);
+      });
       pump(take);
-    } catch (error) { fail(take, error); }
-  }
-
-  async function decodeBatch(take, batch) {
-    take.decoding = true;
-    try {
-      await Promise.all(batch.map(async item => {
-        item.buffer = await take.decode(item.clip.offset, item.clip.length);
-      }));
-      take.decoding = false;
+      await Promise.all(decoding);
       pump(take);
     } catch (error) { fail(take, error); }
   }
@@ -146,30 +178,24 @@ export function createRadio(ctx, { ready, failed, pull, buffering, prepared, onB
     const { pending, events } = take;
     const first = take.origin === null;
     const next = pending[0]?.note.seconds ?? 0;
-    const boundary = pending.at(-1)?.note.seconds ?? 0;
+    const generated = pending.at(-1)?.note.seconds ?? 0;
+    const boundary = pending.find(item => !item.buffer)?.note.seconds ?? generated;
     const late = !first && next + take.origin < now;
-    // If inference falls behind, refill a whole window instead of playing
-    // a succession of short, late batches. Keep the same iterator and tempo.
-    const ahead = first || late ? boundary - next : boundary + take.origin - now;
-    // Look ahead while downloading, then decode in batches before scheduling.
-    if (take.decode && !take.decoding) {
-      const missing = pending.filter(item => !item.buffer);
-      if (missing.length) void decodeBatch(take, missing);
-    }
-    if (!take.pulling && ahead < previewSeconds + (take.decode ? 2 : 0)) void refill(take);
+    const from = first || late ? next : now - take.origin;
+    if (!take.pulling && generated - from < previewSeconds + (first ? 0 : 2)) void refill(take);
     if (first || late) {
-      const fraction = Math.min(1, ahead / previewSeconds);
+      const fraction = Math.min(1, ((take.opening && first ? generated : boundary) - from) / previewSeconds);
       if (take.buffered !== fraction) buffering(fraction);
       take.buffered = fraction;
-      if (!take.decode || fraction < 1) return;
+      if (!take.running || boundary - from < previewSeconds) return;
     }
-    // An onset is complete only once the decoder advances. Never schedule
-    // part of a chord just because an inference batch ended.
-    if (take.decoding || next === boundary) return;
+    // A later onset proves that the previous chord is complete, including
+    // when it spans two inference batches or one recording arrives late.
+    if (next === boundary) return;
     if (first) {
       if (take.opening) prepared?.();
       take.origin = now + (take.opening ? .29 : .085);
-      take.bus.gain.setTargetAtTime(1, take.origin - .055, take.opening ? .24 : .095);
+      take.bus.gain.linearRampToValueAtTime(1, take.origin);
     }
     if (late) take.origin = now + .06 - next;
     // Keep a small margin beyond the top of the roll. A visible note is
@@ -178,7 +204,7 @@ export function createRadio(ctx, { ready, failed, pull, buffering, prepared, onB
       const { note, clip, buffer } = pending.shift();
       const event = { ...note, at: take.origin + note.seconds };
       const source = strike(ctx, take, event, clip, buffer);
-      take.sources.add(source);
+      take.sources.set(source, event.at);
       source.onended = () => take.sources.delete(source);
       events.push(event);
     }
@@ -202,18 +228,14 @@ export function createRadio(ctx, { ready, failed, pull, buffering, prepared, onB
       return panner;
     });
     const take = current = { bus, outputs, origin: null, opening, pending: [], events: [],
-      turns: new Map(), voices: new Set(), sources: new Set() };
+      turns: new Map(), voices: new Set(), sources: new Map(), visuals };
     playing = true;
     try {
       const running = ctx.resume();
       void refill(take, seed);
-      library ??= verifiedBytes(asset('studio.bin'), bank, 'Instrument samples', {
-        timeout: 150_000, cache: refresh ? 'reload' : 'default',
-        onBytes(delta) { if (take === current) onBytes?.(delta); },
-      }).then(bytes => audioClipCache(ctx, bytes, 48 * 1024**2));
-      [take.decode] = await Promise.all([library, running, visuals]);
+      await running;
       if (take !== current) return;
-
+      take.running = true;
       fade(volume.gain, loudness, .1);
       take.timer = setInterval(() => pump(take), 90);
       pump(take);

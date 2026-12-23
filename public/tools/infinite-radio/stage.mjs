@@ -204,7 +204,6 @@ export function stage(host, labels, back) {
     const image = new Image();
     image.alt = '';
     image.draggable = false;
-    image.src = new URL(part.name+'.webp'+new URL(import.meta.url).search, import.meta.url);
     const canvas = document.createElement('canvas');
     const [x, y, w, h] = part.frame;
     const [left, top, width, height] = part.bounds;
@@ -290,10 +289,18 @@ export function stage(host, labels, back) {
   }
   return {
     frame,
-    load: () => Promise.all(players.map(({ image }) => {
-      if (image.complete && !image.naturalWidth) image.src = image.src;
-      return image.decode();
-    })),
+    load(voice) {
+      const player = players[voice];
+      const { image, part } = player;
+      if (!player.loading) {
+        image.src = new URL(part.name+'.webp'+new URL(import.meta.url).search, import.meta.url);
+        player.loading = image.decode().catch(error => {
+          player.loading = undefined;
+          throw error;
+        });
+      }
+      return player.loading;
+    },
     exit: () => { if (selected < 0) return false; focus(-1); return true; },
   };
 }

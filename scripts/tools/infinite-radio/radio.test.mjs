@@ -51,6 +51,17 @@ test('export defaults use nucleus sampling, not a relative probability cutoff', 
   assert.equal(sample(logits, undefined, undefined, () => .999, 1), 2);
 });
 
+test('stable nucleus cutoff favors lower IDs only among ties and preserves sampling order', () => {
+  const logits = [-10000, 0, Math.log(2), 0, 0, -Infinity];
+  // Three equal weights surround the peak. Only the first two ties fit.
+  assert.deepEqual([0, .24, .26, .74, .76, .999].map(u => sample(logits, 1, 0, () => u, .79)),
+    [1, 1, 2, 2, 3, 3]);
+  assert.equal(sample(logits, 1, .6, () => .9), 2);
+  assert.equal(sample(logits, 1, 0, () => .999, 1), 4);
+  assert.throws(() => sample([-10000, -Infinity]), /mass/);
+  assert.throws(() => sample([0, NaN]), /nonfinite/);
+});
+
 test('packaged WASM graph streams past the KV window; fresh sessions replay the same seed', async t => {
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     assert.equal(options.mode, 'same-origin');
@@ -109,7 +120,21 @@ test('one stage registration per voice and indexed MP3 clips with a verified ban
   assert.equal(Object.keys(instruments[4].keys).length, 73);
   assert.equal(Object.keys(instruments[0].heads).length, 8);
   assert.deepEqual([1, 2, 5].map(i => instruments[i].lines.length), [4, 6, 4]);
-  const bytes = await readFile(new URL('../studio.bin', assets));
+  const folder = new URL('../recordings/', assets);
+  assert.deepEqual((await readdir(folder)).sort(), bank.parts.map(p => p.file).sort());
+  let offset = 0;
+  const slices = [];
+  for (const part of bank.parts) {
+    const data = await readFile(new URL(part.file, folder));
+    assert.equal(part.file, part.sha256.slice(0, 16) + '.bin');
+    assert.equal(await sha256Hex(data), part.sha256);
+    assert.equal(part.offset, offset);
+    assert.equal(part.bytes, data.length);
+    assert.ok(part.bytes < 512 * 1024);
+    slices.push(data);
+    offset += data.length;
+  }
+  const bytes = Buffer.concat(slices);
   assert.equal(bytes.length, bank.bytes);
   assert.equal(await sha256Hex(bytes), bank.sha256);
   assert.ok(bytes.length < 25 * 1024**2);
@@ -119,6 +144,8 @@ test('one stage registration per voice and indexed MP3 clips with a verified ban
     const turns = new Map();
     for (const [pitch, velocity, short, offset, length, start, stop] of layer) {
       assert.equal(offset, end);
+      const part = bank.parts.findLast(p => p.offset <= offset);
+      assert.ok(offset + length <= part.offset + part.bytes);
       assert.equal(bytes.toString('ascii', offset, offset + 3), 'ID3');
       assert.ok(stop > start && start > 0 || !stop && !start && (!voice || short || pitch >= 96));
       const clip = sampleFor({ voice, pitch, velocity, duration: short ? .1 : .5 }, turns);

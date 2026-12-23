@@ -109,7 +109,7 @@
   {
     "id": "audio-clip-cache",
     "kind": "browser",
-    "summary": "从单个字节包按需解码独立音频片段，按 PCM 字节预算保留最近播放的采样。",
+    "summary": "从字节包或异步分片按需解码独立音频片段，按 PCM 字节预算保留最近播放的采样。",
     "keywords": [
       "audio",
       "音频",
@@ -120,7 +120,7 @@
     "source": [
       "public/tools/shared/audio-clip-cache.mjs"
     ],
-    "usage": "audioClipCache(context, bytes, budget) 接收 AudioContext、Uint8Array 和缓存字节数，返回按偏移和长度异步获取 AudioBuffer 的函数。输入区间必须能单独解码。",
+    "usage": "audioClipCache(context, bytes, budget) 接收 AudioContext、Uint8Array 或 {length, async read(offset, length)}（返回等长 Uint8Array）和缓存字节数，返回按偏移和长度异步获取 AudioBuffer 的函数。输入区间必须能单独解码。",
     "examples": [
       "public/tools/infinite-radio/audio.mjs"
     ],

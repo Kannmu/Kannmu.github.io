@@ -8,7 +8,7 @@ import { hashSeedCodePoints, mixUint32 } from '../../games/shared/world-hash.mjs
 const decoder = import('./stream.mjs' + location.search);
 decoder.catch(() => {}); // load() reports import errors to the requesting job.
 async function load(refresh) {
-  const { model, createStream, notes } = await decoder;
+  const { model, createState, notes } = await decoder;
   const total = model.bytes + wasmBytes;
   const parts = model.parts.map(({ file, bytes }) => ({ url: new URL(`assets/${file}`, import.meta.url), bytes }));
   let received = 0, percent = 0;
@@ -21,30 +21,30 @@ async function load(refresh) {
   const [ort, graph] = await Promise.all([
     loadOnnxWasm(options), verifiedBytes(parts, model, 'JAZZ', options),
   ]);
-  return async function* open(seed) {
+  const session = await ort.InferenceSession.create(graph, { executionProviders: ['wasm'] });
+  delete ort.env.wasm.wasmBinary;
+  return { session, open };
+  function open(seed) {
     let word = hashSeedCodePoints(seed);
     const random = () => mixUint32(word = (word + 0x9e3779b9) >>> 0) / 4294967296;
-    const session = await createStream(ort, graph);
-    delete ort.env.wasm.wasmBinary;
-    try {
-      // Take temperature, Min-P and Top-P from this export, not the player.
-      yield* notes(session, undefined, undefined, random);
-    } finally { await session.close(); }
-  };
+    return notes(createState(ort, session), undefined, undefined, random);
+  }
 }
 
 // One live iterator and one outstanding inference. A preview gets a separate
 // cache and RNG, never advances the station, and is released after its pull.
-let live, open;
+let live, engine;
 let requests = Promise.resolve();
 self.onmessage = ({ data }) => {
   requests = requests.then(async () => {
     if (data.close) {
       await live?.return();
+      await engine?.session.release();
       self.close();
       return;
     }
-    open ??= await load(data.refresh);
+    engine ??= await load(data.refresh);
+    const { open } = engine;
     if (!data.preview && data.seed !== undefined) {
       await live?.return();
       live = open(data.seed);

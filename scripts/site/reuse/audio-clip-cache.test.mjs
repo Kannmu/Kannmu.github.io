@@ -27,3 +27,27 @@ test('packed clips share decoding, retain recent PCM by byte cost and retry fail
   assert.equal(jobs, 6);
   assert.equal(bytes.length, 4);
 });
+
+test('async readers share the range request, preserve its storage and retry short reads', async () => {
+  let reads = 0;
+  const bytes = Uint8Array.of(9, 8, 7, 6);
+  const decode = audioClipCache({
+    async decodeAudioData(data) {
+      assert.deepEqual([...new Uint8Array(data.transfer())], [8, 7]);
+      return { numberOfChannels: 1, length: 10 };
+    },
+  }, {
+    length: bytes.length,
+    async read(start, length) {
+      reads++;
+      return bytes.subarray(start, start + length - Number(reads === 1));
+    },
+  }, 80);
+  await assert.rejects(decode(1, 2), RangeError);
+  const [a, b] = await Promise.all([decode(1, 2), decode(1, 2)]);
+  assert.equal(a, b);
+  assert.equal(await decode(1, 2), a);
+  await assert.rejects(decode(3, 2), RangeError);
+  assert.equal(reads, 2);
+  assert.equal(bytes.length, 4);
+});

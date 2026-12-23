@@ -1,7 +1,6 @@
 import { bindDialogDismiss } from '../shared/dialog-events.mjs';
 import { registerWebMCP, schema } from '../shared/webmcp.mjs';
-import { bank } from './samples.mjs';
-import { createRadio } from './audio.mjs';
+import { createRadio, createRecordings } from './audio.mjs';
 import { stage } from './stage.mjs';
 import { waterfall } from './waterfall.mjs';
 import { createSource } from './source.mjs';
@@ -31,7 +30,7 @@ export function mount({ root, lang, icon }) {
     volume: '音量', done: '确定', close: '关闭', menu: '显示站点导航', focus: '收起站点导航', back: '回到乐队',
     waterfall: '音符瀑布', stage: '乐器舞台',
     players: ['架子鼓', '低音提琴', '爵士吉他', '三角钢琴', '电钢琴', '大提琴', '中音萨克斯'],
-    hint: '首次播放需加载约 52 MB', starting: '正在启动模型',
+    hint: '首次加载约 34 MB，乐器按需加载', starting: '正在启动模型',
     loading: '正在加载模型', preparing: '正在准备乐器', generating: '正在生成音乐',
     error: '无法开始演奏，请检查网络和音频权限，再按播放重试。',
     unsupported: '请用支持 WebAssembly SIMD 和 Web Audio 的浏览器，通过 HTTPS 打开。',
@@ -40,7 +39,7 @@ export function mount({ root, lang, icon }) {
     volume: 'Volume', done: 'Done', close: 'Close', menu: 'Show site navigation', focus: 'Hide site navigation', back: 'Back to the band',
     waterfall: 'Note waterfall', stage: 'Instrument stage',
     players: ['Drum kit', 'Double bass', 'Jazz guitar', 'Grand piano', 'Electric piano', 'Cello', 'Alto saxophone'],
-    hint: 'First play loads about 52 MB', starting: 'Starting model',
+    hint: 'About 34 MB plus instruments on demand', starting: 'Starting model',
     loading: 'Loading model', preparing: 'Preparing instruments', generating: 'Generating music',
     error: 'Check the connection and audio permissions, then press Play to try again.',
     unsupported: 'Open over HTTPS in a browser with WebAssembly SIMD and Web Audio.',
@@ -100,27 +99,20 @@ export function mount({ root, lang, icon }) {
   const loading = find('.ir-loading');
   const [phase, reading, bar, bytes] = loading.children;
   const source = createSource(updateLoading);
-  let instrumentsReady, buffered, downloaded = 0, sampleBytes = 0, refresh = false;
-  function onBytes(delta) {
-    sampleBytes += delta;
-    updateLoading();
-  }
+  const recordings = createRecordings();
+  let instrumentsReady, buffered;
   function prepared() {
     instrumentsReady = true;
     updateLoading();
   }
-  function updateLoading(snapshot = source.percent) {
-    // Older cached modules may only supply the callback, not the snapshot.
-    if (Number.isFinite(snapshot)) downloaded = snapshot;
+  function updateLoading() {
     if (loading.hidden) return;
-    const model = source.download;
-    const total = model ? model.total + bank.bytes : 0;
-    const received = (model?.received ?? 0) + sampleBytes;
-    // Independent milestones: verified assets still need a working session,
-    // decoded instruments and four seconds of real music before we can play.
-    const label = downloaded < 100 ? text.loading : sampleBytes < bank.bytes ? text.preparing :
-      !buffered ? text.starting : text.generating;
-    const value = Math.floor((total ? 80 * received / total : 0) + (instrumentsReady ? 5 : 0) + (buffered ? 5 + 10 * buffered : 0));
+    // Only the graph and WASM have a fixed total. Instruments are discovered
+    // while generating the score, so never grow the denominator mid-load.
+    const { received = 0, total = 0 } = source.download ?? {};
+    const label = source.percent < 100 ? text.loading : !buffered ? text.starting :
+      buffered === 1 && !instrumentsReady ? text.preparing : text.generating;
+    const value = Math.floor((total ? 80 * received / total : 0) + 15 * buffered + (instrumentsReady ? 5 : 0));
     if (phase.textContent !== label) phase.textContent = label;
     play.setAttribute('aria-label', label);
     play.style.setProperty('--loaded', `${value}%`);
@@ -168,9 +160,8 @@ export function mount({ root, lang, icon }) {
   function failed(reason) {
     console.error('Infinite Radio:', reason);
     loading.hidden = true;
-    downloaded = 0;
-    refresh = true;
-    source.close(reason);
+    // The source resets its own failed Worker. A failed instrument or
+    // audio context can retry without discarding a healthy loaded graph.
     radio?.close();
     radio = undefined;
     toggle(false);
@@ -205,7 +196,6 @@ export function mount({ root, lang, icon }) {
     if (radio) play.setAttribute('aria-label', text.generating);
     else {
       instrumentsReady = false;
-      sampleBytes = 0;
       buffered = 0;
       loading.hidden = false;
       updateLoading();
@@ -216,9 +206,9 @@ export function mount({ root, lang, icon }) {
       if (!window.AudioContext || !window.crypto?.subtle || !window.Worker || !window.WebAssembly) {
         throw new DOMException(text.unsupported, 'NotSupportedError');
       }
-      radio ??= createRadio(new AudioContext(), { ready, failed, buffering, prepared, onBytes, refresh, pull: source.pull });
+      radio ??= createRadio(new AudioContext(), { ready, failed, buffering, prepared, recordings, pull: source.pull });
       radio.level(level.valueAsNumber/100);
-      await radio.start(seed, band.load());
+      await radio.start(seed, band.load);
     } catch (error) { failed(error); }
   }
   function playback() {
