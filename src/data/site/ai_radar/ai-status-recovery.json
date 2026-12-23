@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-status-recovery",
-  "updated_at": "2026-12-22T12:58:19.829Z",
+  "updated_at": "2026-12-23T12:41:29.576Z",
   "sources": [
     {
       "name": "OpenAI",
@@ -27,7 +27,7 @@
   "metrics": [
     {
       "key": "window_utc",
-      "value": "2026-11-23 → 2026-12-22"
+      "value": "2026-11-24 → 2026-12-23"
     },
     {
       "key": "incidents",
@@ -39,7 +39,7 @@
     },
     {
       "key": "component_coverage",
-      "value": "31 / 43 (72%)"
+      "value": "30 / 43 (70%)"
     },
     {
       "key": "median_recovery_minutes",
@@ -47,10 +47,6 @@
     }
   ],
   "chart": [
-    {
-      "label": "2026-11-23",
-      "value": 1
-    },
     {
       "label": "2026-11-24",
       "value": 3
@@ -165,10 +161,28 @@
     },
     {
       "label": "2026-12-22",
+      "value": 1
+    },
+    {
+      "label": "2026-12-23",
       "value": 0
     }
   ],
   "rows": [
+    {
+      "id": "mistral:99b360a5-ef77-443e-87cf-8fa240fcda5e",
+      "url": "https://status.mistral.ai/incidents/99b360a5-ef77-443e-87cf-8fa240fcda5e",
+      "cells": {
+        "incident": "API Service Degradation",
+        "provider": "Mistral AI",
+        "impact": "major",
+        "components": null,
+        "status": "resolved",
+        "created_at": "2026-12-22T15:04:04.000Z",
+        "resolved_at": "2026-12-22T18:15:55.000Z",
+        "recovery_minutes": 191.85
+      }
+    },
     {
       "id": "openai:01MA8FJX2WRMQ34T4AB3ATABZZ",
       "url": "https://status.openai.com/incidents/01MA8FJX2WRMQ34T4AB3ATABZZ",
@@ -755,20 +769,6 @@
         "created_at": "2026-11-24T00:10:40.018Z",
         "resolved_at": "2026-11-30T20:45:25.173Z",
         "recovery_minutes": 9874.753
-      }
-    },
-    {
-      "id": "anthropic:yzs0s90d8fm8",
-      "url": "https://stspg.io/q2ptbwdjx31m",
-      "cells": {
-        "incident": "Elevated errors for multiple models",
-        "provider": "Anthropic",
-        "impact": "major",
-        "components": "Claude API (api.anthropic.com)|Claude Code|Claude Cowork|claude.ai",
-        "status": "resolved",
-        "created_at": "2026-11-23T09:49:22.304Z",
-        "resolved_at": "2026-11-23T11:07:41.048Z",
-        "recovery_minutes": 78.312
       }
     }
   ]
