@@ -67,7 +67,10 @@ ASSETS = {
     'academic_sync_js': 'js/academic-sync.js',
     'space_css': 'assets/space/css/space.css',
     'space_pages_css': 'assets/space/css/pages.css',
-    'portfolio_viewer_css': 'assets/space/css/portfolio-viewer.css',
+    'portfolio_viewer_css': ('assets/space/css/portfolio-viewer.css', 'tools/shared/tool-keys.css'),
+    'portfolio_room': (
+        'tools/shared/orbit-camera.mjs', FETCH_JSON,
+        *(p.relative_to(DOCS).as_posix() for p in sorted((DOCS / 'portfolio/gallery').glob('*')) if p.is_file())),
     'portfolio_gallery_js': (
         'js/site-portfolio.mjs', FETCH_JSON, 'js/copy-feedback.mjs', 'js/browser-utils.mjs'),
     'prose_css': 'assets/space/css/prose.css',

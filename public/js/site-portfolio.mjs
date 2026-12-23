@@ -1,5 +1,5 @@
 const page = document.querySelector('.pf-page[data-media-origin]');
-const feature = document.querySelector('[data-pf-feature]');
+const room = document.querySelector('[data-pf-room]');
 const grid = document.querySelector('.pf-grid');
 const gallery = document.querySelector('#sp-pf-photography');
 const yearSelect = document.querySelector('select[data-pf-year]');
@@ -7,7 +7,7 @@ const count = document.querySelector('[data-pf-count]');
 const status = document.querySelector('[data-pf-status]');
 const dialog = document.getElementById('pf-lightbox');
 
-if (page && feature && grid && gallery && dialog?.showModal) {
+if (page && grid && gallery && dialog?.showModal) {
   const copyButton = dialog.querySelector('[data-pf-copy]');
   const copyStatus = dialog.querySelector('[data-pf-copy-status]');
   const copyField = dialog.querySelector('[data-pf-copy-field]');
@@ -30,7 +30,12 @@ if (page && feature && grid && gallery && dialog?.showModal) {
   };
   const version = new URL(import.meta.url).searchParams.get('v') || '';
   const mediaBase = page.dataset.mediaOrigin || document.baseURI;
-  let featuredTile;
+  const install = dialog.querySelector('[data-pf-install]');
+  let exhibition, fetchJson;
+  let returnToRoom;
+  let installId;
+  const loadRoom = room && window.WebGL2RenderingContext && window.DecompressionStream
+    ? import('/portfolio/gallery/viewer.mjs').catch(() => null) : null;
   let cancelPhotoLoad;
   let photoRequest = 0;
   let links = [];
@@ -74,28 +79,15 @@ if (page && feature && grid && gallery && dialog?.showModal) {
     return link;
   }
 
-  function makePhotoLink(entry, index, isFeature) {
+  function makePhotoLink(entry, index) {
     const link = setPhotoData(document.createElement('a'), entry, index);
     const thumbUrl = new URL(entry.thumb.path, mediaBase).href;
-    const fullUrl = new URL(entry.full.path, mediaBase).href;
     const photoImage = Object.assign(document.createElement('img'), {
       alt: entry.alt?.[lang] || labels.generic,
       decoding: 'async',
-      width: isFeature ? entry.full.width : entry.thumb.width,
-      height: isFeature ? entry.full.height : entry.thumb.height,
+      width: entry.thumb.width, height: entry.thumb.height,
+      loading: 'lazy', src: thumbUrl,
     });
-    if (isFeature) {
-      link.dataset.thumbWidth = String(entry.thumb.width);
-      link.dataset.thumbHeight = String(entry.thumb.height);
-      photoImage.loading = 'eager';
-      photoImage.fetchPriority = 'high';
-      photoImage.sizes = '(max-width: 1400px) 94vw, 1280px';
-      if (entry.thumb.width < entry.full.width) photoImage.srcset = `${thumbUrl} ${entry.thumb.width}w, ${fullUrl} ${entry.full.width}w`;
-      photoImage.src = thumbUrl;
-    } else {
-      photoImage.loading = 'lazy';
-      photoImage.src = thumbUrl;
-    }
     link.append(photoImage);
     return link;
   }
@@ -115,9 +107,7 @@ if (page && feature && grid && gallery && dialog?.showModal) {
   }
 
   function photoLinks() {
-    return [...page.querySelectorAll('[data-pf-photo]')]
-      .filter(link => !featuredTile?.contains(link))
-      .sort((a, b) => Number(a.dataset.pfIndex) - Number(b.dataset.pfIndex));
+    return [...grid.querySelectorAll('[data-pf-photo]')];
   }
 
   function refreshYearFilter() {
@@ -133,22 +123,6 @@ if (page && feature && grid && gallery && dialog?.showModal) {
 
   function applyFilter() {
     const selected = yearSelect.value || 'all';
-    const hero = feature.querySelector('[data-pf-photo]');
-    feature.hidden = selected !== 'all';
-    if (hero?.dataset.pfYear === selected) {
-      if (!featuredTile) {
-        const tileLink = hero.cloneNode(false);
-        const thumb = Object.assign(document.createElement('img'), {
-          loading: 'lazy', decoding: 'async', alt: hero.querySelector('img').alt,
-          width: Number(hero.dataset.thumbWidth), height: Number(hero.dataset.thumbHeight),
-        });
-        thumb.src = hero.querySelector('img').src;
-        tileLink.append(thumb);
-        featuredTile = makeTile(tileLink);
-      }
-      const successor = links[Number(hero.dataset.pfIndex) + 1];
-      grid.insertBefore(featuredTile, successor?.closest('[data-pf-tile]') ?? null);
-    } else featuredTile?.remove();
     for (const link of links) {
       const tile = link.closest('[data-pf-tile]');
       if (tile) tile.hidden = selected !== 'all' && link.dataset.pfYear !== selected;
@@ -165,8 +139,8 @@ if (page && feature && grid && gallery && dialog?.showModal) {
         link.href === new URL(entry.full.path, mediaBase).href &&
         data.fullWidth === String(entry.full.width) && data.fullHeight === String(entry.full.height) &&
         img.src === new URL(entry.thumb.path, mediaBase).href &&
-        (data.thumbWidth ?? img.getAttribute('width')) === String(entry.thumb.width) &&
-        (data.thumbHeight ?? img.getAttribute('height')) === String(entry.thumb.height) &&
+        img.getAttribute('width') === String(entry.thumb.width) &&
+        img.getAttribute('height') === String(entry.thumb.height) &&
         img.alt === (entry.alt?.[lang] || labels.generic);
     });
   }
@@ -174,20 +148,14 @@ if (page && feature && grid && gallery && dialog?.showModal) {
   function renderCatalog(catalog, appendOnly) {
     // Keep decoded images, selection and focus when the live album only grew.
     if (appendOnly) {
-      const added = catalog.slice(links.length).map((entry, i) => makePhotoLink(entry, links.length + i, false));
+      const added = catalog.slice(links.length).map((entry, i) => makePhotoLink(entry, links.length + i));
       grid.append(...added.map(makeTile));
       links.push(...added);
       refreshYearFilter();
       return;
     }
     const focusedPhoto = document.activeElement?.dataset.pfId;
-    const preferred = feature.querySelector('[data-pf-photo]')?.dataset.pfId;
-    const featuredEntry = catalog.find(entry => entry.id === preferred) || catalog[0];
-    const featureIndex = catalog.indexOf(featuredEntry);
-    featuredTile = undefined;
-    feature.dataset.year = featuredEntry.year || '';
-    feature.replaceChildren(makePhotoLink(featuredEntry, featureIndex, true));
-    grid.replaceChildren(...catalog.flatMap((entry, index) => index === featureIndex ? [] : [makeTile(makePhotoLink(entry, index, false))]));
+    grid.replaceChildren(...catalog.map((entry, index) => makeTile(makePhotoLink(entry, index))));
     links = photoLinks();
     refreshYearFilter();
     if (focusedPhoto) restoreFocus(focusedPhoto);
@@ -196,8 +164,7 @@ if (page && feature && grid && gallery && dialog?.showModal) {
   function filteredPhotos() {
     const selected = yearSelect.value || 'all';
     if (selected === 'all') return links;
-    return links.filter(link => link.dataset.pfYear === selected)
-      .map(link => link.closest('[data-pf-feature]') ? featuredTile.firstElementChild : link);
+    return links.filter(link => link.dataset.pfYear === selected);
   }
 
   function restoreFocus(id) {
@@ -385,12 +352,57 @@ if (page && feature && grid && gallery && dialog?.showModal) {
     const link = event.target.closest('[data-pf-photo]');
     if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
+    openViewer(link, filteredPhotos());
+  });
+
+  function openViewer(link, list, fromRoom = false) {
+    if (!link || dialog.open) return;
     openerId = link.dataset.pfId;
-    sequence = filteredPhotos();
+    returnToRoom = fromRoom ? document.activeElement : null;
+    sequence = list;
     renderFilmstrip();
     dialog.showModal();
     document.body.classList.add('no-scroll');
     showPhoto(sequence.indexOf(link));
+  }
+
+  async function startRoom() {
+    if (!room || !links.length) return;
+    const fallback = () => {
+      room.querySelector('[data-room-status]').textContent = lang === 'zh'
+        ? '当前无法打开三维展馆，可在下方图库浏览照片。'
+        : 'The 3D exhibition is unavailable. Browse the photos below.';
+    };
+    try {
+      if (!fetchJson) return fallback();
+      const viewer = await loadRoom;
+      if (!viewer) return fallback();
+      exhibition = await viewer.mountExhibition(room, {
+        lang, fetchJson,
+        photos: links.map(link => {
+          const img = link.querySelector('img');
+          return {id: link.dataset.pfId, full: link.href, thumb: img.src, alt: img.alt};
+        }),
+        openPhoto: id => openViewer(links.find(link => link.dataset.pfId === id), links, true),
+        slotChanged(code) {
+          install.textContent = lang === 'zh' ? '挂到 ' + code : 'Hang in ' + code;
+        },
+      });
+      install.hidden = false;
+      room.querySelector('canvas').addEventListener('webglcontextlost', () => {
+        delete room.dataset.interactive;
+        install.hidden = true;
+        fallback();
+      }, { once: true });
+    } catch {
+      fallback();
+    }
+  }
+
+  install.addEventListener('click', () => {
+    if (!exhibition || !sequence[sequenceIndex]) return;
+    installId = sequence[sequenceIndex].dataset.pfId;
+    dialog.close();
   });
   previous.addEventListener('click', () => movePhoto(-1));
   next.addEventListener('click', () => movePhoto(1));
@@ -426,8 +438,16 @@ if (page && feature && grid && gallery && dialog?.showModal) {
       renderCatalog(pendingCatalog.catalog, pendingCatalog.appendOnly);
       page.dataset.catalogLoaded = 'true';
       pendingCatalog = undefined;
+      startRoom();
     }
-    restoreFocus(openerId);
+    if (installId) {
+      exhibition.install(installId);
+      installId = undefined;
+    } else if (returnToRoom) {
+      const target = room.contains(returnToRoom) ? returnToRoom : room.querySelector('canvas');
+      target.focus({preventScroll: true});
+    } else restoreFocus(openerId);
+    returnToRoom = null;
   });
 
   let pointerStart;
@@ -447,10 +467,11 @@ if (page && feature && grid && gallery && dialog?.showModal) {
   refreshYearFilter();
 
   try {
-    const [{ fetchJson }, { createCopyFeedback }] = await Promise.all([
+    const [network, { createCopyFeedback }] = await Promise.all([
       import(`./fetch-json.mjs?v=${version}`),
       import(`./copy-feedback.mjs?v=${version}`),
     ]);
+    fetchJson = network.fetchJson;
     copyFeedback = createCopyFeedback({
       status: copyStatus,
       field: copyField,
@@ -476,4 +497,5 @@ if (page && feature && grid && gallery && dialog?.showModal) {
   } catch {
     status.textContent = labels.failed;
   }
+  if (!pendingCatalog) startRoom();
 }

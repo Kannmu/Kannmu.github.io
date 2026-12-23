@@ -4,33 +4,58 @@ import { escapeHtml } from '../../lib/format.js';
 
 export default function renderSiteContentPortfolioHtml({ page, site }) {
   const photos = site.data.portfolio_photos;
-  const featureIndex = Math.max(0, photos.findIndex(photo => photo.id === 'bg-12'));
   const origin = site.photography_media_origin || site.baseurl || '';
   const portfolio_lang = page.lang === 'zh-CN' ? 'zh' : 'en';
   const label = portfolio_lang === 'zh' ? '摄影作品' : 'Photograph';
 
+  const zh = portfolio_lang === 'zh';
+  const t = (en, cn) => zh ? cn : en;
+  const icon = name => renderUiIconHtml({site}, {name});
+  const key = (action, symbol, text) =>
+    `<button type="button" class="kt-key kt-key--icon" data-${action} title="${text}" aria-label="${text}">${icon(symbol)}</button>`;
+  const view = (name, symbol, text) =>
+    `<button type="button" class="kt-key" data-view="${name}" aria-pressed="${name==='home'}">${icon(symbol)}${text}</button>`;
   function photoLink({ id, year, alt, full, thumb }, index) {
-    const featured = index === featureIndex;
-    const src = escapeHtml(origin + thumb.path);
-    const href = escapeHtml(origin + full.path);
-    const { width, height } = featured ? full : thumb;
-    // Grid thumbnails already carry their own URL and dimensions on the image.
-    const extra = featured ? ` data-thumb-width="${thumb.width}" data-thumb-height="${thumb.height}"` : '';
-    const responsive = featured && thumb.width < full.width
-      ? ` srcset="${src} ${thumb.width}w, ${href} ${full.width}w" sizes="(max-width: 1400px) 94vw, 1280px"` : '';
-    return `<a href="${href}" data-pf-photo data-pf-id="${escapeHtml(id)}" data-pf-index="${index}" data-pf-year="${year ?? ''}" data-full-width="${full.width}" data-full-height="${full.height}"${extra}>
-      <img src="${src}" alt="${escapeHtml(alt?.[portfolio_lang] || label)}" width="${width}" height="${height}"${responsive} ${featured ? 'loading="eager" fetchpriority="high"' : 'loading="lazy" decoding="async"'}>
-      ${featured ? '' : `<span class="pf-tile__number" aria-hidden="true">${index + 1}</span>`}
+    return `<a href="${escapeHtml(origin + full.path)}" data-pf-photo data-pf-id="${escapeHtml(id)}" data-pf-index="${index}" data-pf-year="${year ?? ''}" data-full-width="${full.width}" data-full-height="${full.height}">
+      <img src="${escapeHtml(origin + thumb.path)}" alt="${escapeHtml(alt?.[portfolio_lang] || label)}" width="${thumb.width}" height="${thumb.height}" loading="lazy" decoding="async">
+      <span class="pf-tile__number" aria-hidden="true">${index + 1}</span>
     </a>`;
   }
 
-  const featured = photos[featureIndex];
   let output = `<div class="pf-page" data-media-origin="${escapeHtml(origin)}">
-  <header class="pf-mast">
-    <h1>${portfolio_lang === 'zh' ? `摄影` : `Photography`}</h1>
-  </header>
-  ${featured ? `<figure class="pf-feature" data-pf-feature data-year="${featured.year ?? ''}">${photoLink(featured, featureIndex)}</figure>` : ''}
-
+  <section class="pf-room" aria-labelledby="pf-title" data-pf-room>
+    <header class="pf-mast">
+      <h1 id="pf-title">${t('Photography','摄影')}</h1>
+      <div class="pf-views">
+        <div class="kt-keybank" data-room-controls role="group" aria-label="${t('Views','视角')}">
+          ${view('home','box',t('Exhibition','全馆'))}
+          ${view('archive','table',t('Index','阅览桌'))}
+          ${view('zone','camera','Kannmu Zone')}
+        </div>
+        <a class="kt-key pf-jump" href="#sp-pf-photography">${icon('layout-grid')}${t('Gallery','图库')}</a>
+      </div>
+    </header>
+    <div class="pf-stage">
+      <img class="pf-poster" src="/portfolio/gallery/poster.webp?v=${site.asset_versions.portfolio_room}" width="1560" height="975" fetchpriority="high" alt="${t('Photography exhibition with eight frames, a contact sheet table and the Kannmu Zone camera','摄影展馆，设有八幅画框、印样阅览桌及 Kannmu Zone 相机展柜')}">
+      <canvas tabindex="0" aria-label="${t('Drag to orbit, pinch or scroll to zoom. Select a frame to change its photo.','拖动旋转，双指或滚轮缩放，点选画框后可换图。')}"></canvas>
+      <div class="pf-zoom kt-keybank" data-room-controls>
+        ${key('zoom-in','plus',t('Zoom in','放大'))}
+        ${key('zoom-out','minus',t('Zoom out','缩小'))}
+        ${key('reset','focus',t('Reset view','恢复全景'))}
+      </div>
+    </div>
+    <div class="pf-bar" data-room-controls>
+      <div class="kt-keybank">
+        <select class="kt-key" data-frame aria-label="${t('Frame','画框')}"></select>
+        ${key('prev','arrow-left',t('Previous photograph','上一张作品'))}
+        ${key('next','arrow-left',t('Next photograph','下一张作品'))}
+        ${key('open','image',t('View full photo','查看大图'))}
+      </div>
+      <output data-number></output><span data-caption aria-live="polite"></span>
+      <span class="pf-help">${t('Drag to rotate · Scroll to zoom · Select a frame','拖动旋转　滚轮缩放　点选画框')}</span>
+    </div>
+    <p class="pf-live-status" data-room-status role="status"></p>
+  </section>
   <section class="pf-collection" id="sp-pf-photography" aria-labelledby="pf-collection-title">
     <header class="pf-collection__head">
       <h2 id="pf-collection-title">${portfolio_lang === 'zh' ? `图库` : `Gallery`}</h2>
@@ -47,9 +72,7 @@ export default function renderSiteContentPortfolioHtml({ page, site }) {
 
     <ul class="pf-grid" role="list">`;
   for (const [index, photo] of photos.entries()) {
-    if (index !== featureIndex) {
-      output += `<li class="pf-tile" data-pf-tile data-year="${photo.year ?? ''}">${photoLink(photo, index)}</li>`;
-    }
+    output += `<li class="pf-tile" data-pf-tile data-year="${photo.year ?? ''}">${photoLink(photo, index)}</li>`;
   }
   output += `</ul>
   </section>
@@ -70,6 +93,7 @@ export default function renderSiteContentPortfolioHtml({ page, site }) {
     <div class="pf-lightbox__identity">
       <span data-pf-caption aria-live="polite" aria-atomic="true"></span>
       <code data-pf-id-label></code>
+      <button type="button" class="pf-lightbox__copy" data-pf-install hidden></button>
       <button class="pf-lightbox__copy" type="button" data-pf-copy disabled title="${portfolio_lang === 'zh' ? `复制照片编号` : `Copy photo ID`}">
         ${renderUiIconHtml(
           {

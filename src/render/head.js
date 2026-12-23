@@ -44,6 +44,7 @@ export default function renderHead(context, { reading = false } = {}) {
     reading ? style('/assets/space/css/space.css', 'space_css') : style('/css/site.css', 'site_css'),
     page.catalog_directory && style('/css/catalog-directory.css', 'catalog_directory_css'),
     (portfolio || (reading && section === 'error')) && style('/assets/space/css/pages.css', 'space_pages_css'),
+    portfolio && style('/tools/shared/tool-keys.css', 'portfolio_viewer_css'),
     portfolio && style('/assets/space/css/portfolio-viewer.css', 'portfolio_viewer_css'),
     article && readingFit,
     article && style('/assets/space/css/prose.css', 'prose_css'),
@@ -55,6 +56,10 @@ export default function renderHead(context, { reading = false } = {}) {
     }),
     renderChrome(context),
     renderPalette(context),
+    portfolio && renderModuleFingerprints(context, {
+      files: ['/portfolio/gallery/viewer.mjs', '/portfolio/gallery/scene.mjs', '/tools/shared/orbit-camera.mjs'],
+      fingerprint: versions.portfolio_room,
+    }),
     portfolio && modulePreloads(['/js/site-portfolio.mjs', '/js/fetch-json.mjs', '/js/copy-feedback.mjs']
       .map(path => versioned(path, versions.portfolio_gallery_js))),
     article && page.layout === 'post' && !page['no-catalog'] && style('/assets/space/css/post-contents.css', 'post_contents_css'),

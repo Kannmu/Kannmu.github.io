@@ -655,12 +655,13 @@ def portfolio_dialog(base, browser):
         response = page.goto(url, wait_until='domcontentloaded')
         assert response and response.ok, url
         page.wait_for_function("document.querySelector('.pf-page')?.dataset.catalogLoaded === 'true'")
-        feature = page.locator('[data-pf-feature]')
-        feature_year = feature.get_attribute('data-year')
+        # All works, including the former hero, are ordinary, ordered tiles.
         photos = page.locator('[data-pf-photo]')
-        opener = feature.locator('[data-pf-photo]')
-        expect(feature).to_be_visible()
-        assert opener.evaluate("link => link.closest('[data-pf-feature]') !== null"), page.url
+        opener = page.locator('[data-pf-id="bg-12"]')
+        if not opener.count():
+            opener = photos.first
+        feature_year = opener.get_attribute('data-pf-year')
+        expect(opener).to_be_visible()
         alt = opener.locator('img').get_attribute('alt')
         assert alt and alt.strip(), page.url
         expect(opener).to_have_accessible_name(alt)
@@ -672,7 +673,7 @@ def portfolio_dialog(base, browser):
         tiles = collection.locator('[data-pf-tile]')
         visible_tiles = collection.locator('[data-pf-tile]:visible')
         years = tiles.evaluate_all('tiles => tiles.map(tile => tile.dataset.year || "")')
-        known_years = {year for year in [*years, feature_year] if year and re.fullmatch(r'[0-9]{4}', year)}
+        known_years = {year for year in years if year and re.fullmatch(r'[0-9]{4}', year)}
         year_select = page.locator('select[data-pf-year]')
         count_label = collection.locator('[data-pf-count]')
         if known_years:
@@ -682,14 +683,13 @@ def portfolio_dialog(base, browser):
             assert all_years not in known_years and len(options) == len(known_years) + 1, options
             assert set(options) == known_years | {all_years}, options
             expect(visible_tiles).to_have_count(len(years))
-            expect(count_label).to_have_text(str(len(years) + 1))
+            expect(count_label).to_have_text(str(len(years)))
             for year in sorted(known_years):
                 year_select.select_option(year)
-                count = years.count(year) + int(feature_year == year)
+                count = years.count(year)
                 expect(visible_tiles).to_have_count(count)
                 expect(count_label).to_have_text(str(count))
                 assert visible_tiles.evaluate_all('tiles => tiles.map(tile => tile.dataset.year)') == [year] * count, year
-                expect(feature).to_be_hidden()
                 in_grid = visible_tiles.locator(f'[data-pf-id="{photo_id}"]')
                 expect(in_grid).to_have_count(int(feature_year == year))
                 if feature_year == year:
@@ -702,9 +702,9 @@ def portfolio_dialog(base, browser):
                     page.keyboard.press('Escape')
                     expect(in_grid).to_be_focused()
             year_select.select_option(all_years)
-            expect(feature).to_be_visible()
+            expect(opener).to_be_visible()
             expect(visible_tiles).to_have_count(len(years))
-            expect(count_label).to_have_text(str(len(years) + 1))
+            expect(count_label).to_have_text(str(len(years)))
         else:
             expect(year_select).to_be_hidden()
 
@@ -727,6 +727,7 @@ def portfolio_dialog(base, browser):
         opener.press('Enter')
         expect(close).to_be_focused()
         expect(image).to_have_js_property('src', full_url)
+        expect(dialog.locator('[data-pf-media]')).to_have_attribute('data-photo-state', 'ready', timeout=10000)
         image.evaluate('img => img.decode()')
         bounds = image.bounding_box()
         assert bounds, f'Viewer image has no rendered box: {full_url}'

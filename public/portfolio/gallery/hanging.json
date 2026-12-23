@@ -1,0 +1,58 @@
+{
+  "A01": {
+    "photo": "bg-12",
+    "ratio": [
+      2400,
+      1282
+    ]
+  },
+  "A02": {
+    "photo": "photo-3a74bfa5578b751babecfd108180276aebfac2f307cd404aafdb4cf78b7916c7",
+    "ratio": [
+      2400,
+      1637
+    ]
+  },
+  "A03": {
+    "photo": "photo-431ccd8bd7d072f461e2343d8d8da94fa8529fb9f76f75fe444f58b06c89f117",
+    "ratio": [
+      2400,
+      1626
+    ]
+  },
+  "B01": {
+    "photo": "photo-d735fe1e18c720362df70360ec5732a631cd82833581d9f694d59fddfaf6fe17",
+    "ratio": [
+      2400,
+      1211
+    ]
+  },
+  "B02": {
+    "photo": "photo-ab71d9564c4976aeeb5df91328cc58735a4fa700b0520cdcedb91babcc218d1d",
+    "ratio": [
+      1640,
+      2400
+    ]
+  },
+  "B03": {
+    "photo": "photo-49e2f1bfd1716e7a157c633c3aab03b7d934d84079f58b1af4a0019db5fb281f",
+    "ratio": [
+      1531,
+      2400
+    ]
+  },
+  "C01": {
+    "photo": "photo-0bdb01c38cfacddfd52470e84b4400448c986b873cc1d96de21f8170679e19eb",
+    "ratio": [
+      1602,
+      2400
+    ]
+  },
+  "C02": {
+    "photo": "photo-54b4f5f70ecb50e547e625a7130fad2e1db5ad12d580a10f7a44bea4a23186b1",
+    "ratio": [
+      1470,
+      2400
+    ]
+  }
+}

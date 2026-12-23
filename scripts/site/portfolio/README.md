@@ -57,3 +57,11 @@ python -B scripts/site/portfolio/portfolio-thumbnails.py `
 核对输出后，按上面的 Direct Upload 命令重新部署整个 `$media\public`。部署前线上图片仍使用旧的一天缓存头；部署后新响应会使用一年 `immutable`，而 `catalog.json` 仍为 `no-cache`。
 
 离线预览时用第二个 Astro 配置把 `photography_media_origin` 设为 `""`，在生成站点根目录复制 `public/catalog.json` 和 `public/photos`（只在临时预览目录），再用[本地服务器](../preview/serve-site.py)启动。
+
+## 三维展馆
+
+两种语言共用 [模板](../../../src/render/site-content/portfolio.js)、[图库和大图查看器](../../../public/js/site-portfolio.mjs) 与 [展馆](../../../public/portfolio/gallery/)。浏览器只请求一次在线清单。顺序、图片链接和替代文字来自通过校验的图库，清单不可用时复用静态页面数据。图库年份筛选只影响下方网格。展馆始终可以选择整个相册的作品。
+
+- 日常增删照片只需更新独立媒体站。改变开馆默认作品时，在 [hanging.json](../../../public/portfolio/gallery/hanging.json) 调整展位的 `photo`，保持 `ratio`，再更新资源指纹。访客用左右键或大图查看器的挂画按钮换图只对本次浏览生效。
+- Cycles 烘焙的表面、受光、高光和投影数据不包含摄影作品。模型、材质或灯光变化时，从 `KANNMU_LOCAL_ROOT/site/portfolio/gallery` 运行本地烘焙并输出至任务工作树的 `public/portfolio/gallery`。仅提交浏览器需要的资产。无 WebGL 2 时保留空框海报、年份筛选和大图查看器，无脚本时依然可以通过普通链接看图。
+- 运行 `python -B scripts/site/release/asset-versions.py --write` 后构建网站。用 `python -B scripts/site/portfolio/gallery-smoke.py http://127.0.0.1:4188 --channel msedge` 检查双语展馆、独立清单、旋转、八个展位、阅览桌、网格上墙和无 WebGL 回退。
