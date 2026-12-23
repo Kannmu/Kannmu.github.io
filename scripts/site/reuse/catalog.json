@@ -107,6 +107,28 @@
     ]
   },
   {
+    "id": "audio-clip-cache",
+    "kind": "browser",
+    "summary": "从单个字节包按需解码独立音频片段，按 PCM 字节预算保留最近播放的采样。",
+    "keywords": [
+      "audio",
+      "音频",
+      "采样",
+      "Web Audio",
+      "缓存"
+    ],
+    "source": [
+      "public/tools/shared/audio-clip-cache.mjs"
+    ],
+    "usage": "audioClipCache(context, bytes, budget) 接收 AudioContext、Uint8Array 和缓存字节数，返回按偏移和长度异步获取 AudioBuffer 的函数。输入区间必须能单独解码。",
+    "examples": [
+      "public/tools/infinite-radio/audio.mjs"
+    ],
+    "tests": [
+      "scripts/site/reuse/audio-clip-cache.test.mjs"
+    ]
+  },
+  {
     "id": "catalog-art",
     "kind": "build",
     "summary": "工具、游戏、训练场和文章的目录卡片封面制作：内容预览、透明 WebP 和构建期 SVG 微图表。",

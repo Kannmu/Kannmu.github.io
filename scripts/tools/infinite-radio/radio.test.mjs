@@ -7,7 +7,7 @@ import { model, createStream, notes, sample } from '../../../public/tools/infini
 import { hashSeedCodePoints, mixUint32 } from '../../../public/games/shared/world-hash.mjs';
 import { sampleFor } from '../../../public/tools/infinite-radio/audio.mjs';
 import instruments from '../../../public/tools/infinite-radio/instruments.mjs';
-import samples from '../../../public/tools/infinite-radio/samples.mjs';
+import samples, { bank } from '../../../public/tools/infinite-radio/samples.mjs';
 import { keyFor } from '../../../public/tools/infinite-radio/waterfall.mjs';
 import miniatures from '../../../public/tools/infinite-radio/miniatures.mjs';
 
@@ -103,20 +103,50 @@ test('packaged WASM graph streams past the KV window; fresh sessions replay the 
   assert.notDeepEqual(await generate('月光', 48), stream.slice(0, 48));
 });
 
-test('one stage registration per voice and contiguous sample reel with silent guards', () => {
+test('one stage registration per voice and indexed MP3 clips with a verified bank', async () => {
   assert.deepEqual(instruments.map(p => p.name), ['drums', 'bass', 'guitar', 'piano', 'electric', 'cello', 'sax']);
   assert.equal(Object.keys(instruments[3].keys).length, 88);
   assert.equal(Object.keys(instruments[4].keys).length, 73);
   assert.equal(Object.keys(instruments[0].heads).length, 8);
   assert.deepEqual([1, 2, 5].map(i => instruments[i].lines.length), [4, 6, 4]);
+  const bytes = await readFile(new URL('../studio.bin', assets));
+  assert.equal(bytes.length, bank.bytes);
+  assert.equal(await sha256Hex(bytes), bank.sha256);
+  assert.ok(bytes.length < 25 * 1024**2);
+  assert.equal(samples.length, 7);
   let end = 0;
   for (const [voice, layer] of samples.entries()) {
-    for (const [pitch, offset, length] of layer) {
-      assert.ok(Math.abs(offset - end) < .001);
-      assert.deepEqual(sampleFor({ voice, pitch }), { offset, length, rate: 1 });
-      end = offset + length + .04;
+    const turns = new Map();
+    for (const [pitch, velocity, short, offset, length, start, stop] of layer) {
+      assert.equal(offset, end);
+      assert.equal(bytes.toString('ascii', offset, offset + 3), 'ID3');
+      assert.ok(stop > start && start > 0 || !stop && !start && (!voice || short || pitch >= 96));
+      const clip = sampleFor({ voice, pitch, velocity, duration: short ? .1 : .5 }, turns);
+      assert.deepEqual([clip.key, clip.rate, clip.offset, clip.length], [pitch, 1, offset, length]);
+      end = offset + length;
     }
   }
-  assert.equal(sampleFor({ voice: 0, pitch: 36 }).rate, 1);
+  assert.equal(end, bytes.length);
+  for (let pitch = 35; pitch <= 81; pitch++) {
+    const hit = sampleFor({ voice: 0, pitch });
+    assert.equal(hit.key, pitch);
+    assert.equal(hit.rate, 1);
+  }
   assert.equal(sampleFor({ voice: 3, pitch: 61 }).rate, 2**(1/12));
+});
+
+test('recorded dynamics, bow length and round robins are deterministic per station', () => {
+  for (const [voice, pitch] of [38, 36, 52, 60, 59, 48, 65].entries()) {
+    const note = { voice, pitch, velocity: 62, duration: .6 };
+    const first = sampleFor(note);
+    assert.notEqual(sampleFor({ ...note, velocity: 110 }).offset, first.offset);
+    if (voice === 5) assert.equal(sampleFor({ ...note, duration: .15 }).short, 1);
+    if ([0, 1, 6].includes(voice)) {
+      const turns = new Map();
+      assert.deepEqual(sampleFor(note, turns), first);
+      assert.notEqual(sampleFor(note, turns).offset, first.offset);
+      assert.deepEqual(sampleFor(note, turns), first);
+      assert.deepEqual(sampleFor(note, new Map()), first);
+    }
+  }
 });

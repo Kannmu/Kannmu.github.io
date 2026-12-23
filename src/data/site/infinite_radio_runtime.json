@@ -10,6 +10,7 @@
     "/tools/infinite-radio/samples.mjs",
     "/tools/infinite-radio/source.mjs",
     "/tools/infinite-radio/stream.mjs",
+    "/tools/shared/audio-clip-cache.mjs",
     "/tools/shared/onnx-wasm.mjs",
     "/tools/shared/sha256.mjs",
     "/tools/shared/dialog-events.mjs",

@@ -71,7 +71,7 @@ ASSETS = {
     'infinite_radio_runtime': (RADIO_MANIFEST, 'tools/infinite-radio/worker.mjs',
                                *(path.lstrip('/') for path in RADIO['modules'] + RADIO['styles'] + [RADIO['icons']]),
                                *(p.relative_to(DOCS).as_posix() for p in sorted((DOCS / 'tools/infinite-radio').iterdir())
-                                 if p.suffix in ('.webp', '.mp3'))),
+                                 if p.suffix in ('.webp', '.bin'))),
     'tool_boot_js': 'tools/shared/boot.js',
     'stash_runtime': (STASH_MANIFEST, '../src/render/pages/tools/kannmu-stash/sw.js', *OFFLINE_SHELL,
                       *(p.lstrip('/') for p in STASH['modules'] + STASH['styles'] + [STASH['icons']])),

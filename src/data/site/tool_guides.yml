@@ -551,12 +551,12 @@ infinite-radio:
   en:
     intro: The JAZZ model writes music in your browser, one note at a time.
     steps:
-    - Press Play. The bar tracks loading (about 37 MB) and the first four seconds of music. Tap an instrument for a closer look.
+    - Press Play. The bar tracks loading (about 52 MB) and the first four seconds of music. Tap an instrument for a closer look.
     - To the right of Pause, choose Note waterfall to see up to four seconds ahead. Tap a lane to widen it. The cube returns to Instrument stage.
     - On the left, use Enter seed to replay or Random station to start fresh. Pause keeps your place. The menu shows site controls.
   zh-CN:
     intro: JAZZ 模型在你的浏览器里逐音生成纯音乐。
     steps:
-    - 按「播放」。进度条显示首次加载（约 37 MB）和前四秒音乐的生成进度。点乐器看近景，再点一次回到乐队。
+    - 按「播放」。进度条显示首次加载（约 52 MB）和前四秒音乐的生成进度。点乐器看近景，再点一次回到乐队。
     - 点暂停键右侧的「音符瀑布」，最多可预看四秒。点轨道把它加宽，点立方体回到「乐器舞台」。
     - 左侧的笔形键可以「输入种子」从头重听，环形箭头可以「随机换台」。「暂停」保留进度，菜单显示站点导航。

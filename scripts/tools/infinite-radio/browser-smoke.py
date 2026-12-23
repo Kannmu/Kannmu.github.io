@@ -68,6 +68,37 @@ def dock(page):
     }''')
 
 
+def check_samples(browser, base):
+    page = browser.new_page()
+    page.goto(base + '/tools/infinite-radio/', wait_until='domcontentloaded')
+    # Decode every indexed file, including rare articulations and the upper
+    # register. Use a different device rate from the 44.1 kHz source.
+    page.evaluate("""async () => {
+      const {default: voices} = await import('./samples.mjs');
+      const data = await (await fetch('./studio.bin')).arrayBuffer();
+      const ctx = new OfflineAudioContext(2, 1, 48000);
+      for (const [voice, rows] of voices.entries()) {
+        for (const [key, velocity, short, offset, length, start, end] of rows) {
+          const audio = await ctx.decodeAudioData(data.slice(offset, offset + length));
+          if (end > audio.duration || audio.duration < .08 ||
+              ([0, 3, 4].includes(voice) && audio.numberOfChannels !== 2)) {
+            throw Error('Invalid recording at ' + offset);
+          }
+          for (let channel = 0; channel < audio.numberOfChannels; channel++) {
+            const x = audio.getChannelData(channel);
+            let peak = 0;
+            for (const value of x) peak = Math.max(peak, Math.abs(value));
+            if (!(peak > .01 && peak < 1)) throw Error('Invalid peak at ' + offset);
+            if (end && Math.abs(x[Math.round(start*48000)] - x[Math.round(end*48000)]) > .055) {
+              throw Error('Loop discontinuity at ' + offset);
+            }
+          }
+        }
+      }
+    }""")
+    page.close()
+
+
 def run(browser, base):
     page = browser.new_page(viewport={'width': 1366, 'height': 850}, color_scheme='light')
     page.set_default_timeout(20000)
@@ -87,7 +118,7 @@ def run(browser, base):
     expect(back).to_have_attribute('href', '/tools/')
     expect(back).to_be_in_viewport(ratio=1)
     expect(page.locator('#siteHeader')).to_be_visible()
-    expect(page.locator('.ir-hint')).to_contain_text('37 MB')
+    expect(page.locator('.ir-hint')).to_contain_text('52 MB')
     key = page.keyboard.press
     back.focus()
     key('Tab')
@@ -97,11 +128,11 @@ def run(browser, base):
     key('Tab')
     expect(play).to_be_focused()
     page.wait_for_function('workers === 1')
-    assert not any('.bin' in url or '.wasm' in url or 'studio.mp3' in url for url in requests)
+    assert not any('.bin' in url or '.wasm' in url for url in requests)
     score = page.evaluate("async () => (await preview.execute({seed:'月光', limit:48})).events")
     assert len(score) == 48 and page.evaluate('!window.clock && !takes.length')
     expect(bar).to_be_hidden()
-    assert not any('studio.mp3' in url for url in requests)
+    assert not any('studio.bin' in url for url in requests)
     expect(play).to_be_focused()
     assert play.evaluate("b => b.matches(':focus-visible') && getComputedStyle(b).outlineStyle !== 'none'")
     key('Enter')
@@ -224,7 +255,7 @@ def run(browser, base):
     key('End')
     page.wait_for_function('peak() > .005')
     key('Escape')
-    assert sum('studio.mp3' in url for url in requests) == 1
+    assert sum('studio.bin' in url for url in requests) == 1
     assert page.evaluate('workers === 1')
     assert sum('.wasm' in url.split('?')[0][-5:] for url in requests) == 1
     chunks = [url for url in requests if '/assets/jazz-' in url]
@@ -244,8 +275,8 @@ def run(browser, base):
     expect(back).to_have_accessible_name('全部工具')
     expect(back).to_have_attribute('href', '/zh/tools/')
     expect(back).to_be_in_viewport(ratio=1)
-    # A missing reel must be retryable, not leave a muted, inert player.
-    page.route('**/studio.mp3*', lambda route: route.abort(), times=1)
+    # A missing bank must be retryable, not leave a muted, inert player.
+    page.route('**/studio.bin*', lambda route: route.abort(), times=1)
     play.click()
     expect(page.locator('.ir-error')).to_contain_text('重试')
     expect(bar).to_be_hidden()
@@ -256,11 +287,11 @@ def run(browser, base):
     expect(page.locator('.ir-error')).to_contain_text('重试')
     expect(bar).to_be_hidden()
     assert page.evaluate('!attacks.flat().length')
-    # Hold one real shard, then the real sample reel. The player must not
+    # Hold one real shard, then the real sample bank. The player must not
     # claim to be ready while either download or the opening buffer is pending.
-    shard, reel = [], []
+    shard, bank = [], []
     page.route('**/assets/jazz-0-*.bin', lambda route: shard.append(route), times=1)
-    page.route('**/studio.mp3*', lambda route: reel.append(route), times=1)
+    page.route('**/studio.bin*', lambda route: bank.append(route), times=1)
     bar.evaluate('''bar => {
       window.readings = [];
       new MutationObserver(() => readings.push(bar.value)).observe(bar, {attributeFilter: ['value']});
@@ -271,17 +302,17 @@ def run(browser, base):
     page.wait_for_function('readings.at(-1) > 20')
     assert bar.evaluate('b => b.value < 85 && b.parentElement.innerText.includes(b.value + "%")')
     expect(back).to_be_in_viewport(ratio=1)
-    expect(page.locator('.ir-bytes')).to_contain_text('/ 34.0 MB')
+    expect(page.locator('.ir-bytes')).to_contain_text('/ 50.7 MB')
     page.set_viewport_size({'width': 740, 'height': 320})
     assert page.evaluate('''() => document.querySelector('.ir-loading').getBoundingClientRect().bottom <
       document.querySelector('.site-header__inner').getBoundingClientRect().top''')
     page.set_viewport_size({'width': 390, 'height': 844})
     shard[0].continue_()
     expect(bar).to_have_accessible_name('正在准备乐器')
-    # Even with the reel stalled we can finish generating the first four seconds.
-    expect(bar).to_have_attribute('value', '95', timeout=20000)
+    # Even with the bank stalled we can finish generating the first four seconds.
+    expect(bar).to_have_attribute('value', '68', timeout=20000)
     assert page.evaluate('takes.at(-1).at(-1).seconds >= 4 && !attacks.flat().length')
-    reel[0].continue_()
+    bank[0].continue_()
     expect(play).to_have_accessible_name('暂停', timeout=20000)
     expect(bar).to_be_hidden()
     readings = page.evaluate('readings')
@@ -336,5 +367,7 @@ def run(browser, base):
 if __name__ == '__main__':
     with sync_playwright() as pw:
         chromium = pw.chromium.launch()
-        run(chromium, (sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:4321').rstrip('/'))
+        base = (sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:4321').rstrip('/')
+        run(chromium, base)
+        check_samples(chromium, base)
         chromium.close()
