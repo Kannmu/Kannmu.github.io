@@ -48,6 +48,7 @@
     "caupa-demo": "phased-array"
   },
   "games": {
+    "understill": "understill.webp",
     "skyloom": "skyloom.webp",
     "still-tide": "still-tide.webp",
     "white-vault": "white-vault.webp",

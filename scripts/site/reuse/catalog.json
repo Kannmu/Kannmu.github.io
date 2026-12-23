@@ -1311,6 +1311,16 @@
     ]
   },
   {
+    "id": "room-response",
+    "kind": "algorithm",
+    "summary": "从三角网格声程、表面吸收与开口估计双频混响时间，检验声源与听者间的一次镜面反射路径。",
+    "keywords": ["acoustics", "image source", "RT60", "房间", "声学", "混响"],
+    "source": ["public/games/shared/room-response.mjs"],
+    "usage": "decayField(rayIndex, point, {absorption}) 返回秒为单位的 low、high 和 paths 及逸出比例 escape。imagePaths(rayIndex, source, receiver) 返回已校验遮挡的反射点、方向和米制声程。坐标均为米。",
+    "examples": ["public/games/understill/sound.mjs"],
+    "tests": ["scripts/site/reuse/room-response.test.mjs"]
+  },
+  {
     "id": "scalar-expression",
     "kind": "algorithm",
     "summary": "仅允许标量数值和白名单函数的数学表达式。",

@@ -226,6 +226,7 @@ LOCAL = {
 
 # Canvas selector, reference dimensions and composition (CSS pixels at 960 x 650).
 FRAMES = {
+    "understill": ("#understill.ready", (960, 650), lambda im: scene(im, (0, 60, 960, 596))),
     "skyloom": ("#scroll", (960, 650), lambda im: scene(im, (156, 110, 933, 544))),
     "still-tide": ("#tide", (960, 650), lambda im: scene(im, (0, 57, 960, 593))),
     "white-vault": ("#vault", (960, 650), lambda im: scene(im, (0, 57, 960, 593))),

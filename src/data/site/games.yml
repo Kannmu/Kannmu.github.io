@@ -41,6 +41,20 @@ groups:
     name: 社交推理
     en: Social Deduction
 games:
+- id: understill
+  group: exploration
+  subgroup: sandbox
+  name: 洄昼
+  updated_at: '2026-12-23'
+  tags: [understill, liminal, pool, spatial audio, maze, 洄昼, 池核, 阈限空间, 迷宫]
+  copy:
+    name: Understill
+    description: Follow your footsteps through an endless bathhouse. Four right turns may lead to another floor.
+    access: Click for sound · WASD to walk · Space to clap
+    zh:
+      name: 洄昼
+      description: 沿着水声穿过无尽浴场。连拐四个直角，可能会走进另一层白昼。
+      access: 点击开声 · WASD 行走 · 空格拍手
 - id: skyloom
   group: arcade
   subgroup: flight
