@@ -299,6 +299,9 @@ def gallery_asset_boundaries(browser, base):
         expect(page.locator('[data-pf-photo]')).to_have_count(len(catalog))
         expect(page.locator('[data-pf-id="live-test-addition"]')).to_have_count(1)
         assert page.evaluate('n => initialPhotos.length === n && initialPhotos.every(img => img.isConnected)', len(snapshot))
+        # Appending the last tile starts a new PhoLo search. Scrolling before it finishes
+        # can leave the lazy image outside the viewport when the album changes height.
+        expect(page.locator('.pf-grid')).to_have_attribute('data-layout', 'pholo', timeout=15000)
 
         # The eager exhibit poster contains no artwork. All photos start at thumbnail resolution.
         poster = page.locator('.pf-poster')
@@ -337,10 +340,12 @@ def gallery_asset_boundaries(browser, base):
         for index in sorted({0, len(grid) - 1, target or 0}):
             image = thumbnails.nth(index)
             image.scroll_into_view_if_needed()
-            image.evaluate('img => img.decode()')
+            expect(image).to_be_in_viewport()
             thumbnail_url = grid[index]['src']
-            assert image.evaluate('img => img.currentSrc') == thumbnail_url, (url, grid[index])
+            expect(image).to_have_js_property('complete', True, timeout=15000)
             check_webp(responses.get(thumbnail_url), thumbnail_url)
+            assert image.evaluate('img => img.currentSrc') == thumbnail_url, (url, grid[index])
+            image.evaluate('img => img.decode()')
         unexpected = sorted(full_only & requested)
         assert not unexpected, f'Full-resolution photos requested before opening the viewer in {url}: {unexpected[:5]}'
 
