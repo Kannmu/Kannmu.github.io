@@ -29,6 +29,7 @@ if (page && grid && gallery && dialog?.showModal) {
     photo: 'Photo', generic: 'Photograph', loading: 'Loading photo…', preview: 'Showing the preview. The full-size photo could not load.', missing: 'This photo could not load.',
   };
   const version = new URL(import.meta.url).searchParams.get('v') || '';
+  const pholo = import(`./pholo-layout.mjs?v=${version}`).catch(() => null);
   const mediaBase = page.dataset.mediaOrigin || document.baseURI;
   const install = dialog.querySelector('[data-pf-install]');
   let exhibition, fetchJson;
@@ -102,6 +103,8 @@ if (page && grid && gallery && dialog?.showModal) {
     tile.className = 'pf-tile';
     tile.dataset.pfTile = '';
     tile.dataset.year = link.dataset.pfYear;
+    const img = link.querySelector('img');
+    tile.style.setProperty('--ratio', img.getAttribute('width') / img.getAttribute('height'));
     tile.append(link);
     return tile;
   }
@@ -127,7 +130,88 @@ if (page && grid && gallery && dialog?.showModal) {
       const tile = link.closest('[data-pf-tile]');
       if (tile) tile.hidden = selected !== 'all' && link.dataset.pfYear !== selected;
     }
-    count.textContent = filteredPhotos().length;
+    const visible = filteredPhotos();
+    count.textContent = visible.length;
+    delete grid.dataset.layout;
+    layoutGallery(visible);
+  }
+
+  // Use one coordinate system per density. Percentages scale continuously between breakpoints.
+  const compact = matchMedia('(max-width: 640px)');
+  const medium = matchMedia('(max-width: 960px)');
+  let layoutRequest;
+  for (const query of [compact, medium]) {
+    query.addEventListener('change', () => layoutGallery(filteredPhotos()));
+  }
+
+  function gallerySpreads(visible) {
+    const [canvasWidth, gap, sizes, targetAspect] = compact.matches
+      ? [390, 4, [3, 5, 4], 0.85]
+      : medium.matches
+        ? [800, 6, [3, 5, 4, 3, 6, 5], 1.46]
+        : [1200, 8, [3, 5, 7, 3, 6, 5], 1.93];
+    const spreads = [];
+    for (let start = 0; start < visible.length;) {
+      const index = spreads.length;
+      let size = sizes[index % sizes.length];
+      // PhoLo needs at least two photos. Absorb an orphan into this spread.
+      if (visible.length - start === size + 1) size++;
+      const group = visible.slice(start, start + size);
+      const feature = index % 2 ? group.length - 1 : 0;
+      const images = group.map((link, i) => {
+        const img = link.querySelector('img');
+        const width = Number(img.getAttribute('width'));
+        const height = Number(img.getAttribute('height'));
+        const weight = i === feature && width > height ? 2.4 : 1;
+        return { id: String(start + i), width, height, aspect: width / height, weight };
+      });
+      const config = {
+        canvasWidth, gap, targetAspect, fixedFrame: false, balance: 0.65,
+        order: 'rows', iterations: 400, seed: 90117 + index,
+      };
+      // Alternate large prints with ordered rows. PhoLo solves the exact cuts and gutters.
+      if (!compact.matches && images.length === 3 && images.filter(image => image.aspect > 1).length >= 2) {
+        const [a, b, c] = images.map(({ id }) => ({ kind: 'leaf', id }));
+        const pair = (cut, left, right) => ({ kind: 'branch', cut, left, right });
+        const largeRight = images[2].aspect < 1 || (index % 2 === 1 && images[0].aspect > 1);
+        config.order = 'manual';
+        config.manualTree = largeRight ? pair('H', pair('V', a, b), c) : pair('H', a, pair('V', b, c));
+      }
+      spreads.push({ images, config });
+      start += group.length;
+    }
+    return spreads;
+  }
+
+  async function layoutGallery(visible) {
+    layoutRequest?.abort();
+    layoutRequest = new AbortController();
+    const { signal } = layoutRequest;
+    const engine = await pholo;
+    if (!engine || signal.aborted || visible.length < 2) return;
+    try {
+      const results = await engine.layoutSpreads(gallerySpreads(visible), signal);
+      if (signal.aborted) return;
+      const { canvasWidth, gap } = results[0];
+      const height = results.reduce((sum, result) => sum + result.canvasHeight + gap, -gap);
+      let offset = 0;
+      for (const result of results) {
+        for (const rect of result.rects) {
+          const tile = visible[rect.id].parentElement;
+          tile.style.left = `${100 * rect.x / canvasWidth}%`;
+          tile.style.top = `${100 * (offset + rect.y) / height}%`;
+          tile.style.setProperty('--width', `${100 * rect.width / canvasWidth}%`);
+        }
+        offset += result.canvasHeight + gap;
+      }
+      grid.style.setProperty('--canvas', `${canvasWidth} / ${height}`);
+      grid.dataset.layout = 'pholo';
+    } catch (error) {
+      if (!signal.aborted) {
+        delete grid.dataset.layout;
+        console.warn('Using the natural-ratio gallery', error);
+      }
+    }
   }
 
   function matchesPrefix(catalog) {

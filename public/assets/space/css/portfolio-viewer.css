@@ -113,17 +113,32 @@
 }
 
 .pf-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(8px, 1.4vw, 18px);
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(4px, .67vw, 8px);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.pf-tile {
+  flex: var(--ratio) 1 calc(clamp(115px, 18vw, 235px) * var(--ratio));
+  min-width: 0;
+}
+
+.pf-grid[data-layout="pholo"] {
+  display: block;
+  position: relative;
+  aspect-ratio: var(--canvas);
+}
+
+.pf-grid[data-layout="pholo"] .pf-tile {
+  position: absolute;
+  width: var(--width);
+}
+
 .pf-grid a {
   position: relative;
-  overflow: hidden;
   background: var(--bg-subtle);
 }
 
@@ -131,8 +146,8 @@
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
+  aspect-ratio: var(--ratio);
+  object-fit: contain;
 }
 
 .pf-tile__number {
@@ -147,11 +162,13 @@
   font-variant-numeric: tabular-nums;
   text-align: center;
   pointer-events: none;
+  opacity: 0;
 }
 
+.pf-grid a:is(:hover, :focus-visible) .pf-tile__number { opacity: 1; }
+
 @media (prefers-reduced-motion: no-preference) {
-  .pf-grid img { transition: transform .25s ease; }
-  .pf-grid a:is(:hover, :focus-visible) img { transform: scale(1.025); }
+  .pf-tile__number { transition: opacity .16s ease; }
 }
 
 .pf-lightbox {
@@ -368,7 +385,6 @@
 
 @media (max-width: 640px) {
   .pf-collection h2 { font-size: 28px; }
-  .pf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pf-lightbox { gap: 8px; padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right)); }
   .pf-lightbox__top { grid-template-columns: 44px minmax(0, 1fr); gap: 4px; }
   .pf-lightbox__identity { justify-content: flex-end; gap: 7px; font-size: .8125rem; }
@@ -379,10 +395,6 @@
   .pf-lightbox__bottom { grid-template-rows: 58px; }
   .pf-lightbox__filmstrip { height: 58px; }
   .pf-lightbox__filmstrip button { flex-basis: 64px; width: 64px; height: 52px; }
-}
-
-@media (max-width: 960px) and (min-width: 641px) {
-  .pf-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 /* Keep the photo, not the controls, as the largest row in landscape. */

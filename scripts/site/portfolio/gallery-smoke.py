@@ -4,6 +4,35 @@ from urllib.parse import urlsplit
 from playwright.sync_api import expect, sync_playwright
 
 
+def check_layout(page):
+    grid = page.locator('.pf-grid')
+    count = int(page.locator('[data-pf-count]').inner_text())
+    if count > 1:
+        expect(grid).to_have_attribute('data-layout', 'pholo')
+    result = grid.evaluate("""grid => {
+        const box = grid.getBoundingClientRect();
+        const images = [...grid.querySelectorAll('li:not([hidden]) img')];
+        const rects = images.map(img => img.getBoundingClientRect());
+        const failures = [];
+        for (const [i, r] of rects.entries()) {
+            const img = images[i];
+            const ratio = img.getAttribute('width') / img.getAttribute('height');
+            if (r.width <= 0 || r.height <= 0 || Math.abs(r.width - r.height * ratio) > 1 ||
+                getComputedStyle(img).objectFit !== 'contain' || getComputedStyle(img).transform !== 'none' ||
+                r.left < box.left - 1 || r.right > box.right + 1 || r.top < box.top - 1 || r.bottom > box.bottom + 1)
+                failures.push(i);
+        }
+        rects.sort((a, b) => a.top - b.top);
+        for (const [i, a] of rects.entries()) {
+            for (let j = i + 1; j < rects.length && rects[j].top < a.bottom; j++) {
+                if (a.left < rects[j].right && rects[j].left < a.right) failures.push([i, j]);
+            }
+        }
+        return {count: images.length, failures, bottom: rects.reduce((y, r) => Math.max(y, r.bottom), box.top) - box.bottom};
+    }""")
+    assert result['count'] == count and not result['failures'] and abs(result['bottom']) < 1, result
+
+
 def check(browser, base, zh, width):
     ctx = browser.new_context(viewport={'width': width, 'height': 860}, has_touch=True,
                               color_scheme='dark' if zh else 'light', reduced_motion='reduce',
@@ -24,6 +53,13 @@ def check(browser, base, zh, width):
     expect(page.locator('#siteNav a[href="' + route + '"]')).to_have_count(1)
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     assert len([url for url in requests if urlsplit(url).path == '/catalog.json']) == 1
+    check_layout(page)
+    years = page.locator('select[data-pf-year]')
+    if years.locator('option').count() > 1:
+        years.select_option(index=1)
+        check_layout(page)
+        years.select_option('all')
+        check_layout(page)
     ids = page.locator('[data-pf-photo]').evaluate_all('list=>list.map(link=>link.dataset.pfId)')
     start = canvas.get_attribute('data-photo')
     assert start in ids
@@ -95,6 +131,7 @@ if __name__ == '__main__':
         page.goto(base+'/zh/portfolio/',wait_until='domcontentloaded')
         expect(page.locator('[data-room-status]')).not_to_be_empty(timeout=20000)
         expect(page.locator('.pf-poster')).to_be_visible()
+        check_layout(page)
         page.locator('[data-pf-photo]').first.click()
         expect(page.locator('#pf-lightbox')).to_be_visible()
         print('PASS no-WebGL fallback')

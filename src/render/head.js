@@ -60,7 +60,7 @@ export default function renderHead(context, { reading = false } = {}) {
       files: ['/portfolio/gallery/viewer.mjs', '/portfolio/gallery/scene.mjs', '/tools/shared/orbit-camera.mjs'],
       fingerprint: versions.portfolio_room,
     }),
-    portfolio && modulePreloads(['/js/site-portfolio.mjs', '/js/fetch-json.mjs', '/js/copy-feedback.mjs']
+    portfolio && modulePreloads(['/js/site-portfolio.mjs', '/js/pholo-layout.mjs', '/js/fetch-json.mjs', '/js/copy-feedback.mjs']
       .map(path => versioned(path, versions.portfolio_gallery_js))),
     article && page.layout === 'post' && !page['no-catalog'] && style('/assets/space/css/post-contents.css', 'post_contents_css'),
     article && `<template id="rd-heading-icon">${renderIcon(context, { name: 'link' })}</template>`,
