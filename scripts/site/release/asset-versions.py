@@ -25,6 +25,10 @@ RADIO_MANIFEST = '../src/data/site/infinite_radio_runtime.json'
 RADIO = json.loads((DOCS / RADIO_MANIFEST).read_text(encoding='utf-8'))
 OFFLINE_SHELL = ('../src/lib/tool-offline-worker.js', '../src/lib/offline-chrome.js', '../src/lib/asset-url.js')
 ASSETS = {
+    'tidekeep_css': 'games/tidekeep/game.css',
+    'tidekeep_runtime': (
+        'games/shared/navigation.js', 'games/shared/game-storage.mjs', 'games/shared/depth-panorama.mjs',
+        *(p.relative_to(DOCS).as_posix() for p in sorted((DOCS / 'games/tidekeep').glob('*')) if p.is_file())),
     'skyloom_css': 'games/skyloom/game.css',
     'understill_css': 'games/understill/game.css',
     'understill_runtime': (

@@ -1,4 +1,46 @@
 {
+  "/games/tidekeep/": {
+    "layout": "standalone-game",
+    "game_id": "tidekeep",
+    "translation_key": "game-tidekeep",
+    "lang": "en",
+    "permalink": "/games/tidekeep/",
+    "title": "Tidekeep",
+    "description": "Approach an island castle by boat. Cross the causeway and cistern courts, then climb to the high watch. Drag to look and pick a marker to travel.",
+    "image": "/games/tidekeep/poster.webp",
+    "no_ads": true,
+    "immersive": true,
+    "theme_color": "#15262b",
+    "view": "tidekeep",
+    "game_entry": "app.mjs",
+    "game_versioned_imports": [
+      "/games/shared/navigation.js",
+      "/games/shared/game-storage.mjs",
+      "/games/shared/depth-panorama.mjs",
+      "/games/tidekeep/routes.mjs"
+    ]
+  },
+  "/games/tidekeep/zh/": {
+    "layout": "standalone-game",
+    "game_id": "tidekeep",
+    "translation_key": "game-tidekeep",
+    "lang": "zh-CN",
+    "permalink": "/games/tidekeep/zh/",
+    "title": "潮堡",
+    "description": "乘小船驶向海岛，穿过长桥和水庭，登上城堡最高的瞭望塔。拖动环视，选择路标前往下一处。",
+    "image": "/games/tidekeep/poster.webp",
+    "no_ads": true,
+    "immersive": true,
+    "theme_color": "#15262b",
+    "view": "tidekeep",
+    "game_entry": "app.mjs",
+    "game_versioned_imports": [
+      "/games/shared/navigation.js",
+      "/games/shared/game-storage.mjs",
+      "/games/shared/depth-panorama.mjs",
+      "/games/tidekeep/routes.mjs"
+    ]
+  },
   "/games/understill/": {
     "layout": "standalone-game",
     "game_id": "understill",
