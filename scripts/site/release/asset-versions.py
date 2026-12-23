@@ -26,6 +26,13 @@ RADIO = json.loads((DOCS / RADIO_MANIFEST).read_text(encoding='utf-8'))
 OFFLINE_SHELL = ('../src/lib/tool-offline-worker.js', '../src/lib/offline-chrome.js', '../src/lib/asset-url.js')
 ASSETS = {
     'skyloom_css': 'games/skyloom/game.css',
+    'understill_css': 'games/understill/game.css',
+    'understill_runtime': (
+        'games/shared/game-storage.mjs', 'games/shared/navigation.js', 'games/shared/world-hash.mjs',
+        'games/shared/quad-radiosity.mjs', 'games/shared/ray-index.mjs', 'games/shared/diffuse-tail.mjs',
+        'games/shared/room-response.mjs', 'games/understill/transport.mjs', 'games/understill/app.mjs',
+        'games/understill/footing.mjs', 'games/understill/basin.mjs', 'games/understill/sound.mjs',
+        'games/understill/optics.mjs', 'games/understill/light.mjs'),
     'skyloom_runtime': ('games/shared/world-hash.mjs', 'games/shared/game-storage.mjs', 'js/browser-utils.mjs',
                         *(p.relative_to(DOCS).as_posix() for p in sorted((DOCS / 'games/skyloom').glob('*.mjs')))),
     'still_tide_css': 'games/still-tide/game.css',

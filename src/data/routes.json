@@ -1,4 +1,58 @@
 {
+  "/games/understill/": {
+    "layout": "standalone-game",
+    "game_id": "understill",
+    "translation_key": "game-understill",
+    "lang": "en",
+    "permalink": "/games/understill/",
+    "title": "Understill",
+    "description": "Wade through an endless maze of empty baths. Listen to the geometry change around you. Click to hear, move with WASD, and look with the mouse.",
+    "no_ads": true,
+    "immersive": true,
+    "theme_color": "#0b1413",
+    "view": "understill",
+    "game_entry": "app.mjs",
+    "game_versioned_imports": [
+      "/games/shared/navigation.js",
+      "/games/shared/game-storage.mjs",
+      "/games/shared/world-hash.mjs",
+      "/games/shared/ray-index.mjs",
+      "/games/shared/diffuse-tail.mjs",
+      "/games/shared/room-response.mjs",
+      "/games/understill/basin.mjs",
+      "/games/understill/footing.mjs",
+      "/games/understill/optics.mjs",
+      "/games/understill/light.mjs",
+      "/games/understill/sound.mjs"
+    ]
+  },
+  "/games/understill/zh/": {
+    "layout": "standalone-game",
+    "game_id": "understill",
+    "translation_key": "game-understill",
+    "lang": "zh-CN",
+    "permalink": "/games/understill/zh/",
+    "title": "洄昼",
+    "description": "水面上只有自己的脚步声。穿过层层折叠的浴场，听回音在拱券间改变。点击开启声音，WASD 移动，鼠标环视。",
+    "no_ads": true,
+    "immersive": true,
+    "theme_color": "#0b1413",
+    "view": "understill",
+    "game_entry": "app.mjs",
+    "game_versioned_imports": [
+      "/games/shared/navigation.js",
+      "/games/shared/game-storage.mjs",
+      "/games/shared/world-hash.mjs",
+      "/games/shared/ray-index.mjs",
+      "/games/shared/diffuse-tail.mjs",
+      "/games/shared/room-response.mjs",
+      "/games/understill/basin.mjs",
+      "/games/understill/footing.mjs",
+      "/games/understill/optics.mjs",
+      "/games/understill/light.mjs",
+      "/games/understill/sound.mjs"
+    ]
+  },
   "/games/skyloom/": {
     "layout": "standalone-game",
     "game_id": "skyloom",

@@ -1,0 +1,4 @@
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#0b1413;overscroll-behavior:none}
+#understill{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0;user-select:none;opacity:0;transition:opacity .78s ease-in}
+#understill.ready{opacity:1}
+@media (prefers-reduced-motion:reduce){#understill{transition:none}}

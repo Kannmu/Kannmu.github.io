@@ -12,6 +12,7 @@ import yaml
 REPO = Path(__file__).resolve().parents[3]
 # Non-content screens, consent disclosures, private and immersive workspaces.
 AD_FREE = {
+    'games/understill/index.html', 'games/understill/zh/index.html',
     'games/still-tide/index.html', 'games/still-tide/zh/index.html',
     'games/skyloom/index.html', 'games/skyloom/zh/index.html',
     'games/white-vault/index.html', 'games/white-vault/zh/index.html',
