@@ -19,7 +19,8 @@ for name,entry in ledger.items():
     assert len(mesh.polygons)==entry['faces'],name
     assert not any(m.name in ('STONE','WATER','SKY_APERTURE') for m in mesh.materials)
 assert scene.render.engine=='CYCLES'
-assert len(json.loads(scene['survey']))==33
+assert scene.camera.data.type=='PERSP'
+assert len({m['index'] for m in bpy.data.materials})==31
 print(len(counts),'modules,',sum(counts.values()),'instances,',
       sum(v['meshes'] for v in ledger.values()),'input meshes,',
       sum(v['faces'] for v in ledger.values()),'input faces,',

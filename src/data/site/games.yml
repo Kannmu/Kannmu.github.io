@@ -49,12 +49,12 @@ games:
   tags: [3D, castle, island, first-person, exploration, Blender, Cycles, 城堡, 海岛, 漫游]
   copy:
     name: Tidekeep
-    description: Come ashore at an island castle. Find the sunken pools and climb above the copper roofs.
-    access: Drag to look around and follow the markers
+    description: Walk through a silent island castle and explore five interconnected pool halls.
+    access: WASD to walk, mouse to look, or use touch
     zh:
       name: 潮堡
-      description: 渡海登岛，穿过石桥寻找穹顶下的水池，再登上铜顶之上的瞭望塔。
-      access: 拖动环视，点选路标前进
+      description: 在寂静的海岛城堡中自由行走，深入五座相连的水厅。
+      access: WASD 行走，鼠标环视，支持触屏
 - id: understill
   group: exploration
   subgroup: sandbox

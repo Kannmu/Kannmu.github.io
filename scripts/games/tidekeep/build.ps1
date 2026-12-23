@@ -1,4 +1,4 @@
-# Run with PowerShell 7 from the site root. Temporary negatives are kept out of the repo.
+# Run with PowerShell 7 from the site root. All intermediate files stay in the task TEMP.
 param(
     [string]$Blender = 'D:\Software\Blender\blender.exe',
     [string]$Source = 'D:\Data\OneDrive\Projects\white-vault\artifacts\blender_arch'
@@ -10,24 +10,25 @@ $local = Join-Path $root 'games/tidekeep'
 $native = Join-Path $local 'Tidekeep.blend'
 $work = Join-Path $env:TEMP ('tidekeep-' + [guid]::NewGuid())
 $parts = Join-Path $work 'parts'
-$frames = Join-Path $work 'frames'
 $python = @('--python-exit-code','1','-P')
-New-Item -Type Directory -Force -Path $local,$parts,$frames | Out-Null
+New-Item -Type Directory -Force -Path $local,$parts | Out-Null
 Write-Output "Render scratch $work"
 & $Blender -b --factory-startup @python "$PSScriptRoot/extract.py" -- $Source $parts
+python -B "$PSScriptRoot/maps.py" $parts
 & $Blender -b --factory-startup @python "$PSScriptRoot/castle.py" -- $parts $native
 & $Blender -b $native @python "$PSScriptRoot/audit.py" -- $parts
-& $Blender -b $native @python "$PSScriptRoot/render.py" -- $frames 3072 48 poster
-$detail = @('wall','crown','north','sound','moon','lookout','rock','sail','skiff')
-$survey = Get-Content -LiteralPath "$frames/survey.json" -Raw | ConvertFrom-Json -AsHashtable
-$rest = $survey.Keys | Where-Object { $_ -notin $detail }
-& $Blender -b $native @python "$PSScriptRoot/render.py" -- $frames 5120 24 @rest
-& $Blender -b $native @python "$PSScriptRoot/render.py" -- $frames 5120 32 @detail
-python -B "$PSScriptRoot/pack.py" $frames
+& $Blender -b $native @python "$PSScriptRoot/geometry.py" -- $parts
+python -B "$PSScriptRoot/walkable.py" $parts
+python -B "$PSScriptRoot/visibility.py" $parts
+python -B "$PSScriptRoot/atlas.py" $parts
+& $Blender -b $native @python "$PSScriptRoot/bake.py" -- $parts 384
+& $Blender -b $native @python "$PSScriptRoot/render.py" -- $parts 3072 96 poster
+python -B "$PSScriptRoot/pack.py" $parts
+python -B "$PSScriptRoot/sectors.py" $parts
 python -B scripts/site/catalog/covers.py --out $work tidekeep
 Copy-Item -LiteralPath "$work/tidekeep.webp" -Destination src/assets/catalog/tidekeep.webp -Force
 python -B scripts/site/release/asset-versions.py --write
-node --test "$PSScriptRoot/routes.test.mjs"
+node --test "$PSScriptRoot/walk.test.mjs"
 $resolved = (Resolve-Path -LiteralPath $work).Path
 if ((Split-Path $resolved -Parent) -eq (Resolve-Path -LiteralPath $env:TEMP).Path -and
     (Split-Path $resolved -Leaf) -match '^tidekeep-[a-f0-9-]{36}$') {

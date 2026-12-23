@@ -15,8 +15,8 @@ gym_catalog_path: /gyms/catalog.json
 photography_media_origin: https://kannmu-photography.pages.dev
 tool_icon_path: /tools/shared/icons.svg?v=7
 asset_versions:
-  tidekeep_css: '16c01f7fbece'
-  tidekeep_runtime: '127d4f445dd1'
+  tidekeep_css: 'd8ee38b9b411'
+  tidekeep_runtime: '8f298e628078'
   skyloom_css: 'a59e60796ab6'
   understill_css: '85b70e0547dc'
   understill_runtime: '9d942a13576c'

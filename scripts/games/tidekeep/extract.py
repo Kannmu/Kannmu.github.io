@@ -7,6 +7,7 @@ import numpy as np
 
 source, tmp = map(Path, sys.argv[sys.argv.index('--')+1:])
 ledger = {}
+stops = {}
 for directory, prefix in [('kit',''), ('kit_1a','K'), ('spaces',''), ('spaces_2a',''),
                           ('spaces_2b',''), *[(f'world/W0{i}',f'W0{i}') for i in (1,2,3)]]:
     folder = source / directory
@@ -42,12 +43,38 @@ for directory, prefix in [('kit',''), ('kit_1a','K'), ('spaces',''), ('spaces_2a
             sm = np.empty(n,'?')
             mesh.polygons.foreach_get('use_smooth',sm)
             smooth.append(sm)
-            water = ob.material_slots and 'WATER' in ob.material_slots[0].name
-            detail = any(word in name for word in ('trim','mould','cap','drip','lip','nosing','ring','band','surround','abacus','reveal'))
-            floor = any(word in name for word in ('paving','tread','stair','landing','deck','sill','slab','promenade','walkway'))
-            aperture = isinstance(entry,dict) and entry.get('semantic')=='SKY_APERTURE'
-            stop = key=='V01' and isinstance(entry,dict) and entry.get('role')=='removable stop'
-            materials.append(np.full(n, 5 if stop else 4 if aperture else 3 if water else 2 if detail else 1 if floor else 0,'i'))
+            label=name.split('.')[-1].lower()
+            indoor=key in ('V01','V04','V06','V07','V18')
+            def has(words):
+                return any(w in label for w in words.split('|'))
+            semantic=entry.get('semantic') if isinstance(entry,dict) else None
+            if semantic=='WATER' or (ob.material_slots and 'WATER' in ob.material_slots[0].name):
+                mat=3
+            elif semantic=='SKY_APERTURE':
+                mat=18 if indoor else 5
+            elif indoor and entry.get('role')=='removable stop':
+                # Stops occur in the manifest in portal order. Keep the other exits closed.
+                index=stops.get(key,0)
+                stops[key]=index+1
+                mat=19 if index in {'V01':[0,1,2],'V06':[0,1],'V04':[0],
+                                     'V07':[0,1,2],'V18':[0]}[key] else 29
+            elif has('cap|coping|nosing|lip|abacus|trim|collar|reveal|surround|mould|drip|band|ring|handstone|course|bracket'):
+                mat=25 if indoor else 2
+            elif has('shaft|mullion|column|pilaster|respond|pier|plinth'):
+                mat=26 if indoor else 17
+            elif has('paving|tread|stair|landing|deck|sill|flag|promenade|walkway|terrace|approach|incline|passage raft|riser'):
+                mat=(30 if key in ('V07','V04') else 23) if indoor else 1
+            elif has('pool|bed|drain|spill|weir|channel|dado|flume|kerb|seat|submerged|toe'):
+                mat=24
+            elif indoor and (entry.get('role')=='crown' or has('archivolt|vault|pendentive|soffit|lunette|head|rib|tympanum')):
+                mat=27
+            elif indoor:
+                mat=28 if has('mass|wall|bank|jamb|return|parapet|rock|panel|cheek|retaining') else 9
+            elif has('rock|abutment|foundation|bank|raft|stylobate|podium'):
+                mat=6
+            else:
+                mat=0
+            materials.append(np.full(n,mat,'i'))
             v += a
             c += b
         data = [np.concatenate(seq) for seq in (xyz,corners,starts,materials,smooth)]

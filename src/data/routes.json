@@ -6,7 +6,7 @@
     "lang": "en",
     "permalink": "/games/tidekeep/",
     "title": "Tidekeep",
-    "description": "Approach an island castle by boat. Cross the causeway and cistern courts, then climb to the high watch. Drag to look and pick a marker to travel.",
+    "description": "Walk freely through an island castle in first person. Cross the causeway, climb the gatehouse stairs and explore five interconnected pool halls.",
     "image": "/games/tidekeep/poster.webp",
     "no_ads": true,
     "immersive": true,
@@ -16,8 +16,8 @@
     "game_versioned_imports": [
       "/games/shared/navigation.js",
       "/games/shared/game-storage.mjs",
-      "/games/shared/depth-panorama.mjs",
-      "/games/tidekeep/routes.mjs"
+      "/games/shared/layered-floor.mjs",
+      "/games/tidekeep/view.mjs"
     ]
   },
   "/games/tidekeep/zh/": {
@@ -27,7 +27,7 @@
     "lang": "zh-CN",
     "permalink": "/games/tidekeep/zh/",
     "title": "潮堡",
-    "description": "乘小船驶向海岛，穿过长桥和水庭，登上城堡最高的瞭望塔。拖动环视，选择路标前往下一处。",
+    "description": "在海岛城堡里第一人称自由行走。穿过长桥，登上城门石阶，探索五座相连的水厅和北侧露台。",
     "image": "/games/tidekeep/poster.webp",
     "no_ads": true,
     "immersive": true,
@@ -37,8 +37,8 @@
     "game_versioned_imports": [
       "/games/shared/navigation.js",
       "/games/shared/game-storage.mjs",
-      "/games/shared/depth-panorama.mjs",
-      "/games/tidekeep/routes.mjs"
+      "/games/shared/layered-floor.mjs",
+      "/games/tidekeep/view.mjs"
     ]
   },
   "/games/understill/": {
