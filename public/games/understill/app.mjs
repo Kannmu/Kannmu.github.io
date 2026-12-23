@@ -187,6 +187,12 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+function unavailable(error) {
+  console.error(error);
+  if(!room?.gpu){
+    canvas.hidden=true;input.enable(false);worker?.terminate();
+  }
+}
 function start() {
   device=optics(canvas);
   worker=new Worker(new URL('./transport.mjs'+new URL(import.meta.url).search,import.meta.url),{type:'module'});
@@ -200,7 +206,7 @@ function start() {
     }
     nextBake();
   };
-  worker.onerror=event=>{throw new Error(event.message);};
+  worker.onerror=event=>unavailable(event.message);
   room=queue(plan(address));
   if(room.ground(pos[0],pos[2],pos[1],1.76,pos)===undefined) {
     ({address,pos,yaw,pitch}=defaults);height=pos[1];room=queue(plan(address));
@@ -208,4 +214,4 @@ function start() {
   input.enable(true);
   canvas.focus({preventScroll:true});
 }
-start();
+try { start(); } catch(error) { unavailable(error); }
