@@ -1,6 +1,6 @@
 import { diffuseTail } from '../../games/shared/diffuse-tail.mjs';
 import { audioClipCache } from '../shared/audio-clip-cache.mjs';
-import { verifiedBytes } from '../shared/onnx-wasm.mjs';
+import { verifiedBytes } from '../shared/verified-bytes.mjs';
 import samples, { bank } from './samples.mjs';
 
 // The performance and animation consume the same scheduled attack objects.

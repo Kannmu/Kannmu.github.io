@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile, readdir } from 'node:fs/promises';
 import { sha256Hex } from '../../../public/tools/shared/sha256.mjs';
-import { loadOnnxWasm, verifiedBytes, wasmBytes } from '../../../public/tools/shared/onnx-wasm.mjs';
-import { model, createStream, notes, sample } from '../../../public/tools/infinite-radio/stream.mjs';
-import { hashSeedCodePoints, mixUint32 } from '../../../public/games/shared/world-hash.mjs';
+import { verifiedBytes } from '../../../public/tools/shared/verified-bytes.mjs';
+import model from '../../../public/tools/infinite-radio/model.mjs';
+import { unpack, engine, createStream } from '../../../public/tools/infinite-radio/stream.mjs';
 import { sampleFor } from '../../../public/tools/infinite-radio/audio.mjs';
 import instruments from '../../../public/tools/infinite-radio/instruments.mjs';
 import samples, { bank } from '../../../public/tools/infinite-radio/samples.mjs';
@@ -12,16 +12,20 @@ import { keyFor } from '../../../public/tools/infinite-radio/waterfall.mjs';
 import miniatures from '../../../public/tools/infinite-radio/miniatures.mjs';
 
 const assets = new URL('../../../public/tools/infinite-radio/assets/', import.meta.url);
-const parts = model.parts.map(({ file, bytes }) => ({ url: new URL(file, assets), bytes }));
 
-test('only current content-addressed shards ship; wrong length, order and corruption fail before inference', async t => {
-  assert.deepEqual((await readdir(assets)).sort(), model.parts.map(p => p.file).sort());
-  for (const [i, { url, bytes }] of parts.entries()) {
-    const binary = await readFile(url);
-    assert.equal(binary.length, bytes);
-    assert.ok(bytes <= 25 * 1024**2);
-    assert.equal(model.parts[i].file, `jazz-${i}-${(await sha256Hex(binary)).slice(0, 8)}.bin`);
+test('only the current Continuo model and kernel ship, with verified content addresses', async () => {
+  assert.deepEqual((await readdir(assets)).sort(), [model.file, model.wasm.file].sort());
+  for (const [meta, extension] of [[model, 'bin'], [model.wasm, 'wasm']]) {
+    const data = await readFile(new URL(meta.file, assets));
+    assert.equal(data.length, meta.bytes);
+    assert.ok(meta.bytes < 25 * 1024**2);
+    assert.equal(await sha256Hex(data), meta.sha256);
+    assert.equal(meta.file, 'continuo-' + meta.sha256.slice(0,8) + '.' + extension);
   }
+  assert.equal(bank.sha256, model.studio);
+});
+
+test('wrong length, order and corruption fail before inference', async t => {
   const small = [{ url: 'ab', bytes: 2 }, { url: 'cd', bytes: 2 }];
   const meta = { bytes: 4, sha256: await sha256Hex(new TextEncoder().encode('abcd')) };
   t.mock.method(globalThis, 'fetch', async url => new Response(url));
@@ -45,73 +49,47 @@ test('all seven waterfall lanes map MIDI notes to fixed keys or drum surfaces', 
   }
 });
 
-test('export defaults use nucleus sampling, not a relative probability cutoff', () => {
-  const logits = [0, Math.log(.015), Math.log(.01), -10000];
-  assert.equal(sample(logits, undefined, undefined, () => .999), 1);
-  assert.equal(sample(logits, undefined, undefined, () => .999, 1), 2);
-});
-
-test('stable nucleus cutoff favors lower IDs only among ties and preserves sampling order', () => {
-  const logits = [-10000, 0, Math.log(2), 0, 0, -Infinity];
-  // Three equal weights surround the peak. Only the first two ties fit.
-  assert.deepEqual([0, .24, .26, .74, .76, .999].map(u => sample(logits, 1, 0, () => u, .79)),
-    [1, 1, 2, 2, 3, 3]);
-  assert.equal(sample(logits, 1, .6, () => .9), 2);
-  assert.equal(sample(logits, 1, 0, () => .999, 1), 4);
-  assert.throws(() => sample([-10000, -Infinity]), /mass/);
-  assert.throws(() => sample([0, NaN]), /nonfinite/);
-});
-
-test('packaged WASM graph streams past the KV window; fresh sessions replay the same seed', async t => {
+test('Continuo reuses the heap across stations, preserves live state during previews and changes scenes', async t => {
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     assert.equal(options.mode, 'same-origin');
     assert.equal(options.credentials, 'omit');
     return new Response(await readFile(url));
   });
-  let progress = 0;
-  const options = { onBytes: delta => progress += delta };
-  const [ort, graph] = await Promise.all([loadOnnxWasm(options), verifiedBytes(parts, model, 'JAZZ', options)]);
-  assert.equal(progress, wasmBytes + model.bytes);
-  assert.equal(ort.env.wasm.numThreads, 1);
-  const velocities = new Set(Array.from({ length: 24 }, (_, v) => Math.floor((2*v+1)*128/48)));
-  const holds = new Set(Array.from({ length: 48 }, (_, k) =>
-    k < 7 ? k+1 : Math.round(8 * 1500 ** ((k-7)/40))));
-  async function generate(seed, count) {
-    const session = await createStream(ort, graph);
-    assert.equal(session.bytes, 6 * 2 * 2 * 1365 * 64 * 4);
-    delete ort.env.wasm.wasmBinary;
-    const events = [];
-    let word = hashSeedCodePoints(seed), steps = 0;
-    const random = () => {
-      steps++;
-      return mixUint32(word = (word + 0x9e3779b9) >>> 0) / 4294967296;
-    };
-    let tick = 0, tone = -1;
-    try {
-      for await (const event of notes(session, undefined, undefined, random)) {
-        const { seconds, voice, pitch, velocity, duration } = event;
-        const next = Math.round(seconds*200), key = voice*128 + pitch;
-        assert.equal(seconds, next*.005);
-        if (!events.length) assert.equal(seconds, 0);
-        assert.ok(next === tick ? key > tone : next > tick && next-tick <= 1600);
-        assert.ok(Number.isInteger(voice) && instruments[voice]);
-        assert.ok(Number.isInteger(pitch) && pitch >= 0 && pitch < 128);
-        assert.ok(velocities.has(velocity));
-        assert.ok(holds.has(Math.round(duration*200)));
-        assert.ok(sampleFor(event).rate > 0);
-        tick = next;
-        tone = key;
-        events.push(event);
-        if (events.length === count) break;
-      }
-    } finally { await session.close(); }
-    if (count >= 684) assert.ok(steps > 1365 && tick > 0);
-    return events;
-  }
+  let bytes = 0;
+  const load = meta => verifiedBytes(new URL(meta.file, assets), meta, 'Continuo', { onBytes: n => bytes += n });
+  const [binary, wasm] = await Promise.all([load(model), load(model.wasm)]);
+  assert.equal(bytes, model.bytes + model.wasm.bytes);
+  const module = await WebAssembly.compile(wasm);
+  const weights = unpack(binary.buffer);
+  assert.equal(weights.meta.studio, bank.sha256);
+  assert.equal(weights.meta.step, model.step);
+  assert.equal(weights.payload.length, model.payload);
+  assert.throws(() => unpack(binary.buffer.slice(0, model.header)), /length/);
+  const primary = await engine(module, weights);
   const seed = '今夜 🎷 01';
-  const stream = await generate(seed, 684);
-  assert.deepEqual(await generate(seed, 48), stream.slice(0, 48));
-  assert.notDeepEqual(await generate('月光', 48), stream.slice(0, 48));
+  const live = createStream(primary, seed), first = live.scene.id;
+  const opening = stream => Array.from({length: 48}, () => stream.note());
+  const start = opening(live);
+  const preview = createStream(await engine(module, primary), seed);
+  assert.deepEqual(opening(preview), start);
+  assert.deepEqual(opening(preview), opening(live));
+  let last = 0;
+  const begin = performance.now();
+  for (let i = 0; i < 1500; i++) {
+    const event = live.note();
+    const {seconds, voice, pitch, velocity, duration} = event;
+    assert.ok(Number.isFinite(seconds) && seconds >= last);
+    assert.ok(Number.isInteger(voice) && instruments[voice]);
+    assert.ok(Number.isInteger(pitch) && pitch >= 0 && pitch < 128);
+    assert.ok(Number.isInteger(velocity) && velocity >= 1 && velocity <= 127);
+    assert.ok(duration > 0 && duration < 10 && sampleFor(event).rate > 0);
+    last = seconds;
+  }
+  t.diagnostic('Generated 1500 more events in ' + Math.round(performance.now()-begin) + ' ms');
+  assert.notEqual(live.scene.id, first);
+  assert.equal(start[0].seconds, 0);
+  assert.notDeepEqual(opening(createStream(primary, '月光')), start);
+  assert.deepEqual(opening(createStream(primary, seed)), start);
 });
 
 test('one stage registration per voice and indexed MP3 clips with a verified bank', async () => {

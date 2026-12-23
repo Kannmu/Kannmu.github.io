@@ -42,6 +42,9 @@ https://kannmu-github-io.pages.dev/*
 /tools/shared/sha256.mjs
   Cache-Control: no-cache
 
+/tools/shared/verified-bytes.mjs
+  Cache-Control: no-cache
+
 /tools/shared/onnx-wasm.mjs
   Cache-Control: no-cache
 

@@ -175,7 +175,7 @@ def run(browser, base):
     expect(back).to_have_attribute('href', '/tools/')
     expect(back).to_be_in_viewport(ratio=1)
     expect(page.locator('#siteHeader')).to_be_visible()
-    expect(page.locator('.ir-hint')).to_contain_text('34 MB')
+    expect(page.locator('.ir-hint')).to_contain_text('26.2 MB')
     key = page.keyboard.press
     back.focus()
     key('Tab')
@@ -323,8 +323,11 @@ def run(browser, base):
     assert 0 < len(samples) == len(set(samples)) <= 60
     assert page.evaluate('workers === 1')
     assert sum('.wasm' in url.split('?')[0][-5:] for url in requests) == 1
-    chunks = [url for url in requests if '/assets/jazz-' in url]
-    assert len(chunks) == len(set(chunks)) >= 2
+    chunks = [url for url in requests if '/assets/continuo-' in url]
+    assert len(chunks) == len(set(chunks)) == 2
+    assert sum(url.endswith('.bin') for url in chunks) == 1
+    assert sum(url.endswith('.wasm') for url in chunks) == 1
+    assert not any('/runtime/ort/' in url for url in requests)
     key('Escape')
     expect(page.get_by_role('heading', name='Infinite Radio')).to_be_visible()
     page.locator('.tool-guide summary').click()
@@ -340,17 +343,17 @@ def run(browser, base):
     expect(back).to_have_accessible_name('全部工具')
     expect(back).to_have_attribute('href', '/zh/tools/')
     expect(back).to_be_in_viewport(ratio=1)
-    # A corrupt graph must fail closed. Never fall back to scripted music.
-    page.route('**/assets/jazz-0-*.bin', lambda route: route.fulfill(body=b'bad'), times=1)
+    # A corrupt model must fail closed. Never fall back to scripted music.
+    page.route('**/assets/continuo-*.bin', lambda route: route.fulfill(body=b'bad'), times=1)
     play.click()
     page.wait_for_function('workers === 1 && !document.querySelector(".ir-play").hasAttribute("aria-busy")')
     expect(page.locator('.ir-error')).to_contain_text('重试')
     expect(bar).to_be_hidden()
     assert page.evaluate('!attacks.flat().length')
-    # Hold one real shard, then the real sample bank. The player must not
+    # Hold the model, then a recording range. The player must not
     # claim to be ready while either download or the opening buffer is pending.
-    shard, bank = [], []
-    page.route('**/assets/jazz-0-*.bin', lambda route: shard.append(route), times=1)
+    model, bank = [], []
+    page.route('**/assets/continuo-*.bin', lambda route: model.append(route), times=1)
     page.route('**/recordings/*.bin', lambda route: bank.append(route), times=1)
     bar.evaluate('''bar => {
       window.readings = [];
@@ -359,27 +362,26 @@ def run(browser, base):
     play.click()
     expect(bar).to_have_accessible_name('正在加载模型')
     expect(bar).to_be_in_viewport(ratio=1)
-    page.wait_for_function('readings.at(-1) > 20')
+    expect(page.locator('.ir-bytes')).to_contain_text('/ 26.2 MB')
     assert bar.evaluate('b => b.value < 85 && b.parentElement.innerText.includes(b.value + "%")')
     expect(back).to_be_in_viewport(ratio=1)
-    expect(page.locator('.ir-bytes')).to_contain_text('/ 34.0 MB')
     page.set_viewport_size({'width': 740, 'height': 320})
     assert page.evaluate('''() => document.querySelector('.ir-loading').getBoundingClientRect().bottom <
       document.querySelector('.site-header__inner').getBoundingClientRect().top''')
     page.set_viewport_size({'width': 390, 'height': 844})
-    shard[0].continue_()
+    model[0].continue_()
     expect(bar).to_have_accessible_name('正在准备乐器', timeout=20000)
     # Even with the bank stalled we can finish generating the first four seconds.
     expect(bar).to_have_attribute('value', '95', timeout=20000)
     assert page.evaluate('takes.at(-1).at(-1).seconds >= 4 && !attacks.flat().length')
-    # Fail one actual sample request. Keep the verified graph and other
+    # Fail one actual sample request. Keep the verified model and other
     # instrument ranges on retry, including when a batch is still in flight.
     missing = bank[0].request.url
     bank[0].abort()
     expect(page.locator('.ir-error')).to_contain_text('重试')
     expect(bar).to_be_hidden()
     assert page.evaluate('!attacks.flat().length')
-    downloads = len([url for url in requests if '/assets/jazz-' in url or '.wasm' in url])
+    downloads = len([url for url in requests if '/assets/continuo-' in url or '.wasm' in url])
     play.click()
     expect(play).to_have_accessible_name('暂停', timeout=20000)
     expect(bar).to_be_hidden()
@@ -388,7 +390,7 @@ def run(browser, base):
     assert readings[:split] == sorted(readings[:split]) and readings[0] == 0
     assert readings[split:] == sorted(readings[split:]) and readings[-1] == 100
     assert page.evaluate('workers === 2')
-    assert len([url for url in requests if '/assets/jazz-' in url or '.wasm' in url]) == downloads
+    assert len([url for url in requests if '/assets/continuo-' in url or '.wasm' in url]) == downloads
     assert requests.count(missing) >= 2
     expect(page.locator('#ir-phase')).to_have_text('正在生成音乐')
     page.wait_for_function('peak() > .005')
@@ -434,7 +436,7 @@ def run(browser, base):
     page.wait_for_url('**/zh/tools/')
     assert not errors, errors
     page.close()
-    print('Passed ONNX/WASM, live audio, stage, timed waterfall, dock, seed replay, keyboard, mobile, retry and navigation.')
+    print('Passed Continuo/WASM, live audio, stage, timed waterfall, dock, seed replay, keyboard, mobile, retry and navigation.')
 
 
 if __name__ == '__main__':

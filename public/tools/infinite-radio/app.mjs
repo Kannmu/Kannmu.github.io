@@ -11,7 +11,7 @@ function previewTool(source) {
   const number = { type: 'number' }, integer = { type: 'integer' };
   registerWebMCP({
     name: 'infinite_radio_preview',
-    description: 'Generate opening notes with the local JAZZ model. Loads model assets on first use. Does not play audio or change the station.',
+    description: 'Generate opening notes with the local Continuo model. Loads model assets on first use. Does not play audio or change the station.',
     inputSchema: schema({ seed: { type: 'string', minLength: 1, maxLength: 64 },
       limit: { type: 'integer', minimum: 1, maximum: 64 } }, ['seed']),
     outputSchema: schema({ events: { type: 'array', maxItems: 64, items: schema({
@@ -30,7 +30,7 @@ export function mount({ root, lang, icon }) {
     volume: '音量', done: '确定', close: '关闭', menu: '显示站点导航', focus: '收起站点导航', back: '回到乐队',
     waterfall: '音符瀑布', stage: '乐器舞台',
     players: ['架子鼓', '低音提琴', '爵士吉他', '三角钢琴', '电钢琴', '大提琴', '中音萨克斯'],
-    hint: '首次加载约 34 MB，乐器按需加载', starting: '正在启动模型',
+    hint: '首次加载约 26.2 MB，乐器按需加载', starting: '正在启动模型',
     loading: '正在加载模型', preparing: '正在准备乐器', generating: '正在生成音乐',
     error: '无法开始演奏，请检查网络和音频权限，再按播放重试。',
     unsupported: '请用支持 WebAssembly SIMD 和 Web Audio 的浏览器，通过 HTTPS 打开。',
@@ -39,7 +39,7 @@ export function mount({ root, lang, icon }) {
     volume: 'Volume', done: 'Done', close: 'Close', menu: 'Show site navigation', focus: 'Hide site navigation', back: 'Back to the band',
     waterfall: 'Note waterfall', stage: 'Instrument stage',
     players: ['Drum kit', 'Double bass', 'Jazz guitar', 'Grand piano', 'Electric piano', 'Cello', 'Alto saxophone'],
-    hint: 'About 34 MB plus instruments on demand', starting: 'Starting model',
+    hint: 'About 26.2 MB plus instruments on demand', starting: 'Starting model',
     loading: 'Loading model', preparing: 'Preparing instruments', generating: 'Generating music',
     error: 'Check the connection and audio permissions, then press Play to try again.',
     unsupported: 'Open over HTTPS in a browser with WebAssembly SIMD and Web Audio.',
@@ -161,7 +161,7 @@ export function mount({ root, lang, icon }) {
     console.error('Infinite Radio:', reason);
     loading.hidden = true;
     // The source resets its own failed Worker. A failed instrument or
-    // audio context can retry without discarding a healthy loaded graph.
+    // audio context can retry without discarding a healthy loaded model.
     radio?.close();
     radio = undefined;
     toggle(false);

@@ -49,7 +49,7 @@ asset_versions:
   localized_app_css: '5693906cb6da'
   tool_header_css: '4f7062ceadbf'
   caupa_runtime: '1126092d9422'
-  infinite_radio_runtime: 'c8f853fee822'
+  infinite_radio_runtime: '6930a34ce40a'
   tool_boot_js: '367e31d670b0'
   stash_runtime: '2561c5378429'
   text_file_merger_runtime: '2e8743621aa6'

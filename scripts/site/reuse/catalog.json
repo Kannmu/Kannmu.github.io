@@ -1119,12 +1119,12 @@
   {
     "id": "onnx-wasm",
     "kind": "browser",
-    "summary": "同源单线程 ONNX Runtime Web 加载，按长度流式拼装模型并校验整图 SHA-256。",
-    "keywords": ["ONNX", "WASM", "inference", "模型", "推理", "分片"],
+    "summary": "同源单线程 ONNX Runtime Web 加载。",
+    "keywords": ["ONNX", "WASM", "inference", "模型", "推理"],
     "source": ["public/tools/shared/onnx-wasm.mjs"],
-    "usage": "按 Worker 缓存 loadOnnxWasm(options)；verifiedBytes(url 或 [{url,bytes}], {bytes,sha256}, label, options) 校验文件。可选 timeout、cache、onBytes(增量)。调用者约束清单、创建和释放会话；原版运行库 URL 与许可仍在 kannmu-culling/runtime/ort/。",
-    "examples": ["public/tools/infinite-radio/worker.mjs", "public/tools/kannmu-culling/model.mjs"],
-    "tests": ["scripts/tools/infinite-radio/radio.test.mjs", "scripts/tools/kannmu-culling/kannmu-culling.test.mjs"]
+    "usage": "按 Worker 缓存 loadOnnxWasm(options)。调用者创建和释放会话。原版运行库 URL 与许可位于 kannmu-culling/runtime/ort/。",
+    "examples": ["public/tools/kannmu-culling/model.mjs"],
+    "tests": ["scripts/tools/kannmu-culling/kannmu-culling.test.mjs"]
   },
   {
     "id": "orbit-camera",
@@ -1352,7 +1352,7 @@
       "public/tools/livecrop/auto-critic.mjs",
       "public/tools/livecrop/engine.mjs",
       "public/tools/livecrop/quad-model.mjs",
-      "public/tools/shared/onnx-wasm.mjs"
+      "public/tools/shared/verified-bytes.mjs"
     ],
     "tests": [
       "scripts/site/reuse/sha256.test.mjs",
@@ -1823,6 +1823,16 @@
     "tests": [
       "scripts/site/reuse/stash-transforms.test.mjs"
     ]
+  },
+  {
+    "id": "verified-bytes",
+    "kind": "browser",
+    "summary": "同源二进制文件与分片流式拼装，核对完整长度和 SHA-256。",
+    "keywords": ["WASM", "inference", "模型", "校验", "分片", "下载", "verifiedBytes"],
+    "source": ["public/tools/shared/verified-bytes.mjs"],
+    "usage": "verifiedBytes(url 或 [{url,bytes}], {bytes,sha256}, label, options) 校验文件并返回 Uint8Array。可选 timeout、cache、onBytes(增量)。调用者负责清单与尺寸上限。",
+    "examples": ["public/tools/infinite-radio/worker.mjs", "public/tools/infinite-radio/audio.mjs", "public/tools/shared/onnx-wasm.mjs"],
+    "tests": ["scripts/tools/infinite-radio/radio.test.mjs", "scripts/tools/kannmu-culling/kannmu-culling.test.mjs"]
   },
   {
     "id": "webm-duration",

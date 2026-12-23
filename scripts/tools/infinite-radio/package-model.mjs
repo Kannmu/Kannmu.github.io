@@ -1,81 +1,62 @@
-// Publish one matched ONNX/decoder pair. No training code or Node verifier in the browser.
+// Import the matched Continuo export. The site owns its transport and the
+// sample loader so the upstream monolithic recording bank never ships.
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/promises';
+import { readFile, readdir, unlink, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { bank } from '../../../public/tools/infinite-radio/samples.mjs';
 
 const dir = process.argv[2];
-if (!dir) throw Error('Usage: node package-model.mjs <JAZZ/export>');
+if (!dir) throw Error('Usage: node package-model.mjs <Continuo/public/tools/infinite-radio>');
 const dest = new URL('../../../public/tools/infinite-radio/', import.meta.url);
 const assets = new URL('assets/', dest);
-const sha = data => createHash('sha256').update(data).digest('hex');
-const graph = await readFile(resolve(dir, 'model.onnx'));
-const stream = await readFile(resolve(dir, 'stream.mjs'), 'utf8');
-const sums = await readFile(resolve(dir, 'SHA256SUMS'), 'utf8');
-const sha256 = sha(graph);
-if (!graph.length || !sums.split(/\r?\n/).some(line => line.trim() === `${sha256}  model.onnx`)) {
-  throw Error('model.onnx does not match SHA256SUMS');
-}
-const [decoder, verifier] = stream.split('// Standalone Node verifier:');
-if (!verifier || !decoder.includes('export async function createStream(') || !decoder.includes('export async function* notes(')) {
-  throw Error('Decoder contract changed. Inspect the new export before packaging.');
-}
-
-// Only specialize the audited decoder. Keep the export's protocol, masks,
-// defaults, floating-point accumulation order and random draws intact.
-const original = decoder.trimEnd().replaceAll('\r\n', '\n');
-if (sha(original) !== 'da40090dd453d39f16005692829b2648da0ac641aa3faff1744125afb2428743') {
-  throw Error('Review sampling and session reuse against the new decoder first.');
-}
-const browser = original
-  .replace('for (const x of logits) peak = Math.max(peak, x);',
-    'for (let i = 0; i < logits.length; i++) peak = Math.max(peak, logits[i]);')
-  .replace(/  let mass = 0;[\s\S]*?(?=  let u = random)/, `  const sorted = topP < 1 ? new Float64Array(logits.length) : null;
-  let mass = 0, count = 0;
-  for (let i = 0; i < logits.length; i++) {
-    if (logits[i] <= -9999) continue;
-    const p = Math.exp((logits[i] - peak) / temperature);
-    if (p < minP || !p) continue;
-    mass += (weights[i] = p);
-    if (sorted) sorted[count++] = p;
+const read = file => readFile(resolve(dir, file));
+const source = async file => (await read(file)).toString().replaceAll('\r\n', '\n').trimEnd();
+const [bin, wasm, manifest, engine, stream] = await Promise.all([
+  read('continuo.bin'), read('continuo.wasm'), source('model.mjs'), source('engine.mjs'), source('stream.mjs'),
+]);
+const model = JSON.parse(manifest.replace(/^export default /, '').replace(/;$/, ''));
+function verify(data, meta, suffix) {
+  const sha = createHash('sha256').update(data).digest('hex');
+  if (data.length !== meta.bytes || sha !== meta.sha256 || data.length >= 25 * 1024**2) {
+    throw Error('Invalid Continuo ' + suffix);
   }
-  if (sorted && count) {
-    // Sort only positive weights natively. Restore stable ID order at
-    // the cutoff, including ties that straddle the nucleus boundary.
-    sorted.subarray(0, count).sort();
-    const limit = topP * mass;
-    mass = 0;
-    let cutoff, ties = 0;
-    while (count && mass < limit) {
-      const weight = sorted[--count];
-      ties = weight === cutoff ? ties + 1 : 1;
-      cutoff = weight;
-      mass += weight;
-    }
-    for (let i = 0; i < weights.length; i++) {
-      if (weights[i] < cutoff || (weights[i] === cutoff && ties-- <= 0)) weights[i] = 0;
-    }
-  }
-`)
-  .replace('  const memory =', `  return { ...createState(ort, session), close: () => session.release() };
+  meta.file = 'continuo-' + sha.slice(0, 8) + '.' + suffix;
+}
+verify(bin, model, 'bin');
+verify(wasm, model.wasm, 'wasm');
+const header = JSON.parse(bin.toString('utf8', 16, 16 + bin.readUInt32LE(8)));
+if (bin.toString('ascii', 0, 4) !== 'CNO1' || header.step !== model.step ||
+    header.studio !== bank.sha256 || model.studio !== bank.sha256 ||
+    bin.readUInt32LE(4) !== model.header || bin.readUInt32LE(12) !== model.payload ||
+    model.header + model.payload !== bin.length || !WebAssembly.validate(wasm)) {
+  throw Error('Incompatible Continuo export or sample bank');
 }
 
-// The graph has no mutable musical state. Each iterator owns its KV cache.
-export function createState(ort, session) {
-  const memory =`)
-  .replace('memory.byteLength, close: () => session.release()', 'memory.byteLength');
-
-// Cloudflare accepts at most 25 MiB per asset. Preserve every byte of the graph.
-await mkdir(assets, { recursive: true });
-const parts = [], size = 16 * 1024 * 1024;
-for (let offset = 0; offset < graph.length; offset += size) {
-  const chunk = graph.subarray(offset, offset + size);
-  const file = `jazz-${parts.length}-${sha(chunk).slice(0, 8)}.bin`;
-  await writeFile(new URL(file, assets), chunk);
-  parts.push({ file, bytes: chunk.length });
+// Combine the paired modules so a cached Worker cannot mix decoder revisions.
+// Expose the resident weights for independent previews, and allow a fresh
+// musical stream to reuse the reset live heap without copying weights again.
+function replaceOnce(text, before, after) {
+  if (text.split(before).length !== 2) throw Error('Review Continuo export changes: ' + before);
+  return text.replace(before, after);
 }
-const model = JSON.stringify({ bytes: graph.length, sha256, parts }, null, 2);
-await writeFile(new URL('stream.mjs', dest), `// Generated by scripts/tools/infinite-radio/package-model.mjs\nexport const model = ${model};\n\n${browser}\n`);
+const runtime = replaceOnce(engine, 'meta, memory: heap.byteLength, output,',
+  'meta, memory: heap.byteLength, output, payload: new Uint8Array(heap, e.payload(), payload.length),');
+let decoder = replaceOnce(stream, "import { engine, ticks, duration } from './engine.mjs';", runtime);
+decoder = replaceOnce(decoder, "import samples from './samples.mjs';",
+  "const { default: samples, bank } = await import('./samples.mjs' + new URL(import.meta.url).search);\nexport { bank };");
+decoder = replaceOnce(decoder, `export async function createStream(module, model, seed, capacity=1280) {
+  const net=await engine(module,model,capacity),{meta,output:z}=net;`, `export function createStream(net, seed) {
+  net.reset();
+  const {meta,output:z}=net;`);
+
+const banner = '// Generated by scripts/tools/infinite-radio/package-model.mjs\n';
+await writeFile(new URL(model.file, assets), bin);
+await writeFile(new URL(model.wasm.file, assets), wasm);
+await writeFile(new URL('model.mjs', dest), banner + 'export default ' + JSON.stringify(model, null, 2) + ';\n');
+await writeFile(new URL('stream.mjs', dest), banner + decoder + '\n');
 for (const file of await readdir(assets)) {
-  if (/^jazz-\d+-[a-f0-9]{8}\.bin$/.test(file) && !parts.some(p => p.file === file)) await unlink(new URL(file, assets));
+  if (/\.(bin|wasm)$/.test(file) && file !== model.file && file !== model.wasm.file) {
+    await unlink(new URL(file, assets));
+  }
 }
-console.log(model, 'stream.mjs (original):', sha(stream));
+console.log(model);
