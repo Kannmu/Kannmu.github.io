@@ -14,14 +14,11 @@ export default function tidekeep(context) {
       <img id="backdrop" src="${poster}" alt="" fetchpriority="high">
       <canvas id="island" tabindex="-1" aria-label="${page.title}" aria-describedby="controls"></canvas>
       <div id="hud" hidden>
-        <div id="bearing"><span id="needle">${icon('compass')}</span><span id="where"></span></div>
         <div id="tools">
-          <button id="hide" type="button" aria-pressed="false" aria-label="${t('Hide route markers','隐藏路标')}">${icon('focus')}</button>
+          <button id="sprint" type="button" aria-pressed="false" hidden>${t('Run','疾走')}</button>
           <button id="pause" type="button" aria-label="${t('Pause','暂停')}">${icon('pause')}</button>
         </div>
-        <div id="markers"></div>
         <div id="stick"><span></span></div>
-        <button type="button" id="turn" hidden>${icon('compass')} ${t('Face the next path','转向路标')}</button>
       </div>
       <section id="menu" aria-labelledby="title">
         <nav class="site-header">
@@ -30,20 +27,14 @@ export default function tidekeep(context) {
         </nav>
         <div id="panel">
           <h1 id="title">${page.title}</h1>
-          <p id="intro">${t('Cross the sea bridge. Find the pool beneath the dome.','渡过海桥，寻找穹顶下的水池。')}</p>
+          <p id="intro">${t('Cross the causeway. Follow the light into the flooded halls.','走过长桥，循着天光深入城堡的水厅。')}</p>
           <div id="choices">
-            <button id="enter" type="button">${icon('play')}<span>${t('Set sail','启航')}</span></button>
-            <button id="log" type="button" hidden>${icon('map')}<span></span></button>
+            <button id="enter" type="button">${icon('play')}<span>${t('Enter the island','登岛探索')}</span></button>
           </div>
-          <p id="controls">${t('Look around by dragging on the right or using IJKL. Tap a marker or press WASD to travel. Esc pauses the game.','在右侧拖动或按 IJKL 环视。点选路标或按 WASD 移至下一处，Esc 暂停。')}</p>
+          <p id="controls">${t('Walk with WASD, run with Shift. Look with the mouse or IJKL. Press Esc to pause. On touchscreens, drag the left side to walk and the right to look.','WASD 行走，Shift 疾走，鼠标或 IJKL 环视，Esc 暂停。触屏左侧滑动行走，右侧拖动环视。')}</p>
           <noscript>${t('Enable JavaScript and WebGL 2 for this first-person island walk.','启用 JavaScript 和 WebGL 2 即可第一人称探索岛堡。')}</noscript>
         </div>
       </section>
-      <dialog id="journal" aria-labelledby="journal-title">
-        <div><h2 id="journal-title">${t('Visited places','足迹')}</h2>
-        <button id="close" type="button" aria-label="${t('Close','关闭')}">${icon('x')}</button></div>
-        <div id="stops"></div>
-      </dialog>
       <p id="status" role="status" hidden></p>
     </main>`;
 }

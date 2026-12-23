@@ -27,7 +27,7 @@ OFFLINE_SHELL = ('../src/lib/tool-offline-worker.js', '../src/lib/offline-chrome
 ASSETS = {
     'tidekeep_css': 'games/tidekeep/game.css',
     'tidekeep_runtime': (
-        'games/shared/navigation.js', 'games/shared/game-storage.mjs', 'games/shared/depth-panorama.mjs',
+        'games/shared/navigation.js', 'games/shared/game-storage.mjs', 'games/shared/layered-floor.mjs',
         *(p.relative_to(DOCS).as_posix() for p in sorted((DOCS / 'games/tidekeep').glob('*')) if p.is_file())),
     'skyloom_css': 'games/skyloom/game.css',
     'understill_css': 'games/understill/game.css',

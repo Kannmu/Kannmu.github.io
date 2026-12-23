@@ -1,4 +1,4 @@
-"""Assemble the editable island and the player-height camera survey in Blender."""
+"""Assemble the editable island and connect its five interior halls in Blender."""
 import bpy, sys, json, random
 from math import sin, cos, pi, tau, radians
 from pathlib import Path
@@ -14,13 +14,12 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.preferences.filepaths.save_version=0
 scene=bpy.context.scene
 scene.name='Tidekeep'
-materials=surfaces.build()
+materials=surfaces.build(root)
 surfaces.daylight(scene)
 random.seed(5841)
 rand=random.uniform
 cache={}
 used={}
-views={}
 H=12.84
 
 def zone(name):
@@ -49,8 +48,7 @@ def module(key,x,y,z,a=0,s=1):
         mesh.loops.foreach_set('vertex_index',i)
         mesh.polygons.add(len(j))
         mesh.polygons.foreach_set('loop_start',j)
-        skylight=materials[18] if key in ('V01','V04','V06','V07','V18') else materials[5]
-        for mat in [*materials[:4],skylight,materials[19]]: mesh.materials.append(mat)
+        for mat in materials:mesh.materials.append(mat)
         mesh.polygons.foreach_set('material_index',m)
         mesh.polygons.foreach_set('use_smooth',sm)
         mesh.update(calc_edges=True)
@@ -102,21 +100,11 @@ def roundel(x,y,z,r,h,m=0,top=None,n=32):
     solid([(x+q*cos(i*tau/n),y+q*sin(i*tau/n),k) for k,q in ((z,r),(z+h,top)) for i in range(n)],
         [tuple(reversed(range(n))),tuple(range(n,n*2))]+[(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)],m)
 
-def flag(x,y,z,w):
-    roundel(x,y,z,.018*w,2.2*w,8,n=10)
-    for j in range(48):
-        def point(k,h):
-            u=k/48
-            return (x+w*1.54*u,y+.148*w*sin(u*9),z+w*(2-.37*u+.115*sin(u*10)-h*(.67-.56*u)))
-        for lo,hi,m in [(0,.7,9),(.7,.81,8),(.81,1,9)]:
-            face([point(j,lo),point(j+1,lo),point(j+1,hi),point(j,hi)],m)
-
 def spire(x,y,z,r,h):
     for a,b,u,v in [(1.07,.93,0,.058),(.93,.68,.058,.22),(.68,.35,.22,.53),(.35,.12,.53,.85),(.12,.038,.85,1)]:
         roundel(x,y,z+h*u,r*a,h*(v-u),5,r*b,48)
         roundel(x,y,z+h*u,r*a+.023,h*.008,8 if u in (0,.85) else 5,n=48)
     roundel(x,y,z+h,r*.061,r*.2,8,.048,16)
-    if h>=12: flag(x,y,z+h,r*.51)
 
 def window(x,y,z,a,r,w,h):
     # Radial position on a tower. The depth of each reveal reads even at a grazing angle.
@@ -154,7 +142,7 @@ def tower(x,y,z,r,h,roof=0,m=4,levels=2):
             box(x+cos(a)*v,y+sin(a)*v,p+u,w,d,k,mat,a+pi/2)
     if roof:
         roundel(x,y,p,r*.83,r*.49,0,n=48)
-        spire(x,y,p+r*.49,r*.91,roof)
+        spire(x,y,p+r*.49,r*.91,roof*.45)
 
 def parapet(x,y,z,length,a=0):
     def segment(u,level,w,d,h,m):
@@ -181,9 +169,6 @@ def lamp(x,y,z):
     roundel(x,y,z+2.3,.059,.11,8,.019,12)
     roundel(x,y,z+2,.25,.31,5,.045,8)
 
-def view(key,x,y,z,yaw=0,pitch=7,exposure=0):
-    views[key]=dict(eye=[round(t,4) for t in (x,y,z+1.64)],yaw=yaw,pitch=pitch,ev=exposure)
-
 zone('01 • Tidal approach')
 platform(0,-97,6,12,10,6)
 for i in range(3):
@@ -195,9 +180,10 @@ for s in [-1,1]:
         lamp(2.39*s,y,6)
     module('56B',s*5.75,-96,6,90)
     module('56C',s*3,-101.65,6)
-    flag(s*5.24,-93.8,6,1.39)
     box(s*3.53,-92,6,2.2,.59,.98,4)
     box(s*3.53,-92,6.98,2.33,.67,.14,2)
+for i in range(4):
+    box(0,-92+i*13.36,5.76,3.6,.44,.251,2)
 platform(0,-43.9,6,46,15.64)
 module('28C',0,-47.75,6)
 for s in [-1,1]:
@@ -215,7 +201,6 @@ for s in [-1,1]:
 for z,w,h,m in [(19.85,12,.44,2),(20.29,12,1.36,4),(21.65,12.65,.38,2)]:
     box(0,-46.18,z,w,3.28,h,m)
 parapet(0,-47.33,22.03,11.5)
-flag(0,-46,22,3)
 module('01C',0,-38.9,6,90)
 platform(0,-37.53,6,8,3.8)
 for s in [-1,1]:
@@ -228,14 +213,6 @@ for s in [-1,1]:
     box(s*6.15,-29.61,19.3,2.63,15.9,.42,2)
     parapet(s*6.15,-29.61,19.72,15.55,pi/2)
     module('26C',s*14.86,-23,6)
-view('quay',.18,-97.25,6,0,13)
-view('harbor',-2.34,-99.48,6,10,11)
-view('crossing',0,-88.17,6,0,12)
-view('bridge',0,-77,6,0,16)
-view('tide',-.36,-59.2,6,0,18)
-view('gate',0,-49.7,6,0,8)
-view('steps',0,-40.9,6,0,21)
-view('rise',0,-31.6,10.32,0,20)
 flush('Barbican, causeway and harbour',.024)
 
 zone('02 • The court of the winds')
@@ -278,16 +255,46 @@ for s in [-1,1]:
         roundel(x,-16.77,H,1.14,.55,4,n=24)
         roundel(x,-16.77,H+.55,1.24,.12,2,n=24)
 module('V01',0,34.95,H)
-module('V07',47.6,36.7,H+1.218)
-module('V04',-48,35.4,H,135)
-module('V18',54.6,88,H+5,-90)
-module('V06',-52,87,H+7)
-for x,y,w,d,z in [(0,35.75,27,55,H),(-46,36,45,56,H),(48,34.8,42,53,H+1.2),(-52,87,57,48,H+6.98),(54,88,61,54,H+4.98)]:
+module('V06',-58.5,34.95,H+2.64)
+module('V04',-58.5,85.5,H+4.72,-135)
+module('V07',-5.18688,95,H+5.508)
+module('V18',57.25,94.255,H+7.738,180)
+for x,y,w,d,z in [(0,35.75,27,55,H),(-56,36,47,50,H+2.64),(-58,85,52,46,H+4.72),
+                  (-4,95,34,55,H+5.508),(56,94,59,50,H+7.738)]:
     box(x,y,-4,w,d,z-2.95,6)
+
+# Each bridge starts at the plane of the open arch. The adjoining passages
+# retain their own thresholds, so recess the connecting deck a few millimetres.
+def link(x,y,z,length,angle=0):
+    def block(u,v,h,w,d,t,mat):
+        box(x+u*cos(angle)-v*sin(angle),y+u*sin(angle)+v*cos(angle),z+h,w,d,t,mat,angle)
+    mid=length*.5
+    block(0,mid,-.416,4.1,length+.24,.41,23)
+    block(0,mid,3.78,4.2,length,.4,27)
+    for side in (-1,1):
+        block(1.78*side,mid,-.14,.43,length,4,28)
+        block(1.54*side,mid,.02,.092,length,.38,24)
+        block(1.54*side,mid,1.42,.075,length,.098,25)
+        block(1.54*side,mid,3.28,.09,length,.34,25)
+        for j in range(1,int(length/1.4)):
+            block(1.509*side,1.4*j,1.7,.05,.065,1.51,8)
+    block(0,mid,3.64,.31,length*.78,.08,16)
+    block(0,mid,3.71,.45,length*.87,.1,29)
+link(0,9.1,H,1.04)
+link(-28.29272,34.95,H+2.64,5.16728,pi/2)
+link(-58.5,57.75,H+4.72,5.45)
+link(-5.18688,62.28,H+4.29,5.2)
+link(18.36,94.255,H+7.738,8.64,-pi/2)
+platform(3.603,129.1,H+9.622,18,12.9)
+for s in (-1,1):
+    parapet(3.603+s*8.75,129.1,H+9.622,12.9,pi/2)
+    parapet(3.603+s*5.38,122.99,H+9.622,6.84)
+    lamp(3.603+s*7.6,134,H+9.622)
+parapet(3.603,135.31,H+9.622,18)
 for x,y,z,watt in [(0,13.8,H+3.1,130),(-1.46,20.5,H+3,95),(1.46,20.5,H+3,95),
-                     (47.6,21.7,H+4.3,140),(-6.72,37,H+3.3,130),(6.72,37,H+3.3,130)]:
+                     (-5.18,71,H+7.3,140),(-6.72,37,H+3.3,130),(6.72,37,H+3.3,130)]:
     light=bpy.data.lights.new('Lantern','POINT')
-    light.color=(1,.46,.162)
+    light.color=(1,.84,.62)
     light.shadow_soft_size=.38
     light.energy=watt
     obj('Alcove lantern',light,(x,y,z))
@@ -295,24 +302,6 @@ for x,y,z,watt in [(0,13.8,H+3.1,130),(-1.46,20.5,H+3,95),(1.46,20.5,H+3,95),
     roundel(x,y,z+.19,.162,.12,8,.045,12)
     roundel(x,y,z-.29,.055,.1,8,.16,12)
     roundel(x,y,z+.29,.014,2.5,8,n=6)
-view('court',0,-18,H,0,14,.24)
-view('basin',-6.93,-12.61,H,29,9,.35)
-view('east',8.39,-7.59,H,-64,9)
-view('gallery',-18.64,-12.38,H,32,12,.3)
-view('west',-18.72,-2.85,H,72,11,.2)
-view('portal',-.74,3.31,H,0,6,.32)
-view('threshold',0,13.5,H,0,9,1.25)
-view('oculus',0,23.24,H,0,10,1.45)
-view('balcony',-4.75,30.67,H,52,-8,1.3)
-view('lantern',0,40.35,H+.48,194,-2,1.35)
-view('moon',47.6,21.2,H+.522,0,6,1.5)
-view('ribs',-59.455,35.4,H,90,5,1.5)
-view('mirror',49.48,83.36,H+10.17,19,0,.72)
-view('spring',-42.24,79.01,H+7,-51,4,1.55)
-view('wall',-14.045,-9.36,29.91,86,-12)
-view('lookout',9.1,-42.73,24,-22,7)
-view('rock',-17.12,-49.53,6,158,1)
-view('grove',10.38,-31.3,6,-31,10,.39)
 flush('Cistern and loggias',.026)
 
 
@@ -323,6 +312,7 @@ for s in [-1,1]:
                                 (70,2,5.9,19,0),(35,5,4.25,45,19),(59,5,5,32,0),
                                 (18,20,5,49,13),(27,43,4.5,47,22),(77,39,6.1,29,12),
                                 (30,59,5,58,19),(80,61,4,30,0),(89,90,5.4,38,18)]):
+        if (s<0 and j in (7,8,9,10,11)) or (s>0 and j==11):continue
         tower(s*x,y,-2,r,h+rand(-3,5),top,17 if j%3==1 else 4)
     for j in range(4):
         x,y=(30+j*11)*s,-20.2+j*4.8
@@ -338,28 +328,23 @@ for s in [-1,1]:
     module('K12B',s*47.1,-3,24.62)
     for j in range(2):
         module('21A',s*49.3,1.4,17+j*5.22)
-    tower(s*9.4,59,10,5.5,44,21,0,3)
-    tower(s*15.86,76,-2,6.06,65,17)
+    tower(s*13.2,59,10,4.5,44,21,0,3)
+    if s>0:tower(17.86,76,-2,5.3,65,17)
     module('29B',s*15,17.7,H+10,90)
     module('19B',s*16,31.55,H+15,90)
     module('57B',s*19,53,25)
     parapet(s*21,37,28,37,pi/2)
-tower(0,72,-2,11.5,76,30,0,5)
+tower(45,47,-2,11.5,76,22,0,5)
 for j in range(7):
     a=tau*j/7
-    tower(11.3*cos(a),72+11.3*sin(a),36,2.18,36+5*sin(2*a),10,0)
-module('60B',0,61.1,H+4.29)
-platform(0,64.5,H+4.26,22,5.75)
-module('39C',0,83.5,43)
-module('39B',35.4,97.38,29,.0,.49)
-tower(-37,56,-1,6.3,54,0)
-view('crown',-35.016,50.55,53,160,-12)
-tower(1,114,0,7,61,0,0,3)
-view('north',2.02,120.46,61,9,-26)
-tower(1,197,-2,5.5,40,0)
-view('sound',1.974,192.104,38,169,6)
-view('pier',0,-94.7,6,0,14)
-view('keep',0,-23.37,H,0,15)
+    tower(45+11.3*cos(a),47+11.3*sin(a),36,2.18,36+5*sin(2*a),10,0)
+module('60B',42,32,H+4.29)
+platform(42,32.5,H+4.26,22,5.75)
+module('39C',45,51,43)
+module('39B',35.4,97.38,45,0,.49)
+tower(-32,54,-1,5,54,0)
+tower(26,111,0,4,55,0,0,3)
+tower(1,201,-2,5.5,40,7)
 flush('Watchtowers and keep')
 
 zone('04 • Walled garden and outworks')
@@ -370,9 +355,11 @@ for j,k in enumerate(wings):
     row=j//23
     i=j%23
     a=radians(-25+i*230/22)
-    r=104+row*24
+    r=125+row*24
+    # Keep the northern sightline open to the sea.
+    if 68<a*180/pi<112: a+=(-1 if cos(a)>0 else 1)*radians(25)
     x,y=r*cos(a),60+r*sin(a)
-    z=rand(8.2,13.2)+(3-row)*3.34+sin(4*a)*2.5
+    z=rand(7.2,10.4)+row*3.34+sin(4*a)*2.5
     b,c=ledger[k]['bounds']
     s=(20.6+row*.91)/max(c[0]-b[0],c[1]-b[1])
     angle=a+pi/2
@@ -381,7 +368,7 @@ for j,k in enumerate(wings):
     box(x,y,-3,22.8,23.3,z+3+s*.18,6,angle)
     if i%3==0:
         tower((r+10)*cos(a),60+(r+10)*sin(a),-1,3.56,z+rand(6,14),9 if i%2 else 0,4,1)
-for k,(x,y,z) in zip(['W01','W02','W03'],[(-58,138,23),(0,142,29),(61,143,24)]):
+for k,(x,y,z) in zip(['W01','W02','W03'],[(-100,175,19),(112,171,18),(67,194,20)]):
     b,c=ledger[k]['bounds']
     s=55/(c[0]-b[0])
     module(k,x-s*(b[0]+c[0])/2,y-s*(b[1]+c[1])/2,z,0,s)
@@ -409,7 +396,8 @@ for j,k in enumerate(unused):
     lane=j//54
     i=j//2%27
     a=radians(-46+i*6.9)
-    r=86+lane*12
+    r=117+lane*11
+    if 67<a*180/pi<113:a+=(-1 if cos(a)>0 else 1)*radians(24)
     x,y=sgn*r*cos(a),48+r*sin(a)
     z=max(5.4,15-lane*3.8+3*sin(3*a))
     b,c=ledger[k]['bounds']
@@ -454,6 +442,11 @@ for i in range(1210):
     size=rand(.5,6.5)
     h=rand(2,6.3)+max(0,(y+48)*.16)
     rock(x,y,-2,size,size*rand(.47,1),h)
+for s in [-1,1]:
+    for i in range(150):
+        x=rand(68,195)
+        y=rand(-34,3)+.04*(x-68)
+        rock(x*s,y,-6,rand(4,11),rand(6,11),rand(10,19))
 for i in range(154):
     a=rand(0,tau)
     r=rand(3,11)
@@ -469,14 +462,14 @@ flush('Sea and basalt')
 zone('07 • Planting')
 def cypress(x,y,z,h):
     roundel(x,y,z,.048*h,h*.72,6,.012*h,n=8)
-    for j in range(171):
+    for j in range(100):
         f=rand(.102,.976)
         r=h*.144*(1-f)**.56
         a=rand(0,tau)
         w=rand(.17,.52)*r
         u,v=x+r*.82*cos(a),y+r*.82*sin(a)
         roundel(u,v,z+h*f,w,rand(1.15,2.17)*w,12,w*.13,5)
-        for i in range(24):
+        for i in range(20):
             t=rand(0,tau)
             dist=w*rand(.46,1.35)
             k=z+h*f+rand(.0,1.35)*w
@@ -510,7 +503,7 @@ for s in [-1,1]:
         x=rand(23.4,72)
         y=max(-27+(x-30)*.34,rand(-30,16))
         cypress(x*s,y,9,rand(5,13))
-for x,y,z in [(-58,138,23),(0,142,29),(61,143,24)]:
+for x,y,z in [(-100,175,19),(112,171,18),(67,194,20)]:
     for j in range(22):
         a=tau*j/22
         cypress(x+21*cos(a),y+28*sin(a),z,rand(5,11))
@@ -553,7 +546,6 @@ def skiff(x,y,a,size,rigged):
                 return local(.18+sin(pi*t)*1.46*(1-f),-2+t*5*(1-f),3.17+f*5.92)
             for i in range(18):
                 face([sail(t,f) for t,f in [(j/24,i/18),((j+1)/24,i/18),((j+1)/24,(i+1)/18),(j/24,(i+1)/18)]],21)
-        flag(*local(0,-2,10),size*.81)
     else:
         for side in [-1,1]:
             rope(local(side*.52,-1.69,1.27),local(side*2.92,1.68,.66),.053,20)
@@ -568,25 +560,22 @@ skiff(-45,-144,radians(13),1,False)
 skiff(-60,-105,radians(-24),1.18,True)
 skiff(38,-96,radians(54),1,True)
 skiff(62,-86,radians(68),.81,True)
-view('skiff',-45,-144,.49,17,11)
-view('sail',-59.86,-105.76,.58,49,7)
 flush('Oak, copper, hemp and linen')
 camera=bpy.data.cameras.new('Eye')
 camera.clip_start=.035
 camera.clip_end=8000
-camera.type='PANO'
-camera.panorama_type='EQUIRECTANGULAR'
-scene.camera=obj('Explorer',camera,views['skiff']['eye'])
-scene.camera.rotation_euler=(pi/2+radians(11),0,-radians(17))
-scene['survey']=json.dumps(views)
+camera.type='PERSP'
+camera.lens=24
+scene.camera=obj('Explorer',camera,(.22,-97.25,7.64))
+scene.camera.rotation_euler=(pi/2+radians(13),0,0)
 scene['inventory']=json.dumps(used)
 scene.render.engine='CYCLES'
 scene.cycles.device='GPU'
 scene.cycles.samples=32
-scene.render.resolution_x=5120
-scene.render.resolution_y=2560
+scene.render.resolution_x=3072
+scene.render.resolution_y=1536
 scene.view_settings.view_transform='AgX'
 scene.view_settings.look='AgX - Medium High Contrast'
-scene.view_settings.exposure=-.71
-print('Assembled',len(used),'modules,',sum(used.values()),'instances,',len(views),'locations',flush=True)
+scene.view_settings.exposure=-.21
+print('Assembled',len(used),'modules,',sum(used.values()),'instances',flush=True)
 bpy.ops.wm.save_as_mainfile(filepath=str(dest),compress=True)

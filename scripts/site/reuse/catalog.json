@@ -419,29 +419,6 @@
     ]
   },
   {
-    "id": "depth-panorama",
-    "kind": "browser",
-    "summary": "把等距柱状全景颜色和径向对数深度图投影成可平移的 WebGL 2 三角网格。",
-    "keywords": [
-      "panorama",
-      "RGBD",
-      "WebGL",
-      "全景",
-      "深度",
-      "第一人称"
-    ],
-    "source": [
-      "public/games/shared/depth-panorama.mjs"
-    ],
-    "usage": "depthPanorama(canvas) 返回 limit、upload(photo,depth,minLog,maxLog) 与 draw(yaw,pitch,fovY,offset,gain)。米制 Z 向上，从 +Y 顺时针偏航，角度为弧度。调用者负责解码与释放位图、视口尺寸和限制平移，单帧没有遮挡后的信息。",
-    "examples": [
-      "public/games/tidekeep/app.mjs"
-    ],
-    "tests": [
-      "scripts/games/tidekeep/smoke.py"
-    ]
-  },
-  {
     "id": "dialog-close",
     "kind": "component",
     "summary": "带无障碍名称的原生 dialog 关闭按钮。",
@@ -883,6 +860,28 @@
     "tests": [
       "scripts/site/reuse/journal-identity.test.mjs",
       "scripts/tools/research/journal-tools-smoke.py"
+    ]
+  },
+  {
+    "id": "layered-floor",
+    "kind": "algorithm",
+    "summary": "从分层高度网格采样可达楼面，在台阶与墙边连续滑移。",
+    "keywords": [
+      "heightfield",
+      "collision",
+      "stairs",
+      "楼梯",
+      "碰撞"
+    ],
+    "source": [
+      "public/games/shared/layered-floor.mjs"
+    ],
+    "usage": "layeredFloor(buffer) 读取 Int32 宽、高、原点格偏移、层数和逐格 Uint16 厘米高度，0 为空。sample(x,y,z) 选取邻近层，move([x,y,z],dx,dy) 原地移动。Z 向上，构建时已预留身体净空。",
+    "examples": [
+      "public/games/tidekeep/app.mjs"
+    ],
+    "tests": [
+      "scripts/games/tidekeep/walk.test.mjs"
     ]
   },
   {
