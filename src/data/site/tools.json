@@ -1247,43 +1247,6 @@
       }
     },
     {
-      "id": "kannmu-remote",
-      "name": "Kannmu Remote",
-      "group": "developer",
-      "subgroup": "desktop-tools",
-      "category": "Remote Desktop",
-      "mark": "KR",
-      "description": "See which parts of the remote desktop have been tested and what still needs to pass before you can connect.",
-      "tags": [
-        "remote desktop",
-        "WebRTC",
-        "Windows",
-        "远程桌面"
-      ],
-      "access": "Development preview",
-      "localized_urls": {
-        "zh-CN": "/tools/kannmu-remote/zh/"
-      },
-      "copy": {
-        "name": "Kannmu Remote",
-        "description": "See which parts of the remote desktop have been tested and what still needs to pass before you can connect.",
-        "zh": {
-          "name": "Kannmu Remote｜远程桌面",
-          "description": "查看远程桌面已完成的测试，以及开放连接前还需要验证什么。",
-          "category": "远程桌面",
-          "access": "开发预览"
-        }
-      },
-      "update_paths": [
-        "src/render/static-tools/shells/kannmu-remote.js",
-        "src/data/site/kannmu_remote.yml"
-      ],
-      "machine": {
-        "summary": "Read Kannmu Remote development status. The public page cannot pair, connect, share a screen, inject input, or download a host.",
-        "context": "llms.txt"
-      }
-    },
-    {
       "name": "Screen Recorder",
       "group": "generative",
       "subgroup": "video-capture",

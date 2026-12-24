@@ -33,7 +33,6 @@ test('async sound discovers both children once, respecting tool mappings and hin
   assert.ok(html.includes('async src="/js/site-sound.mjs?v=sound123"'));
   const mapped = renderSiteThemeRuntime({ site, modulePaths: ['/js/ui-sound.mjs'], moduleVersion: 'app' });
   assert.match(mapped, /href="\/js\/ui-sound.mjs\?v=app"/);
-  assert.doesNotMatch(renderSiteThemeRuntime({ site, page: { tool_id: 'kannmu-remote' } }), /modulepreload/);
 });
 
 test('translated routes keep guides, products and independent snapshots separate', () => {

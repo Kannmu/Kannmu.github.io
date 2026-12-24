@@ -8,16 +8,16 @@ import unittest
 discovery = runpy.run_path(str(Path(__file__).with_name("search-discovery.py")))
 origin = discovery["ORIGIN"]
 changed_routes = discovery["changed_routes"]
-REMOTE = "src/render/static-tools/shells/kannmu-remote.js"
+REMOTE = "src/render/static-tools/shells/sample-tool.js"
 TACTILE = "src/render/static-games/shells/tactile-field.js"
-REMOTE_DATA = "src/data/site/kannmu_remote.yml"
-REMOTE_EN = origin + "/tools/kannmu-remote/"
+REMOTE_DATA = "src/data/site/sample_tool.yml"
+REMOTE_EN = origin + "/tools/sample-tool/"
 REMOTE_ZH = REMOTE_EN + "zh/"
 TACTILE_EN = origin + "/games/tactile-field/"
 # A distinct permalink proves that nested shells follow the built catalog, not filename-derived URLs.
 TACTILE_ZH = origin + "/zh/play/tactile-field/"
 TOOLS = [
-    {"id": "kannmu-remote", "url": REMOTE_EN, "localized_urls": {"default": REMOTE_EN, "zh-CN": REMOTE_ZH}},
+    {"id": "sample-tool", "url": REMOTE_EN, "localized_urls": {"default": REMOTE_EN, "zh-CN": REMOTE_ZH}},
 ]
 GAMES = [
     {"id": "tactile-field", "url": TACTILE_EN, "localized_urls": {"default": TACTILE_EN, "zh-CN": TACTILE_ZH}},
@@ -40,6 +40,10 @@ class ChangedRoutesTest(unittest.TestCase):
         self.assertEqual(changed_routes(["src/render/static-tools/shells/unregistered.js"], SITEMAP, TOOLS, GAMES), [])
 
     def test_named_editorial_data_selects_its_tool_once_per_language(self):
+        from unittest.mock import patch
+        mapping = patch.dict(discovery["TOOL_EDITORIAL_DATA"], {REMOTE_DATA: "sample-tool"})
+        mapping.start()
+        self.addCleanup(mapping.stop)
         self.assertEqual(changed_routes([REMOTE_DATA], SITEMAP, TOOLS), [REMOTE_EN, REMOTE_ZH])
         self.assertEqual(changed_routes([REMOTE_DATA, REMOTE], SITEMAP, TOOLS), [REMOTE_EN, REMOTE_ZH])
 
@@ -49,7 +53,7 @@ class ChangedRoutesTest(unittest.TestCase):
                          [origin + "/", REMOTE_EN, TACTILE_ZH])
 
     def test_assets_and_snapshot_updates_do_not_select_pages(self):
-        changes = ["public/tools/kannmu-remote/style.css", "public/tools/screen-recorder/app.js",
+        changes = ["public/tools/sample-tool/style.css", "public/tools/screen-recorder/app.js",
                    "public/tools/kannmu-culling/model-report.json", "public/tools/ai-model-scout/data.json",
                    "src/data/site/tool_updates.json", "src/data/site/tactile_field.json",
                    "src/data/site/tool_updates.json"]

@@ -2225,40 +2225,6 @@
     "game_manifest": "/games/kannmu-dial/manifest.zh.webmanifest",
     "game_css": "/games/kannmu-dial/app/style.css"
   },
-  "/tools/kannmu-remote/": {
-    "image": {
-      "path": "/img/share/toolbox.png",
-      "width": 1200,
-      "height": 630,
-      "alt": "Kannmu Tools"
-    },
-    "layout": "standalone-tool",
-    "tool_id": "kannmu-remote",
-    "lang": "en",
-    "title": "Kannmu Remote — Remote Desktop Preview",
-    "description": "Check the Kannmu Remote development status, see how the Windows host and browser controller fit together, and find out which connection tests have passed.",
-    "tool_css": "/tools/kannmu-remote/style.css",
-    "view": "static-tools/shells/kannmu-remote"
-  },
-  "/tools/kannmu-remote/llms.txt": {
-    "sitemap": false,
-    "view": "pages/tools/kannmu-remote/llms"
-  },
-  "/tools/kannmu-remote/zh/": {
-    "image": {
-      "path": "/img/share/toolbox.png",
-      "width": 1200,
-      "height": 630,
-      "alt": "Kannmu Tools"
-    },
-    "layout": "standalone-tool",
-    "tool_id": "kannmu-remote",
-    "lang": "zh-CN",
-    "title": "Kannmu Remote｜远程桌面开发预览",
-    "description": "查看 Kannmu Remote 的开发状态，了解 Windows 被控端和浏览器主控端如何配合，以及哪些连接测试已经通过。",
-    "tool_css": "/tools/kannmu-remote/style.css",
-    "view": "static-tools/shells/kannmu-remote"
-  },
   "/tools/kannmu-skylight/": {
     "image": {
       "path": "/img/share/toolbox.png",

@@ -519,19 +519,6 @@ paper-status-lookup:
     intro: 查快照中有没有某篇论文的出版通知。
     steps:
     - 输入 DOI、PMID 或论文标题，查看通知类型和日期，再点开原始通知。
-kannmu-remote:
-  en:
-    intro: Check what is available before trying to connect.
-    steps:
-    - Read How the two devices fit together to see which device shares the screen
-      and which one views it.
-    - Read What has been tested. The results are from a local lab, and there is no
-      public connection or installer yet.
-  zh-CN:
-    intro: 连接前先看看目前开放了什么。
-    steps:
-    - 阅读「两台设备如何配合」，看看哪台电脑共享屏幕、哪台设备查看屏幕。
-    - 阅读「已完成哪些测试」。这些是本机台架结果，目前未开放连接，也没有安装包。
 caupa-demo:
   en:
     intro: Preview sound fields or measure 3D echoes with an ultrasound array.

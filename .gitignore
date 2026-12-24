@@ -30,7 +30,6 @@ temp/
 # Kept ignored during migration so other worktrees never stage private files.
 /.tooling/
 /tool-workspace/
-/kannmu-remote/
 *limitations.txt
 
 # Legacy private paths; recurring LiveCrop checks stay in Git.

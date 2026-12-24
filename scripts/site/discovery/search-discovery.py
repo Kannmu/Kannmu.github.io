@@ -22,7 +22,7 @@ HUBS = {"/tools/": "/tools/datasets/", "/zh/tools/": "/zh/tools/datasets/"}
 TOOL_SHELL = re.compile(r"src/render/static-tools/shells/([a-z0-9-]+)\.js")
 GAME_SHELL = re.compile(r"src/render/static-games/shells/([a-z0-9-]+)\.js")
 # Only named editorial sources belong here, not automated data snapshots.
-TOOL_EDITORIAL_DATA = {"src/data/site/kannmu_remote.yml": "kannmu-remote"}
+TOOL_EDITORIAL_DATA = {}
 SHARE_IMAGE = "/img/share/toolbox.png"
 INDEXNOW = "https://api.indexnow.org/indexnow"
 KEY_FILE = re.compile(r"[a-f0-9]{32}\.txt")
