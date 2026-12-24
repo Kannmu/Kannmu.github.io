@@ -22,26 +22,43 @@ errors = []
 instrument = """
 Element.prototype.requestPointerLock = undefined;
 window.views = [];
-window.buffers = 0;
-if (window.GPUQueue) {
-  const write=GPUQueue.prototype.writeBuffer;
-  GPUQueue.prototype.writeBuffer=function(buffer,offset,data,...rest){
-    if(buffer.size===128 && data instanceof Float32Array && data.length===32)
-      views.push({time:performance.now(),data:Array.from(data)});
-    return write.call(this,buffer,offset,data,...rest);
-  };
-  const create=GPUDevice.prototype.createBuffer;
-  const destroy=GPUBuffer.prototype.destroy;
-  GPUDevice.prototype.createBuffer=function(...a){
-    const result=create.apply(this,a);
-    window.buffers+=result.size;
+window.buffers=0;
+window.tracks=[];
+window.gains=[];
+const media=AudioContext.prototype.createMediaElementSource;
+AudioContext.prototype.createMediaElementSource=function(audio){
+  tracks.push(audio);return media.call(this,audio);
+};
+const gain=AudioContext.prototype.createGain;
+AudioContext.prototype.createGain=function(){
+  const g=gain.call(this);gains.push(g.gain);return g;
+};
+const gl=WebGL2RenderingContext.prototype;
+const locations=new Map(),memory=new Map();
+let eye=[],orbit=0,current,tex;
+function hook(key,fn){
+  const old=gl[key];
+  gl[key]=function(...args){
+    const result=old.apply(this,args);
+    fn(result,...args);
     return result;
   };
-  GPUBuffer.prototype.destroy=function(){
-    window.buffers-=this.size;
-    return destroy.call(this);
-  };
 }
+function size(item,bytes){
+  buffers-=memory.get(item)||0;
+  buffers+=bytes;
+  if(bytes)memory.set(item,bytes);else memory.delete(item);
+}
+hook('bindBuffer',(_,t,b)=>current=b);
+hook('bufferData',(_,t,n)=>size(current,n));
+hook('deleteBuffer',(_,b)=>size(b,0));
+hook('bindTexture',(_,t,b)=>tex=b);
+hook('texStorage2D',(_,t,l,f,w,h)=>size(tex,w*h*({36208:16,33330:2,34843:6,33321:1}[f]||1)));
+hook('deleteTexture',(_,b)=>size(b,0));
+hook('getUniformLocation',(loc,pr,name)=>locations.set(loc,name));
+hook('uniform3fv',(_,loc,v)=>{if(locations.get(loc)==='eye')eye=Array.from(v);});
+hook('uniform1f',(_,loc,v)=>{if(locations.get(loc)==='orbit')orbit=v;});
+hook('drawArraysInstanced',()=>views.push({time:performance.now(),data:[...eye,orbit],bytes:buffers}));
 """
 
 
@@ -53,7 +70,7 @@ def capture(page, name):
 
 
 def ready(page):
-    page.wait_for_function('!document.querySelector("#enter").disabled && document.querySelector("#poster").hidden',
+    page.wait_for_function('world.dataset.quality==="preview" && !document.querySelector("#enter").disabled',
                            timeout=120000)
 
 
@@ -62,9 +79,9 @@ def transition(page, key, end, name):
     page.keyboard.press(key)
     page.wait_for_timeout(780)
     capture(page, name)
-    page.wait_for_function('end=>views.at(-1)?.data[15]===end', arg=end, timeout=12000)
+    page.wait_for_function('end=>views.at(-1)?.data[3]===end', arg=end, timeout=12000)
     views = page.evaluate('views')
-    values = [f['data'][15] for f in views]
+    values = [f['data'][3] for f in views]
     assert len(views) > 15 and values == sorted(values, reverse=not end)
     assert max(abs(a-b) for a,b in zip(values, values[1:])) < .06
     elapsed = views[-1]['time'] - views[0]['time']
@@ -83,8 +100,9 @@ def run(page):
     link = page.locator('#game-skyrim-interiors a[href="'+game+'"]').first
     link.click(timeout=10000)
     ready(page)
-    print('GPU', page.evaluate('''async()=>{const {info}=await navigator.gpu.requestAdapter();
-        return [info.vendor,info.architecture]}'''), flush=True)
+    print('GPU',page.evaluate("""()=>{const g=world.getContext('webgl2');
+        return g.getParameter(g.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)}"""),flush=True)
+    assert page.evaluate("!performance.getEntriesByType('resource').some(e=>/detail[0-9]|tile[0-9]|music.ogg/.test(e.name))")
     capture(page, 'menu')
     sizes = []
     for i, title in enumerate(['entrance','steps','bridge']):
@@ -92,10 +110,23 @@ def run(page):
             page.select_option('#room', index=i)
             ready(page)
         source = page.input_value('#room')
+        print(title,'first scene ms',round(page.evaluate('''name=>{
+          const entries=performance.getEntriesByType('resource').filter(e=>e.name.includes('/'+name+'/'));
+          return performance.now()-Math.min(...entries.map(e=>e.startTime));
+        }''',source)),flush=True)
         sizes.append(page.evaluate('buffers'))
+        begin=page.evaluate('performance.now()')
         page.focus('#enter')
         page.keyboard.press('Enter')
         page.wait_for_selector('#menu',state='hidden')
+        page.wait_for_function("world.dataset.quality==='detail' && tracks.at(-1)?.currentTime>0.2",timeout=120000)
+        print(title,'enter to HD ms',round(page.evaluate('performance.now()')-begin),flush=True)
+        assert source in page.evaluate("tracks.at(-1).currentSrc")
+        assert page.evaluate("gains.at(-1).value>0")
+        if i:
+            assert page.evaluate("gains.at(-2).value<.1")
+        page.wait_for_timeout(300)
+        print(title,'allocated MB',round(page.evaluate('buffers')/1e6,2),flush=True)
         original = capture(page, title+'-orbit')
         drag(page, 348, 68)
         page.wait_for_timeout(680)
@@ -119,12 +150,24 @@ def run(page):
         assert np.array_equal(rgb, capture(page, title+'-still')), 'unstable idle image'
         if args.reference:
             root = args.reference / source / 'candidate'
-            ref = np.asarray(Image.open(root/(title+'.png')))[105:825,1314:2594]
+            board = np.asarray(Image.open(root/(title+'.png')).convert('RGB'))
+            ref = board[105:825,18:1298]
             score = -10*log10(np.mean(((rgb.astype(float)-ref)/255)**2))
             print(title, 'PSNR', round(score,2), flush=True)
-            assert score > 43
+            if i==0:
+                prior=np.asarray(Image.open(root.parent/'gaussians/review/entrance.png').convert('RGB'))[105:825,1314:2594]
+                mse=np.mean(((rgb.astype(float)-prior)/255)**2)
+                print('tavern vs accepted',-10*log10(max(mse,1e-15)),flush=True)
+                assert mse<.0001
             meta = json.loads((root/'metadata.json').read_text())
             assert dist(start[:3],[r[3] for r in meta['spawn'][:3]]) < .00001
+        page.evaluate('views.length=0')
+        page.keyboard.press('Space')
+        page.wait_for_timeout(180)
+        page.keyboard.press('Space')
+        page.wait_for_timeout(610)
+        jump=page.evaluate('views.map(v=>v.data[1])')
+        assert .51<max(jump)-start[1]<.61 and abs(jump[-1]-start[1])<.001,jump
         if not i:
             drag(page, -198, 0)
         page.evaluate('views.length=0')
@@ -143,6 +186,8 @@ def run(page):
             page.wait_for_timeout(150)
             capture(page, title+'-look-back')
         poses = page.evaluate('views.map(v=>v.data.slice(0,3))')
+        motion=page.evaluate('views.map(v=>v.time)')
+        print(title,'walk fps',round(1000*(len(poses)-1)/(motion[-1]-motion[0]),1),flush=True)
         heights = [p[1] for p in poses]
         rise = max(heights)-min(heights)
         assert rise > [.11,2.65,.75][i], (title,rise)
@@ -151,17 +196,17 @@ def run(page):
         page.keyboard.press('Escape')
         page.click('#orbit')
         page.click('#enter')
-        page.wait_for_function('views.at(-1).data[15]===1')
+        page.wait_for_function('views.at(-1).data[3]===1')
         capture(page,title+'-return')
         print(title, 'transition fps', fps, 'height range', round(rise,2), 'frames', len(poses), flush=True)
         page.keyboard.press('Escape')
     page.select_option('#room',index=0)
     ready(page)
     assert page.evaluate('buffers') == sizes[0], sizes
-    print('GPU buffer bytes', sizes, flush=True)
+    print('preview GPU bytes', sizes, flush=True)
     page.click('#walk')
     page.click('#enter')
-    page.wait_for_function('views.at(-1).data[15]===0')
+    page.wait_for_function('views.at(-1).data[3]===0')
     page.keyboard.press('Escape')
     page.locator('a[hreflang="zh-CN"], a[href="/games/skyrim-interiors/zh/"]').first.click()
     page.wait_for_url(base+game+'zh/')

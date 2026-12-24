@@ -1,6 +1,6 @@
 import {createPointerLock} from '../shared/navigation.js';
 import {walkSurface} from './walk.mjs';
-import {renderer,resource} from './renderer.mjs';
+import {renderer,asset} from './renderer.mjs';
 
 const $=id=>document.getElementById(id);
 const canvas=$('world'),menu=$('menu'),enter=$('enter'),room=$('room');
@@ -8,14 +8,52 @@ const t=(en,zh)=>document.documentElement.lang==='zh-CN'?zh:en;
 const status=text=>enter.querySelector('span').textContent=text;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const value=id=>$(id).valueAsNumber/100;
-const {sin,cos,tan,atan,atan2,PI}=Math;
+const {sin,cos,atan,atan2,PI}=Math;
 const rooms={
   WhiterunBanneredMare:{hub:[-3,2.55,5.6],radius:[13,4.4,10],yaw:.57,pitch:-.68,distance:35},
   WhiterunDragonsreach:{hub:[-6,3,-24],radius:[19,12,30],yaw:1.01,pitch:-.68,distance:78},
   BleakFallsBarrow02:{hub:[-96,9,10],radius:[30,20,34],yaw:1.17,pitch:-.61,distance:94}
 };
 const keys=new Set();
-let gpu,world,walk=false,blend=0,request,drag,dirty=true,last=0,pending=0;
+let gpu,world,walk=false,blend=0,request,drag,dirty=true,last=0;
+let context,track;
+function volume() {
+  if(!track)return;
+  const gain=track.gain.gain;
+  const amount=document.hidden?0:value('music')*(menu.open ? .28 : 1);
+  gain.setTargetAtTime(amount,context.currentTime,1.35);
+}
+function retire(){
+  if(!track)return;
+  const old=track;
+  track=null;
+  old.gain.gain.setTargetAtTime(0,context.currentTime,.85);
+  setTimeout(()=>{
+    old.audio.pause();
+    old.audio.removeAttribute('src');
+    old.audio.load();
+    old.source.disconnect();
+    old.gain.disconnect();
+  },6200);
+}
+function play(){
+  if(!value('music')||!window.AudioContext)return;
+  context??=new AudioContext();
+  context.resume().catch(()=>{});
+  if(!track){
+    const audio=new Audio(asset(room.value+'/music.ogg'));
+    const source=context.createMediaElementSource(audio),gain=context.createGain();
+    gain.gain.value=0;
+    source.connect(gain).connect(context.destination);
+    audio.loop=true;
+    track={audio,source,gain};
+    audio.onplaying=()=>{if(audio===track?.audio)volume();};
+  }
+  if(track.audio.paused)track.audio.play().catch(()=>{});
+  else volume();
+}
+document.addEventListener('visibilitychange',volume);
+$('music').oninput=()=>{if(track)volume();else if(world)play();};
 function setup(meta,buffer) {
   const config=rooms[meta.source];
   const {yaw,pitch,distance}=config;
@@ -34,11 +72,15 @@ function pause() {
   keys.clear();
   lock.release();
   if(!menu.open)menu.showModal();
+  volume();
   enter.focus();
 }
 function resume() {
-  if(!world || enter.disabled)return;
+  if(!world || enter.disabled||!menu.open)return;
   menu.close();
+  const {signal}=request;
+  gpu.stream().catch(e=>{if(!signal.aborted)failDetail(e);});
+  try{play();}catch(e){console.warn(e);}
   canvas.focus();
   if(walk)lock.request();
 }
@@ -57,41 +99,50 @@ function mode(first) {
 }
 function error(e) {
   pause();
+  request?.abort();
+  retire();
   world=null;
   console.error(e);
-  status(e.message==='WebGPU'?t('WebGPU required','需要 WebGPU'):t('Retry','重试'));
-  enter.disabled=e.message==='WebGPU';
+  status(e.message==='WebGL2'?t('WebGL2 required','需要 WebGL2'):t('Retry','重试'));
+  enter.disabled=e.message==='WebGL2';
   enter.onclick=()=>location.reload();
+}
+function failDetail(e){
+  console.warn(e);
+  $('retry').hidden=false;
 }
 async function load() {
   request?.abort();
+  retire();
+  gpu=world=null;
   const {signal}=request=new AbortController();
   enter.disabled=true;
+  $('poster').hidden=room.selectedIndex!==0;
+  $('retry').hidden=true;
+  canvas.removeAttribute('data-quality');
   status(t('Loading…','加载中…'));
-  const file=name=>resource(room.value+'/'+name,signal);
   try {
-    const [meta,buffer,data]=await Promise.all([
-      file('metadata.json').then(r=>r.json()), file('collision.glb').then(r=>r.arrayBuffer()),
-      file('scene.spz').then(r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
-    ]);
-    if(signal.aborted)return;
-    world=null;
-    await gpu.upload(data,meta.points);
-    if(signal.aborted)return;
-    setup(meta,buffer);
+    const current=await renderer(canvas,room.value,signal,error);
+    signal.throwIfAborted();
+    gpu=current;
+    setup(gpu.layout,gpu.buffer);
     render();
-    await gpu.done();
-    if(signal.aborted)return;
+    while(!gpu.ready){
+      await new Promise(requestAnimationFrame);
+      signal.throwIfAborted();
+    }
+    render();
     $('poster').hidden=true;
+    canvas.dataset.quality='preview';
     enter.disabled=false;
     enter.onclick=resume;
     if(menu.open && document.activeElement===menu.querySelector('a'))enter.focus();
     status(t('Explore','进入场景'));
-  } catch(e) {
+  }catch(e){
     if(!signal.aborted)error(e);
   }
 }
-
+$('retry').onclick=load;
 function input(dx,dy,pan=false) {
   if(!world||menu.open||(!dx&&!dy))return;
   const g=world.goal;
@@ -139,12 +190,13 @@ canvas.onwheel=e=>{
   dirty=true;
 };
 window.addEventListener('keydown',e=>{
-  if(e.repeat)return;
+  if(e.repeat){if(!menu.open&&e.code==='Space')e.preventDefault();return;}
   if(e.code==='Escape'){
     e.preventDefault();
     if(menu.open)resume();else pause();
   } else if(!menu.open) {
     if(e.code==='KeyV')mode(!walk);
+    if(e.code==='Space'&&walk&&blend===1){e.preventDefault();world.jump.launch();}
     keys.add(e.code);
   }
 });
@@ -157,6 +209,7 @@ $('orbit').onclick=()=>mode(false);
 $('walk').onclick=()=>mode(true);
 $('reset').onclick=()=>{
   for(const slider of menu.querySelectorAll('input'))slider.value=slider.defaultValue;
+  volume();
   if(world)setup(world.meta,world.buffer);
 };
 
@@ -187,17 +240,18 @@ function update(dt) {
     w.surface.move(foot,velocity[0]*dt,velocity[1]*dt);
     dirty=true;
   }
+  if(w.jump.advance(dt))dirty=true;
 }
 function render() {
   const {meta,config,orbit:o,foot,yaw,pitch}=world;
   const ratio=Math.min(devicePixelRatio,Math.sqrt(2073600/(innerWidth*innerHeight)),4096/Math.max(innerWidth,innerHeight));
   const width=Math.max(1,Math.round(innerWidth*ratio)),height=Math.max(1,Math.round(innerHeight*ratio));
-  gpu.resize(width,height);
+  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
   const k=blend*blend*(3-2*blend);
   const lerp=(a,b)=>a+(b-a)*k;
   const angle=yaw-o.yaw;
   const {front,right,up}=basis(o.yaw+k*angle,lerp(o.pitch,pitch));
-  const eye=[foot.x,foot.y+meta.eyeHeight,foot.z];
+  const eye=[foot.x,world.jump.y+meta.eyeHeight,foot.z];
   const aspect=width/height;
   const distance=o.distance*Math.max(1,1.4/aspect);
   const travel=distance*(1-k);
@@ -205,33 +259,22 @@ function render() {
   const approach=1-(1-k)**2;
   const position=eye.map((x,i)=>o.focus[i]+(x-o.focus[i])*approach-front[i]*travel);
   const hfov=lerp(2*atan(.365*aspect),meta.spawnHFov*PI/180);
-  const focal=.5*width/tan(.5*hfov);
-  gpu.render([...position,focal,...right,width,...up,height,...front,1-k,
-    ...config.hub,.76-.64*value('opening'),...config.radius,value('softness'),
-    value('exposure'),meta.near,meta.far,travel]);
+  gpu.draw({eye:position,matrix:[...right,...up,...front],hfov,orbit:1-k,travel,
+    ...config,opening:.76-.64*value('opening'),softness:value('softness'),brightness:value('exposure')});
+  if(gpu.detailed&&canvas.dataset.quality!=='detail')canvas.dataset.quality='detail';
   dirty=false;
 }
 function frame(now) {
   requestAnimationFrame(frame);
   const dt=Math.min(.05,(now-last)*.001);
-  if(pending>=2)return;
   last=now;
   if(!world)return;
   update(dt);
-  if(dirty){
-    render();
-    pending++;
-    gpu.done().finally(()=>pending--);
-  }
+  if(dirty||!gpu.stable)render();
 }
-// Keep focus inside the initial menu just as on subsequent pauses.
 menu.close();
 menu.showModal();
-room.disabled=true;
-renderer(canvas,error).then(engine=>{
-  gpu=engine;
-  room.disabled=false;
-  room.onchange=load;
-  requestAnimationFrame(frame);
-  return load();
-}).catch(error);
+room.onchange=load;
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();error(Error('Context lost'));});
+requestAnimationFrame(frame);
+load();

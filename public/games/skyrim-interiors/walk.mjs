@@ -15,5 +15,31 @@ export function walkSurface(buffer,meta) {
   if(surface.triangles.length!==meta.triangles)throw Error('Navigation mesh mismatch');
   const [x,y,z]=meta.spawn;
   const foot=surface.locate(x[3],y[3]-meta.eyeHeight,z[3]);
-  return {surface,foot,yaw:Math.atan2(x[2],z[2]),pitch:-Math.asin(y[2])};
+  return {surface,foot,jump:jumpMotion(foot),yaw:Math.atan2(x[2],z[2]),pitch:-Math.asin(y[2])};
+}
+
+// Horizontal movement always uses the connected navigation floor, even in flight.
+export function jumpMotion(foot) {
+  let y=foot.y, speed=0, airborne=false;
+  return {
+    get y(){return y;},
+    launch(){
+      if(airborne)return;
+      airborne=true;
+      speed=3.75;
+      y=Math.max(y,foot.y);
+    },
+    advance(dt){
+      const before=y;
+      if(airborne){
+        y+=(speed-6*dt)*dt;
+        speed-=12*dt;
+        if(y<=foot.y){y=foot.y;airborne=false;}
+      }else{
+        y+=(foot.y-y)*(1-Math.exp(-25*dt));
+        if(Math.abs(y-foot.y)<.0001)y=foot.y;
+      }
+      return before!==y;
+    }
+  };
 }

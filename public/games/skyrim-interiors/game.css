@@ -6,7 +6,7 @@ canvas,#poster{position:absolute;inset:0;object-fit:cover;z-index:-1}
 canvas{display:block;cursor:grab;touch-action:none;outline:none}
 canvas:active{cursor:grabbing}
 .workspace-cover,[hidden]{display:none!important}
-dialog[open]{position:relative;inset:auto;margin:0 auto 0 max(1rem,7vw);width:min(24rem,86vw);max-height:calc(100dvh - 2rem);padding:1.65rem;border:1px solid #ffffff29;border-radius:1.45rem;overflow:auto;color:var(--footer-text);background:rgb(21 22 24/.86);backdrop-filter:blur(24px);box-shadow:0 16px 72px #0006;color-scheme:dark}
+dialog[open]{position:fixed;inset:0;margin:auto auto auto max(1rem,7vw);width:min(24rem,86vw);max-height:calc(100dvh - 2rem);padding:1.65rem;border:1px solid #ffffff29;border-radius:1.45rem;overflow:auto;color:var(--footer-text);background:rgb(21 22 24/.86);backdrop-filter:blur(24px);box-shadow:0 16px 72px #0006;color-scheme:dark}
 nav,.modes,label{display:flex;align-items:center;justify-content:space-between;gap:.45rem}
 #menu .site-header{--locale-ink:currentColor;--locale-hover:#ffffff14;--locale-edge:#fff3;--locale-accent:#ffc596;background:none;color:inherit}
 a,button,select,summary{font:inherit;font-weight:500;font-size:.93rem;color:inherit;cursor:pointer;text-decoration:none}

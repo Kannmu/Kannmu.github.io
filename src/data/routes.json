@@ -18,7 +18,8 @@
       "/games/shared/navigation.js",
       "/games/shared/navmesh.mjs",
       "/games/skyrim-interiors/walk.mjs",
-      "/games/skyrim-interiors/renderer.mjs"
+      "/games/skyrim-interiors/renderer.mjs",
+      "/games/skyrim-interiors/shade.mjs"
     ]
   },
   "/games/skyrim-interiors/zh/": {
@@ -40,7 +41,8 @@
       "/games/shared/navigation.js",
       "/games/shared/navmesh.mjs",
       "/games/skyrim-interiors/walk.mjs",
-      "/games/skyrim-interiors/renderer.mjs"
+      "/games/skyrim-interiors/renderer.mjs",
+      "/games/skyrim-interiors/shade.mjs"
     ]
   },
   "/games/tidekeep/": {
