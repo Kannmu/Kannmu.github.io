@@ -49,21 +49,43 @@ def main():
         browse.click()
         assert visible.count() > 7
         expect(browse).to_have_attribute("aria-expanded", "true")
-        # Official offers disappear when the checkpoint is no longer listed.
-        # Keep exercising rates and empty currency filters against live rows.
-        official = any(row["source"] == "deepseek" for row in snapshot["api_offers"])
-        fields.locator('[name="source"]').select_option("deepseek" if official else "together")
-        expect(visible).to_have_count(1 if official else 2)
-        expect(en.locator("[data-best-price]")).to_have_text("$0.3" if official else "$0.6")
+        # Availability varies by daily snapshot. Exercise every published
+        # platform, including the absence of providers that are no longer listed.
+        offers = snapshot["api_offers"]
+        platforms = {row["source"] for row in offers}
+        source = fields.locator('[name="source"]')
+        assert set(source.locator('option').evaluate_all("rows => rows.map(row => row.value)")) == platforms | {""}
+        for platform in sorted(platforms):
+            source.select_option(platform)
+            live = [row for row in offers if row["source"] == platform and row["mode"] == "live" and row["currency"] == "USD"]
+            if len(live) > 7:
+                browse.click()
+            expect(visible).to_have_count(len(live))
+            assert set(visible.evaluate_all("rows => rows.map(row => row.id)")) == {row["id"] for row in live}
+
+        # Choose a USD source with a known cache rate, no batch mode, and
+        # independently calculate both pricing periods from the public data.
+        candidates = [key for key in sorted(platforms)
+                      if all(row["mode"] == "live" and row["currency"] == "USD"
+                             and row.get("schedule") != "range" and row["rates"].get("cachedInput") is not None
+                             for row in offers if row["source"] == key)]
+        assert candidates
+        provider = "together" if "together" in candidates else candidates[0]
+        source.select_option(provider)
+        rates = [row for row in offers if row["source"] == provider]
+        def check_price(peak=False, cached=False):
+            prices = [row.get("peakRates", row["rates"]) if peak else row["rates"] for row in rates]
+            best = min(price["cachedInput" if cached else "input"] + .25 * price["output"] for price in prices)
+            expect(en.locator("[data-best-price]")).to_have_text("$" + f"{best:,.9f}".rstrip("0").rstrip("."))
+        check_price()
         fields.locator('[name="period"]').select_option("peak")
-        expect(en.locator("[data-best-price]")).to_have_text("$0.6")
+        check_price(peak=True)
         fields.locator('[name="cached"]').fill("100")
-        expect(en.locator("[data-best-price]")).to_have_text("$0.306")
+        check_price(peak=True, cached=True)
         fields.locator('[name="currency"]').select_option("CNY")
-        expect(en.locator("[data-best-price]")).to_have_text("¥2.04" if official else "—")
-        if not official:
-            expect(en.locator("[data-empty]")).to_be_visible()
-            fields.locator('[name="currency"]').select_option("USD")
+        expect(en.locator("[data-best-price]")).to_have_text("—")
+        expect(en.locator("[data-empty]")).to_be_visible()
+        fields.locator('[name="currency"]').select_option("USD")
         fields.locator('[name="cached"]').fill("101")
         expect(en.locator("[data-invalid]")).to_be_visible()
         expect(en.locator("[data-best-price]")).to_have_text("—")
@@ -75,11 +97,8 @@ def main():
         expect(en.locator("[data-empty]")).to_be_hidden()
         assert all("-batch-" in row for row in visible.evaluate_all("rows => rows.map(row => row.id)"))
         fields.locator('[name="mode"]').select_option("live")
-        fields.locator('[name="source"]').select_option("deepinfra")
-        native_rows = [row for row in snapshot["api_offers"] if row["source"] == "deepinfra"]
-        expect(visible).to_have_count(len(native_rows))
-        for offer in native_rows:
-            expect(api.locator(f'#{offer["id"]}')).to_be_visible()
+        source.select_option(provider)
+        expect(visible).to_have_count(min(len(rates), 7))
         assert not errors, errors
 
         mobile = browser.new_page(viewport={"width": 360, "height": 800}, locale="zh-CN", color_scheme="dark", is_mobile=True, has_touch=True)
