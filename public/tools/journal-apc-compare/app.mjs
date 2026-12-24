@@ -1,6 +1,6 @@
 import { choice, number as numberParam, publicSnapshot, snapshotQuery, text } from '../shared/data-query.mjs';
 import { compileJournalQuery, indexJournalIdentity } from '../shared/journal-identity.mjs';
-import { createResearchPager } from '../shared/research-pager.mjs';
+import { createResearchPager, el, link, isHttpLink, updateJournalQuery } from '../shared/research-pager.mjs';
 
 const MAX_SHORTLIST = 8;
 const STORAGE_KEY = 'kannmu:journal-apc-shortlist:v1';
@@ -36,28 +36,6 @@ export function filterCharges(index, {q = '', apc = '', currency = '', min = '',
 
 export function selectSavedIds(value, validIds) {
   return Array.isArray(value) ? [...new Set(value.filter(id => validIds.has(id)))].slice(0, MAX_SHORTLIST) : [];
-}
-
-function el(tag, text, className) {
-  const node = document.createElement(tag);
-  if (text != null) node.textContent = text;
-  if (className) node.className = className;
-  return node;
-}
-function link(href, ...label) {
-  const node = el('a');
-  node.href = href;
-  node.append(...label);
-  return node;
-}
-function isHttpLink(value) {
-  if (!value) return false;
-  try {
-    const url = new URL(value);
-    return ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password;
-  } catch {
-    return false;
-  }
 }
 
 function mount(root) {
@@ -177,18 +155,6 @@ function mount(root) {
       : tr('No journals added.', '尚无期刊。');
   }
 
-  function updateUrl(q) {
-    const url = new URL(window.location.href);
-    if (q) url.searchParams.set('q', q); else url.searchParams.delete('q');
-    if (url.href !== window.location.href) window.history.replaceState(null, '', url);
-    const languageLink = document.querySelector('[data-tool-language]');
-    if (languageLink) {
-      const alternate = new URL(languageLink.href);
-      if (q) alternate.searchParams.set('q', q); else alternate.searchParams.delete('q');
-      languageLink.href = alternate.href;
-    }
-  }
-
   function filter(event) {
     const currency = field('currency');
     const selectedStatus = field('apc');
@@ -205,7 +171,7 @@ function mount(root) {
     for (const option of sort.options) if (option.value !== 'title') option.disabled = !hasCurrency;
     if (!hasCurrency) sort.value = 'title';
     const values = Object.fromEntries(new FormData(form));
-    updateUrl(values.q.trim());
+    updateJournalQuery(values.q.trim());
     const result = filterCharges(index, values);
     validBudget = result.valid && !field('min').validity.badInput && !field('max').validity.badInput;
     filtered = validBudget ? result.rows : [];
@@ -241,7 +207,9 @@ function mount(root) {
       const { data } = prepared;
       index = prepared.index;
       records = new Map(data.records.map(row => [row.id, row]));
-      const currencies = [...new Set(index.flatMap(item => [...item.quotes.keys()]))].sort();
+      const codes = new Set();
+      for (const { quotes } of index) for (const code of quotes.keys()) codes.add(code);
+      const currencies = [...codes].sort();
       field('currency').append(...currencies.map(code => new Option(code, code)));
       try {
         saved = selectSavedIds(JSON.parse(window.localStorage.getItem(STORAGE_KEY)), records);

@@ -32,9 +32,14 @@ def check_directory_illustrations(page, minimum_width=64):
       const probe = new Image(); probe.src = image.src;
       await probe.decode();
       if (probe.naturalWidth !== 400 || probe.naturalHeight !== 240) throw Error(image.src);
-      probe.src = image.srcset.split(' ')[0];
-      await probe.decode();
-      if (probe.naturalWidth !== 200 || probe.naturalHeight !== 120) throw Error(probe.src);
+      const candidates = image.srcset.split(', ').map(item => item.split(' '));
+      const expected = image.closest('[data-toolbox="articles"]') ? '200w,400w' : '200w,280w,400w';
+      if (candidates.map(([, w]) => w).join() !== expected) throw Error(image.srcset);
+      for (const [src, width] of candidates.slice(0, -1)) {
+        probe.src = src;
+        await probe.decode();
+        if (probe.naturalWidth !== parseInt(width) || probe.naturalHeight * 5 !== probe.naturalWidth * 3) throw Error(src);
+      }
     }))""")
     visible = directory.locator('.toolbox-card:visible .catalog-illustration').first
     expect(visible).to_be_visible()

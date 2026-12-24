@@ -1,3 +1,4 @@
+import { versioned } from '../../../../../lib/asset-url.js';
 import renderAdsHtml from '../../../../ads.js';
 export default function renderPagesToolsSpatialSoundfieldSamplesCreditsHtml({ page, site } = {}) {
   return `<!doctype html>
@@ -6,6 +7,7 @@ export default function renderPagesToolsSpatialSoundfieldSamplesCreditsHtml({ pa
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
+  <link rel="stylesheet" href="${versioned('/css/site-transitions.css', site.asset_versions.site_transitions_css)}">
   <title>Recording credits | Spatial Soundfield</title>
   ${renderAdsHtml({
     page,

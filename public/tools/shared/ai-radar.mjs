@@ -168,6 +168,7 @@ export function registerRadarQuery({ id, rows, columns, facets, options, locale,
 function readRows(body, columns, facets, locale) {
   // Token combinations repeat across rows. Read their localized labels once
   // per combination, not once per cell or per keystroke.
+  const labels = JSON.parse(body.dataset.radarLabels ?? '{}');
   const dictionaries = new Map(facets.filter(facet => facet.separator === '|').map(({ key }) => [key, new Map()]));
   return Array.from(body.querySelectorAll('tr[data-radar-row]'), (node) => {
     const id = node.dataset.radarRow;
@@ -182,8 +183,9 @@ function readRows(body, columns, facets, locale) {
       const dictionary = dictionaries.get(key);
       if (!dictionary) continue;
       if (!dictionary.has(cells[key])) {
-        const fragments = cell.querySelectorAll('[data-radar-token]');
-        dictionary.set(cells[key], new Map(Array.from(fragments, span => [span.dataset.radarToken, span.textContent.trim()])));
+        const values = facetValues(cells[key], '|');
+        dictionary.set(cells[key], new Map(values.map(value =>
+          [value, Object.hasOwn(labels, value) ? labels[value] : value])));
       }
       tokenIndex[key] = dictionary.get(cells[key]);
     }
@@ -278,9 +280,18 @@ function enhance(root) {
         if (key === state.sort) header.setAttribute('aria-sort', state.dir === 'asc' ? 'ascending' : 'descending');
         else header.removeAttribute('aria-sort');
       }
-      const fragment = document.createDocumentFragment();
-      for (const { node } of order) fragment.append(node);
-      body.append(fragment);
+      // A connected move retains the cell layout and focus across a sort.
+      if (body.moveBefore) {
+        let cursor = body.firstElementChild;
+        for (const { node } of order) {
+          if (node === cursor) cursor = cursor.nextElementSibling;
+          else body.moveBefore(node, cursor);
+        }
+      } else {
+        const fragment = document.createDocumentFragment();
+        for (const { node } of order) fragment.append(node);
+        body.append(fragment);
+      }
       previousSort = next;
     }
     const visible = filterRows(rows, state, facets, locale);

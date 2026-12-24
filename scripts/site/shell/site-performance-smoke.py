@@ -652,8 +652,10 @@ def reader_and_table_interactions(browser, base):
             select = page.locator('[data-radar-filter="input_modalities"]')
             expect(select).to_be_visible()
             rows = page.locator('[data-radar-row]')
-            expected = rows.evaluate_all("""rows => rows.filter(row =>
-              row.cells[1].querySelector('[data-radar-token="image"]')).length""")
+            snapshot = page.request.get(base + '/tools/ai-modality-map/data.json').json()
+            expected = sum('image' in row['cells']['input_modalities'].split('|') for row in snapshot['rows'])
+            expect(rows).to_have_count(len(snapshot['rows']))
+            expect(select.locator('option[value="image"]')).to_have_text('图像' if suffix else 'Image')
             assert 0 < expected < rows.count()
             select.select_option('image')
             visible = page.locator('[data-radar-row]:not([hidden])')

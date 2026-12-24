@@ -39,7 +39,7 @@ const renderer = page.game_js ? versioned(page.game_js, versions[page.game_js_ve
   {page.game_versioned_imports && <Fragment set:html={importMap({page,site},{files:page.game_versioned_imports,fingerprint:versions[page.game_js_version]})} />}
   <Fragment set:html={ads({page,site})} />
   {page.game_manifest && <link rel="manifest" href={page.game_manifest} />}
-  <link rel="stylesheet" href={versioned('/games/shared/game-shell.css',versions.game_shell_css)} />
+  <link rel="stylesheet" href={versioned('/tools/shared/tool.css',versions.tool_css)} />
   <link rel="stylesheet" href={versioned('/css/readability.css',versions.readability_css)} />
   <link rel="stylesheet" href={versioned('/games/shared/game-guide.css',versions.game_guide_css)} />
   {page.game_css && <link rel="stylesheet" href={versioned(page.game_css,versions[page.game_css_version])} />}

@@ -94,9 +94,9 @@ jobs:
             src/data/site/research src/render/research public/js/fetch-json.mjs public/tools/shared/research.css \
             public/tools/shared/journal-identity.mjs public/tools/shared/research-pager.mjs \
             public/tools/oa-journal-finder public/tools/journal-apc-compare public/tools/conference-proceedings public/tools/journal-output-trends public/tools/paper-status-lookup .github/workflows/refresh-tool-data.yml
-          select_check deepseek scripts/tools/deepseek-prices public/tools/deepseek-prices ':(glob)src/data/site/deepseek_prices*' .github/workflows/refresh-tool-data.yml
-          select_check prices scripts/tools/ai-prices public/tools/ai-prices public/tools/shared/csv-export.mjs ':(glob)src/data/site/ai_prices*' .github/workflows/refresh-tool-data.yml
-          select_check policy scripts/tools/ai-policy-diff public/tools/ai-policy-diff ':(glob)src/data/site/ai_policy_diff*' .github/workflows/refresh-tool-data.yml
+          select_check deepseek scripts/tools/package.json scripts/tools/package-lock.json scripts/tools/deepseek-prices public/tools/deepseek-prices ':(glob)src/data/site/deepseek_prices*' .github/workflows/refresh-tool-data.yml
+          select_check prices scripts/tools/package.json scripts/tools/package-lock.json scripts/tools/ai-prices public/tools/ai-prices public/tools/shared/csv-export.mjs ':(glob)src/data/site/ai_prices*' .github/workflows/refresh-tool-data.yml
+          select_check policy scripts/tools/package.json scripts/tools/package-lock.json scripts/tools/ai-policy-diff public/tools/ai-policy-diff ':(glob)src/data/site/ai_policy_diff*' .github/workflows/refresh-tool-data.yml
       - name: Ensure development files are not tracked
         run: |
           if [ -n "$(git ls-files -- local/)" ]; then
@@ -189,21 +189,21 @@ jobs:
             python -B "scripts/tools/$collector/refresh.py" --check
           done
           python -B scripts/tools/research/check.py
+      - name: Install shared collector dependencies
+        if: steps.changes.outputs.deepseek == 'true' || steps.changes.outputs.prices == 'true' || steps.changes.outputs.policy == 'true'
+        run: npm ci --prefix scripts/tools --ignore-scripts
       - name: Test DeepSeek price collectors and published snapshot
         if: steps.changes.outputs.deepseek == 'true'
         run: |
-          npm ci --prefix scripts/tools/deepseek-prices --ignore-scripts
           node --test scripts/tools/deepseek-prices/*.test.mjs
           node scripts/tools/deepseek-prices/refresh.mjs --check
       - name: Test AI subscription prices and published snapshot
         if: steps.changes.outputs.prices == 'true'
         run: |
-          npm ci --prefix scripts/tools/ai-prices --ignore-scripts
           node --test scripts/tools/ai-prices/prices.test.mjs
           node scripts/tools/ai-prices/refresh.mjs --check
       - name: Test AI policies and published snapshot
         if: steps.changes.outputs.policy == 'true'
         run: |
-          npm ci --prefix scripts/tools/ai-policy-diff --ignore-scripts
           node --test scripts/tools/ai-policy-diff/*.test.mjs
           node scripts/tools/ai-policy-diff/refresh.mjs --check

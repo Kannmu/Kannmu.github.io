@@ -1,3 +1,4 @@
+import { startupModules } from '../../../src/lib/startup-modules.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { inlineScript } from '../../../src/lib/inline-script.js';
@@ -23,7 +24,7 @@ test('fingerprinted import maps and preload hints resolve the same path', () => 
 test('async sound discovers both children once, respecting tool mappings and hint policy', () => {
   const site = { asset_versions: { site_sound_js: 'sound123', site_chrome_js: 'chrome123' } };
   const html = renderSiteThemeRuntime({ site });
-  const hints = [...html.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map(match => match[1]);
+  const hints = [...html.matchAll(/<link rel="modulepreload" href="([^"]+)" media="\(scripting: enabled\)">/g)].map(match => match[1]);
   assert.deepEqual(hints, [
     '/js/ui-sound.mjs',
     '/js/tactile-voices.mjs',
@@ -70,4 +71,18 @@ test('first-paint scripts stay classic, compact and inside their own script elem
   assert.equal(html.match(/<\/script>/gi).length, 1);
   assert.ok(!html.includes('discarded'));
   assert.throws(() => inlineScript('const broken ='), SyntaxError);
+});
+
+test('tool hints follow static dependencies once and preserve lazy loading and version pins', () => {
+  const files = ['/tools/shared/copy-feedback.mjs', '/js/fetch-json.mjs'];
+  const startup = startupModules('/tools/camera-prices/app.js?v=app', files, 'app');
+  assert.equal(startup.aliases['/tools/shared/data-query.mjs'], '/js/data-query.mjs');
+  assert.ok(startup.urls.includes('/js/webmcp.mjs'));
+  assert.ok(startup.urls.includes('/tools/shared/copy-feedback.mjs?v=app'));
+  assert.ok(startup.urls.includes('/js/fetch-json.mjs?v=app'));
+  assert.equal(startup.urls.filter(path => path.endsWith('/browser-utils.mjs')).length, 1);
+  assert.ok(!startup.urls.some(path => path.includes('chart.umd')));
+  const flight = startupModules('/tools/flight-planner/flight-planner.mjs');
+  assert.ok(flight.urls.includes('/tools/shared/runtime.js?v=2'));
+  assert.ok(!flight.urls.some(path => path.includes('globe') || path.includes('three')));
 });

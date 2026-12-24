@@ -218,13 +218,11 @@ export default function renderAiPolicyDiffHtml({ page, site } = {}) {
               sign = '&minus;';
               line_label = ui?.deleted_line;
             }
-            output += `<tr class="pd-line--${escapeHtml(line?.type)}" data-pd-line="${escapeHtml(line?.type)}">
-                              <td class="pd-number" data-pd-old>${line?.oldNumber ?? ''}</td>
-                              <td class="pd-number" data-pd-new>${line?.newNumber ?? ''}</td>
-                              <td class="pd-sign" aria-hidden="true">${sign ?? ''}</td>
-                              <td class="pd-line-text">${line_label !== '' ? `<span class="kt-visually-hidden">${line_label ?? ''}: </span>` : ''}<pre><code data-pd-text>${escapeHtml(line?.text)}</code></pre></td>
-                            </tr>
-                          `;
+            output += `<tr class="pd-line--${escapeHtml(line?.type)}" data-pd-line="${escapeHtml(line?.type)}">`
+              + `<td class="pd-number" data-pd-old>${line?.oldNumber ?? ''}</td>`
+              + `<td class="pd-number" data-pd-new>${line?.newNumber ?? ''}</td>`
+              + `<td class="pd-sign" aria-hidden="true">${sign ?? ''}</td>`
+              + `<td class="pd-line-text">${line_label !== '' ? `<span class="kt-visually-hidden">${line_label ?? ''}: </span>` : ''}<pre><code data-pd-text>${escapeHtml(line?.text)}</code></pre></td></tr>`;
           }
           output += `
                         </tbody>

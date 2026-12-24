@@ -6,6 +6,7 @@ import csv
 from datetime import date, datetime, timezone
 from decimal import Decimal
 from io import StringIO
+import gzip
 import json
 import math
 from pathlib import Path
@@ -240,11 +241,11 @@ def build(tool_id, rows, timestamp, source_day=None):
 
 
 def tool_paths(root, tool_id):
-    return root / "public" / "tools" / tool_id / "data.json", root / "src/data/site" / "research" / f"{tool_id}.json"
+    return root / "src/data/site/research" / f"{tool_id}.json.gz", root / "src/data/site" / "research" / f"{tool_id}.json"
 
 
 def load_json(path):
-    with path.open(encoding="utf-8") as stream:
+    with (gzip.open if path.suffix == ".gz" else open)(path, "rt", encoding="utf-8") as stream:
         value = json.load(stream)
     require(isinstance(value, dict), f"expected an object in {path.name}")
     return value
@@ -356,9 +357,10 @@ def write_snapshots(root, snapshots):
         for tool_id, pair in snapshots.items():
             for path, value in zip(tool_paths(root, tool_id), pair):
                 path.parent.mkdir(parents=True, exist_ok=True)
-                with tempfile.NamedTemporaryFile("w", encoding="utf-8", newline="\n", dir=path.parent, delete=False) as stream:
+                with tempfile.NamedTemporaryFile("wb", dir=path.parent, delete=False) as stream:
                     pending.append((Path(stream.name), path))
-                    stream.write(encode_snapshot(value))
+                    payload = encode_snapshot(value).encode("utf-8")
+                    stream.write(gzip.compress(payload, compresslevel=9, mtime=0) if path.suffix == ".gz" else payload)
         for temporary, path in pending:
             temporary.replace(path)
     finally:

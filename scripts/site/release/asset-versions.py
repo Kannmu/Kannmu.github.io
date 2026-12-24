@@ -101,7 +101,6 @@ ASSETS = {
                          'games/shared/game-storage.mjs', 'js/browser-utils.mjs', 'js/copy-feedback.mjs'),
     'game_icons': 'games/shared/game-icons.svg',
     'game_guide_css': 'games/shared/game-guide.css',
-    'game_shell_css': 'games/shared/game-shell.css',
     'ai_radar_js': 'tools/shared/ai-radar.mjs',
     'ai_prices_css': 'tools/ai-prices/style.css',
     'ai_prices_js': ('tools/ai-prices/app.js', CSV_EXPORT),
@@ -175,7 +174,7 @@ def main():
         chunks = [paths] if isinstance(paths, str) else paths
         def asset_bytes(path):
             data = (DOCS / path).read_bytes()
-            return data if path.endswith('.bin') else data.replace(b'\r\n', b'\n')
+            return data if path.endswith(('.bin', '.webp', '.gz')) else data.replace(b'\r\n', b'\n')
         payload = b'\0'.join(asset_bytes(path) for path in chunks)
         expected.append(f"  {key}: '{hashlib.sha256(payload).hexdigest()[:12]}'")
     block = newline.join(line.encode('ascii') for line in expected) + newline

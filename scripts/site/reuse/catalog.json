@@ -1094,9 +1094,10 @@
       "发布指纹"
     ],
     "source": [
+      "src/lib/startup-modules.js",
       "src/render/module-fingerprints.js"
     ],
-    "usage": "在第一个 module 之前调用 module-fingerprints.js 的默认导出 (context, { files, fingerprint, preload })；files 为站内绝对路径；用资产脚本计算覆盖该列表的指纹。只需并行加载必要模块时，向 modulePreloads(urls) 传入最终解析的 URL（含指纹），避免重复请求。",
+    "usage": "在第一个 module 之前调用 module-fingerprints.js 的默认导出 (context, { files, fingerprint, preload })；files 为站内绝对路径；用资产脚本计算覆盖该列表的指纹。只需并行加载必要模块时，向 modulePreloads(urls) 传入最终解析的 URL（含指纹），避免重复请求。工具入口可传入 startupModules(entry, files, fingerprint) 生成的 startup，仅并行加载静态 ESM 依赖。",
     "examples": [
       "src/layouts/Gym.astro",
       "src/render/head.js",
@@ -1329,7 +1330,7 @@
   {
     "id": "research-tools",
     "kind": "component",
-    "summary": "研究型查询页面的模板、说明和数据表样式。",
+    "summary": "研究型查询页面的模板、链接校验、双语查询同步、分页和数据表样式。",
     "keywords": [
       "research",
       "数据表",
@@ -1344,7 +1345,7 @@
       "src/render/research/pager.js",
       "public/tools/shared/research-pager.mjs"
     ],
-    "usage": "同类页面复用 research/tool.html 与 research.css；结果分页用 research/pager.html label=… 与 createResearchPager(pager, { heading, format, render })。筛选后 reset()，渲染时用 update(total) 取切片边界；组件管理按钮、页码和翻页焦点，业务保留结果与状态文案。",
+    "usage": "同类页面复用 research/tool.js 与 research.css。两种期刊查询在 research-pager.mjs 共用 el、link、isHttpLink 和 updateJournalQuery。结果分页用 research/pager.html label=… 与 createResearchPager(pager, { heading, format, render })。筛选后 reset()，渲染时用 update(total) 取切片边界；组件管理按钮、页码和翻页焦点，业务保留结果与状态文案。",
     "examples": [
       "src/render/research/conference-proceedings.js",
       "src/render/research/oa-journal-finder.js"

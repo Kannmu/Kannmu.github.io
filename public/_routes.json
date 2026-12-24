@@ -3,6 +3,7 @@
   "include": ["/*"],
   "exclude": [
     "/api/*",
+    "/_astro/*",
     "/css/*",
     "/js/*",
     "/assets/*",

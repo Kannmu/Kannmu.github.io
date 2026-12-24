@@ -191,13 +191,17 @@ class Document(HTMLParser):
             require((tag == "img") == motif.endswith(".webp"), f"Wrong illustration format: {motif}")
             if tag == "img":
                 src = attr.get("src", "")
-                compact = attr.get('srcset', '').split(' ', 1)[0]
+                candidates = attr.get('srcset', '').split(', ')
+                previews = [item.rsplit(' ', 1) for item in candidates[:-1]]
                 loading = 'eager' if len(self.directory_cards) <= 3 else 'lazy'
                 require(re.fullmatch(r"[a-z0-9-]+\.webp", motif)
                         and re.fullmatch(r"/_astro/[a-z0-9-]+\.[\w-]+\.webp", src) and output(src).is_file()
                         and output(src).read_bytes() == (REPO / "src/assets/catalog" / motif).read_bytes()
-                        and re.fullmatch(r"/_astro/[\w.-]+\.webp", compact) and output(compact).is_file()
-                        and compact != src and attr.get('sizes') and attr['srcset'] == f'{compact} 200w, {src} 400w'
+                        and candidates[-1] == f'{src} 400w' and attr.get('sizes')
+                        and all(len(item) == 2 for item in previews)
+                        and [width for _, width in previews] in (['200w'], ['200w', '280w'])
+                        and all(path != src and re.fullmatch(r"/_astro/[\w.-]+\.webp", path)
+                                and output(path).is_file() for path, _ in previews)
                         and attr.get("loading") == loading and attr.get("alt") == ""
                         and (attr.get("width"), attr.get("height")) == ("400", "240"),
                         f"Expected local, fingerprinted responsive preview ({loading}): {motif}")
@@ -560,7 +564,7 @@ def check_cloudflare_headers():
         "version": 1,
         "include": ["/*"],
         "exclude": {
-            "/api/*", "/css/*", "/js/*", "/assets/*", "/img/*",
+            "/api/*", "/_astro/*", "/css/*", "/js/*", "/assets/*", "/img/*",
             # Live tool assets bypass Functions. Retired radio binaries must
             # reach the 410 handler, even if Pages still has a cached copy.
             *(f"/tools/{folder.parent.name}/assets/*" for folder in ROOT.glob("tools/*/assets")
@@ -591,6 +595,7 @@ def check_cloudflare_headers():
             "The LiveCrop worker module graph must revalidate stable imports")
     immutable = "\n  Cache-Control: public, max-age=31536000, immutable"
     directory_patterns = {
+        "/_astro/*": "_astro",
         "/tools/:tool/assets/*": "tools/*/assets",
         "/games/tactile-field/assets/*": "games/tactile-field/assets",
         "/portfolio/dist/assets/*": "portfolio/dist/assets",
@@ -602,7 +607,8 @@ def check_cloudflare_headers():
             for asset in folder.rglob("*"):
                 if asset.is_file():
                     relative = asset.relative_to(ROOT)
-                    require(re.search(r"-[A-Za-z0-9_-]{8}\.[a-z0-9]+$", asset.name),
+                    pattern = r"^[\w-]+\.[\w-]{8,}\.webp$" if glob == "_astro" else r"-[A-Za-z0-9_-]{8}\.[a-z0-9]+$"
+                    require(re.search(pattern, asset.name),
                             f"Unversioned file covered by immutable cache: {relative}")
                     if asset.suffix in {".js", ".mjs"}:
                         # Bundled imports, preload lists and worker URLs refer to sibling chunks.

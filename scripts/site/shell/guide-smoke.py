@@ -74,7 +74,8 @@ def check_rendered(browser, base, *, legacy_assets_only=False):
             content = lang_guide.locator(f'.tool-guide-body div[lang="{lang}"]')
             assert content.locator("p").text_content().strip() == config[lang]["intro"], path
             steps = config[lang]["steps"]
-            assert 1 <= len(steps) <= 3 and all(isinstance(step, str) and step for step in steps), path
+            limit = 4 if tool_id == "caupa-demo" else 3  # Includes the separate calibration step.
+            assert 1 <= len(steps) <= limit and all(isinstance(step, str) and step for step in steps), path
             assert [step.strip() for step in content.locator("li").all_text_contents()] == steps, path
     # T-Sim moved from the tools registry to the game shell. Keep both locale checks.
     game_sheet = '/games/shared/game-guide.css'

@@ -7,7 +7,7 @@
 1. 用 `node scripts/site/reuse/reuse.mjs show catalog-art` 查模块。先问：缩至手机卡片大小后，一眼能看出什么结果、体验或操作？有真实内容就优先展示它，不默认画通用图标。
 2. 在[唯一映射表](../../../src/data/site/directory_illustrations.json)的 `tools`、`games`、`gyms` 或 `articles` 下按稳定 ID 登记一个值。文章取与中文稿文件名及 permalink 末段一致的小写 ID；中英文共用。值是 `名称.webp` 或不带扩展名的 SVG 键，名称用小写字母、数字和短横线。没有默认占位图。
 3. 按下表实现，项目维护说明记录素材来源、裁切或取景条件和复现命令。改版时复核是否仍代表实际内容；替换或下架时删除不再使用的配方、素材和绘图定义。
-4. 只通过 [CatalogIllustration](../../../src/components/CatalogIllustration.astro) 与 [CatalogCard](../../../src/components/CatalogCard.astro) 展示。组件通过 `sizes` 让浏览器按展示宽度和像素密度选取 200px 小图或 400px 原图。目录仅为默认展开的前三张卡片传入 `eager`，其余按需加载。不要拷贝组件、写单卡 CSS、引入客户端绘图库、外链、动图、文字标注或额外按钮。
+4. 只通过 [CatalogIllustration](../../../src/components/CatalogIllustration.astro) 与 [CatalogCard](../../../src/components/CatalogCard.astro) 展示。组件通过 `sizes` 让浏览器按展示宽度和像素密度选取 200px 小图、展架的 280px 中图或 400px 原图。目录仅为默认展开的前三张卡片传入 `eager`，其余按需加载。不要拷贝组件、写单卡 CSS、引入客户端绘图库、外链、动图、文字标注或额外按钮。
 
 | 内容 | 复用入口 | 现成例子 |
 | --- | --- | --- |

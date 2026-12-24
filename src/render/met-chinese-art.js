@@ -1,9 +1,10 @@
+import { getImage } from 'astro:assets';
 import renderLifeDataDatasetHtml from './life-data/dataset.js';
 import renderLifeDataRelatedHtml from './life-data/related.js';
 import renderLifeDataSourcesHtml from './life-data/sources.js';
 import renderToolGuideHtml from './tool-guide.js';
 import { entriesOf, escapeHtml, sizeOf } from '../lib/format.js';
-export default function renderMetChineseArtHtml({ page, site } = {}) {
+export default async function renderMetChineseArtHtml({ page, site } = {}) {
   let copy, item_date, item_medium, item_title, matches, material, met_base, met_lang, period, snapshot, total;
   let output = '';
   snapshot = site.data?.met_chinese_art;
@@ -64,6 +65,13 @@ ${renderToolGuideHtml({
   <div class="met-grid" data-met-gallery>
     `;
   const items3 = entriesOf(snapshot?.objects);
+  const previews = import.meta.env.PROD ? await Promise.all(items3.map(async ({ thumbnail }) => {
+    const { path, width, height } = thumbnail;
+    if (width <= 360) return '';
+    const preview = await getImage({ src: { src: met_base + path, width, height, format: 'jpg' },
+      width: 360, format: 'webp', quality: 85 });
+    return ` srcset="${escapeHtml(preview.src)} 360w, ${escapeHtml(met_base + path)} ${width}w" sizes="(max-width: 500px) 90vw, 320px"`;
+  })) : [];
   const periods = new Map((snapshot?.periods ?? []).map(entry => [entry.id, entry]));
   const materials = new Map((snapshot?.materials ?? []).map(entry => [entry.id, entry]));
   for (const [index3, item] of items3.entries()) {
@@ -86,7 +94,7 @@ ${renderToolGuideHtml({
     output += `
     <article class="kt-panel met-card" id="met-object-${item?.object_id ?? ''}" data-met-object="${item?.object_id ?? ''}" data-material="${escapeHtml(item?.material_id)}" data-period="${escapeHtml(item?.period_id)}">
       <div class="met-image">
-        <img src="${escapeHtml(String(met_base ?? '') + String(item?.thumbnail?.path ?? ''))}"
+        <img src="${escapeHtml(String(met_base ?? '') + String(item?.thumbnail?.path ?? ''))}"${previews[index3] ?? ''}
              width="${item?.thumbnail?.width ?? ''}" height="${item?.thumbnail?.height ?? ''}"
              alt="${escapeHtml(item_title)}" decoding="async"${loop3.first ? ` fetchpriority="high"` : loop3?.index > 3 ? ` loading="lazy"` : ''}>
       </div>

@@ -38,11 +38,13 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Install shared collector dependencies
+        continue-on-error: true
+        run: npm ci --prefix scripts/tools --ignore-scripts
       - name: Check AI subscription prices
         id: prices
         continue-on-error: true
         run: |
-          npm ci --prefix scripts/tools/ai-prices --ignore-scripts
           node --test scripts/tools/ai-prices/prices.test.mjs
           node scripts/tools/ai-prices/refresh.mjs
           node scripts/tools/ai-prices/refresh.mjs --check
@@ -52,7 +54,6 @@ jobs:
         continue-on-error: true
         timeout-minutes: 3
         run: |
-          npm ci --prefix scripts/tools/deepseek-prices --ignore-scripts
           node --test scripts/tools/deepseek-prices/*.test.mjs
           node scripts/tools/deepseek-prices/refresh.mjs
           node scripts/tools/deepseek-prices/refresh.mjs --check
@@ -64,7 +65,6 @@ jobs:
           AI_POLICY_SUMMARY_API_KEY: ${{ secrets.AI_POLICY_SUMMARY_API_KEY }}
           AI_POLICY_SUMMARY_MODEL: ${{ vars.AI_POLICY_SUMMARY_MODEL || 'gpt-5-nano' }}
         run: |
-          npm ci --prefix scripts/tools/ai-policy-diff --ignore-scripts
           node --test scripts/tools/ai-policy-diff/*.test.mjs
           node scripts/tools/ai-policy-diff/refresh.mjs
           node scripts/tools/ai-policy-diff/refresh.mjs --check
@@ -244,15 +244,15 @@ jobs:
             fi
           }
           include_snapshot "$RESEARCH_DOAJ" src/data/site/research/oa-journal-finder.json
-          include_snapshot "$RESEARCH_DOAJ" public/tools/oa-journal-finder/data.json
+          include_snapshot "$RESEARCH_DOAJ" src/data/site/research/oa-journal-finder.json.gz
           include_snapshot "$RESEARCH_DOAJ" src/data/site/research/journal-apc-compare.json
-          include_snapshot "$RESEARCH_DOAJ" public/tools/journal-apc-compare/data.json
+          include_snapshot "$RESEARCH_DOAJ" src/data/site/research/journal-apc-compare.json.gz
           include_snapshot "$RESEARCH_PROCEEDINGS" src/data/site/research/conference-proceedings.json
           include_snapshot "$RESEARCH_PROCEEDINGS" public/tools/conference-proceedings/data.json
           include_snapshot "$RESEARCH_TRENDS" src/data/site/research/journal-output-trends.json
           include_snapshot "$RESEARCH_TRENDS" public/tools/journal-output-trends/data.json
           include_snapshot "$RESEARCH_PAPER_STATUS" src/data/site/research/paper-status-lookup.json
-          include_snapshot "$RESEARCH_PAPER_STATUS" public/tools/paper-status-lookup/data.json
+          include_snapshot "$RESEARCH_PAPER_STATUS" src/data/site/research/paper-status-lookup.json.gz
           include_snapshot "$PRICES" src/data/site/ai_prices.json
           include_snapshot "$DEEPSEEK_PRICES" src/data/site/deepseek_prices.json
           include_snapshot "$BENCHMARK" src/data/site/ai_model_scout.json

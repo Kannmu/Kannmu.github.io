@@ -79,3 +79,7 @@ python -B scripts/gyms/wfc-spatial/smoke.py
 ```
 
 Tests run outside the published project. The browser check starts a local HTTP server; supply a site root URL to test deployed artifacts. The [JSON Schema](../../../public/gyms/wfc-spatial/spec/schema.json) is the machine contract. The native pages and the site's bilingual routes use the same ES modules, no asset build, remote textures, or parallel simulator.
+
+## Human traces
+
+The five files in `data/human/` are lossless gzip streams, one per complexity level. Use `gzip.open(path, 'rt', encoding='utf-8')` and parse each line as JSON. The browser and the scoring protocol do not load these recordings.

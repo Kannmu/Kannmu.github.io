@@ -4,6 +4,7 @@
 import argparse
 from datetime import datetime, timedelta
 from html.parser import HTMLParser
+import gzip
 import json
 from pathlib import Path
 import re
@@ -22,7 +23,8 @@ UTC_TIMESTAMP = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|\
 
 
 def read_json(path):
-    data = json.loads(path.read_text(encoding="utf-8"))
+    payload = path.read_bytes()
+    data = json.loads(gzip.decompress(payload) if path.suffix == ".gz" else payload)
     if not isinstance(data, dict):
         raise ValueError(f"{path}: expected a JSON object")
     return data
@@ -37,7 +39,8 @@ def https_url(value):
 
 def check_data(tool_id):
     preview = read_json(DOCS.parent / "src/data/site" / "research" / f"{tool_id}.json")
-    full = read_json(DOCS / "tools" / tool_id / "data.json")
+    source = DOCS.parent / "src/data/site/research" / f"{tool_id}.json.gz"
+    full = read_json(source if source.exists() else DOCS / "tools" / tool_id / "data.json")
     if type(full.get("schema_version")) is not int or full["schema_version"] != 1 or full.get("tool_id") != tool_id:
         raise ValueError("full dataset must have schema_version 1 and the matching tool_id")
     for key in ("updated_at", "record_count", "sources"):

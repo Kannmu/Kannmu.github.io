@@ -448,11 +448,6 @@ body.no-scroll { overflow: hidden; }
   .site-header .site-header__inner :is(a,button,summary):focus-visible { outline-offset: -2px; }
 }
 
-@view-transition { navigation: auto; }
-@media (prefers-reduced-motion: reduce) {
-  @view-transition { navigation: none; }
-  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
-}
 h1 > :is(.workspace-cover, .catalog-illustration) {
   display: inline-block; width: 1.8em; height: 1.08em; object-fit: contain;
   margin-inline-end: .38em; vertical-align: -.16em; border-radius: .14em;

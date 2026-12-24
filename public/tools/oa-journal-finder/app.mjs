@@ -1,7 +1,7 @@
 import { choice, publicSnapshot, snapshotQuery, text } from '../shared/data-query.mjs';
 import { createCopyFeedback } from '../shared/copy-feedback.mjs';
 import { compileJournalQuery, indexJournalIdentity } from '../shared/journal-identity.mjs';
-import { createResearchPager } from '../shared/research-pager.mjs';
+import { createResearchPager, el, link, isHttpLink, updateJournalQuery } from '../shared/research-pager.mjs';
 const locale = 'zh-CN';
 const subjectsZh = {
   Agriculture: '农业', 'Auxiliary sciences of history': '辅助历史学',
@@ -32,7 +32,10 @@ const languageCodes = {
 export function indexJournals(records) {
   return records.map(row => ({
     row, ...indexJournalIdentity(row),
-    subjects: [...new Set(row.subjects.map(subject => subject.split(':')[0]))],
+    subjects: [...new Set(row.subjects.map(subject => {
+      const end = subject.indexOf(':');
+      return end < 0 ? subject : subject.slice(0, end);
+    }))],
   }));
 }
 export function findJournals(index, {q = '', subject = '', language = '', apc = ''} = {}) {
@@ -41,28 +44,6 @@ export function findJournals(index, {q = '', subject = '', language = '', apc = 
     matchesIdentity(item) && (!subject || item.subjects.includes(subject)) &&
     (!language || item.row.languages.includes(language)) && (!apc || item.row.apc_status === apc)
   )).map(item => item.row);
-}
-
-function el(tag, text, className) {
-  const node = document.createElement(tag);
-  if (text != null) node.textContent = text;
-  if (className) node.className = className;
-  return node;
-}
-function link(href, ...label) {
-  const node = el('a');
-  node.href = href;
-  node.append(...label);
-  return node;
-}
-function isHttpLink(value) {
-  if (!value) return false;
-  try {
-    const url = new URL(value);
-    return ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password;
-  } catch {
-    return false;
-  }
 }
 
 function mount(root) {
@@ -167,21 +148,9 @@ function mount(root) {
       : tr('No journals match these filters.', '没有符合条件的期刊。');
   }
 
-  function updateUrl(q) {
-    const url = new URL(window.location.href);
-    if (q) url.searchParams.set('q', q); else url.searchParams.delete('q');
-    if (url.href !== window.location.href) window.history.replaceState(null, '', url);
-    const languageLink = document.querySelector('[data-tool-language]');
-    if (languageLink) {
-      const alternate = new URL(languageLink.href);
-      if (q) alternate.searchParams.set('q', q); else alternate.searchParams.delete('q');
-      languageLink.href = alternate.href;
-    }
-  }
-
   function filter() {
     const values = Object.fromEntries(new FormData(form));
-    updateUrl(values.q.trim());
+    updateJournalQuery(values.q.trim());
     filtered = findJournals(index, values);
     pager.reset();
     render();

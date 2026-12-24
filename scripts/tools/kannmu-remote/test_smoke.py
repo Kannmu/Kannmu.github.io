@@ -65,7 +65,7 @@ class StaticFixtureTests(unittest.TestCase):
             ('<a href="/remote.exe" download>Get</a>', "download"),
             ('<a href="/tools/kannmu-remote/dev.html">dev</a>', "development"),
             ('<link rel="modulepreload" href="app.js">', "active resource"),
-            ('<script type="module" src="main.js"></script>', "unexpected script type"),
+            ('<script type="module" src="main.js"></script>', "unexpected executable asset"),
             ('<script>new WebSocket("/remote");</script>', "unexpected inline"),
             ('<script>root.dataset.theme; "prefers-color-scheme"; new RTCPeerConnection();</script>', "unexpected inline"),
             ('<p>C:\\Users\\local\\native.exe</p>', "private path"),

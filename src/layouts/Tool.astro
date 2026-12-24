@@ -13,6 +13,7 @@ import guideAssets from '../render/tool-guide-assets.js';
 import resources from '../render/tool-machine-head.js';
 import app from '../render/native-tool.js';
 import fallback from '../render/tool-no-script.js';
+import { startupModules } from '../lib/startup-modules.js';
 import importMap from '../render/module-fingerprints.js';
 import { bodyMarkup } from '../lib/render.js';
 const { page,site } = Astro.props;
@@ -28,6 +29,9 @@ const runtime = site.data[page.tool_runtime_data];
 const runtimeVersion = versions[page.tool_runtime_data];
 const modulePaths = runtime?.modules ?? page.tool_versioned_imports;
 const moduleVersion = runtimeVersion ?? versions[page.tool_js_version];
+const script = versioned(page.tool_js, versions[page.tool_js_version]);
+const startup = script && !page.tool_offline && !page.tool_native
+  ? startupModules(script, modulePaths, moduleVersion) : null;
 const entry = versioned(page.tool_entry, runtimeVersion);
 const sharedStyleVersions = { '/tools/shared/research.css': versions.research_css };
 const context = { page: page, site: site, tool_meta: tool, tool_base: base, tool_icons: versioned(runtime?.icons ?? site.tool_icon_path, runtimeVersion) };
@@ -36,14 +40,14 @@ const context = { page: page, site: site, tool_meta: tool, tool_base: base, tool
 <html lang={lang} dir={locale?.direction}>
 <head>
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  {modulePaths && <Fragment set:html={importMap(context,{files:modulePaths,fingerprint:moduleVersion})} />}
+  {(modulePaths || startup) && <Fragment set:html={importMap(context,{files:modulePaths,fingerprint:moduleVersion,startup})} />}
   <Fragment set:html={assets(context,{shared_chrome:true})} /><Fragment set:html={meta(context)} />
   {alternates.map(([code,url]) => <link rel="alternate" hreflang={code} href={new URL(url,Astro.site)} />)}
   <link rel="alternate" hreflang="x-default" href={new URL(base,Astro.site)} />
   <Fragment set:html={resources(context)} /><Fragment set:html={icons(context)} />
   {page.tool_offline && <>
     <meta name="theme-color" content="#424840" /><link rel="apple-touch-icon" href={base+'app/assets/install-192.png'} />
-    <link rel="modulepreload" href={entry} />
+    <link rel="modulepreload" href={entry} media="(scripting: enabled)" />
     <script is:inline data-cfasync="false" define:vars={{workerUrl:base+'sw.js'}}>
       window.addEventListener('load', async () => {
         const note=document.querySelector('[data-offline-ready]');
@@ -70,7 +74,7 @@ const context = { page: page, site: site, tool_meta: tool, tool_base: base, tool
 <body class={`kt kt-${page.tool_id}`}>
   <Fragment set:html={header({document_lang:lang,page,site},{main_id:'main'})} />
   <main class="kt-shell kt-main" id="main" tabindex="-1">
-    <Fragment set:html={await catalogHeading(page.tool_native ? app(context) : bodyMarkup(page,site), 'tools', page.tool_id)} />
+    <Fragment set:html={await catalogHeading(page.tool_native ? app(context) : await bodyMarkup(page,site), 'tools', page.tool_id)} />
     <Fragment set:html={fallback(context,{force:page.tool_native})} />
   </main>
   <footer class="kt-footer"><div class="kt-shell">
@@ -79,5 +83,5 @@ const context = { page: page, site: site, tool_meta: tool, tool_base: base, tool
     {tool?.machine?.data && <a data-kt-data-link href={`${prefix}/tools/datasets/`}><Icon name="download" /><span data-kt-copy="data">{prefix ? '数据下载' : 'Data downloads'}</span></a>}
     <a data-kt-privacy-link href={`${prefix}/privacy/`}><Icon name="shield" /><span data-kt-copy="privacy">{prefix ? '隐私' : 'Privacy'}</span></a>
   </div></footer>
-  {page.tool_js && <script is:inline data-cfasync="false" type="module" src={versioned(page.tool_js,versions[page.tool_js_version])}></script>}
+  {page.tool_js && <script is:inline data-cfasync="false" type="module" src={script}></script>}
 </body></html>

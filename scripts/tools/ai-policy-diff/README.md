@@ -11,7 +11,7 @@ The English and Simplified Chinese pages, site catalog, and JSON feed use the sa
 With Node 22+ and curl installed, run from the repo root:
 
 ```sh
-npm ci --prefix scripts/tools/ai-policy-diff --ignore-scripts
+npm ci --prefix scripts/tools --ignore-scripts
 node --test scripts/tools/ai-policy-diff/*.test.mjs
 node scripts/tools/ai-policy-diff/refresh.mjs
 node scripts/tools/ai-policy-diff/refresh.mjs --check

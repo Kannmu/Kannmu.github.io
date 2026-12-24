@@ -57,9 +57,13 @@ async function request(name) {
 }
 async function ungzip(name) {
   const res = await request(name);
-  const bytes = await res.arrayBuffer();
-  if (new Uint8Array(bytes)[0] !== 31) return bytes;
-  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  // A host may already have decoded the entity via Content-Encoding.
+  if (res.headers.get('content-encoding')?.includes('gzip')) {
+    const bytes = await res.arrayBuffer();
+    if (new Uint8Array(bytes)[0] !== 31) return bytes;
+    return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  }
+  return new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
 export async function loadImage(src) {
   const img = new Image();
@@ -175,7 +179,10 @@ export async function createScene(canvas) {
   let offset = 0;
   function take(type, length) {
     const bytes = length * type.BYTES_PER_ELEMENT;
-    const out = new type(mesh.slice(offset, offset + bytes));
+    // The packed byte channels can leave the next index array unaligned.
+    const out = offset % type.BYTES_PER_ELEMENT
+      ? new type(mesh.slice(offset, offset + bytes))
+      : new type(mesh, offset, length);
     offset += bytes;
     return out;
   }

@@ -57,6 +57,8 @@
 
 ## 构建与维护
 
+AI 订阅价格、DeepSeek 价格和 AI 政策采集器共用 `scripts/tools/package-lock.json`。在根目录执行一次 `npm ci --prefix scripts/tools --ignore-scripts`，无需给每个采集器单独安装。
+
 - Vite 或预构建应用使用 [localized-app](../../src/layouts/LocalizedApp.astro)。从各自的本地 `local/tools/<id>/` 运行 `npm ci`，沿用项目的开发、预览及构建命令。Vite 构建须支持相对资源路径（`base: './'`）。不支持 `--outDir` 的构建系统可自行生成 `dist/`，再在本地声明 `{"driver":"prebuilt"}`。已有特殊外壳按该工具 README 维护，不能作为新工具绕过站点外壳的模板。
 - 受管 Astro 外壳的应用先将业务构建输出到系统临时目录，再一起更新发布资源与 [Astro 外壳](../../src/render/static-tools/shells/)的引用。保留 `html[lang]` 作为语言来源，从资源自身位置解析数据路径。原有语言直链和旧链接保持可用。受管工具按其 README 更新。
 - 旧工具地址登记在工具清单的 `legacy`；跨栏目别名登记在 `src/data/site/route_aliases.json`。Astro 同时生成静态跳转页和 Cloudflare `_redirects`。

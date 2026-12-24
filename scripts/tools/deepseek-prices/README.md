@@ -22,7 +22,7 @@ The snapshot combines public model catalogs, rate cards, and subscription guides
 Run from the repository root with Node 22 or later:
 
 ```sh
-npm ci --prefix scripts/tools/deepseek-prices --ignore-scripts
+npm ci --prefix scripts/tools --ignore-scripts
 node --test scripts/tools/deepseek-prices/*.test.mjs
 node scripts/tools/deepseek-prices/refresh.mjs
 node scripts/tools/deepseek-prices/refresh.mjs --check

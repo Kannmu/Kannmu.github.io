@@ -10,8 +10,14 @@ function decode(value) {
   try { return decodeURIComponent(value); } catch { return value; }
 }
 
+// Query terms contain only letters, marks and numbers. A term cannot cross
+// punctuation, so matching never needs to tokenize and rejoin every title.
+function titleKey(value) {
+  return value.normalize('NFKC').toLowerCase();
+}
+
 function words(value) {
-  return value.normalize('NFKC').toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+  return titleKey(value).match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
 }
 
 export function parseQuery(input) {
@@ -36,7 +42,7 @@ export function searchRecords(records, query, titleKeys) {
   if (!query) return [];
   if (query.field !== 0) return records.filter(row => row[query.field] === query.value);
   return records.filter((row, index) => {
-    const title = titleKeys ? titleKeys[index] : words(row[0]).join(' ');
+    const title = titleKeys ? titleKeys[index] : titleKey(row[0]);
     return query.value.every(term => title.includes(term));
   });
 }
@@ -70,7 +76,7 @@ function init(root) {
   let readForPage;
   let titleKeys;
   function findNotices(data, query) {
-    if (query.field === 0) titleKeys ??= data.records.map(row => words(row[0]).join(' '));
+    if (query.field === 0) titleKeys ??= data.records.map(row => titleKey(row[0]));
     return searchRecords(data.records, query, titleKeys);
   }
   snapshotQuery({

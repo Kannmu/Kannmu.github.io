@@ -9,7 +9,7 @@
 ## 本地校验
 
 ```sh
-npm ci --prefix scripts/tools/ai-prices --ignore-scripts
+npm ci --prefix scripts/tools --ignore-scripts
 node --test scripts/tools/ai-prices/prices.test.mjs
 node scripts/tools/ai-prices/refresh.mjs --check
 node scripts/tools/ai-prices/refresh.mjs --dry-run

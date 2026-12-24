@@ -27,7 +27,7 @@ function ownersFor(entries, kind) {
     const result=new Set(explicit.get(path));
     for(const {index} of path.matchAll(/\//g))for(const id of explicit.get(path.slice(0,index+1))??[])result.add(id);
     const match=new RegExp(`^public/${cfg.dir}/([^/]+)/`).exec(path);if(ids.has(match?.[1]))result.add(match[1]);
-    const data=/^src\/data\/site\/(?:[^/]+\/)*([^/]+)\.(?:json|ya?ml|csv|tsv)$/.exec(path)?.[1];
+    const data=/^src\/data\/site\/(?:[^/]+\/)*([^/]+)\.(?:json(?:\.gz)?|ya?ml|csv|tsv)$/.exec(path)?.[1];
     if(data){const id=data.replaceAll('_','-');if(ids.has(id))result.add(id);else{const copy=data.replace(/_(?:copy|ui)$/,'').replaceAll('_','-');if(ids.has(copy))result.add(copy);}}
     const template=/^src\/render\/(?:[^/]+\/)*([^/]+)\.[^./]+$/.exec(path)?.[1];if(ids.has(template))result.add(template);
     return result;

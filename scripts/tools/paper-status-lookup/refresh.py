@@ -6,6 +6,7 @@ import csv
 from datetime import date, datetime, timezone
 import hashlib
 import io
+import gzip
 import json
 import os
 from pathlib import Path
@@ -18,7 +19,7 @@ from urllib.request import Request, urlopen
 
 TOOL = "paper-status-lookup"
 ROOT = Path(__file__).resolve().parents[3]
-DATA = ROOT / f"public/tools/{TOOL}/data.json"
+DATA = ROOT / f"src/data/site/research/{TOOL}.json.gz"
 PREVIEW = ROOT / f"src/data/site/research/{TOOL}.json"
 REPO = "https://gitlab.com/crossref/retraction-watch-data"
 CSV_API = ("https://gitlab.com/api/v4/projects/crossref%2Fretraction-watch-data"
@@ -195,7 +196,8 @@ def validate(data):
 
 
 def read_json(path):
-    return json.loads(path.read_bytes())
+    payload = path.read_bytes()
+    return json.loads(gzip.decompress(payload) if path.suffix == ".gz" else payload)
 
 
 def encode_snapshot(data):
@@ -223,6 +225,8 @@ def publish(outputs):
     staged, backups, replaced = {}, {}, []
     try:
         for path, contents in outputs.items():
+            if path.suffix == ".gz":
+                contents = gzip.compress(contents, compresslevel=9, mtime=0)
             previous = path.read_bytes() if path.exists() else None
             if previous == contents:
                 continue

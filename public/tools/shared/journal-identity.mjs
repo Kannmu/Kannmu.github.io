@@ -1,4 +1,5 @@
 function normalizedTitle(value) {
+  if (!/[^\x00-\x7f]/.test(value)) return value.toLowerCase().trim();
   return value.normalize('NFKD').replace(/(\p{Script=Latin})\p{M}+/gu, '$1').toLowerCase().trim();
 }
 
@@ -19,5 +20,7 @@ export function compileJournalQuery(value = '') {
   const issn = issnKey(query);
   // Recognize a full ISSN for matching, not for checksum validation.
   const matchesISSN = /^\d{7}[\dX]$/.test(issn);
-  return ({ titles, issns }) => !query || titles.some(title => title.includes(query)) || (matchesISSN && issns.includes(issn));
+  if (!query) return () => true;
+  return ({ titles, issns }) => (matchesISSN && issns.includes(issn))
+    || titles.some(title => title.includes(query));
 }

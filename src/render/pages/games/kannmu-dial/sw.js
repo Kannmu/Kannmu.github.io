@@ -16,7 +16,7 @@ const shared = [
   ...${JSON.stringify(assets)},
   '/games/shared/game-app-boot.mjs?v=${site.asset_versions?.game_app_boot_js ?? ''}',
   '/games/shared/game-storage.mjs', '/games/shared/game-runtime.mjs',
-  '/games/shared/game-shell.css?v=${site.asset_versions?.game_shell_css ?? ''}', '/games/shared/game-guide.css?v=${site.asset_versions?.game_guide_css ?? ''}', '/games/shared/webmcp.mjs',
+  '/tools/shared/tool.css?v=${site.asset_versions?.tool_css ?? ''}', '/games/shared/game-guide.css?v=${site.asset_versions?.game_guide_css ?? ''}', '/games/shared/webmcp.mjs',
   '${site.game_icon_path ?? '/games/shared/game-icons.svg'}?v=${site.asset_versions?.game_icons ?? ''}', '/search.json',
   '/css/site.css?v=${site.asset_versions?.site_css ?? ''}',
   '/fonts/webfonts/InterVar.woff2', '/fonts/webfonts/JetBrainsMono.woff2', '/fonts/webfonts/InstrumentSerif-Regular.woff2',

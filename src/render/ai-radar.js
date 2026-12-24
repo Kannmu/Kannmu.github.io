@@ -12,12 +12,16 @@ function sourceLink(url, content) {
   return /^https?:\/\//i.test(href) ? `<a href="${escapeHtml(href)}">${content}</a>` : content;
 }
 
-function cellContent(value, column, labels, empty) {
+function cellContent(value, column, labels, empty, tokenLabels) {
   if (value == null || value === '') return empty;
   const label = raw => escapeHtml(fallback(labels?.[raw], raw));
   if (column.tokens) {
     return String(value).split('|').map(token => token.trim()).filter(Boolean)
-      .map(token => `<span data-radar-token="${escapeHtml(token)}">${label(token)}</span>`).join(' · ');
+      .map(token => {
+        const localized = fallback(labels?.[token], token);
+        if (localized !== token) tokenLabels.set(token, localized);
+        return escapeHtml(localized);
+      }).join(' · ');
   }
   if (column.type === 'date') {
     const date = String(value).replaceAll('T', ' ').replaceAll('Z', ' UTC');
@@ -33,17 +37,20 @@ function renderTable(config, rows, copy, noValue) {
   const empty = `<span role="img" aria-label="${escapeHtml(noValue)}">–</span>`;
   const headers = columns.map(({ key, type }) =>
     `<th scope="col" data-radar-key="${escapeHtml(key)}" data-radar-type="${escapeHtml(type)}">${escapeHtml(fallback(copy.columns?.[key], key))}</th>`);
+  // Each translated token needs one dictionary entry, not a span per occurrence.
+  const tokenLabels = new Map();
   const body = rows.map(row => {
     const cells = columns.map((column, index) => {
       const value = row.cells[column.key] ?? null;
-      const content = cellContent(value, column, copy.values, empty);
+      const content = cellContent(value, column, copy.values, empty, tokenLabels);
       const numeric = column.type === 'number' ? ' data-radar-type="number"' : '';
       const attributes = `${numeric} data-radar-raw="${escapeHtml(JSON.stringify(value))}"`;
       return index === 0 ? `<th scope="row"${attributes}>${sourceLink(row.url, content)}</th>` : `<td${attributes}>${content}</td>`;
     });
     return `<tr data-radar-row="${escapeHtml(row.id)}">${cells.join('')}</tr>`;
   });
-  return `<thead><tr>${headers.join('')}</tr></thead><tbody data-radar-body>${body.join('')}</tbody>`;
+  const labels = tokenLabels.size ? ` data-radar-labels="${escapeHtml(JSON.stringify(Object.fromEntries(tokenLabels)))}"` : '';
+  return `<thead><tr>${headers.join('')}</tr></thead><tbody data-radar-body${labels}>${body.join('')}</tbody>`;
 }
 
 export default function renderAiRadarHtml({ page, site } = {}) {

@@ -49,15 +49,21 @@ def main():
         browse.click()
         assert visible.count() > 7
         expect(browse).to_have_attribute("aria-expanded", "true")
-        fields.locator('[name="source"]').select_option("deepseek")
-        expect(visible).to_have_count(1)
-        expect(en.locator("[data-best-price]")).to_have_text("$0.3")
+        # Official offers disappear when the checkpoint is no longer listed.
+        # Keep exercising rates and empty currency filters against live rows.
+        official = any(row["source"] == "deepseek" for row in snapshot["api_offers"])
+        fields.locator('[name="source"]').select_option("deepseek" if official else "together")
+        expect(visible).to_have_count(1 if official else 2)
+        expect(en.locator("[data-best-price]")).to_have_text("$0.3" if official else "$0.6")
         fields.locator('[name="period"]').select_option("peak")
         expect(en.locator("[data-best-price]")).to_have_text("$0.6")
         fields.locator('[name="cached"]').fill("100")
         expect(en.locator("[data-best-price]")).to_have_text("$0.306")
         fields.locator('[name="currency"]').select_option("CNY")
-        expect(en.locator("[data-best-price]")).to_have_text("¥2.04")
+        expect(en.locator("[data-best-price]")).to_have_text("¥2.04" if official else "—")
+        if not official:
+            expect(en.locator("[data-empty]")).to_be_visible()
+            fields.locator('[name="currency"]').select_option("USD")
         fields.locator('[name="cached"]').fill("101")
         expect(en.locator("[data-invalid]")).to_be_visible()
         expect(en.locator("[data-best-price]")).to_have_text("—")

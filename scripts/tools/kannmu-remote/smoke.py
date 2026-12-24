@@ -38,7 +38,7 @@ SHELL_SCRIPTS = {"/js/site-chrome.js", "/js/site-locale.js", "/js/site-webmcp.js
                  "/js/article-search.mjs", "/js/catalog-search.mjs", "/js/webmcp.mjs",
                  "/js/ui-sound.mjs", "/js/tactile-voices.mjs", "/tools/shared/dialog-events.mjs"}
 SHELL_STYLES = {"/tools/shared/tool.css", "/tools/shared/tool-guide.css", "/css/site-chrome.css",
-                "/css/locale-control.css", "/css/readability.css", "/css/site-palette.css"}
+                "/css/site-transitions.css", "/css/locale-control.css", "/css/readability.css", "/css/site-palette.css"}
 SHELL_BUTTONS = {"navBurger", "themeToggle", "searchOpen"}
 SHELL_IMAGES = {"/favicon.ico", "/tools/shared/icons.svg"}
 ADS_ORIGIN = "https://pagead2.googlesyndication.com"
@@ -167,10 +167,12 @@ class PublishedHTML(HTMLParser):
         script = "".join(self.inline)
         self.inline = None
         # Shared theme, navigation and search can bootstrap before the deferred scripts.
-        is_theme = "root.dataset.theme" in script and "prefers-color-scheme" in script
+        is_theme = ".dataset.theme" in script and "prefers-color-scheme" in script
         is_discovery = "document.modelContext" in script and "/js/site-webmcp.js" in script
-        is_navigation = all(f"getElementById('{id}')" in script for id in ("siteHeader", "siteNav", "navBurger"))
-        is_search = all(f"getElementById('{id}')" in script for id in ("searchOpen", "searchPage"))
+        def by_id(identifier):
+            return any(f"getElementById({q}{identifier}{q})" in script for q in ("'", '"', "`"))
+        is_navigation = all(by_id(id) for id in ("siteHeader", "siteNav", "navBurger"))
+        is_search = all(by_id(id) for id in ("searchOpen", "searchPage"))
         require((is_theme or is_discovery or is_navigation or is_search) and not ACTIVE_JS.search(script),
                 f"{self.path}: unexpected inline client/connection logic")
 

@@ -39,3 +39,11 @@ test('matches title terms without treating the search as a paper-status classifi
   assert.equal(searchRecords(snapshot, parseQuery('absent phrase')).length, 0);
   assert.equal(searchRecords(snapshot, parseQuery('   ')).length, 0);
 });
+
+test('normalized title search preserves term boundaries, compatibility forms and marks', () => {
+  const rows = [['ＡＢＣ—def, Foo/bar'], ['abcDEF'], ['漢語：研究'], ['cafe\u0301']];
+  assert.deepEqual(searchRecords(rows, parseQuery('abcdef')), [rows[1]]);
+  assert.deepEqual(searchRecords(rows, parseQuery('abc DEF bar')), [rows[0]]);
+  assert.deepEqual(searchRecords(rows, parseQuery('研究 漢語')), [rows[2]]);
+  assert.deepEqual(searchRecords(rows, parseQuery('CAFÉ')), [rows[3]]);
+});

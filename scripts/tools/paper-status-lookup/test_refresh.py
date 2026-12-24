@@ -58,7 +58,7 @@ class RefreshTests(unittest.TestCase):
 
     def test_refresh_reuses_the_timestamp_and_checks_outputs_offline(self):
         with TemporaryDirectory() as directory, patch.object(refresh, "MIN_RECORDS", 4):
-            data, preview = (Path(directory) / name for name in ("data.json", "preview.json"))
+            data, preview = (Path(directory) / name for name in ("data.json.gz", "preview.json"))
             with patch.object(refresh, "fetch_csv", return_value=fixture(ROWS)):
                 published, status = refresh.refresh(data, preview)
             self.assertEqual(status, "refreshed")
@@ -78,7 +78,7 @@ class RefreshTests(unittest.TestCase):
 
     def test_failed_download_or_invalid_csv_does_not_replace_existing_outputs(self):
         with TemporaryDirectory() as directory, patch.object(refresh, "MIN_RECORDS", 4):
-            data, preview = (Path(directory) / name for name in ("data.json", "preview.json"))
+            data, preview = (Path(directory) / name for name in ("data.json.gz", "preview.json"))
             with patch.object(refresh, "fetch_csv", return_value=fixture(ROWS)):
                 refresh.refresh(data, preview)
             previous_contents = (data.read_bytes(), preview.read_bytes())
@@ -92,7 +92,7 @@ class RefreshTests(unittest.TestCase):
 
     def test_failure_on_second_replacement_rolls_back_first_output(self):
         with TemporaryDirectory() as directory:
-            first, second = (Path(directory) / name for name in ("data.json", "preview.json"))
+            first, second = (Path(directory) / name for name in ("data.json.gz", "preview.json"))
             first.write_bytes(b"old data")
             second.write_bytes(b"old preview")
             replace = refresh.os.replace

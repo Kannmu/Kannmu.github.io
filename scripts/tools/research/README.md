@@ -49,7 +49,7 @@
 
 ## 更新与交接 / Runbook
 
-共用的 `scripts/tools/research/doaj/` 采集器一次生成两项期刊工具的数据；另外三项采集器分别位于 `scripts/tools/conference-proceedings/`、`scripts/tools/journal-output-trends/` 和 `scripts/tools/paper-status-lookup/`。完整快照供浏览器和 Agent 使用：站点 `/tools/<id>/data.json` 对应仓库 `public/tools/<id>/data.json`；`src/data/site/research/<id>.json` 为 Astro 渲染的小型预览。两者的 `updated_at`（UTC）、`record_count` 和 `sources` 一致；完整快照另有 `schema_version: 1`、`tool_id` 和正文数据，`sources` 提供来源名、链接与许可。引用可从每个工具的 `/tools/<id>/llms.txt` 或页面 `Dataset` JSON-LD 进入完整 JSON，再按上文核对原始来源和计数口径。DOI、PMID 和期刊检索输入在浏览器内匹配本站快照，本批次不发起实时跨库联查。
+共用的 `scripts/tools/research/doaj/` 采集器一次生成两项期刊工具的数据；另外三项采集器分别位于 `scripts/tools/conference-proceedings/`、`scripts/tools/journal-output-trends/` 和 `scripts/tools/paper-status-lookup/`。完整快照供浏览器和 Agent 使用：站点 `/tools/<id>/data.json` 由 Astro 静态生成（两个 DOAJ 工具和论文公告从 `src/data/site/research/<id>.json.gz` 无损解压），其余工具沿用 `public/tools/<id>/data.json`；`src/data/site/research/<id>.json` 为 Astro 渲染的小型预览。两者的 `updated_at`（UTC）、`record_count` 和 `sources` 一致；完整快照另有 `schema_version: 1`、`tool_id` 和正文数据，`sources` 提供来源名、链接与许可。引用可从每个工具的 `/tools/<id>/llms.txt` 或页面 `Dataset` JSON-LD 进入完整 JSON，再按上文核对原始来源和计数口径。DOI、PMID 和期刊检索输入在浏览器内匹配本站快照，本批次不发起实时跨库联查。
 
 [Refresh tool data workflow](../../../.github/workflows/refresh-tool-data.yml)在默认分支的每周一 **05:41 UTC（Asia/Shanghai 13:41）**，或 `workflow_dispatch` 时触发科研采集。各采集器独立运行刷新、其 `--check` 以及公共快照校验；通过的产物归入同一批快照提交，失败的保留上一份已验证数据。上游内容未变时保留原快照时间戳。[Check tools workflow](../../../.github/workflows/tools-check.yml)另外运行 Python 与 Node 单元测试及离线快照核验。
 
