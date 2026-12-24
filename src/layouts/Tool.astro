@@ -14,7 +14,7 @@ import resources from '../render/tool-machine-head.js';
 import app from '../render/native-tool.js';
 import fallback from '../render/tool-no-script.js';
 import { startupModules } from '../lib/startup-modules.js';
-import importMap from '../render/module-fingerprints.js';
+import importMap, { modulePreloads } from '../render/module-fingerprints.js';
 import { bodyMarkup } from '../lib/render.js';
 const { page,site } = Astro.props;
 const base = `/tools/${page.tool_id}/`;
@@ -40,7 +40,7 @@ const context = { page: page, site: site, tool_meta: tool, tool_base: base, tool
 <html lang={lang} dir={locale?.direction}>
 <head>
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  {(modulePaths || startup) && <Fragment set:html={importMap(context,{files:modulePaths,fingerprint:moduleVersion,startup})} />}
+  {(modulePaths || startup) && <Fragment set:html={importMap(context,{files:modulePaths,fingerprint:moduleVersion,aliases:startup?.aliases})} />}
   <Fragment set:html={assets(context,{shared_chrome:true})} /><Fragment set:html={meta(context)} />
   {alternates.map(([code,url]) => <link rel="alternate" hreflang={code} href={new URL(url,Astro.site)} />)}
   <link rel="alternate" hreflang="x-default" href={new URL(base,Astro.site)} />
@@ -70,6 +70,8 @@ const context = { page: page, site: site, tool_meta: tool, tool_base: base, tool
   <link rel="stylesheet" href={versioned('/css/readability.css',versions.readability_css)} />
   <Fragment set:html={palette(context)} /><Fragment set:html={ads(context)} />
   <Fragment set:html={siteChrome({site, page, modulePaths, moduleVersion})} />
+  {/* Keep initial styles ahead of scripts on constrained connections. */}
+  {startup && <Fragment set:html={modulePreloads(startup.urls, { lowPriority:true })} />}
 </head>
 <body class={`kt kt-${page.tool_id}`}>
   <Fragment set:html={header({document_lang:lang,page,site},{main_id:'main'})} />

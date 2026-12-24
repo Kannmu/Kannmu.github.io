@@ -1097,7 +1097,7 @@
       "src/lib/startup-modules.js",
       "src/render/module-fingerprints.js"
     ],
-    "usage": "在第一个 module 之前调用 module-fingerprints.js 的默认导出 (context, { files, fingerprint, preload })；files 为站内绝对路径；用资产脚本计算覆盖该列表的指纹。只需并行加载必要模块时，向 modulePreloads(urls) 传入最终解析的 URL（含指纹），避免重复请求。工具入口可传入 startupModules(entry, files, fingerprint) 生成的 startup，仅并行加载静态 ESM 依赖。",
+    "usage": "在第一个 module 之前调用 module-fingerprints.js 的默认导出 (context, { files, fingerprint, preload })；files 为站内绝对路径；用资产脚本计算覆盖该列表的指纹。只需并行加载必要模块时，向 modulePreloads(urls) 传入最终解析的 URL（含指纹），避免重复请求。工具页用 startupModules(entry, files, fingerprint) 解析静态依赖。将 aliases 传入导入映射，在样式之后调用 modulePreloads(urls, { lowPriority: true })。",
     "examples": [
       "src/layouts/Gym.astro",
       "src/render/head.js",

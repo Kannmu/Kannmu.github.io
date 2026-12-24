@@ -5,7 +5,7 @@ import { inlineScript } from '../../../src/lib/inline-script.js';
 import { versioned } from '../../../src/lib/asset-url.js';
 import { localizedPages } from '../../../src/lib/localized-pages.js';
 import { offlineChromeAssets } from '../../../src/lib/offline-chrome.js';
-import fingerprints from '../../../src/render/module-fingerprints.js';
+import fingerprints, { modulePreloads } from '../../../src/render/module-fingerprints.js';
 import renderSiteThemeRuntime from '../../../src/render/site-theme-runtime.js';
 import toolPath from '../../../src/render/tool-path.js';
 import { buildArticleSearch, findArticles } from '../../../public/js/article-search.mjs';
@@ -76,6 +76,8 @@ test('first-paint scripts stay classic, compact and inside their own script elem
 test('tool hints follow static dependencies once and preserve lazy loading and version pins', () => {
   const files = ['/tools/shared/copy-feedback.mjs', '/js/fetch-json.mjs'];
   const startup = startupModules('/tools/camera-prices/app.js?v=app', files, 'app');
+  const hints = modulePreloads(startup.urls, { lowPriority: true });
+  assert.equal(hints.match(/fetchpriority="low"/g).length, startup.urls.length);
   assert.equal(startup.aliases['/tools/shared/data-query.mjs'], '/js/data-query.mjs');
   assert.ok(startup.urls.includes('/js/webmcp.mjs'));
   assert.ok(startup.urls.includes('/tools/shared/copy-feedback.mjs?v=app'));

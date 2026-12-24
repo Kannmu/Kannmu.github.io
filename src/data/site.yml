@@ -57,7 +57,7 @@ asset_versions:
   infinite_radio_runtime: 'ed88a94d17da'
   tool_boot_js: '367e31d670b0'
   stash_runtime: '2561c5378429'
-  text_file_merger_runtime: 'ecdfaf07202f'
+  text_file_merger_runtime: '045f0beb1f57'
   game_app_boot_js: '2ec9877ef5d1'
   game_icons: '755eee9bb311'
   game_guide_css: '43e5bf66480a'
@@ -88,11 +88,11 @@ asset_versions:
   catalog_directory_js: 'aa3e46c61874'
   article_reader_js: '2bd617c6e500'
   post_contents_css: 'cfefecee5270'
-  wfc_spatial_runtime: 'ec625ca1502b'
+  wfc_spatial_runtime: '172772f1c80b'
   strata_courts_css: '94f0dc8d664e'
   strata_courts_runtime: '5d0ec1cdcc47'
   infinite_castle_css: 'a248d0900265'
-  infinite_castle_runtime: 'fc7a11a23311'
+  infinite_castle_runtime: 'dfa36af30d44'
 adsense_publisher: ca-pub-7629675373716127
 adsense_auto_ads: true
 author:
