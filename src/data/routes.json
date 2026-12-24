@@ -12,6 +12,7 @@
     "immersive": true,
     "theme_color": "#0b0c10",
     "view": "skyrim-interiors",
+    "catalog_transition": true,
     "game_entry": "app.mjs",
     "game_versioned_imports": [
       "/games/shared/navigation.js",
@@ -33,6 +34,7 @@
     "immersive": true,
     "theme_color": "#0b0c10",
     "view": "skyrim-interiors",
+    "catalog_transition": true,
     "game_entry": "app.mjs",
     "game_versioned_imports": [
       "/games/shared/navigation.js",
