@@ -28,8 +28,9 @@ ASSETS = {
     'skyrim_interiors_css': 'games/skyrim-interiors/game.css',
     'skyrim_interiors_runtime': (
         'games/shared/navigation.js', 'games/shared/navmesh.mjs',
-        *(p.relative_to(DOCS).as_posix() for p in sorted((DOCS / 'games/skyrim-interiors').rglob('*'))
-          if p.is_file() and p.suffix != '.css')),
+        # Sort strings rather than platform-specific Paths (mixed-case CELL IDs).
+        *sorted(p.relative_to(DOCS).as_posix() for p in (DOCS / 'games/skyrim-interiors').rglob('*')
+                if p.is_file() and p.suffix != '.css')),
     'tidekeep_css': 'games/tidekeep/game.css',
     'tidekeep_runtime': (
         'games/shared/navigation.js', 'games/shared/game-storage.mjs', 'games/shared/layered-floor.mjs',
