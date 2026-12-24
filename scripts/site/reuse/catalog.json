@@ -1112,6 +1112,28 @@
     ]
   },
   {
+    "id": "navmesh",
+    "kind": "algorithm",
+    "summary": "沿 Y 向上导航网格共享边行走，在边界滑动并按脚底位置插值高度。",
+    "keywords": [
+      "triangle",
+      "Recast",
+      "walk",
+      "导航面",
+      "碰撞"
+    ],
+    "source": [
+      "public/games/shared/navmesh.mjs"
+    ],
+    "usage": "navmesh(vertices, indices, maxClimb) 接收已烘焙角色间隙的三角面。locate(x,y,z) 返回脚底状态，move(state,dx,dz) 原地推进。",
+    "examples": [
+      "public/games/skyrim-interiors/walk.mjs"
+    ],
+    "tests": [
+      "scripts/games/skyrim-interiors/walk.test.mjs"
+    ]
+  },
+  {
     "id": "offline-document",
     "kind": "browser",
     "summary": "缓存源站离线文档，并以 HTML 响应重开页面。",

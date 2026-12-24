@@ -1,4 +1,46 @@
 {
+  "/games/skyrim-interiors/": {
+    "layout": "standalone-game",
+    "game_id": "skyrim-interiors",
+    "translation_key": "game-skyrim-interiors",
+    "lang": "en",
+    "permalink": "/games/skyrim-interiors/",
+    "title": "Skyrim Interiors",
+    "description": "Orbit miniature interiors and walk through the Bannered Mare, Dragonsreach and Bleak Falls Sanctum in first person.",
+    "image": "/games/skyrim-interiors/poster.webp",
+    "no_ads": true,
+    "immersive": true,
+    "theme_color": "#0b0c10",
+    "view": "skyrim-interiors",
+    "game_entry": "app.mjs",
+    "game_versioned_imports": [
+      "/games/shared/navigation.js",
+      "/games/shared/navmesh.mjs",
+      "/games/skyrim-interiors/walk.mjs",
+      "/games/skyrim-interiors/renderer.mjs"
+    ]
+  },
+  "/games/skyrim-interiors/zh/": {
+    "layout": "standalone-game",
+    "game_id": "skyrim-interiors",
+    "translation_key": "game-skyrim-interiors",
+    "lang": "zh-CN",
+    "permalink": "/games/skyrim-interiors/zh/",
+    "title": "天际室内漫游",
+    "description": "旋转微缩场景，走进母马横幅酒馆、龙临堡和寒落山峰圣殿。",
+    "image": "/games/skyrim-interiors/poster.webp",
+    "no_ads": true,
+    "immersive": true,
+    "theme_color": "#0b0c10",
+    "view": "skyrim-interiors",
+    "game_entry": "app.mjs",
+    "game_versioned_imports": [
+      "/games/shared/navigation.js",
+      "/games/shared/navmesh.mjs",
+      "/games/skyrim-interiors/walk.mjs",
+      "/games/skyrim-interiors/renderer.mjs"
+    ]
+  },
   "/games/tidekeep/": {
     "layout": "standalone-game",
     "game_id": "tidekeep",

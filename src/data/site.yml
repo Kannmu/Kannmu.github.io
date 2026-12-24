@@ -15,6 +15,8 @@ gym_catalog_path: /gyms/catalog.json
 photography_media_origin: https://kannmu-photography.pages.dev
 tool_icon_path: /tools/shared/icons.svg?v=7
 asset_versions:
+  skyrim_interiors_css: '18c2e6aacd77'
+  skyrim_interiors_runtime: '010a1750bb19'
   tidekeep_css: 'd8ee38b9b411'
   tidekeep_runtime: 'f52bcc7d5301'
   skyloom_css: 'a59e60796ab6'

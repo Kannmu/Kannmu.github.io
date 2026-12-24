@@ -1,0 +1,31 @@
+*{box-sizing:border-box}
+html,body,main,canvas,#poster{width:100%;height:100%;margin:0;overflow:hidden}
+body{font:1rem/1.5 var(--ui-sans,system-ui,sans-serif);background:#0b0c10}
+main{display:grid;align-items:center;isolation:isolate}
+canvas,#poster{position:absolute;inset:0;object-fit:cover;z-index:-1}
+canvas{display:block;cursor:grab;touch-action:none;outline:none}
+canvas:active{cursor:grabbing}
+.workspace-cover,[hidden]{display:none!important}
+dialog[open]{position:relative;inset:auto;margin:0 auto 0 max(1rem,7vw);width:min(24rem,86vw);max-height:calc(100dvh - 2rem);padding:1.65rem;border:1px solid #ffffff29;border-radius:1.45rem;overflow:auto;color:var(--footer-text);background:rgb(21 22 24/.86);backdrop-filter:blur(24px);box-shadow:0 16px 72px #0006;color-scheme:dark}
+nav,.modes,label{display:flex;align-items:center;justify-content:space-between;gap:.45rem}
+#menu .site-header{--locale-ink:currentColor;--locale-hover:#ffffff14;--locale-edge:#fff3;--locale-accent:#ffc596;background:none;color:inherit}
+a,button,select,summary{font:inherit;font-weight:500;font-size:.93rem;color:inherit;cursor:pointer;text-decoration:none}
+a,button{display:inline-flex;align-items:center;justify-content:center;gap:.5rem}
+a,summary{line-height:2.55rem}
+svg{width:1.1rem;height:1.1rem}
+h1{font:500 clamp(1.65rem,3.2vw,2.1rem)/1.15 Georgia,serif;letter-spacing:-.025em;margin:1.5rem 0 .55rem}
+p{font-size:.9rem;color:#dfd9ce;margin:.35rem 0 1.25rem}
+select,button{border:1px solid #fff2;border-radius:var(--key-radius);background:#ffffff0b;min-height:2.8rem;width:100%;padding:.5rem .75rem}
+select{background:#292a2c}
+.modes{margin:.55rem 0}
+button:hover,summary:hover{color:#ffc596}
+[aria-pressed=true]{background:#f8e4c323;border-color:#edc69d96;color:#ffdaae}
+label{font-size:.875rem;padding:.45rem 0}
+input{accent-color:#f1c899;width:54%}
+#reset{margin:.75rem 0}
+#help{font-size:.825rem;line-height:1.62;color:#ccc7c0;margin:.8rem 0 1.2rem}
+#enter{background:var(--footer-text);color:var(--footer-bg);font-weight:650}
+#enter:hover{background:#ffdbaf}
+#enter:disabled{opacity:.66;cursor:wait}
+:focus-visible{outline:2px solid #ffce98;outline-offset:3px}
+@media(max-width:600px){dialog[open]{margin:auto;width:calc(100vw - 2rem);padding:1.2rem}}

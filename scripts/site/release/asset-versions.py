@@ -25,6 +25,11 @@ RADIO_MANIFEST = '../src/data/site/infinite_radio_runtime.json'
 RADIO = json.loads((DOCS / RADIO_MANIFEST).read_text(encoding='utf-8'))
 OFFLINE_SHELL = ('../src/lib/tool-offline-worker.js', '../src/lib/offline-chrome.js', '../src/lib/asset-url.js')
 ASSETS = {
+    'skyrim_interiors_css': 'games/skyrim-interiors/game.css',
+    'skyrim_interiors_runtime': (
+        'games/shared/navigation.js', 'games/shared/navmesh.mjs',
+        *(p.relative_to(DOCS).as_posix() for p in sorted((DOCS / 'games/skyrim-interiors').rglob('*'))
+          if p.is_file() and p.suffix != '.css')),
     'tidekeep_css': 'games/tidekeep/game.css',
     'tidekeep_runtime': (
         'games/shared/navigation.js', 'games/shared/game-storage.mjs', 'games/shared/layered-floor.mjs',
@@ -174,7 +179,11 @@ def main():
         chunks = [paths] if isinstance(paths, str) else paths
         def asset_bytes(path):
             data = (DOCS / path).read_bytes()
-            return data if path.endswith(('.bin', '.webp', '.gz')) else data.replace(b'\r\n', b'\n')
+            # Normalize checkout line endings only for text. Binary streams
+            # can contain CRLF by coincidence and must be hashed byte-for-byte.
+            if path.endswith(('.js', '.mjs', '.css', '.json', '.html', '.astro', '.svg', '.wgsl', '.webmanifest')):
+                return data.replace(b'\r\n', b'\n')
+            return data
         payload = b'\0'.join(asset_bytes(path) for path in chunks)
         expected.append(f"  {key}: '{hashlib.sha256(payload).hexdigest()[:12]}'")
     block = newline.join(line.encode('ascii') for line in expected) + newline
