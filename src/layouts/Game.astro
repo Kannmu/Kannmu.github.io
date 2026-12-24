@@ -24,6 +24,8 @@ const schema = { '@context':'https://schema.org', '@type':'VideoGame', name:page
 <html lang={page.lang}>
 <head>
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  {page.immersive && page.catalog_transition &&
+    <link blocking="render" rel="stylesheet" href={`/css/site-transitions.css?v=${site.asset_versions.site_transitions_css}`} />}
   {!page.immersive && <Fragment set:html={theme(context)} />}
   <meta name="theme-color" content={page.theme_color ?? '#F2F1EB'} media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content={page.theme_color ?? '#131714'} media="(prefers-color-scheme: dark)" />

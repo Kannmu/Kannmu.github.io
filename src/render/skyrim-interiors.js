@@ -10,7 +10,6 @@ export default function interiors(context) {
   const icon=name=>uiIcon(context,{name,inline:true});
   const slider=(id,label,min,max,value)=>`<label>${label}<input id="${id}" type="range" min="${min}" max="${max}" value="${value}"></label>`;
   return `${palette(context)}${localeAssets(context)}
-  <link rel="stylesheet" href="/css/site-transitions.css?v=${site.asset_versions.site_transitions_css}">
   <main id="game">
     <img id="poster" src="/games/skyrim-interiors/poster.webp?v=${site.asset_versions.skyrim_interiors_runtime}" alt="">
     <canvas id="world" tabindex="-1" aria-label="${page.title}" aria-describedby="help"></canvas>
