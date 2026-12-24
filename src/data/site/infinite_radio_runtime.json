@@ -11,6 +11,8 @@
     "/tools/infinite-radio/source.mjs",
     "/tools/infinite-radio/stream.mjs",
     "/tools/infinite-radio/model.mjs",
+    "/tools/infinite-jazz/model.mjs",
+    "/tools/infinite-jazz/stream.mjs",
     "/tools/shared/audio-clip-cache.mjs",
     "/tools/shared/verified-bytes.mjs",
     "/tools/shared/sha256.mjs",

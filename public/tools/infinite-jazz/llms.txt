@@ -1,0 +1,11 @@
+# Infinite Jazz / 无限爵士
+
+Play jazz generated locally in a WebAssembly SIMD worker. English https://kannmu.com/tools/infinite-jazz/ and Chinese https://kannmu.com/tools/infinite-jazz/zh/ share the Infinite Radio player. Play starts a station. Pause keeps the current position. Enter seed replays a station from the beginning. Random station picks a new seed. Select an instrument to zoom in or a waterfall lane to widen it. The waterfall shows up to four seconds ahead. No URL parameters, microphone or remote generation.
+
+Read-only WebMCP infinite_jazz_preview({seed, limit?}) returns {events} without audio or changes to playback. Use a string of 1–64 UTF-16 code units and an optional integer from 1 to 64 (default 16). First use downloads about 11.1 MB before compression. Playback loads artwork and samples on demand.
+
+Each event contains seconds (nondecreasing onset from the first note), voice (0 drums, 1 double bass, 2 jazz guitar, 3 grand piano, 4 electric piano, 6 alto sax), pitch (MIDI key), velocity (1–127) and duration (seconds). Zero is a valid onset. No fields are nullable. Voice 5 is excluded from sampling. Replay depends on seed, model and runtime.
+
+Model manifest and SHA-256 digests https://kannmu.com/tools/infinite-jazz/model.mjs
+Decoder https://kannmu.com/tools/infinite-jazz/stream.mjs
+Training sources are JazzSAMBA (swing and bebop), PiJAMA, Jazz Trio Database and Weimar Jazz Database. Source links, licenses and shared instrument credits appear in https://kannmu.com/tools/infinite-radio/LICENSE.txt

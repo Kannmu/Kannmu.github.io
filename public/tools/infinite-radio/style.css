@@ -1,6 +1,6 @@
 /* Keep the catalog exit and guide outside the moving player. The full site
    dock gives its space to the transport during playback, not during loading. */
-.kt-infinite-radio .kt-title {
+:is(.kt-infinite-radio, .kt-infinite-jazz) .kt-title {
   position: relative;
   z-index: 5;
   display: grid;
@@ -10,13 +10,13 @@
   padding: max(10px, env(safe-area-inset-top)) max(14px, 3vw, env(safe-area-inset-left), env(safe-area-inset-right)) 6px;
   margin: 0;
 }
-.kt-infinite-radio .kt-main .kt-title h1 {
+:is(.kt-infinite-radio, .kt-infinite-jazz) .kt-main .kt-title h1 {
   margin: 0;
   font-size: clamp(1rem, 2vw, 1.25rem);
   font-weight: 650;
   text-align: center;
 }
-.kt-infinite-radio .kt-title :is(.kt-nav-link, summary) {
+:is(.kt-infinite-radio, .kt-infinite-jazz) .kt-title :is(.kt-nav-link, summary) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -28,16 +28,16 @@
   background: var(--key-face);
   box-shadow: var(--key-relief);
 }
-.kt-infinite-radio .kt-nav-link {
+:is(.kt-infinite-radio, .kt-infinite-jazz) .kt-nav-link {
   justify-self: start;
   padding-inline: 15px;
   text-decoration: none;
   font-size: .875rem;
   font-weight: 600;
 }
-.kt-infinite-radio .kt-title :is(.kt-nav-link, summary):hover { color: var(--accent-primary); }
-.kt-infinite-radio .tool-guide { justify-self: end; }
-.kt-infinite-radio .tool-guide-body {
+:is(.kt-infinite-radio, .kt-infinite-jazz) .kt-title :is(.kt-nav-link, summary):hover { color: var(--accent-primary); }
+:is(.kt-infinite-radio, .kt-infinite-jazz) .tool-guide { justify-self: end; }
+:is(.kt-infinite-radio, .kt-infinite-jazz) .tool-guide-body {
   position: absolute;
   top: 100%;
   right: max(14px, 3vw, env(safe-area-inset-right));
@@ -51,27 +51,27 @@
   box-shadow: var(--shadow-md);
 }
 @media (max-width: 460px) {
-  .kt-infinite-radio .kt-nav-link { font-size: .8125rem; padding-inline: 10px; gap: 4px; }
+  :is(.kt-infinite-radio, .kt-infinite-jazz) .kt-nav-link { font-size: .8125rem; padding-inline: 10px; gap: 4px; }
 }
 @media (max-width: 390px) {
-  .kt-infinite-radio .kt-title .workspace-cover { display: none; }
+  :is(.kt-infinite-radio, .kt-infinite-jazz) .kt-title .workspace-cover { display: none; }
 }
 @media (max-width: 349px) {
-  .kt-infinite-radio .kt-nav-link { padding: 0; }
-  .kt-infinite-radio .kt-nav-link span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  :is(.kt-infinite-radio, .kt-infinite-jazz) .kt-nav-link { padding: 0; }
+  :is(.kt-infinite-radio, .kt-infinite-jazz) .kt-nav-link span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
 }
-.kt-infinite-radio .kt-main:has(#tool-app:not(:empty)) {
+:is(.kt-infinite-radio, .kt-infinite-jazz) .kt-main:has(#tool-app:not(:empty)) {
   display: grid;
   grid-template-rows: auto minmax(180px, 1fr);
   width: 100%;
   height: 100dvh;
   padding: 0 0 var(--site-dock-clearance);
 }
-.kt-infinite-radio:has(.ir-live:not(.ir-window)) {
+:is(.kt-infinite-radio, .kt-infinite-jazz):has(.ir-live:not(.ir-window)) {
   .kt-main:has(#tool-app) { padding-bottom: 0; }
   .site-header, .kt-footer { display: none; }
 }
-.kt-infinite-radio #tool-app {
+:is(.kt-infinite-radio, .kt-infinite-jazz) #tool-app {
   --edge: clamp(16px, 3.8vmin, 42px);
   --bottom: max(var(--edge), env(safe-area-inset-bottom));
   --top: 8px;
@@ -86,8 +86,8 @@
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
-.kt-infinite-radio #tool-app:empty { display: none; }
-.kt-infinite-radio .ir-play {
+:is(.kt-infinite-radio, .kt-infinite-jazz) #tool-app:empty { display: none; }
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-play {
   --size: var(--start-size);
   --edge-depth: calc(var(--size)*.034);
   position: absolute;
@@ -117,7 +117,7 @@
   transition: top .86s var(--ease), width .82s var(--ease), height .82s var(--ease), box-shadow .82s var(--ease), filter .18s;
 }
 /* Fine dial marks surround the same orange transport key on the opening screen. */
-.kt-infinite-radio .ir-play::before {
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-play::before {
   content: '';
   position: absolute;
   inset: -18%;
@@ -129,17 +129,17 @@
   pointer-events: none;
   transition: opacity .2s;
 }
-.kt-infinite-radio .ir-play[aria-busy]::before { opacity: 1; }
-.kt-infinite-radio .ir-live .ir-play::before { opacity: 0; }
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-play[aria-busy]::before { opacity: 1; }
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-live .ir-play::before { opacity: 0; }
 @container (height < 300px) {
-  .kt-infinite-radio #tool-app:not(.ir-live) .ir-play { top: calc(50% - 32px); }
-  .kt-infinite-radio #tool-app :is(.ir-loading, .ir-hint, .ir-error) { top: calc(50% + var(--start-size)*.68 - 20px); }
+  :is(.kt-infinite-radio, .kt-infinite-jazz) #tool-app:not(.ir-live) .ir-play { top: calc(50% - 32px); }
+  :is(.kt-infinite-radio, .kt-infinite-jazz) #tool-app :is(.ir-loading, .ir-hint, .ir-error) { top: calc(50% + var(--start-size)*.68 - 20px); }
 }
-.kt-infinite-radio .ir-play svg { width: 52%; height: 52%; fill: currentColor; stroke: none; filter: drop-shadow(0 1px 1px #772c1759); }
-.kt-infinite-radio .ir-play:hover { filter: brightness(1.055); }
-.kt-infinite-radio .ir-play:active { translate: 0 calc(var(--edge-depth)*.6); filter: brightness(.96); }
-.kt-infinite-radio .ir-play[aria-busy] { cursor: progress; }
-.kt-infinite-radio .ir-live .ir-play:is([aria-busy], .ir-buffering)::after {
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-play svg { width: 52%; height: 52%; fill: currentColor; stroke: none; filter: drop-shadow(0 1px 1px #772c1759); }
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-play:hover { filter: brightness(1.055); }
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-play:active { translate: 0 calc(var(--edge-depth)*.6); filter: brightness(.96); }
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-play[aria-busy] { cursor: progress; }
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-live .ir-play:is([aria-busy], .ir-buffering)::after {
   content: '';
   position: absolute;
   inset: -8px;
@@ -147,9 +147,9 @@
   background: conic-gradient(var(--signal) var(--loaded, 0%), var(--border-control) 0);
   mask: radial-gradient(closest-side, transparent calc(100% - 3px), black calc(100% - 2px));
 }
-.kt-infinite-radio .ir-play[aria-busy] svg { animation: ir-wait .64s ease-in-out infinite alternate; }
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-play[aria-busy] svg { animation: ir-wait .64s ease-in-out infinite alternate; }
 @keyframes ir-wait { to { opacity: .43; } }
-.kt-infinite-radio :is(.ir-loading, .ir-hint, .ir-error) {
+:is(.kt-infinite-radio, .kt-infinite-jazz) :is(.ir-loading, .ir-hint, .ir-error) {
   position: absolute;
   top: calc(50% + var(--start-size)*.68);
   left: 50%;
@@ -160,8 +160,8 @@
   text-align: center;
   font-size: .875rem;
 }
-.kt-infinite-radio :is(.ir-live, :has(> .ir-play[aria-busy]), :has(> .ir-error:not(:empty))) > .ir-hint { display: none; }
-.kt-infinite-radio .ir-loading {
+:is(.kt-infinite-radio, .kt-infinite-jazz) :is(.ir-live, :has(> .ir-play[aria-busy]), :has(> .ir-error:not(:empty))) > .ir-hint { display: none; }
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-loading {
   display: grid;
   text-align: start;
   grid-template-columns: 1fr auto;
@@ -172,16 +172,16 @@
   pointer-events: none;
   transition: opacity .16s, display .16s allow-discrete;
 }
-.kt-infinite-radio .ir-bytes { grid-column: 1 / -1; font-size: .8125rem; }
-.kt-infinite-radio .ir-loading[hidden] { opacity: 0; }
-.kt-infinite-radio .ir-loading progress {
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-bytes { grid-column: 1 / -1; font-size: .8125rem; }
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-loading[hidden] { opacity: 0; }
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-loading progress {
   grid-column: 1 / -1;
   width: 100%;
   height: 7px;
   accent-color: var(--signal);
 }
 @media (forced-colors: none) {
-  .kt-infinite-radio .ir-loading progress {
+  :is(.kt-infinite-radio, .kt-infinite-jazz) .ir-loading progress {
     appearance: none;
     border: 0;
     border-radius: 99px;
@@ -189,21 +189,21 @@
     background: var(--border-hairline);
     box-shadow: inset 0 1px 2px #241c1626, 0 1px 1px #fff4;
   }
-  .kt-infinite-radio .ir-loading progress::-webkit-progress-bar { background: transparent; }
-  .kt-infinite-radio .ir-loading progress::-webkit-progress-value { background: var(--signal); border-radius: 99px; transition: width .12s linear; }
-  .kt-infinite-radio .ir-loading progress::-moz-progress-bar { background: var(--signal); border-radius: 99px; transition: width .12s linear; }
+  :is(.kt-infinite-radio, .kt-infinite-jazz) .ir-loading progress::-webkit-progress-bar { background: transparent; }
+  :is(.kt-infinite-radio, .kt-infinite-jazz) .ir-loading progress::-webkit-progress-value { background: var(--signal); border-radius: 99px; transition: width .12s linear; }
+  :is(.kt-infinite-radio, .kt-infinite-jazz) .ir-loading progress::-moz-progress-bar { background: var(--signal); border-radius: 99px; transition: width .12s linear; }
 }
-.kt-infinite-radio .ir-live .ir-play {
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-live .ir-play {
   --size: var(--key-size);
   top: calc(100% - var(--bottom) - var(--key-size)/2);
 }
-.kt-infinite-radio .ir-controls,
-.kt-infinite-radio .ir-stage {
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-controls,
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-stage {
   visibility: hidden;
   opacity: 0;
   transition: opacity .78s ease .21s, scale 1.15s var(--ease) .12s;
 }
-.kt-infinite-radio .ir-controls {
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-controls {
   --key: clamp(35px, calc((100cqw - var(--key-size) - 62px)/6), 46px);
   --gap: clamp(4px, calc((100cqw - var(--key-size) - 6*var(--key) - 44px)/6), 14px);
   position: absolute;
@@ -216,7 +216,7 @@
   align-items: center;
   gap: calc(var(--key-size) + 2*var(--gap) + 8px);
 }
-.kt-infinite-radio .ir-controls::before {
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-controls::before {
   content: '';
   position: absolute;
   z-index: -1;
@@ -225,8 +225,8 @@
   background: color-mix(in srgb, var(--bg-subtle) 66%, var(--bg-canvas));
   box-shadow: inset 0 1px 2px #241c1624, 0 1px 1px #fff3;
 }
-.kt-infinite-radio .ir-controls > div { display: flex; gap: var(--gap); }
-.kt-infinite-radio #tool-app .kt-button {
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-controls > div { display: flex; gap: var(--gap); }
+:is(.kt-infinite-radio, .kt-infinite-jazz) #tool-app .kt-button {
   width: var(--key, 46px);
   height: var(--key, 46px);
   min-height: 0;
@@ -236,13 +236,13 @@
   color: var(--text-primary);
   border-radius: 50%;
 }
-.kt-infinite-radio #tool-app .kt-button:hover { color: var(--accent-primary); }
-.kt-infinite-radio .ir-controls svg { width: 44%; max-width: 20px; height: 20px; }
-.kt-infinite-radio .ir-notes .ir-back { display: none; }
-.kt-infinite-radio .ir-level span { display: none; }
+:is(.kt-infinite-radio, .kt-infinite-jazz) #tool-app .kt-button:hover { color: var(--accent-primary); }
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-controls svg { width: 44%; max-width: 20px; height: 20px; }
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-notes .ir-back { display: none; }
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-level span { display: none; }
 /* The volume key gives its meter's space to Back in a close-up. The
    transport and all other keys stay put, including on narrow screens. */
-.kt-infinite-radio #tool-app:is(.ir-notes, :has(.ir-back[hidden])) .ir-level {
+:is(.kt-infinite-radio, .kt-infinite-jazz) #tool-app:is(.ir-notes, :has(.ir-back[hidden])) .ir-level {
   width: calc(2*var(--key) + var(--gap));
   border-radius: 999px;
   gap: calc(var(--key)*.22);
@@ -256,33 +256,33 @@
   }
 }
 @container (max-width: 309px) {
-  .kt-infinite-radio .ir-controls { --key: calc((100cqw - var(--key-size) - 50px)/6); }
+  :is(.kt-infinite-radio, .kt-infinite-jazz) .ir-controls { --key: calc((100cqw - var(--key-size) - 50px)/6); }
 }
-.kt-infinite-radio .ir-stage {
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-stage {
   position: absolute;
   inset: var(--top) 5% calc(var(--bottom) + var(--key-size) + 28px);
   scale: .93;
   z-index: 1;
 }
-.kt-infinite-radio .ir-window .ir-stage { inset-inline: 3%; }
-.kt-infinite-radio .ir-live :is(.ir-controls, .ir-stage) { visibility: visible; opacity: 1; scale: 1; }
-.kt-infinite-radio :is(.ir-band, .ir-fall) {
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-window .ir-stage { inset-inline: 3%; }
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-live :is(.ir-controls, .ir-stage) { visibility: visible; opacity: 1; scale: 1; }
+:is(.kt-infinite-radio, .kt-infinite-jazz) :is(.ir-band, .ir-fall) {
   position: absolute;
   inset: 0;
   transition: opacity .32s ease, visibility 0s;
 }
-.kt-infinite-radio :is(.ir-band, .ir-fall)[inert] {
+:is(.kt-infinite-radio, .kt-infinite-jazz) :is(.ir-band, .ir-fall)[inert] {
   opacity: 0;
   visibility: hidden;
   transition-delay: 0s, .32s;
 }
-.kt-infinite-radio .ir-fall {
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-fall {
   display: flex;
   max-width: 1540px;
   margin-inline: auto;
   container-type: size;
 }
-.kt-infinite-radio .ir-lane {
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-lane {
   display: grid;
   flex: 1;
   min-width: 0;
@@ -295,8 +295,8 @@
   grid-template-rows: 1fr min(4cqw, 8cqh) min(11cqw, 25cqh);
   transition: flex-grow .4s var(--ease);
 }
-.kt-infinite-radio .ir-lane[aria-pressed=true] { flex-grow: 2.6; cursor: zoom-out; }
-.kt-infinite-radio .ir-lane svg {
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-lane[aria-pressed=true] { flex-grow: 2.6; cursor: zoom-out; }
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-lane svg {
   display: block;
   width: 100%;
   height: 100%;
@@ -304,24 +304,24 @@
   stroke: none;
   stroke-width: 1;
 }
-.kt-infinite-radio .ir-ribbon {
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-ribbon {
   overflow: hidden;
   fill: var(--text-primary);
   background: linear-gradient(var(--border-hairline), var(--border-hairline)) left / 1px 100% no-repeat;
   mask-image: linear-gradient(transparent, black 10%);
 }
-.kt-infinite-radio .ir-lane:first-child .ir-ribbon { background: none; }
-.kt-infinite-radio .ir-keys :is(.black, .pad), .kt-infinite-radio .ir-mark { fill: var(--solid); }
-[data-theme='dark'] .kt-infinite-radio .ir-mark { --solid: color-mix(in srgb, var(--side) 51%, var(--bg-canvas)); }
-.kt-infinite-radio .ir-keys .white { fill: var(--light); }
-.kt-infinite-radio .ir-lane .ir-down { fill: var(--signal); opacity: 1; }
-.kt-infinite-radio .ir-action { fill: var(--signal); opacity: .46; transition: opacity .12s, transform .12s; }
-.kt-infinite-radio .ir-down .ir-action { opacity: 1; transform: translateY(2px); }
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-lane:first-child .ir-ribbon { background: none; }
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-keys :is(.black, .pad), :is(.kt-infinite-radio, .kt-infinite-jazz) .ir-mark { fill: var(--solid); }
+[data-theme='dark'] :is(.kt-infinite-radio, .kt-infinite-jazz) .ir-mark { --solid: color-mix(in srgb, var(--side) 51%, var(--bg-canvas)); }
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-keys .white { fill: var(--light); }
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-lane .ir-down { fill: var(--signal); opacity: 1; }
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-action { fill: var(--signal); opacity: .46; transition: opacity .12s, transform .12s; }
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-down .ir-action { opacity: 1; transform: translateY(2px); }
 @container (width < 590px) {
-  .kt-infinite-radio .ir-ribbon rect { stroke: var(--text-primary); stroke-width: 1.5; }
-  .kt-infinite-radio .ir-ribbon .ir-down { stroke: var(--signal); }
+  :is(.kt-infinite-radio, .kt-infinite-jazz) .ir-ribbon rect { stroke: var(--text-primary); stroke-width: 1.5; }
+  :is(.kt-infinite-radio, .kt-infinite-jazz) .ir-ribbon .ir-down { stroke: var(--signal); }
 }
-.kt-infinite-radio .ir-plinth {
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-plinth {
   position: absolute;
   pointer-events: none;
   border-radius: 50%;
@@ -337,7 +337,7 @@
     0 calc(var(--lip)*2.2) calc(var(--lip)*3.1) calc(var(--lip)*-.36) #29251a26;
   transition: opacity .44s, transform .65s var(--ease), left .72s var(--ease), top .72s var(--ease), width .72s var(--ease), height .72s var(--ease);
 }
-.kt-infinite-radio .ir-plinth::before {
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-plinth::before {
   content: '';
   position: absolute;
   inset: 3.2%;
@@ -345,7 +345,7 @@
   box-shadow: inset 0 1px 1px #19160520, 0 1px 1px #ffffff57;
   border: 1px solid color-mix(in srgb, var(--border-control) 18%, transparent);
 }
-.kt-infinite-radio .ir-player {
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-player {
   position: absolute;
   left: 0;
   top: 0;
@@ -357,15 +357,15 @@
   transform-origin: top left;
   transition: opacity .38s, transform .72s var(--ease);
 }
-.kt-infinite-radio .ir-player :is(img, canvas) { position: absolute; max-width: none; pointer-events: none; }
-.kt-infinite-radio .ir-player img { transition: filter .2s; }
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-player :is(img, canvas) { position: absolute; max-width: none; pointer-events: none; }
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-player img { transition: filter .2s; }
 @media (hover:hover) {
-  .kt-infinite-radio .ir-player:hover img { filter: brightness(1.07); }
+  :is(.kt-infinite-radio, .kt-infinite-jazz) .ir-player:hover img { filter: brightness(1.07); }
 }
-.kt-infinite-radio .ir-solo .ir-player[aria-pressed=true] { cursor: zoom-out; }
-.kt-infinite-radio .ir-solo .ir-player[inert], .kt-infinite-radio .ir-solo .ir-plinth { opacity: 0; }
-.kt-infinite-radio .ir-solo .ir-plinth { transform: scale(1.24); }
-.kt-infinite-radio .ir-panel {
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-solo .ir-player[aria-pressed=true] { cursor: zoom-out; }
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-solo .ir-player[inert], :is(.kt-infinite-radio, .kt-infinite-jazz) .ir-solo .ir-plinth { opacity: 0; }
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-solo .ir-plinth { transform: scale(1.24); }
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-panel {
   border: 0;
   border-radius: 36px;
   box-shadow: var(--shadow-md);
@@ -373,20 +373,20 @@
   padding: 12px;
   width: min(390px, 92%);
 }
-.kt-infinite-radio .ir-panel::backdrop { background: #1c1d1938; backdrop-filter: blur(7px); }
-.kt-infinite-radio .ir-panel form { display: grid; align-items: center; gap: 12px; grid-template-columns: auto 1fr auto; }
-.kt-infinite-radio .ir-panel input { min-width: 0; width: 100%; }
-.kt-infinite-radio .ir-panel .kt-field { border-radius: 9px; font: 500 16px/1.5 ui-monospace, monospace; }
-.kt-infinite-radio #tool-app .ir-error { color: var(--tool-error); }
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-panel::backdrop { background: #1c1d1938; backdrop-filter: blur(7px); }
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-panel form { display: grid; align-items: center; gap: 12px; grid-template-columns: auto 1fr auto; }
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-panel input { min-width: 0; width: 100%; }
+:is(.kt-infinite-radio, .kt-infinite-jazz) .ir-panel .kt-field { border-radius: 9px; font: 500 16px/1.5 ui-monospace, monospace; }
+:is(.kt-infinite-radio, .kt-infinite-jazz) #tool-app .ir-error { color: var(--tool-error); }
 @media (max-aspect-ratio:1/1) {
-  .kt-infinite-radio .ir-stage { inset-inline: 1.5%; }
-  .kt-infinite-radio .ir-plinth { border-radius: 50% / 34%; }
+  :is(.kt-infinite-radio, .kt-infinite-jazz) .ir-stage { inset-inline: 1.5%; }
+  :is(.kt-infinite-radio, .kt-infinite-jazz) .ir-plinth { border-radius: 50% / 34%; }
 }
 @media (max-height:520px) and (orientation:landscape) {
-  .kt-infinite-radio .ir-stage { inset: 6px max(5%, env(safe-area-inset-left), env(safe-area-inset-right)) calc(var(--bottom) + var(--key-size) + 16px); }
+  :is(.kt-infinite-radio, .kt-infinite-jazz) .ir-stage { inset: 6px max(5%, env(safe-area-inset-left), env(safe-area-inset-right)) calc(var(--bottom) + var(--key-size) + 16px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .kt-infinite-radio #tool-app *, .kt-infinite-radio #tool-app .ir-play[aria-busy] svg { transition: none; animation: none; }
-  .kt-infinite-radio .ir-loading progress::-webkit-progress-value { transition: none; }
-  .kt-infinite-radio .ir-loading progress::-moz-progress-bar { transition: none; }
+  :is(.kt-infinite-radio, .kt-infinite-jazz) #tool-app *, :is(.kt-infinite-radio, .kt-infinite-jazz) #tool-app .ir-play[aria-busy] svg { transition: none; animation: none; }
+  :is(.kt-infinite-radio, .kt-infinite-jazz) .ir-loading progress::-webkit-progress-value { transition: none; }
+  :is(.kt-infinite-radio, .kt-infinite-jazz) .ir-loading progress::-moz-progress-bar { transition: none; }
 }

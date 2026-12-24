@@ -1965,6 +1965,42 @@
     "tool_runtime_data": "infinite_radio_runtime",
     "tool_css": "/tools/infinite-radio/style.css"
   },
+  "/tools/infinite-jazz/": {
+    "image": "/img/share/toolbox.png",
+    "layout": "standalone-tool",
+    "tool_native": true,
+    "tool_compact": true,
+    "no_ads": true,
+    "sitemap": true,
+    "tool_id": "infinite-jazz",
+    "tool_back": true,
+    "lang": "en",
+    "title": "Infinite Jazz",
+    "description": "Hear a jazz model improvise in your browser. Watch the instruments play or follow upcoming notes on a six-lane piano roll. Replay with a seed.",
+    "tool_js": "/tools/shared/boot.js",
+    "tool_js_version": "tool_boot_js",
+    "tool_entry": "/tools/infinite-radio/app.mjs",
+    "tool_runtime_data": "infinite_radio_runtime",
+    "tool_css": "/tools/infinite-radio/style.css"
+  },
+  "/tools/infinite-jazz/zh/": {
+    "image": "/img/share/toolbox.png",
+    "layout": "standalone-tool",
+    "tool_native": true,
+    "tool_compact": true,
+    "no_ads": true,
+    "sitemap": true,
+    "tool_id": "infinite-jazz",
+    "tool_back": true,
+    "lang": "zh-CN",
+    "title": "无限爵士",
+    "description": "听爵士模型在浏览器里实时生成爵士乐。近看琴键、鼓面与琴弦，或在六轨音符瀑布中预看未来四秒。输入种子可以从头重听。",
+    "tool_js": "/tools/shared/boot.js",
+    "tool_js_version": "tool_boot_js",
+    "tool_entry": "/tools/infinite-radio/app.mjs",
+    "tool_runtime_data": "infinite_radio_runtime",
+    "tool_css": "/tools/infinite-radio/style.css"
+  },
   "/tools/journal-apc-compare/": {
     "image": {
       "path": "/img/share/toolbox.png",

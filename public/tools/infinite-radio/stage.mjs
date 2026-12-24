@@ -196,11 +196,12 @@ export function stage(host, labels, back) {
   host.append(plinth);
   let selected = -1;
   let frozen, voiceCount;
-  const players = parts.map((part, voice) => {
+  const players = labels.map((label, voice) => {
+    const part = parts[voice];
     const button = document.createElement('button');
     button.className = 'ir-player';
     button.type = 'button';
-    button.setAttribute('aria-label', labels[voice]);
+    button.setAttribute('aria-label', label);
     const image = new Image();
     image.alt = '';
     image.draggable = false;

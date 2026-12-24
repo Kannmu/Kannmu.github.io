@@ -1,8 +1,10 @@
 import { verifiedBytes } from '../shared/verified-bytes.mjs';
 
 // Warm only the small modules on intent. A Worker has no document import map.
-const manifest = import('./model.mjs' + location.search);
-const decoder = import('./stream.mjs' + location.search);
+const jazz = new URL(location.href).searchParams.get('model') === 'jazz';
+const base = new URL(jazz ? '../infinite-jazz/' : './', import.meta.url);
+const manifest = import(base + 'model.mjs' + location.search);
+const decoder = import(base + 'stream.mjs' + location.search);
 Promise.all([manifest, decoder]).catch(() => {}); // load reports failures to the caller.
 
 async function load(refresh) {
@@ -16,16 +18,17 @@ async function load(refresh) {
   }
   onBytes(0);
   const options = { onBytes, timeout: 150_000, cache: refresh ? 'reload' : 'default' };
-  const fetchAsset = meta => verifiedBytes(new URL('assets/' + meta.file, import.meta.url), meta, 'Continuo', options);
+  const fetchAsset = meta => verifiedBytes(new URL('assets/' + meta.file, base), meta, jazz ? 'Jazz' : 'Continuo', options);
   const [bytes, module, { unpack, bank, engine, createStream }] = await Promise.all([
     fetchAsset(model),
     fetchAsset(model.wasm).then(data => WebAssembly.compile(data)),
     decoder,
   ]);
   const weights = unpack(bytes.buffer);
-  if (weights.meta.studio !== bank.sha256 || model.studio !== bank.sha256 ||
+  if ((jazz && (model.variant !== 'jazz' || weights.meta.variant !== 'jazz' || WebAssembly.Module.imports(module).length)) ||
+      weights.meta.studio !== bank.sha256 || model.studio !== bank.sha256 ||
       weights.meta.step !== model.step || weights.payload.length !== model.payload) {
-    throw Error('Continuo export mismatch');
+    throw Error('Model export mismatch');
   }
   // Release the download buffer after copying to WASM. A concurrent preview
   // can initialize a temporary heap directly from the resident weights.

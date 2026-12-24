@@ -3,7 +3,7 @@ import { playUISound, soundMuted, warmUISound } from './ui-sound.mjs';
 const toggle = '[data-site-sound]';
 const selector = 'a[href],button,summary,input,select,[role="button"],[role="tab"],[role="switch"]';
 // These workspaces already sonify gestures or use the microphone or audio output.
-const ownsAudio = /^\/(?:tools|games)\/(?:infinite-radio|tactile-field|kannmu-stash|spatial-soundfield|screen-recorder|umh-demo|umh-display|kannmu-world|kannmu-dial|kannmu-skylight)\//.test(location.pathname);
+const ownsAudio = /^\/(?:tools|games)\/(?:infinite-radio|infinite-jazz|tactile-field|kannmu-stash|spatial-soundfield|screen-recorder|umh-demo|umh-display|kannmu-world|kannmu-dial|kannmu-skylight)\//.test(location.pathname);
 function control(event) {
   if (!event.isTrusted || document.hidden) return;
   const element = event.target?.closest?.(selector);

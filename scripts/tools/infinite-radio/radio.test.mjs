@@ -3,6 +3,8 @@ import test from 'node:test';
 import { readFile, readdir } from 'node:fs/promises';
 import { sha256Hex } from '../../../public/tools/shared/sha256.mjs';
 import { verifiedBytes } from '../../../public/tools/shared/verified-bytes.mjs';
+import jazz from '../../../public/tools/infinite-jazz/model.mjs';
+import * as decoder from '../../../public/tools/infinite-jazz/stream.mjs';
 import model from '../../../public/tools/infinite-radio/model.mjs';
 import { unpack, engine, createStream } from '../../../public/tools/infinite-radio/stream.mjs';
 import { sampleFor } from '../../../public/tools/infinite-radio/audio.mjs';
@@ -23,6 +25,38 @@ test('only the current Continuo model and kernel ship, with verified content add
     assert.equal(meta.file, 'continuo-' + meta.sha256.slice(0,8) + '.' + extension);
   }
   assert.equal(bank.sha256, model.studio);
+});
+
+test('Jazz uses the same bank, replays its seed and skips cello without renumbering sax', async () => {
+  const dir = new URL('../../infinite-jazz/assets/', assets);
+  assert.deepEqual((await readdir(dir)).sort(), [jazz.file, jazz.wasm.file].sort());
+  async function load(meta) {
+    const bytes = await readFile(new URL(meta.file, dir));
+    assert.equal(bytes.length, meta.bytes);
+    assert.equal(await sha256Hex(bytes), meta.sha256);
+    return Uint8Array.from(bytes).buffer;
+  }
+  const weights = decoder.unpack(await load(jazz));
+  assert.equal(weights.meta.variant, 'jazz');
+  assert.equal(weights.meta.studio, bank.sha256);
+  assert.equal(weights.meta.step, jazz.step);
+  const net = await decoder.engine(await WebAssembly.compile(await load(jazz.wasm)), weights);
+  const opening = () => {
+    const stream = decoder.createStream(net, '月光');
+    return Array.from({ length: 64 }, () => stream.note());
+  };
+  const notes = opening();
+  assert.deepEqual(opening(), notes);
+  assert.ok(notes.every(n => instruments[n.voice] && n.voice !== 5));
+  // Force the excluded tone to outrank the first sax key.
+  const { first, low } = net.meta;
+  const forced = decoder.createStream({ ...net, pitch() {
+    net.output.fill(-Infinity);
+    net.output[first[5]] = 100;
+    net.output[first[6]] = 0;
+  } }, 'sax').note();
+  assert.equal(forced.voice, 6);
+  assert.equal(forced.pitch, low[6]);
 });
 
 test('wrong length, order and corruption fail before inference', async t => {

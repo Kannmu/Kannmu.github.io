@@ -55,7 +55,8 @@ function lane(host, voice, label) {
 
 const speed = 400 / previewSeconds;
 export function waterfall(host, labels) {
-  const lanes = labels.map((label, voice) => lane(host, voice, label));
+  const byVoice = labels.map((label, voice) => lane(host, voice, label));
+  const lanes = byVoice.filter(Boolean);
   const bars = new Map();
   let down = new Set(), anchor, selected;
 
@@ -76,7 +77,7 @@ export function waterfall(host, labels) {
   }
 
   function frame({ now, events }) {
-    // Translate seven strips, not every note. Rebase periodically to keep
+    // Translate whole strips, not every note. Rebase periodically to keep
     // SVG positions precise even if a station runs for days.
     if (anchor === undefined || Math.abs(now-anchor) > 60) {
       anchor = now;
@@ -90,7 +91,7 @@ export function waterfall(host, labels) {
       if (at > now+previewSeconds) break;
       if (at+Math.max(duration, .075) <= now) continue;
       visible.add(note);
-      const { keys, strip, column } = lanes[voice];
+      const { keys, strip, column } = byVoice[voice];
       const key = keys[keyFor(voice, pitch)];
       let bar = bars.get(note);
       if (!bar) {

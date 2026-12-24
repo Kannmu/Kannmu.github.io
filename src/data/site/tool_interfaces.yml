@@ -88,3 +88,6 @@ caupa-demo:
 infinite-radio:
   en: Press Play to load the Continuo model. It generates notes locally from a random or typed seed using WebAssembly SIMD. Web Audio plays the instrument samples. Watch the stage or follow up to four seconds of upcoming notes in seven lanes. Longer bars mean longer notes. Orange marks notes as they sound.
   zh-CN: 按「播放」加载 Continuo 模型。浏览器用 WebAssembly SIMD 在本机根据随机或手动输入的种子生成音符，再用 Web Audio 播放乐器采样。可近看乐器，或切换到七轨瀑布，最多预看四秒。音条越长，音符越久，发声时变橙。
+infinite-jazz:
+  en: Press Play to load the jazz model. It generates notes locally from a random or typed seed using WebAssembly SIMD. Web Audio plays the instrument samples. Watch the stage or follow up to four seconds of upcoming notes in six lanes. Longer bars mean longer notes. Orange marks notes as they sound.
+  zh-CN: 按「播放」加载爵士模型。浏览器用 WebAssembly SIMD 在本机根据随机或手动输入的种子生成音符，再用 Web Audio 播放乐器采样。可近看乐器，或切换到六轨瀑布，最多预看四秒。音条越长，音符越久，发声时变橙。

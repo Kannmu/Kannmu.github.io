@@ -1,55 +1,72 @@
-// Import the matched Continuo export. The site owns its transport and the
+// Import a matched Continuo or Jazz export. The site owns its transport and the
 // sample loader so the upstream monolithic recording bank never ships.
 import { createHash } from 'node:crypto';
-import { readFile, readdir, unlink, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { bank } from '../../../public/tools/infinite-radio/samples.mjs';
 
+const jazz = process.argv[3] === '--jazz';
+const prefix = jazz ? 'jazz' : 'continuo';
 const dir = process.argv[2];
-if (!dir) throw Error('Usage: node package-model.mjs <Continuo/public/tools/infinite-radio>');
-const dest = new URL('../../../public/tools/infinite-radio/', import.meta.url);
+if (!dir) throw Error('Usage: node package-model.mjs <export directory> [--jazz]');
+const dest = new URL(jazz ? '../../../public/tools/infinite-jazz/' : '../../../public/tools/infinite-radio/', import.meta.url);
 const assets = new URL('assets/', dest);
 const read = file => readFile(resolve(dir, file));
 const source = async file => (await read(file)).toString().replaceAll('\r\n', '\n').trimEnd();
 const [bin, wasm, manifest, engine, stream] = await Promise.all([
-  read('continuo.bin'), read('continuo.wasm'), source('model.mjs'), source('engine.mjs'), source('stream.mjs'),
+  read(jazz ? 'assets/jazz.bin' : 'continuo.bin'), read(jazz ? 'assets/jazz.wasm' : 'continuo.wasm'),
+  source('model.mjs'), jazz ? null : source('engine.mjs'), source(jazz ? '../stream.mjs' : 'stream.mjs'),
 ]);
 const model = JSON.parse(manifest.replace(/^export default /, '').replace(/;$/, ''));
 function verify(data, meta, suffix) {
   const sha = createHash('sha256').update(data).digest('hex');
   if (data.length !== meta.bytes || sha !== meta.sha256 || data.length >= 25 * 1024**2) {
-    throw Error('Invalid Continuo ' + suffix);
+    throw Error('Invalid ' + prefix + ' ' + suffix);
   }
-  meta.file = 'continuo-' + sha.slice(0, 8) + '.' + suffix;
+  meta.file = prefix + '-' + sha.slice(0, 8) + '.' + suffix;
 }
 verify(bin, model, 'bin');
 verify(wasm, model.wasm, 'wasm');
 const header = JSON.parse(bin.toString('utf8', 16, 16 + bin.readUInt32LE(8)));
-if (bin.toString('ascii', 0, 4) !== 'CNO1' || header.step !== model.step ||
+const start = bin.readUInt32LE(4);
+if (jazz && (header.variant !== 'jazz' || model.variant !== 'jazz' || !model.complete ||
+    model.temperature !== 1 || header.first.length !== 8 || WebAssembly.Module.imports(new WebAssembly.Module(wasm)).length)) {
+  throw Error('Incompatible jazz export');
+}
+if (bin.toString('ascii', 0, 4) !== (jazz ? 'JAZZ' : 'CNO1') || header.step !== model.step ||
     header.studio !== bank.sha256 || model.studio !== bank.sha256 ||
-    bin.readUInt32LE(4) !== model.header || bin.readUInt32LE(12) !== model.payload ||
-    model.header + model.payload !== bin.length || !WebAssembly.validate(wasm)) {
-  throw Error('Incompatible Continuo export or sample bank');
+    (!jazz && start !== model.header) || bin.readUInt32LE(12) !== model.payload ||
+    start + model.payload !== bin.length || !WebAssembly.validate(wasm)) {
+  throw Error('Incompatible model export or sample bank');
 }
 
 // Combine the paired modules so a cached Worker cannot mix decoder revisions.
 // Expose the resident weights for independent previews, and allow a fresh
 // musical stream to reuse the reset live heap without copying weights again.
 function replaceOnce(text, before, after) {
-  if (text.split(before).length !== 2) throw Error('Review Continuo export changes: ' + before);
+  if (text.split(before).length !== 2) throw Error('Review model export changes: ' + before);
   return text.replace(before, after);
 }
-const runtime = replaceOnce(engine, 'meta, memory: heap.byteLength, output,',
-  'meta, memory: heap.byteLength, output, payload: new Uint8Array(heap, e.payload(), payload.length),');
-let decoder = replaceOnce(stream, "import { engine, ticks, duration } from './engine.mjs';", runtime);
-decoder = replaceOnce(decoder, "import samples from './samples.mjs';",
-  "const { default: samples, bank } = await import('./samples.mjs' + new URL(import.meta.url).search);\nexport { bank };");
-decoder = replaceOnce(decoder, `export async function createStream(module, model, seed, capacity=1280) {
+let decoder;
+if (jazz) {
+  // The exported vocabulary includes cello, absent from the jazz training set.
+  // Mask its logits before the single pitch draw, keeping all other voice IDs.
+  decoder = replaceOnce(stream, 'tone=draw(416);',
+    'net.output.fill(-Infinity, first[5], first[6]);\n      tone=draw(416);');
+} else {
+  const runtime = replaceOnce(engine, 'meta, memory: heap.byteLength, output,',
+    'meta, memory: heap.byteLength, output, payload: new Uint8Array(heap, e.payload(), payload.length),');
+  decoder = replaceOnce(stream, "import { engine, ticks, duration } from './engine.mjs';", runtime);
+  decoder = replaceOnce(decoder, "import samples from './samples.mjs';",
+    "const { default: samples, bank } = await import('./samples.mjs' + new URL(import.meta.url).search);\nexport { bank };");
+  decoder = replaceOnce(decoder, `export async function createStream(module, model, seed, capacity=1280) {
   const net=await engine(module,model,capacity),{meta,output:z}=net;`, `export function createStream(net, seed) {
   net.reset();
   const {meta,output:z}=net;`);
+}
 
 const banner = '// Generated by scripts/tools/infinite-radio/package-model.mjs\n';
+await mkdir(assets, { recursive: true });
 await writeFile(new URL(model.file, assets), bin);
 await writeFile(new URL(model.wasm.file, assets), wasm);
 await writeFile(new URL('model.mjs', dest), banner + 'export default ' + JSON.stringify(model, null, 2) + ';\n');
