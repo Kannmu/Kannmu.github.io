@@ -28,8 +28,9 @@ ASSETS = {
     'skyrim_interiors_css': 'games/skyrim-interiors/game.css',
     'skyrim_interiors_runtime': (
         'games/shared/navigation.js', 'games/shared/navmesh.mjs',
-        *(p.relative_to(DOCS).as_posix() for p in sorted((DOCS / 'games/skyrim-interiors').rglob('*'))
-          if p.is_file() and p.suffix != '.css')),
+        # Sort strings rather than platform-specific Paths (mixed-case CELL IDs).
+        *sorted(p.relative_to(DOCS).as_posix() for p in (DOCS / 'games/skyrim-interiors').rglob('*')
+                if p.is_file() and p.suffix != '.css')),
     'tidekeep_css': 'games/tidekeep/game.css',
     'tidekeep_runtime': (
         'games/shared/navigation.js', 'games/shared/game-storage.mjs', 'games/shared/layered-floor.mjs',
@@ -180,7 +181,7 @@ def main():
         chunks = [paths] if isinstance(paths, str) else paths
         def asset_bytes(path):
             data = (DOCS / path).read_bytes()
-            return data if path.endswith('.bin') else data.replace(b'\r\n', b'\n')
+            return data if path.endswith(('.bin', '.spz', '.glb')) else data.replace(b'\r\n', b'\n')
         payload = b'\0'.join(asset_bytes(path) for path in chunks)
         expected.append(f"  {key}: '{hashlib.sha256(payload).hexdigest()[:12]}'")
     block = newline.join(line.encode('ascii') for line in expected) + newline
