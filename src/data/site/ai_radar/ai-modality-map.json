@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-modality-map",
-  "updated_at": "2026-12-23T12:41:29.576Z",
+  "updated_at": "2026-12-24T12:48:15.381Z",
   "sources": [
     {
       "name": "OpenRouter Models API",
@@ -15,7 +15,7 @@
   "metrics": [
     {
       "key": "routes",
-      "value": 809
+      "value": 811
     },
     {
       "key": "output_modalities",
@@ -23,17 +23,17 @@
     },
     {
       "key": "tool_routes",
-      "value": 431
+      "value": 433
     },
     {
       "key": "structured_routes",
-      "value": 437
+      "value": 438
     }
   ],
   "chart": [
     {
       "label": "text",
-      "value": 488
+      "value": 490
     },
     {
       "label": "image",
@@ -9548,6 +9548,20 @@
       }
     },
     {
+      "id": "scaledown/toolcall-fast",
+      "url": "https://openrouter.ai/scaledown/toolcall-fast",
+      "cells": {
+        "route": "scaledown/toolcall-fast",
+        "input_modalities": "text",
+        "output_modalities": "text",
+        "context_tokens": 100000,
+        "tool_calling": "tools",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
       "id": "scaledown/toolcall:free",
       "url": "https://openrouter.ai/scaledown/toolcall:free",
       "cells": {
@@ -9944,6 +9958,20 @@
       "url": "https://openrouter.ai/tencent/hy4-flash",
       "cells": {
         "route": "tencent/hy4-flash",
+        "input_modalities": "image|text",
+        "output_modalities": "text",
+        "context_tokens": 1048576,
+        "tool_calling": "tools",
+        "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "tencent/hy4.1-flash",
+      "url": "https://openrouter.ai/tencent/hy4.1-flash",
+      "cells": {
+        "route": "tencent/hy4.1-flash",
         "input_modalities": "image|text",
         "output_modalities": "text",
         "context_tokens": 1048576,
@@ -10803,8 +10831,8 @@
         "context_tokens": 1048576,
         "tool_calling": "tools",
         "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "expiry_listed",
-        "expires_on": "2027-01-07"
+        "catalog_status": "listed",
+        "expires_on": null
       }
     },
     {
@@ -11377,8 +11405,8 @@
         "context_tokens": 1048576,
         "tool_calling": "tools",
         "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "expiry_listed",
-        "expires_on": "2027-01-07"
+        "catalog_status": "listed",
+        "expires_on": null
       }
     },
     {
