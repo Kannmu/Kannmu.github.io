@@ -224,6 +224,7 @@ export async function onRequest(context) {
   // Pages can still return deleted files from its internal asset cache.
   const path = new URL(context.request.url).pathname;
   if (/^\/games\/foldlight(?:\/|$)/i.test(path) ||
+      /^\/tools\/kannmu-remote(?:\/|$)/i.test(path) ||
       /^\/tools\/infinite-radio\/(?:assets\/(?!continuo-)|studio\.(?:mp3|bin)$|score\.mjs$)/i.test(path)) {
     return new Response(context.request.method === 'HEAD' ? null : 'Gone', {
       status: 410,

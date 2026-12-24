@@ -176,8 +176,10 @@ test('legacy portfolio, app locale, and article return 301 redirects without dro
   }
 });
 
-test('retired game and radio assets return 410 before the Pages asset cache is consulted', async () => {
+test('retired pages and assets return 410 before the Pages asset cache is consulted', async () => {
   for (const [method, path] of [['GET', '/games/foldlight'], ['GET', '/games/foldlight/zh/guide/?seed=7'],
+    ['GET', '/tools/kannmu-remote'], ['GET', '/tools/kannmu-remote/zh/'],
+    ['HEAD', '/tools/kannmu-remote/'], ['GET', '/tools/kannmu-remote/style.css'],
     ['GET', '/games/foldlight/app.js'], ['HEAD', '/games/foldlight/'],
     ['GET', '/tools/infinite-radio/assets/retired-12345678.bin'], ['HEAD', '/tools/infinite-radio/studio.bin?v=old'],
     ['GET', '/tools/infinite-radio/studio.mp3'], ['GET', '/tools/infinite-radio/score.mjs']]) {
@@ -189,7 +191,7 @@ test('retired game and radio assets return 410 before the Pages asset cache is c
     assert.equal(response.headers.get('Cache-Control'), 'no-store');
     assert.equal(await response.text(), method === 'HEAD' ? '' : 'Gone');
   }
-  for (const path of ['/games/strata-courts/', '/games/foldlight-example/',
+  for (const path of ['/games/strata-courts/', '/games/foldlight-example/', '/tools/kannmu-remote-example/',
     '/tools/infinite-radio/assets/continuo-12345678.bin', '/tools/infinite-radio/assets/continuo-12345678.wasm',
     '/tools/infinite-radio/recordings/sample.bin', '/tools/infinite-radio/stream.mjs', '/tools/infinite-radio/zh/']) {
     const response = await onRequest({ request: new Request(`https://kannmu.com${path}`),

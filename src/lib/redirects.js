@@ -13,6 +13,8 @@ export const redirectPages = Object.fromEntries(moves.filter(move=>move.lang).ma
 redirectPages['/_redirects'] = {sitemap:false};
 const variants = path => path.endsWith('/') ? [path,path.slice(0,-1),path+'index.html'] : [path];
 export const edgeRules = [
+  // Static tool indexes bypass the Pages Function that returns 410 for retired pages.
+  '/tools/kannmu-remote/llms.txt /llms.txt 301',
   ...moves.flatMap(move=>variants(encodeURI(move.from)).map(path=>`${path} ${move.to} 301`)),
   ...aliases.map(({from,to})=>`${from}* ${to}:splat 301`),'',
 ].join('\n');
