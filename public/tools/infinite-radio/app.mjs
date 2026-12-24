@@ -7,11 +7,11 @@ import { createSource } from './source.mjs';
 
 const freshSeed = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
-function previewTool(source) {
+function previewTool(source, jazz) {
   const number = { type: 'number' }, integer = { type: 'integer' };
   registerWebMCP({
-    name: 'infinite_radio_preview',
-    description: 'Generate opening notes with the local Continuo model. Loads model assets on first use. Does not play audio or change the station.',
+    name: jazz ? 'infinite_jazz_preview' : 'infinite_radio_preview',
+    description: `Generate opening notes with the local ${jazz ? 'jazz' : 'Continuo'} model. Loads model assets on first use. Does not play audio or change the station.`,
     inputSchema: schema({ seed: { type: 'string', minLength: 1, maxLength: 64 },
       limit: { type: 'integer', minimum: 1, maximum: 64 } }, ['seed']),
     outputSchema: schema({ events: { type: 'array', maxItems: 64, items: schema({
@@ -24,13 +24,15 @@ function previewTool(source) {
 }
 
 export function mount({ root, lang, icon }) {
+  const jazz = root.dataset.toolId === 'infinite-jazz';
+  const size = jazz ? '11.1' : '26.2';
   const zh = lang === 'zh-CN';
   const text = zh ? {
     play: '播放', pause: '暂停', another: '随机换台', seed: '输入种子', confirm: '从头播放',
     volume: '音量', done: '确定', close: '关闭', menu: '显示站点导航', focus: '收起站点导航', back: '回到乐队',
     waterfall: '音符瀑布', stage: '乐器舞台',
     players: ['架子鼓', '低音提琴', '爵士吉他', '三角钢琴', '电钢琴', '大提琴', '中音萨克斯'],
-    hint: '首次加载约 26.2 MB，乐器按需加载', starting: '正在启动模型',
+    hint: `首次加载约 ${size} MB，乐器按需加载`, starting: '正在启动模型',
     loading: '正在加载模型', preparing: '正在准备乐器', generating: '正在生成音乐',
     error: '无法开始演奏，请检查网络和音频权限，再按播放重试。',
     unsupported: '请用支持 WebAssembly SIMD 和 Web Audio 的浏览器，通过 HTTPS 打开。',
@@ -39,11 +41,13 @@ export function mount({ root, lang, icon }) {
     volume: 'Volume', done: 'Done', close: 'Close', menu: 'Show site navigation', focus: 'Hide site navigation', back: 'Back to the band',
     waterfall: 'Note waterfall', stage: 'Instrument stage',
     players: ['Drum kit', 'Double bass', 'Jazz guitar', 'Grand piano', 'Electric piano', 'Cello', 'Alto saxophone'],
-    hint: 'About 26.2 MB plus instruments on demand', starting: 'Starting model',
+    hint: `About ${size} MB plus instruments on demand`, starting: 'Starting model',
     loading: 'Loading model', preparing: 'Preparing instruments', generating: 'Generating music',
     error: 'Check the connection and audio permissions, then press Play to try again.',
     unsupported: 'Open over HTTPS in a browser with WebAssembly SIMD and Web Audio.',
   };
+  // Preserve the sample bank's indices, including sax at 6.
+  if (jazz) delete text.players[5];
   root.innerHTML = `
     <button class="ir-play" type="button"></button>
     <p class="ir-hint">${text.hint}</p>
@@ -98,7 +102,7 @@ export function mount({ root, lang, icon }) {
   const error = find('.ir-error');
   const loading = find('.ir-loading');
   const [phase, reading, bar, bytes] = loading.children;
-  const source = createSource(updateLoading);
+  const source = createSource(updateLoading, jazz);
   const recordings = createRecordings();
   let instrumentsReady, buffered;
   function prepared() {
@@ -158,7 +162,7 @@ export function mount({ root, lang, icon }) {
     play.style.setProperty('--loaded', `${fraction*100}%`);
   }
   function failed(reason) {
-    console.error('Infinite Radio:', reason);
+    console.error(root.dataset.toolId, reason);
     loading.hidden = true;
     // The source resets its own failed Worker. A failed instrument or
     // audio context can retry without discarding a healthy loaded model.
@@ -289,5 +293,5 @@ export function mount({ root, lang, icon }) {
       source.close();
     }
   });
-  previewTool(source);
+  previewTool(source, jazz);
 }

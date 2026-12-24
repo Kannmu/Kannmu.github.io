@@ -1443,6 +1443,34 @@
         "summary": "Generate seeded instrumental music with the Continuo model in your browser. Watch the instruments play or preview up to four seconds on a seven-lane piano roll.",
         "context": "llms.txt"
       }
+    },
+    {
+      "id": "infinite-jazz",
+      "update_paths": ["src/data/site/infinite_radio_runtime.json", "public/tools/infinite-radio/"],
+      "name": "无限爵士",
+      "group": "generative",
+      "subgroup": "music",
+      "category": "爵士乐",
+      "mark": "IJ",
+      "description": "听模型在浏览器里实时生成爵士乐，切换乐器舞台与六轨音符瀑布。用相同种子可从头重听。",
+      "tags": ["jazz", "improvisation", "generative music", "piano roll", "AI 音乐", "爵士乐", "即兴", "音符瀑布"],
+      "access": "浏览器本地运行",
+      "localized_urls": {
+        "zh-CN": "/tools/infinite-jazz/zh/"
+      },
+      "copy": {
+        "name": "Infinite Jazz",
+        "description": "Listen to jazz generated in your browser. Watch the stage or follow six lanes of falling notes. Replay with a seed.",
+        "category": "Jazz",
+        "access": "Runs in your browser",
+        "zh": {
+          "name": "无限爵士"
+        }
+      },
+      "machine": {
+        "summary": "Generate seeded jazz with a local model in your browser. Watch the instruments play or preview up to four seconds on a six-lane piano roll.",
+        "context": "llms.txt"
+      }
     }
   ],
   "unlisted": [

@@ -1,5 +1,5 @@
 // Keep weights and the WASM heap in one lazy worker across station changes.
-export function createSource(progress) {
+export function createSource(progress, jazz = false) {
   let worker, sequence = 0, download, warm = false, retry = false;
   const pending = new Map();
 
@@ -22,6 +22,7 @@ export function createSource(progress) {
   function connect() {
     const url = new URL('./worker.mjs', import.meta.url);
     url.search = new URL(import.meta.url).search;
+    if (jazz) url.searchParams.set('model', 'jazz');
     const active = worker = new Worker(url, { type: 'module' });
     active.onerror = () => { if (worker === active) close(Error('Worker failed')); };
     active.onmessage = ({ data }) => {

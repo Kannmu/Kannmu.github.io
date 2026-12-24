@@ -63,7 +63,7 @@ AudioNode.prototype.connect = function(target, ...args) {
   return connect.call(this, target, ...args);
 };
 Object.defineProperty(document, 'modelContext', { value: {
-  registerTool(tool) { if (tool.name === 'infinite_radio_preview') window.preview = tool; }
+  registerTool(tool) { if (tool.name === (location.pathname.includes('/infinite-jazz/') ? 'infinite_jazz_preview' : 'infinite_radio_preview')) window.preview = tool; }
 }});
 """
 
@@ -156,7 +156,11 @@ def check_mix(browser, base):
     page.close()
 
 
-def run(browser, base):
+def run(browser, base, jazz=False):
+    tool = 'infinite-jazz' if jazz else 'infinite-radio'
+    model = 'jazz' if jazz else 'continuo'
+    size = '11.1 MB' if jazz else '26.2 MB'
+    voices = [0, 1, 2, 3, 4, 6] if jazz else list(range(7))
     page = browser.new_page(viewport={'width': 1366, 'height': 850}, color_scheme='light')
     page.set_default_timeout(20000)
     errors, requests = [], []
@@ -165,7 +169,7 @@ def run(browser, base):
     page.add_init_script(PROBE)
     page.route('**/site-locale', lambda route: route.fulfill(json={'language': 'en'}))
     page.route('https://pagead2.googlesyndication.com/**', lambda route: route.abort())
-    page.goto(base + '/tools/infinite-radio/', wait_until='domcontentloaded')
+    page.goto(base + f'/tools/{tool}/', wait_until='domcontentloaded')
     play = page.locator('.ir-play')
     bar = page.locator('.ir-loading progress')
     expect(play).to_have_accessible_name('Play')
@@ -175,7 +179,7 @@ def run(browser, base):
     expect(back).to_have_attribute('href', '/tools/')
     expect(back).to_be_in_viewport(ratio=1)
     expect(page.locator('#siteHeader')).to_be_visible()
-    expect(page.locator('.ir-hint')).to_contain_text('26.2 MB')
+    expect(page.locator('.ir-hint')).to_contain_text(size)
     key = page.keyboard.press
     back.focus()
     key('Tab')
@@ -201,8 +205,10 @@ def run(browser, base):
     expect(bar).to_have_attribute('value', '100')
     assert page.evaluate('progress.at(-1) === 100 && workers === 1')
     assert 0 < sum('/recordings/' in url for url in requests) < 60
+    page.evaluate('ids => window.voiceIds = ids', voices)
+    expect(page.locator('.ir-player')).to_have_count(len(voices))
     assert page.evaluate('''() => [...document.querySelectorAll('.ir-player img')].every((img, i) =>
-      !!img.getAttribute("src") === takes[0].some(n => n.voice === i))''')
+      !!img.getAttribute("src") === takes[0].some(n => n.voice === voiceIds[i]))''')
     for _ in range(2):
         key('Tab')
     expect(page.locator('.ir-seed')).to_be_focused()
@@ -214,12 +220,12 @@ def run(browser, base):
     key('Enter')
     page.wait_for_function('takes.length === 2 && attacks[1].length >= 12')
     page.wait_for_function('peak() > .005')
-    # The model decides which of the seven parts actually enter this take.
+    # The model decides which of the parts actually enter this take.
     page.wait_for_function('''() => {
       window.painted ??= new Set();
       const voices = new Set(takes[1].map(n=>n.voice));
       const players = [...document.querySelectorAll('.ir-player')];
-      if (!players.every((p,i) => p.hidden !== voices.has(i))) return false;
+      if (!players.every((p,i) => p.hidden !== voices.has(voiceIds[i]))) return false;
       players.forEach((p,i) => {
         const c = p.querySelector('canvas');
         if (!p.hidden && !painted.has(i) && c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(x=>x)) painted.add(i);
@@ -239,7 +245,10 @@ def run(browser, base):
     expect(view).to_have_accessible_name('Instrument stage')
     expect(back).to_be_in_viewport(ratio=1)
     lanes = page.locator('.ir-lane')
-    expect(lanes).to_have_count(7)
+    expect(lanes).to_have_count(len(voices))
+    expect(lanes.last).to_have_accessible_name('Alto saxophone')
+    if jazz:
+        assert not any('cello' in url or '/assets/continuo-' in url for url in requests)
     expect(page.locator('.ir-player').first).to_be_hidden()
     frozen = page.locator('.ir-fall').inner_html()
     page.wait_for_timeout(175)
@@ -266,7 +275,7 @@ def run(browser, base):
           const box = bar.getBoundingClientRect();
           const lead = (bottom-box.bottom)*4/height;
           if (lead <= .1) continue;
-          const index = attacks[1].findIndex((at,i) => takes[1][i].voice === voice &&
+          const index = attacks[1].findIndex((at,i) => takes[1][i].voice === voiceIds[voice] &&
             Math.abs(at-now-lead) < .09 && Math.abs(takes[1][i].duration-box.height*4/height) < .025);
           if (index < 0) return false;
           count++;
@@ -323,17 +332,17 @@ def run(browser, base):
     assert 0 < len(samples) == len(set(samples)) <= 60
     assert page.evaluate('workers === 1')
     assert sum('.wasm' in url.split('?')[0][-5:] for url in requests) == 1
-    chunks = [url for url in requests if '/assets/continuo-' in url]
+    chunks = [url for url in requests if f'/assets/{model}-' in url]
     assert len(chunks) == len(set(chunks)) == 2
     assert sum(url.endswith('.bin') for url in chunks) == 1
     assert sum(url.endswith('.wasm') for url in chunks) == 1
     assert not any('/runtime/ort/' in url for url in requests)
     key('Escape')
-    expect(page.get_by_role('heading', name='Infinite Radio')).to_be_visible()
+    expect(page.get_by_role('heading', name='Infinite Jazz' if jazz else 'Infinite Radio')).to_be_visible()
     page.locator('.tool-guide summary').click()
     expect(page.locator('.tool-guide li:visible')).to_have_count(3)
     page.locator('.locale-control').click()
-    page.wait_for_url('**/tools/infinite-radio/zh/')
+    page.wait_for_url(f'**/tools/{tool}/zh/')
     expect(play).to_have_accessible_name('播放')
     # Resizing the snapshot viewport aborts Chromium's cross-document
     # transition. Finish navigating before switching to phone dimensions.
@@ -344,7 +353,7 @@ def run(browser, base):
     expect(back).to_have_attribute('href', '/zh/tools/')
     expect(back).to_be_in_viewport(ratio=1)
     # A corrupt model must fail closed. Never fall back to scripted music.
-    page.route('**/assets/continuo-*.bin', lambda route: route.fulfill(body=b'bad'), times=1)
+    page.route(f'**/assets/{model}-*.bin', lambda route: route.fulfill(body=b'bad'), times=1)
     play.click()
     page.wait_for_function('workers === 1 && !document.querySelector(".ir-play").hasAttribute("aria-busy")')
     expect(page.locator('.ir-error')).to_contain_text('重试')
@@ -352,8 +361,8 @@ def run(browser, base):
     assert page.evaluate('!attacks.flat().length')
     # Hold the model, then a recording range. The player must not
     # claim to be ready while either download or the opening buffer is pending.
-    model, bank = [], []
-    page.route('**/assets/continuo-*.bin', lambda route: model.append(route), times=1)
+    held, bank = [], []
+    page.route(f'**/assets/{model}-*.bin', lambda route: held.append(route), times=1)
     page.route('**/recordings/*.bin', lambda route: bank.append(route), times=1)
     bar.evaluate('''bar => {
       window.readings = [];
@@ -362,14 +371,14 @@ def run(browser, base):
     play.click()
     expect(bar).to_have_accessible_name('正在加载模型')
     expect(bar).to_be_in_viewport(ratio=1)
-    expect(page.locator('.ir-bytes')).to_contain_text('/ 26.2 MB')
+    expect(page.locator('.ir-bytes')).to_contain_text('/ ' + size)
     assert bar.evaluate('b => b.value < 85 && b.parentElement.innerText.includes(b.value + "%")')
     expect(back).to_be_in_viewport(ratio=1)
     page.set_viewport_size({'width': 740, 'height': 320})
     assert page.evaluate('''() => document.querySelector('.ir-loading').getBoundingClientRect().bottom <
       document.querySelector('.site-header__inner').getBoundingClientRect().top''')
     page.set_viewport_size({'width': 390, 'height': 844})
-    model[0].continue_()
+    held[0].continue_()
     expect(bar).to_have_accessible_name('正在准备乐器', timeout=20000)
     # Even with the bank stalled we can finish generating the first four seconds.
     expect(bar).to_have_attribute('value', '95', timeout=20000)
@@ -381,7 +390,7 @@ def run(browser, base):
     expect(page.locator('.ir-error')).to_contain_text('重试')
     expect(bar).to_be_hidden()
     assert page.evaluate('!attacks.flat().length')
-    downloads = len([url for url in requests if '/assets/continuo-' in url or '.wasm' in url])
+    downloads = len([url for url in requests if f'/assets/{model}-' in url or '.wasm' in url])
     play.click()
     expect(play).to_have_accessible_name('暂停', timeout=20000)
     expect(bar).to_be_hidden()
@@ -390,7 +399,7 @@ def run(browser, base):
     assert readings[:split] == sorted(readings[:split]) and readings[0] == 0
     assert readings[split:] == sorted(readings[split:]) and readings[-1] == 100
     assert page.evaluate('workers === 2')
-    assert len([url for url in requests if '/assets/continuo-' in url or '.wasm' in url]) == downloads
+    assert len([url for url in requests if f'/assets/{model}-' in url or '.wasm' in url]) == downloads
     assert requests.count(missing) >= 2
     expect(page.locator('#ir-phase')).to_have_text('正在生成音乐')
     page.wait_for_function('peak() > .005')
@@ -416,7 +425,7 @@ def run(browser, base):
     lanes.nth(3).click()
     expect(lanes.nth(3)).to_have_attribute('aria-pressed', 'true')
     assert lanes.nth(3).bounding_box()['width'] > 2*lanes.first.bounding_box()['width']
-    for i in range(7):
+    for i in range(len(voices)):
         expect(lanes.nth(i)).to_be_in_viewport(ratio=.98)
     dock(page)
     page.set_viewport_size({'width': 844, 'height': 390})
@@ -436,13 +445,14 @@ def run(browser, base):
     page.wait_for_url('**/zh/tools/')
     assert not errors, errors
     page.close()
-    print('Passed Continuo/WASM, live audio, stage, timed waterfall, dock, seed replay, keyboard, mobile, retry and navigation.')
+    print(f'Passed {model}/WASM, live audio, stage, timed waterfall, dock, seed replay, keyboard, mobile, retry and navigation.')
 
 
 if __name__ == '__main__':
     with sync_playwright() as pw:
         chromium = pw.chromium.launch()
         base = (sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:4321').rstrip('/')
+        run(chromium, base, jazz=True)
         run(chromium, base)
         check_samples(chromium, base)
         check_mix(chromium, base)

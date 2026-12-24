@@ -24,6 +24,7 @@ AD_FREE = {
     'games/strata-courts/index.html', 'games/strata-courts/zh/index.html',
     'games/tactile-field/index.html', 'games/tactile-field/zh/index.html',
     'tools/caupa-demo/index.html', 'tools/caupa-demo/zh/index.html',
+    'tools/infinite-jazz/index.html', 'tools/infinite-jazz/zh/index.html',
     'tools/infinite-radio/index.html', 'tools/infinite-radio/zh/index.html',
     'tools/screen-recorder/index.html', 'tools/screen-recorder/zh/index.html',
     'tools/kannmu-stash/index.html', 'tools/kannmu-stash/zh/index.html',
