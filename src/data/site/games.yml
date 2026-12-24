@@ -41,6 +41,20 @@ groups:
     name: 社交推理
     en: Social Deduction
 games:
+- id: skyrim-interiors
+  group: exploration
+  subgroup: sandbox
+  name: 天际室内漫游
+  updated_at: '2026-12-24'
+  tags: [Skyrim, 3DGS, WebGPU, Cycles, diorama, 天际, 漫游, 微缩]
+  copy:
+    name: Skyrim Interiors
+    description: Orbit three miniature interiors and step inside the tavern, palace and sanctum.
+    access: WebGPU, mouse and WASD. Press V to switch views and Esc for the menu.
+    zh:
+      name: 天际室内漫游
+      description: 把玩微缩场景，走进母马横幅酒馆、龙临堡与寒落山峰圣殿。
+      access: 使用 WebGPU、鼠标和 WASD。V 切换视角，Esc 打开菜单。
 - id: tidekeep
   group: exploration
   subgroup: sandbox

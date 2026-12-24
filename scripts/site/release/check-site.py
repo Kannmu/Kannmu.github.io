@@ -566,6 +566,9 @@ def check_cloudflare_headers():
             *(f"/tools/{folder.parent.name}/assets/*" for folder in ROOT.glob("tools/*/assets")
               if folder.is_dir() and folder.parent.name != "infinite-radio"),
             "/tools/infinite-radio/assets/continuo-*",
+            "/games/skyrim-interiors/WhiterunBanneredMare/*",
+            "/games/skyrim-interiors/WhiterunDragonsreach/*",
+            "/games/skyrim-interiors/BleakFallsBarrow02/*",
             "/games/tactile-field/assets/*", "/portfolio/dist/assets/*", "/pwa/*", "/.well-known/*", "/auth.md", "/feed.xml", "/en/feed.xml",
             "/ads.txt", "/sw.js", "/robots.txt", "/sitemap.xml", "/llms.txt", "/tools/catalog.json",
             "/games/catalog.json", "/gyms/catalog.json",

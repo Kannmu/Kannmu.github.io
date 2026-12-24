@@ -25,6 +25,11 @@ RADIO_MANIFEST = '../src/data/site/infinite_radio_runtime.json'
 RADIO = json.loads((DOCS / RADIO_MANIFEST).read_text(encoding='utf-8'))
 OFFLINE_SHELL = ('../src/lib/tool-offline-worker.js', '../src/lib/offline-chrome.js', '../src/lib/asset-url.js')
 ASSETS = {
+    'skyrim_interiors_css': 'games/skyrim-interiors/game.css',
+    'skyrim_interiors_runtime': (
+        'games/shared/navigation.js', 'games/shared/navmesh.mjs',
+        *(p.relative_to(DOCS).as_posix() for p in sorted((DOCS / 'games/skyrim-interiors').rglob('*'))
+          if p.is_file() and p.suffix != '.css')),
     'tidekeep_css': 'games/tidekeep/game.css',
     'tidekeep_runtime': (
         'games/shared/navigation.js', 'games/shared/game-storage.mjs', 'games/shared/layered-floor.mjs',
