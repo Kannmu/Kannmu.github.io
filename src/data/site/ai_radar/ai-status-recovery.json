@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-status-recovery",
-  "updated_at": "2026-12-24T12:48:15.381Z",
+  "updated_at": "2026-12-25T12:36:56.779Z",
   "sources": [
     {
       "name": "OpenAI",
@@ -27,30 +27,26 @@
   "metrics": [
     {
       "key": "window_utc",
-      "value": "2026-11-25 → 2026-12-24"
+      "value": "2026-11-26 → 2026-12-25"
     },
     {
       "key": "incidents",
-      "value": 40
+      "value": 39
     },
     {
       "key": "recovery_coverage",
-      "value": "39 / 40 (98%)"
+      "value": "38 / 39 (97%)"
     },
     {
       "key": "component_coverage",
-      "value": "28 / 40 (70%)"
+      "value": "28 / 39 (72%)"
     },
     {
       "key": "median_recovery_minutes",
-      "value": 75.65
+      "value": 76.583
     }
   ],
   "chart": [
-    {
-      "label": "2026-11-25",
-      "value": 1
-    },
     {
       "label": "2026-11-26",
       "value": 0
@@ -165,6 +161,10 @@
     },
     {
       "label": "2026-12-24",
+      "value": 0
+    },
+    {
+      "label": "2026-12-25",
       "value": 0
     }
   ],
@@ -713,20 +713,6 @@
         "created_at": "2026-11-27T10:34:01.804Z",
         "resolved_at": "2026-11-27T10:49:33.790Z",
         "recovery_minutes": 15.533
-      }
-    },
-    {
-      "id": "anthropic:yl30wkjblcm6",
-      "url": "https://stspg.io/z0c74vfltddb",
-      "cells": {
-        "incident": "Elevated errors for multiple models",
-        "provider": "Anthropic",
-        "impact": "none",
-        "components": null,
-        "status": "resolved",
-        "created_at": "2026-11-25T05:32:26.193Z",
-        "resolved_at": "2026-11-25T05:32:26.264Z",
-        "recovery_minutes": 0.001
       }
     }
   ]

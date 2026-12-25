@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "id": "rmb-trip-fx",
-  "as_of": "2026-12-23",
-  "coverage_start": "2026-09-25",
-  "coverage_end": "2026-12-23",
+  "as_of": "2026-12-24",
+  "coverage_start": "2026-09-28",
+  "coverage_end": "2026-12-24",
   "sources": [
     {
       "name": "European Central Bank (ECB) euro foreign exchange reference rates",
@@ -28,14 +28,14 @@
   "windows": {
     "30": {
       "calendar_days": 30,
-      "start": "2026-11-24",
-      "end": "2026-12-23",
+      "start": "2026-11-25",
+      "end": "2026-12-24",
       "observation_count": 22
     },
     "90": {
       "calendar_days": 90,
-      "start": "2026-09-25",
-      "end": "2026-12-23",
+      "start": "2026-09-26",
+      "end": "2026-12-24",
       "observation_count": 64
     }
   },
@@ -43,48 +43,48 @@
     {
       "code": "JPY",
       "rate": {
-        "cny_per_unit": 0.041437503618,
-        "units_per_cny": 24.132727907789
+        "cny_per_unit": 0.041240690491,
+        "units_per_cny": 24.247896630409
       },
       "sample": {
         "meal": {
           "local": 1200,
-          "cny": 49.73
+          "cny": 49.49
         },
         "hotel": {
           "local": 12000,
-          "cny": 497.25
+          "cny": 494.89
         }
       },
       "windows": {
         "30": {
-          "min_cny_per_unit": 0.04127761603,
+          "min_cny_per_unit": 0.041240690491,
           "max_cny_per_unit": 0.041900470669,
           "min_units_per_cny": 23.866080357265,
-          "max_units_per_cny": 24.226205294166
+          "max_units_per_cny": 24.247896630409
         },
         "90": {
-          "min_cny_per_unit": 0.04127761603,
+          "min_cny_per_unit": 0.041240690491,
           "max_cny_per_unit": 0.042774229692,
           "min_units_per_cny": 23.378562447611,
-          "max_units_per_cny": 24.226205294166
+          "max_units_per_cny": 24.247896630409
         }
       }
     },
     {
       "code": "KRW",
       "rate": {
-        "cny_per_unit": 0.005007135562,
-        "units_per_cny": 199.714984282221
+        "cny_per_unit": 0.005003992939,
+        "units_per_cny": 199.840409894587
       },
       "sample": {
         "meal": {
           "local": 12000,
-          "cny": 60.09
+          "cny": 60.05
         },
         "hotel": {
           "local": 100000,
-          "cny": 500.71
+          "cny": 500.4
         }
       },
       "windows": {
@@ -105,17 +105,17 @@
     {
       "code": "HKD",
       "rate": {
-        "cny_per_unit": 0.855290673358,
-        "units_per_cny": 1.169193154034
+        "cny_per_unit": 0.852168207575,
+        "units_per_cny": 1.173477244411
       },
       "sample": {
         "meal": {
           "local": 65,
-          "cny": 55.59
+          "cny": 55.39
         },
         "hotel": {
           "local": 850,
-          "cny": 727.0
+          "cny": 724.34
         }
       },
       "windows": {
@@ -136,17 +136,17 @@
     {
       "code": "THB",
       "rate": {
-        "cny_per_unit": 0.196915923847,
-        "units_per_cny": 5.078309465596
+        "cny_per_unit": 0.196964182315,
+        "units_per_cny": 5.077065221956
       },
       "sample": {
         "meal": {
           "local": 120,
-          "cny": 23.63
+          "cny": 23.64
         },
         "hotel": {
           "local": 1800,
-          "cny": 354.45
+          "cny": 354.54
         }
       },
       "windows": {
@@ -158,8 +158,8 @@
         },
         "90": {
           "min_cny_per_unit": 0.195517038464,
-          "max_cny_per_unit": 0.201328143492,
-          "min_units_per_cny": 4.96701545375,
+          "max_cny_per_unit": 0.200095739588,
+          "min_units_per_cny": 4.997607655502,
           "max_units_per_cny": 5.114643756156
         }
       }
@@ -167,48 +167,48 @@
     {
       "code": "SGD",
       "rate": {
-        "cny_per_unit": 5.151504246437,
-        "units_per_cny": 0.194118057981
+        "cny_per_unit": 5.141284007485,
+        "units_per_cny": 0.194503940756
       },
       "sample": {
         "meal": {
           "local": 12,
-          "cny": 61.82
+          "cny": 61.7
         },
         "hotel": {
           "local": 170,
-          "cny": 875.76
+          "cny": 874.02
         }
       },
       "windows": {
         "30": {
-          "min_cny_per_unit": 5.144503735326,
-          "max_cny_per_unit": 5.166749169083,
-          "min_units_per_cny": 0.193545296525,
-          "max_units_per_cny": 0.194382208945
+          "min_cny_per_unit": 5.141284007485,
+          "max_cny_per_unit": 5.166607686319,
+          "min_units_per_cny": 0.193550596584,
+          "max_units_per_cny": 0.194503940756
         },
         "90": {
-          "min_cny_per_unit": 5.144503735326,
-          "max_cny_per_unit": 5.256540547964,
-          "min_units_per_cny": 0.190239186947,
-          "max_units_per_cny": 0.194382208945
+          "min_cny_per_unit": 5.141284007485,
+          "max_cny_per_unit": 5.251891594442,
+          "min_units_per_cny": 0.190407585918,
+          "max_units_per_cny": 0.194503940756
         }
       }
     },
     {
       "code": "MYR",
       "rate": {
-        "cny_per_unit": 1.607451658544,
-        "units_per_cny": 0.622102689487
+        "cny_per_unit": 1.60592162946,
+        "units_per_cny": 0.622695392886
       },
       "sample": {
         "meal": {
           "local": 18,
-          "cny": 28.93
+          "cny": 28.91
         },
         "hotel": {
           "local": 220,
-          "cny": 353.64
+          "cny": 353.3
         }
       },
       "windows": {
@@ -229,17 +229,17 @@
     {
       "code": "USD",
       "rate": {
-        "cny_per_unit": 6.703034276082,
-        "units_per_cny": 0.149186168355
+        "cny_per_unit": 6.679102384292,
+        "units_per_cny": 0.149720717316
       },
       "sample": {
         "meal": {
           "local": 18,
-          "cny": 120.65
+          "cny": 120.22
         },
         "hotel": {
           "local": 160,
-          "cny": 1072.49
+          "cny": 1068.66
         }
       },
       "windows": {
@@ -251,8 +251,8 @@
         },
         "90": {
           "min_cny_per_unit": 6.648270328103,
-          "max_cny_per_unit": 6.713233359642,
-          "min_units_per_cny": 0.148959517185,
+          "max_cny_per_unit": 6.711789985052,
+          "min_units_per_cny": 0.148991551021,
           "max_units_per_cny": 0.150415062964
         }
       }
@@ -260,79 +260,79 @@
     {
       "code": "EUR",
       "rate": {
-        "cny_per_unit": 7.1575,
-        "units_per_cny": 0.139713587146
+        "cny_per_unit": 7.1433,
+        "units_per_cny": 0.139991320538
       },
       "sample": {
         "meal": {
           "local": 16,
-          "cny": 114.52
+          "cny": 114.29
         },
         "hotel": {
           "local": 120,
-          "cny": 858.9
+          "cny": 857.2
         }
       },
       "windows": {
         "30": {
-          "min_cny_per_unit": 7.1575,
+          "min_cny_per_unit": 7.1433,
           "max_cny_per_unit": 7.3096,
           "min_units_per_cny": 0.136806391595,
-          "max_units_per_cny": 0.139713587146
+          "max_units_per_cny": 0.139991320538
         },
         "90": {
-          "min_cny_per_unit": 7.1575,
-          "max_cny_per_unit": 7.6551,
-          "min_units_per_cny": 0.130631866337,
-          "max_units_per_cny": 0.139713587146
+          "min_cny_per_unit": 7.1433,
+          "max_cny_per_unit": 7.6352,
+          "min_units_per_cny": 0.130972338642,
+          "max_units_per_cny": 0.139991320538
         }
       }
     },
     {
       "code": "GBP",
       "rate": {
-        "cny_per_unit": 8.554440062149,
-        "units_per_cny": 0.116898358365
+        "cny_per_unit": 8.532573640077,
+        "units_per_cny": 0.117197933728
       },
       "sample": {
         "meal": {
           "local": 14,
-          "cny": 119.76
+          "cny": 119.46
         },
         "hotel": {
           "local": 125,
-          "cny": 1069.31
+          "cny": 1066.57
         }
       },
       "windows": {
         "30": {
-          "min_cny_per_unit": 8.554440062149,
+          "min_cny_per_unit": 8.532573640077,
           "max_cny_per_unit": 8.731557769688,
           "min_units_per_cny": 0.114527101163,
-          "max_units_per_cny": 0.116898358365
+          "max_units_per_cny": 0.117197933728
         },
         "90": {
-          "min_cny_per_unit": 8.554440062149,
+          "min_cny_per_unit": 8.532573640077,
           "max_cny_per_unit": 9.00754852624,
           "min_units_per_cny": 0.111017997526,
-          "max_units_per_cny": 0.116898358365
+          "max_units_per_cny": 0.117197933728
         }
       }
     },
     {
       "code": "AUD",
       "rate": {
-        "cny_per_unit": 4.354505080002,
-        "units_per_cny": 0.229647223192
+        "cny_per_unit": 4.352485985864,
+        "units_per_cny": 0.229753755267
       },
       "sample": {
         "meal": {
           "local": 22,
-          "cny": 95.8
+          "cny": 95.75
         },
         "hotel": {
           "local": 165,
-          "cny": 718.49
+          "cny": 718.16
         }
       },
       "windows": {
@@ -344,8 +344,8 @@
         },
         "90": {
           "min_cny_per_unit": 4.2960593195,
-          "max_cny_per_unit": 4.71954377312,
-          "min_units_per_cny": 0.211884887199,
+          "max_cny_per_unit": 4.713377368973,
+          "min_units_per_cny": 0.212162091366,
           "max_units_per_cny": 0.232771459989
         }
       }
@@ -353,17 +353,17 @@
     {
       "code": "CAD",
       "rate": {
-        "cny_per_unit": 4.66104454285,
-        "units_per_cny": 0.214544184422
+        "cny_per_unit": 4.649980471293,
+        "units_per_cny": 0.215054666611
       },
       "sample": {
         "meal": {
           "local": 20,
-          "cny": 93.22
+          "cny": 93.0
         },
         "hotel": {
           "local": 160,
-          "cny": 745.77
+          "cny": 744.0
         }
       },
       "windows": {
@@ -384,24 +384,24 @@
     {
       "code": "IDR",
       "rate": {
-        "cny_per_unit": 0.000363788195,
-        "units_per_cny": 2748.852252881593
+        "cny_per_unit": 0.000362426343,
+        "units_per_cny": 2759.181330757493
       },
       "sample": {
         "meal": {
           "local": 60000,
-          "cny": 21.83
+          "cny": 21.75
         },
         "hotel": {
           "local": 700000,
-          "cny": 254.65
+          "cny": 253.7
         }
       },
       "windows": {
         "30": {
           "min_cny_per_unit": 0.000361659285,
-          "max_cny_per_unit": 0.00036561517,
-          "min_units_per_cny": 2735.116269520824,
+          "max_cny_per_unit": 0.000364750939,
+          "min_units_per_cny": 2741.596779136831,
           "max_units_per_cny": 2765.033392206645
         },
         "90": {
@@ -415,17 +415,17 @@
     {
       "code": "PHP",
       "rate": {
-        "cny_per_unit": 0.104350424983,
-        "units_per_cny": 9.583094655955
+        "cny_per_unit": 0.104190490082,
+        "units_per_cny": 9.597804936094
       },
       "sample": {
         "meal": {
           "local": 350,
-          "cny": 36.52
+          "cny": 36.47
         },
         "hotel": {
           "local": 2700,
-          "cny": 281.75
+          "cny": 281.31
         }
       },
       "windows": {
@@ -437,8 +437,8 @@
         },
         "90": {
           "min_cny_per_unit": 0.103870976995,
-          "max_cny_per_unit": 0.107449048341,
-          "min_units_per_cny": 9.306736685347,
+          "max_cny_per_unit": 0.107388289568,
+          "min_units_per_cny": 9.312002305113,
           "max_units_per_cny": 9.627328334921
         }
       }
@@ -446,17 +446,17 @@
     {
       "code": "CHF",
       "rate": {
-        "cny_per_unit": 7.738674451292,
-        "units_per_cny": 0.129221096752
+        "cny_per_unit": 7.723321440156,
+        "units_per_cny": 0.129477972366
       },
       "sample": {
         "meal": {
           "local": 24,
-          "cny": 185.73
+          "cny": 185.36
         },
         "hotel": {
           "local": 160,
-          "cny": 1238.19
+          "cny": 1235.73
         }
       },
       "windows": {
@@ -476,26 +476,6 @@
     }
   ],
   "observations": [
-    {
-      "date": "2026-09-25",
-      "rates": {
-        "AUD": "1.622",
-        "CAD": "1.6127",
-        "CHF": "0.9445",
-        "CNY": "7.6551",
-        "EUR": "1",
-        "GBP": "0.86045",
-        "HKD": "8.9445",
-        "IDR": "20427.22",
-        "JPY": "179.7",
-        "KRW": "1545.16",
-        "MYR": "4.6456",
-        "PHP": "71.244",
-        "SGD": "1.4563",
-        "THB": "38.023",
-        "USD": "1.1403"
-      }
-    },
     {
       "date": "2026-09-28",
       "rates": {
@@ -1754,6 +1734,26 @@
         "SGD": "1.3894",
         "THB": "36.348",
         "USD": "1.0678"
+      }
+    },
+    {
+      "date": "2026-12-24",
+      "rates": {
+        "AUD": "1.6412",
+        "CAD": "1.5362",
+        "CHF": "0.9249",
+        "CNY": "7.1433",
+        "EUR": "1",
+        "GBP": "0.83718",
+        "HKD": "8.3825",
+        "IDR": "19709.66",
+        "JPY": "173.21",
+        "KRW": "1427.52",
+        "MYR": "4.4481",
+        "PHP": "68.56",
+        "SGD": "1.3894",
+        "THB": "36.267",
+        "USD": "1.0695"
       }
     }
   ]

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-wheel-coverage",
-  "updated_at": "2026-12-22T12:58:19.829Z",
+  "updated_at": "2026-12-25T12:36:56.779Z",
   "sources": [
     {
       "name": "PyPA: Platform compatibility tags",
@@ -17,7 +17,7 @@
     },
     {
       "name": "PyPI: ctranslate2",
-      "url": "https://pypi.org/project/ctranslate2/4.9.4/#files"
+      "url": "https://pypi.org/project/ctranslate2/4.9.5/#files"
     },
     {
       "name": "PyPI: faiss-cpu",
@@ -65,7 +65,7 @@
     },
     {
       "name": "PyPI: tokenizers",
-      "url": "https://pypi.org/project/tokenizers/1.0.0/#files"
+      "url": "https://pypi.org/project/tokenizers/1.0.1/#files"
     },
     {
       "name": "PyPI: torch",
@@ -73,7 +73,7 @@
     },
     {
       "name": "PyPI: vllm",
-      "url": "https://pypi.org/project/vllm/0.35.0/#files"
+      "url": "https://pypi.org/project/vllm/0.36.0/#files"
     }
   ],
   "metrics": [
@@ -163,11 +163,11 @@
     },
     {
       "id": "ctranslate2",
-      "url": "https://pypi.org/project/ctranslate2/4.9.4/#files",
+      "url": "https://pypi.org/project/ctranslate2/4.9.5/#files",
       "cells": {
         "package": "ctranslate2",
         "category": "Inference",
-        "version": "4.9.4",
+        "version": "4.9.5",
         "linux_x64": "Platform wheel",
         "linux_arm64": "Platform wheel",
         "windows_x64": "Platform wheel",
@@ -403,11 +403,11 @@
     },
     {
       "id": "tokenizers",
-      "url": "https://pypi.org/project/tokenizers/1.0.0/#files",
+      "url": "https://pypi.org/project/tokenizers/1.0.1/#files",
       "cells": {
         "package": "tokenizers",
         "category": "Tokenization",
-        "version": "1.0.0",
+        "version": "1.0.1",
         "linux_x64": "Platform wheel",
         "linux_arm64": "Platform wheel",
         "windows_x64": "Platform wheel",
@@ -443,11 +443,11 @@
     },
     {
       "id": "vllm",
-      "url": "https://pypi.org/project/vllm/0.35.0/#files",
+      "url": "https://pypi.org/project/vllm/0.36.0/#files",
       "cells": {
         "package": "vllm",
         "category": "Inference",
-        "version": "0.35.0",
+        "version": "0.36.0",
         "linux_x64": "Platform wheel",
         "linux_arm64": "Platform wheel",
         "windows_x64": "No wheel",
@@ -456,7 +456,7 @@
         "mac_intel": "No wheel",
         "universal": "None",
         "linux_tags": "manylinux_2_28_aarch64, manylinux_2_28_x86_64",
-        "python_abi": "cp38-abi3",
+        "python_abi": "cp311-abi3",
         "requires_python": "<3.15,>=3.11",
         "source_dist": "Available"
       }

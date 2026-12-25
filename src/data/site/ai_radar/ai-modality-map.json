@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-modality-map",
-  "updated_at": "2026-12-24T12:48:15.381Z",
+  "updated_at": "2026-12-25T12:36:56.779Z",
   "sources": [
     {
       "name": "OpenRouter Models API",
@@ -15,7 +15,7 @@
   "metrics": [
     {
       "key": "routes",
-      "value": 811
+      "value": 810
     },
     {
       "key": "output_modalities",
@@ -23,7 +23,7 @@
     },
     {
       "key": "tool_routes",
-      "value": 433
+      "value": 432
     },
     {
       "key": "structured_routes",
@@ -33,7 +33,7 @@
   "chart": [
     {
       "label": "text",
-      "value": 490
+      "value": 489
     },
     {
       "label": "image",
@@ -10119,20 +10119,6 @@
         "structured_parameters": "structured_outputs|response_format",
         "catalog_status": "listed",
         "expires_on": null
-      }
-    },
-    {
-      "id": "thinkingmachines/inkling-small",
-      "url": "https://openrouter.ai/thinkingmachines/inkling-small",
-      "cells": {
-        "route": "thinkingmachines/inkling-small",
-        "input_modalities": "audio|image|text",
-        "output_modalities": "text",
-        "context_tokens": 524288,
-        "tool_calling": "tools",
-        "structured_parameters": "not_listed",
-        "catalog_status": "expiry_listed",
-        "expires_on": "2026-12-24"
       }
     },
     {
