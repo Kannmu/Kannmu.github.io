@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-status-recovery",
-  "updated_at": "2026-12-25T12:36:56.779Z",
+  "updated_at": "2026-12-26T11:56:52.114Z",
   "sources": [
     {
       "name": "OpenAI",
@@ -27,19 +27,19 @@
   "metrics": [
     {
       "key": "window_utc",
-      "value": "2026-11-26 → 2026-12-25"
+      "value": "2026-11-27 → 2026-12-26"
     },
     {
       "key": "incidents",
-      "value": 39
+      "value": 40
     },
     {
       "key": "recovery_coverage",
-      "value": "38 / 39 (97%)"
+      "value": "38 / 40 (95%)"
     },
     {
       "key": "component_coverage",
-      "value": "28 / 39 (72%)"
+      "value": "28 / 40 (70%)"
     },
     {
       "key": "median_recovery_minutes",
@@ -47,10 +47,6 @@
     }
   ],
   "chart": [
-    {
-      "label": "2026-11-26",
-      "value": 0
-    },
     {
       "label": "2026-11-27",
       "value": 1
@@ -166,9 +162,27 @@
     {
       "label": "2026-12-25",
       "value": 0
+    },
+    {
+      "label": "2026-12-26",
+      "value": 1
     }
   ],
   "rows": [
+    {
+      "id": "mistral:2ec0fb3d-a4ea-4184-9d28-85d82cf1f413",
+      "url": "https://status.mistral.ai/incidents/2ec0fb3d-a4ea-4184-9d28-85d82cf1f413",
+      "cells": {
+        "incident": "Mistral Services Impacted",
+        "provider": "Mistral AI",
+        "impact": "critical",
+        "components": null,
+        "status": "identified",
+        "created_at": "2026-12-26T00:57:06.000Z",
+        "resolved_at": null,
+        "recovery_minutes": null
+      }
+    },
     {
       "id": "mistral:99b360a5-ef77-443e-87cf-8fa240fcda5e",
       "url": "https://status.mistral.ai/incidents/99b360a5-ef77-443e-87cf-8fa240fcda5e",

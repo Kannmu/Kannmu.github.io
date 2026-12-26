@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-modality-map",
-  "updated_at": "2026-12-25T12:36:56.779Z",
+  "updated_at": "2026-12-26T11:56:52.114Z",
   "sources": [
     {
       "name": "OpenRouter Models API",
@@ -15,7 +15,7 @@
   "metrics": [
     {
       "key": "routes",
-      "value": 810
+      "value": 812
     },
     {
       "key": "output_modalities",
@@ -23,17 +23,17 @@
     },
     {
       "key": "tool_routes",
-      "value": 432
+      "value": 434
     },
     {
       "key": "structured_routes",
-      "value": 438
+      "value": 440
     }
   ],
   "chart": [
     {
       "label": "text",
-      "value": 489
+      "value": 491
     },
     {
       "label": "image",
@@ -5586,6 +5586,20 @@
       }
     },
     {
+      "id": "moonshotai/kimi-k3.2-flash",
+      "url": "https://openrouter.ai/moonshotai/kimi-k3.2-flash",
+      "cells": {
+        "route": "moonshotai/kimi-k3.2-flash",
+        "input_modalities": "image|text|video",
+        "output_modalities": "text",
+        "context_tokens": 1048576,
+        "tool_calling": "tools",
+        "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
       "id": "moonshotai/kimi-k3:batch",
       "url": "https://openrouter.ai/moonshotai/kimi-k3:batch",
       "cells": {
@@ -9972,6 +9986,20 @@
       "url": "https://openrouter.ai/tencent/hy4.1-flash",
       "cells": {
         "route": "tencent/hy4.1-flash",
+        "input_modalities": "image|text",
+        "output_modalities": "text",
+        "context_tokens": 1048576,
+        "tool_calling": "tools",
+        "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "tencent/hy4.1-flash:tee",
+      "url": "https://openrouter.ai/tencent/hy4.1-flash:tee",
+      "cells": {
+        "route": "tencent/hy4.1-flash:tee",
         "input_modalities": "image|text",
         "output_modalities": "text",
         "context_tokens": 1048576,
