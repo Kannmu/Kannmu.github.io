@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-status-recovery",
-  "updated_at": "2026-12-26T11:56:52.114Z",
+  "updated_at": "2026-12-27T12:05:09.616Z",
   "sources": [
     {
       "name": "OpenAI",
@@ -27,30 +27,26 @@
   "metrics": [
     {
       "key": "window_utc",
-      "value": "2026-11-27 → 2026-12-26"
+      "value": "2026-11-28 → 2026-12-27"
     },
     {
       "key": "incidents",
-      "value": 40
+      "value": 41
     },
     {
       "key": "recovery_coverage",
-      "value": "38 / 40 (95%)"
+      "value": "39 / 41 (95%)"
     },
     {
       "key": "component_coverage",
-      "value": "28 / 40 (70%)"
+      "value": "28 / 41 (68%)"
     },
     {
       "key": "median_recovery_minutes",
-      "value": 76.583
+      "value": 84.067
     }
   ],
   "chart": [
-    {
-      "label": "2026-11-27",
-      "value": 1
-    },
     {
       "label": "2026-11-28",
       "value": 0
@@ -165,10 +161,42 @@
     },
     {
       "label": "2026-12-26",
+      "value": 2
+    },
+    {
+      "label": "2026-12-27",
       "value": 1
     }
   ],
   "rows": [
+    {
+      "id": "anthropic:vvbkfxvwkx5m",
+      "url": "https://stspg.io/228ghwd6fym2",
+      "cells": {
+        "incident": "Some Claude Code on the web and Claude Cowork sessions unresponsive",
+        "provider": "Anthropic",
+        "impact": "minor",
+        "components": "Claude Code|Claude Cowork",
+        "status": "monitoring",
+        "created_at": "2026-12-27T11:21:30.516Z",
+        "resolved_at": null,
+        "recovery_minutes": null
+      }
+    },
+    {
+      "id": "mistral:36fc1095-8a41-451f-8c84-c7712612414f",
+      "url": "https://status.mistral.ai/incidents/36fc1095-8a41-451f-8c84-c7712612414f",
+      "cells": {
+        "incident": "Investigating issue with Workflows Managed Deployments",
+        "provider": "Mistral AI",
+        "impact": "minor",
+        "components": null,
+        "status": "resolved",
+        "created_at": "2026-12-26T20:49:02.000Z",
+        "resolved_at": "2026-12-27T04:01:20.000Z",
+        "recovery_minutes": 432.3
+      }
+    },
     {
       "id": "mistral:2ec0fb3d-a4ea-4184-9d28-85d82cf1f413",
       "url": "https://status.mistral.ai/incidents/2ec0fb3d-a4ea-4184-9d28-85d82cf1f413",
@@ -177,10 +205,10 @@
         "provider": "Mistral AI",
         "impact": "critical",
         "components": null,
-        "status": "identified",
+        "status": "resolved",
         "created_at": "2026-12-26T00:57:06.000Z",
-        "resolved_at": null,
-        "recovery_minutes": null
+        "resolved_at": "2026-12-27T01:41:16.000Z",
+        "recovery_minutes": 1484.167
       }
     },
     {
@@ -713,20 +741,6 @@
         "created_at": "2026-12-01T05:34:13.000Z",
         "resolved_at": "2026-12-01T06:20:11.000Z",
         "recovery_minutes": 45.967
-      }
-    },
-    {
-      "id": "anthropic:0x1yvzkfmmxj",
-      "url": "https://stspg.io/n4l14k7m49zw",
-      "cells": {
-        "incident": "Degraded performance for Claude Fable 5.2",
-        "provider": "Anthropic",
-        "impact": "major",
-        "components": "Claude API (api.anthropic.com)|Claude Code|Claude Cowork|claude.ai",
-        "status": "resolved",
-        "created_at": "2026-11-27T10:34:01.804Z",
-        "resolved_at": "2026-11-27T10:49:33.790Z",
-        "recovery_minutes": 15.533
       }
     }
   ]
