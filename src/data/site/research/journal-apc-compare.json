@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-12-21T13:34:21Z",
-  "source_updated_on": "2026-11-20",
+  "updated_at": "2026-12-28T14:53:41Z",
+  "source_updated_on": "2026-11-27",
   "sources": [
     {
       "name": "DOAJ public Journal CSV",
@@ -9,15 +9,15 @@
       "license_url": "https://doaj.org/terms/#metadata"
     }
   ],
-  "record_count": 23767,
+  "record_count": 23831,
   "stats": {
     "apc_status": {
-      "none": 14852,
-      "priced": 8914,
+      "none": 14884,
+      "priced": 8946,
       "unknown": 1
     },
-    "currency_count": 53,
-    "other_fees_count": 989
+    "currency_count": 54,
+    "other_fees_count": 991
   },
   "preview": [
     {

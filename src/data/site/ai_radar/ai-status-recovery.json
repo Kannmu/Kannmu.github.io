@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-status-recovery",
-  "updated_at": "2026-12-27T12:05:09.616Z",
+  "updated_at": "2026-12-28T14:51:55.168Z",
   "sources": [
     {
       "name": "OpenAI",
@@ -27,7 +27,7 @@
   "metrics": [
     {
       "key": "window_utc",
-      "value": "2026-11-28 → 2026-12-27"
+      "value": "2026-11-29 → 2026-12-28"
     },
     {
       "key": "incidents",
@@ -35,7 +35,7 @@
     },
     {
       "key": "recovery_coverage",
-      "value": "39 / 41 (95%)"
+      "value": "40 / 41 (98%)"
     },
     {
       "key": "component_coverage",
@@ -43,14 +43,10 @@
     },
     {
       "key": "median_recovery_minutes",
-      "value": 84.067
+      "value": 86.783
     }
   ],
   "chart": [
-    {
-      "label": "2026-11-28",
-      "value": 0
-    },
     {
       "label": "2026-11-29",
       "value": 0
@@ -166,6 +162,10 @@
     {
       "label": "2026-12-27",
       "value": 1
+    },
+    {
+      "label": "2026-12-28",
+      "value": 0
     }
   ],
   "rows": [
@@ -177,10 +177,10 @@
         "provider": "Anthropic",
         "impact": "minor",
         "components": "Claude Code|Claude Cowork",
-        "status": "monitoring",
+        "status": "resolved",
         "created_at": "2026-12-27T11:21:30.516Z",
-        "resolved_at": null,
-        "recovery_minutes": null
+        "resolved_at": "2026-12-27T13:14:16.690Z",
+        "recovery_minutes": 112.77
       }
     },
     {

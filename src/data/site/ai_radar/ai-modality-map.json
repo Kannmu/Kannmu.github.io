@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-modality-map",
-  "updated_at": "2026-12-27T12:05:09.616Z",
+  "updated_at": "2026-12-28T14:51:55.168Z",
   "sources": [
     {
       "name": "OpenRouter Models API",
@@ -15,7 +15,7 @@
   "metrics": [
     {
       "key": "routes",
-      "value": 814
+      "value": 807
     },
     {
       "key": "output_modalities",
@@ -23,29 +23,29 @@
     },
     {
       "key": "tool_routes",
-      "value": 439
+      "value": 436
     },
     {
       "key": "structured_routes",
-      "value": 445
+      "value": 440
     }
   ],
   "chart": [
     {
       "label": "text",
-      "value": 496
+      "value": 491
     },
     {
       "label": "image",
-      "value": 81
-    },
-    {
-      "label": "decisions",
-      "value": 56
+      "value": 79
     },
     {
       "label": "speech",
       "value": 56
+    },
+    {
+      "label": "decisions",
+      "value": 54
     },
     {
       "label": "embeddings",
@@ -599,20 +599,6 @@
         "structured_parameters": "not_listed",
         "catalog_status": "expiry_listed",
         "expires_on": "2027-01-08"
-      }
-    },
-    {
-      "id": "anthropic/claude-opus-4.1:batch",
-      "url": "https://openrouter.ai/anthropic/claude-opus-4.1:batch",
-      "cells": {
-        "route": "anthropic/claude-opus-4.1:batch",
-        "input_modalities": "file|image|text",
-        "output_modalities": "text",
-        "context_tokens": 200000,
-        "tool_calling": "tools",
-        "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "expiry_listed",
-        "expires_on": "2026-12-28"
       }
     },
     {
@@ -2646,20 +2632,6 @@
       }
     },
     {
-      "id": "google/gemini-2.5-pro-preview",
-      "url": "https://openrouter.ai/google/gemini-2.5-pro-preview",
-      "cells": {
-        "route": "google/gemini-2.5-pro-preview",
-        "input_modalities": "audio|file|image|text",
-        "output_modalities": "text",
-        "context_tokens": 1048576,
-        "tool_calling": "tools",
-        "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "expiry_listed",
-        "expires_on": "2026-12-28"
-      }
-    },
-    {
       "id": "google/gemini-2.5-pro-tts",
       "url": "https://openrouter.ai/google/gemini-2.5-pro-tts",
       "cells": {
@@ -2716,20 +2688,6 @@
       }
     },
     {
-      "id": "google/gemini-3-pro-image-preview",
-      "url": "https://openrouter.ai/google/gemini-3-pro-image-preview",
-      "cells": {
-        "route": "google/gemini-3-pro-image-preview",
-        "input_modalities": "image|text",
-        "output_modalities": "image|text",
-        "context_tokens": 65536,
-        "tool_calling": "not_listed",
-        "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "expiry_listed",
-        "expires_on": "2026-12-28"
-      }
-    },
-    {
       "id": "google/gemini-3.1-flash-image",
       "url": "https://openrouter.ai/google/gemini-3.1-flash-image",
       "cells": {
@@ -2741,20 +2699,6 @@
         "structured_parameters": "structured_outputs|response_format",
         "catalog_status": "listed",
         "expires_on": null
-      }
-    },
-    {
-      "id": "google/gemini-3.1-flash-image-preview",
-      "url": "https://openrouter.ai/google/gemini-3.1-flash-image-preview",
-      "cells": {
-        "route": "google/gemini-3.1-flash-image-preview",
-        "input_modalities": "image|text",
-        "output_modalities": "image|text",
-        "context_tokens": 65536,
-        "tool_calling": "not_listed",
-        "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "expiry_listed",
-        "expires_on": "2026-12-28"
       }
     },
     {
@@ -2797,20 +2741,6 @@
         "structured_parameters": "response_format",
         "catalog_status": "listed",
         "expires_on": null
-      }
-    },
-    {
-      "id": "google/gemini-3.1-flash-lite-preview",
-      "url": "https://openrouter.ai/google/gemini-3.1-flash-lite-preview",
-      "cells": {
-        "route": "google/gemini-3.1-flash-lite-preview",
-        "input_modalities": "audio|file|image|text|video",
-        "output_modalities": "text",
-        "context_tokens": 1048576,
-        "tool_calling": "tools",
-        "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "expiry_listed",
-        "expires_on": "2026-12-28"
       }
     },
     {
@@ -3817,8 +3747,8 @@
         "context_tokens": 262144,
         "tool_calling": "tools",
         "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "listed",
-        "expires_on": null
+        "catalog_status": "expiry_listed",
+        "expires_on": "2027-01-04"
       }
     },
     {
@@ -7798,20 +7728,6 @@
       }
     },
     {
-      "id": "perplexity/pplx-decider-flash-v1.2",
-      "url": "https://openrouter.ai/perplexity/pplx-decider-flash-v1.2",
-      "cells": {
-        "route": "perplexity/pplx-decider-flash-v1.2",
-        "input_modalities": "image|text",
-        "output_modalities": "decisions",
-        "context_tokens": 262144,
-        "tool_calling": "not_listed",
-        "structured_parameters": "not_listed",
-        "catalog_status": "expiry_listed",
-        "expires_on": "2026-12-28"
-      }
-    },
-    {
       "id": "perplexity/pplx-decider-flash-v1.3:free",
       "url": "https://openrouter.ai/perplexity/pplx-decider-flash-v1.3:free",
       "cells": {
@@ -11281,20 +11197,6 @@
         "structured_parameters": "not_listed",
         "catalog_status": "listed",
         "expires_on": null
-      }
-    },
-    {
-      "id": "~perplexity/pplx-decider-flash-latest",
-      "url": "https://openrouter.ai/~perplexity/pplx-decider-flash-latest",
-      "cells": {
-        "route": "~perplexity/pplx-decider-flash-latest",
-        "input_modalities": "image|text",
-        "output_modalities": "decisions",
-        "context_tokens": 262144,
-        "tool_calling": "not_listed",
-        "structured_parameters": "not_listed",
-        "catalog_status": "expiry_listed",
-        "expires_on": "2026-12-28"
       }
     },
     {
