@@ -71,20 +71,15 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
         <div>${key('in', 'plus', 'Zoom in (+)|放大 (+)')}${key('out', 'minus', 'Zoom out (−)|缩小 (−)')}${key('center', 'focus', 'Frame focus (F)|焦点归中 (F)')}${key('reset', 'refresh-cw', 'Reset view (Home)|复位视角 (Home)')}</div>
         <div>${key('help', ...panels.help)}</div>
       </div>
-      <section id="cp-vibration" hidden>
+      <section id="cp-acoustic" hidden>
         <div class="cp-listen">
           <div class="cp-pair"><strong id="cp-listen-state" role="status"></strong><span id="cp-frequency"></span></div>
           <div class="cp-pair cp-listen-inputs">
-            ${n('distance', 'Target distance (m)|目标距离（米）', 0.5, 10, 0.01)}
-            <label><span>${t('Playback volume', '播放音量')} <b></b></span>
+            <label><span>${t('Headphone volume', '耳机音量')} <b></b></span>
               <input type="range" min="0" max="100" step="1" data-key="s.volume" data-unit="%"></label>
           </div>
-          <div class="cp-pair"><span>${t('Waveform', '波形')}</span><span id="cp-tx-level"></span></div>
-          <svg viewBox="0 0 640 100" preserveAspectRatio="none" aria-hidden="true"><path id="cp-waveform"/></svg>
-          <div class="cp-pair"><span>${t('Spectrum', '频谱')}</span><span id="cp-rx"></span></div>
-          <svg viewBox="0 0 640 100" preserveAspectRatio="none" aria-hidden="true"><path id="cp-sidebands"/></svg>
-          <div class="cp-pair cp-scale"><span>120 Hz</span><span>3.6 kHz</span></div>
-          <p>${t('Aim at the surface. Keep the ultrasound beam away from people and animals. Use headphones.', '正对目标表面，让超声波束避开人和动物。建议使用耳机。')}</p>
+          <div class="cp-pair"><span>${t('Beam direction', '拾音方向')}</span><span id="cp-rx"></span></div>
+          <p>${t('Passive capture from four synchronized microphones. Ultrasound output stays off.', '使用四路同步麦克风被动拾音，超声发射保持关闭。')}</p>
         </div>
       </section>
       <div id="cp-hint"></div><output role="status" id="cp-message"></output>
@@ -113,7 +108,7 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
     drawer = el('drawer');
   const fieldLabel = map.getAttribute('aria-label');
   const view = new View(map, el('aperture'), el('gl'), (error, reason) => {
-    if (['depth', 'vibration'].includes(s.mode)) { view.updated = true; return; }
+    if (['depth', 'acoustic'].includes(s.mode)) { view.updated = true; return; }
     const message = el('message');
     const detail = error.message?.split('\n')[0].slice(0, 160);
     message.textContent = {
@@ -170,19 +165,18 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
   }
   function render() {
     const three = orbit();
-    const depth = s.mode === 'depth', vibration = s.mode === 'vibration';
-    stage.classList.toggle('cp-listening', vibration);
-    el('vibration').hidden = !vibration;
-    nav('display').hidden = vibration;
-    if (vibration) {
-      const volume = el('vibration').querySelector('[type=range]');
+    const depth = s.mode === 'depth', acoustic = s.mode === 'acoustic';
+    stage.classList.toggle('cp-listening', acoustic);
+    el('acoustic').hidden = !acoustic;
+    nav('display').hidden = acoustic;
+    if (acoustic) {
+      const volume = el('acoustic').querySelector('[type=range]');
       volume.value = s.volume;
       volume.parentElement.querySelector('b').textContent = s.volume + ' %';
-      refresh('s.distance');
     }
     for (const e of [el('slice'), nav('move'), nav('monitor'),
-      root.querySelector('[data-do="run"]'), root.querySelector('[data-do="preview"]')]) e.hidden = depth || vibration;
-    root.querySelector('[data-do="depth"]').hidden = !depth && !vibration;
+      root.querySelector('[data-do="run"]'), root.querySelector('[data-do="preview"]')]) e.hidden = depth || acoustic;
+    root.querySelector('[data-do="depth"]').hidden = !depth && !acoustic;
     el('cloud').hidden = !depth;
     el('help').firstElementChild.innerHTML = shortcuts.filter(([, , fieldOnly]) => !depth || !fieldOnly)
       .map(([a, b]) => `<dt>${label(a)}</dt><dd>${label(b)}</dd>`).join('');

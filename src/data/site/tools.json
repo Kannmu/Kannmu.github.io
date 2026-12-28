@@ -1375,7 +1375,7 @@
         }
       },
       "machine": {
-        "summary": "Preview a phased array, probe surface vibrations, calibrate board resonance, compile paths and control UMH-84 v8 boards locally over Web Serial.",
+        "summary": "Preview the phased array, passively steer four onboard microphones, calibrate resonance, compile paths and control UMH-84 v8 locally over Web Serial.",
         "context": "llms.txt"
       }
     },

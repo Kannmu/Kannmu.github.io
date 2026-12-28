@@ -885,17 +885,17 @@ html:has(#cp-stage.cp-full) {
   }
 }
 
-#cp-stage.cp-listening #cp-viewport > :not(#cp-vibration, #cp-message) {
+#cp-stage.cp-listening #cp-viewport > :not(#cp-acoustic, #cp-message) {
   display: none;
 }
-#cp-vibration {
+#cp-acoustic {
   height: 100%;
   overflow: auto;
   padding: clamp(16px, 5cqw, 56px);
   display: flex;
   box-sizing: border-box;
 }
-#cp-vibration[hidden] {
+#cp-acoustic[hidden] {
   display: none;
 }
 .cp-listen {

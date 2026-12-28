@@ -39,7 +39,8 @@ import { sample, trackCenter, buildPath, readPath, apertureAt, options, dynamicR
 import { workspace } from './workspace.mjs';
 import { scope, waterfall } from './view.mjs';
 import { analyze, simulatedCapture, AudioSource } from './signal.mjs';
-import { EchoPlayer, vibrationPlan } from './vibrometry.mjs';
+import { createDelayAndSum } from '../shared/acoustic-beamformer.mjs';
+import { AudioOutput } from '../shared/audio-output.mjs';
 import { depthPlan } from './depth.mjs';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -89,8 +90,8 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     icon,
   };
   const current = () => ctx.b;
-  const sensing = () => ['depth', 'vibration'].includes(s.mode);
-  let vibration, player;
+  const sensing = () => ['depth', 'acoustic'].includes(s.mode);
+  let acoustic, player;
   const { row, button, pick, select } = controls(ctx);
   const ui = workspace(root, ctx, {
     edit,
@@ -176,13 +177,13 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       session.busy ||
       calibrating ||
       task ||
-      ['sonar', 'cal', 'depth', 'vibration'].includes(s.mode);
+      ['sonar', 'cal', 'depth', 'acoustic'].includes(s.mode);
     btn('depth').disabled = !!(task || session.running || session.busy || calibrating);
     if (el('transmit')) {
       el('transmit').disabled = task;
       if (btn('points')) btn('points').disabled = !cloud().length;
-      if (s.mode === 'vibration') {
-        field('s.distance').disabled = el('listen-settings').disabled = task;
+      if (s.mode === 'acoustic') {
+        el('listen-settings').disabled = task;
       }
     }
     const driver = session.tweezers;
@@ -235,7 +236,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       if (btn(k)) btn(k).disabled = !!(session.running || session.busy || task);
   }
   function useBoard(i) {
-    vibration = null;
+    acoustic = null;
     local.board = i;
     s.primary = i;
     grid = null;
@@ -434,7 +435,9 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     const oldEngine = s.engine;
     if (sensing() && k !== 's.mode') {
       if (k === 's.volume') player?.volume(value);
-      else if (!task) vibration = null;
+      else if (s.mode === 'acoustic' && acoustic && ['s.aimX', 's.aimY'].includes(k))
+        acoustic.setDirection(s.aimX, s.aimY);
+      else if (!task) acoustic = null;
       return;
     }
     if (k === 's.layout' && (session.active.length || task)) void halt(true);
@@ -443,7 +446,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       for (const device of boards) if (!device.link) device.cap = null;
       scanId++;
       previewAudio.close();
-      vibration = null;
+      acoustic = null;
       scene(s, value);
       simulation = parked = null;
       depth = null;
@@ -689,16 +692,16 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
   }
   async function detect(b) {
     if (task || session.running || session.busy || !sensing()) return;
-    if (!b.enabled || (s.mode === 'depth' && !b.master)) throw Error(t('Enable transmission and master gain in Device.', '请在「设备」中勾选参与发射并设置总增益。'));
+    if (s.mode === 'depth' && (!b.enabled || !b.master)) throw Error(t('Enable transmission and master gain in Device.', '请在「设备」中勾选参与发射并设置总增益。'));
     const token = ++scanId;
     task = true;
     status();
     let started = false;
     try {
-      const listening = s.mode === 'vibration';
+      const listening = s.mode === 'acoustic';
       if (listening) {
-        vibration = null;
-        player = new EchoPlayer(s.volume);
+        acoustic = null;
+        player = new AudioOutput(s.volume);
         await player.context.resume();
         if (token !== scanId || document.hidden) return;
       }
@@ -711,11 +714,10 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       if (token !== scanId || document.hidden) return;
       if (state.mode || b.job || state.state === 7) throw Error('UMH-84 BUSY');
       if (listening) {
-        if (state.sense || !state.locked || state.role) throw Error('MIC / LOCK / PA9');
-        if (!b.trims.channels.some((c) => c.enabled && c.gain)) throw Error('TX');
-        vibration = vibrationPlan(b, s.distance, s.probeLevel, s.aimX, s.aimY);
+        if (state.sense || b.sync?.mode) throw Error('MIC / PA9');
         started = true;
-        await session.listen(b, vibration, s.receiver, (pcm, rate) => player?.play(pcm, rate));
+        acoustic = createDelayAndSum({ sampleRate: b.profile.carrier, speed: b.speed, azimuth: s.aimX, elevation: s.aimY });
+        await session.listenPassive(b, acoustic, (pcm, rate) => player?.play(pcm, rate));
         return;
       }
       depth = depthPlan(b);
@@ -741,20 +743,13 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     }
   }
 
-  function drawVibration() {
-    const b = current(), dsp = vibration?.dsp;
-    set('listen-state', !task ? t('Ready', '就绪') : vibration?.live
+  function drawAcoustic() {
+    const b = current();
+    set('listen-state', !task ? t('Ready', '就绪') : acoustic?.live
       ? t('Listening', '监听中') : t('Starting…', '启动中…'));
     set('frequency', b.link ? `${b.profile.carrier} Hz` : 'USB —');
-    set('tx-level', `TX  ${s.probeLevel} / 128   ${s.aimX}° / ${s.aimY}°`);
-    set('rx', s.receiver < 0 ? t('Adaptive RX', '自适应接收') : `RX ${s.receiver}`);
-    const plot = (id, values, height) => el(id).setAttribute('d', values?.length
-      ? 'M' + Array.from(values, (v, i) => `${(640 * i / (values.length - 1)).toFixed(1)} ${height(v).toFixed(1)}`).join(' L')
-      : '');
-    plot('waveform', dsp?.trace, (v) => 50 - v * 49);
-    const n = dsp?.levels.length;
-    plot('sidebands', dsp?.levels.subarray(Math.ceil(120 * n / dsp.rate), 1 + Math.floor(3600 * n / dsp.rate)),
-      (v) => 99 / (1 + 6 * v));
+    set('tx-level', t('Passive · TX off', '被动拾音 · 发射关闭'));
+    set('rx', `${s.aimX}° / ${s.aimY}°`);
   }
 
   function drawDepth() {
@@ -875,7 +870,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
           b,
           port,
           (e) => {
-            if (s.mode === 'vibration' && task && current() === b) {
+            if (s.mode === 'acoustic' && task && current() === b) {
               void halt(true).then(() => fail(e));
               return;
             }
@@ -883,7 +878,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
             if (session.active.includes(b)) void session.stop(true).catch(fail);
           },
           () => {
-            if (s.mode === 'vibration' && task && current() === b) mute();
+            if (s.mode === 'acoustic' && task && current() === b) mute();
             if (session.active.includes(b)) void session.stop(true).catch(fail);
             notify(`USB ${b.name} ×`, true);
             render();
@@ -893,14 +888,14 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
           await b.link.close();
           return;
         }
-        vibration = depth = null;
+        acoustic = depth = null;
         selectTx(0);
         break;
       }
       case 'disconnect':
         await halt(true);
         await link.close();
-        vibration = null;
+        acoustic = null;
         b.link = null;
         b.status = b.sync = b.env = null;
         break;
@@ -1543,9 +1538,9 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
   function tick(now) {
     const dt = Math.max(0, (now - last) / 1000);
     last = now;
-    if (s.mode === 'vibration') {
+    if (s.mode === 'acoustic') {
       if (dirty || now - lastScope >= (task ? 80 : 500)) {
-        drawVibration();
+        drawAcoustic();
         telemetry(current());
         dirty = false;
         lastScope = now;

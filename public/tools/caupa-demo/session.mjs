@@ -18,7 +18,6 @@ import {
 } from './protocol.mjs';
 import { envelopeRate, sameCarrier, transform, targets, participants, rawFrame, jointFocus, phase, illumination, spatialDrive, dynamicTrapFrames, trapMode, trapMaster } from './field.mjs';
 import { compileSequence, options, sample, compileDynamicSequence, microSequence, TrapMotion } from './path.mjs';
-import { Vibrometer } from './vibrometry.mjs';
 import { AudioSource, Capture, unpack, analyze } from './signal.mjs';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const send = (b, ...args) => b.link.send(...args);
@@ -498,51 +497,45 @@ export class Session {
     if (!await this.readGates(b, cap, id, due + 500)) throw new DOMException('Cancelled', 'AbortError');
     return cap;
   }
-  async listen(b, plan, receiver, output) {
+  async listenPassive(b, beamformer, output) {
     const id = ++this.epoch;
     this.active = [b];
     const command = (...args) => { this.check(id); return send(b, ...args); };
-    const { frame, carrier } = plan;
     await this.idle(b, id);
     const { generation, missed } = b.status;
-    if (generation !== b.profile.generation || !b.status.locked || b.status.faults) throw Error('CAL / LOCK / FAULT');
-    await command(OP.GUARD, guard({ ...b, master: 255 }));
+    if (generation !== b.profile.generation || b.status.faults || b.sync?.mode) throw Error('CAL / PA9 / FAULT');
+    const rate = b.profile.carrier;
+    if (Math.abs(beamformer.sampleRate - rate) > 0.5) throw Error('MIC sample rate');
+    const pcm = new Float32Array(256);
+    let count = 0;
+    const flush = () => {
+      if (!count) return;
+      output(pcm.slice(0, count), rate);
+      count = 0;
+    };
+    await this.armMic(b, { start: 0, step: 1, width: 1, count: 64, continuous: true, baseband: true, enhanced: true }, id);
+    const cap = b.cap;
+    cap.consume = (row) => {
+      const frame = row.map((value) => value / 32768);
+      pcm[count++] = beamformer.process(frame);
+      if (count === pcm.length) flush();
+    };
+    beamformer.reset();
     const verify = async () => {
       const status = await command(OP.STATUS);
       this.check(id);
       b.status = status;
-      if (status.mode !== 2 || !status.locked || status.faults || status.generation !== generation ||
-          status.link & 32 || status.missed !== missed) throw Error('TX / CAL / RX');
+      if (status.mode || status.sense !== 0x8b || status.faults || status.generation !== generation ||
+          status.missed !== missed) throw Error('MIC / TX OFF / USB');
     };
-    const dsp = plan.dsp = new Vibrometer(carrier, receiver, output);
-    // Hot-replace the same finite frame only while RX and TX are healthy.
-    // The MCU fades out independently if the browser or USB disappears.
-    const fixed = sequence({ hz: 10, stepUs: 5000000, loops: 1, interpolation: 0 },
-      0, [], [frame], 1, b.profile.arena);
-    await this.armMic(b, { start: 0, step: 4, width: 4, count: 1, continuous: true, baseband: false }, id);
-    this.check(id);
-    const cap = b.cap;
-    cap.consume = () => {};
-    const renew = async () => {
-      await this.stage(b, id, fixed);
-      await command(OP.SEQ_PLAY);
-      return performance.now() + 2000;
-    };
-    let next = await renew(), last = 0;
+    let last = 0;
     for (;;) {
-      await sleep(150);
+      await sleep(100);
       await verify();
       this.check(id);
-      if (b.status.sense !== 0x81 || !(b.status.link & 2)) throw Error('TX / I/Q');
-      if (b.cap !== cap || cap.broken || cap.total === last) throw Error('I/Q USB');
-      if (!last) {
-        cap.consume = (row) => dsp.push(row);
-        plan.live = true;
-      }
+      if (b.cap !== cap || cap.broken || cap.total === last) throw Error('MIC USB');
+      if (!last) beamformer.live = true;
       last = cap.total;
-      if (performance.now() >= next) {
-        next = await renew();
-      }
     }
   }
   async depth(b, plan, update) {

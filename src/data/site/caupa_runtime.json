@@ -11,7 +11,6 @@
     "/tools/caupa-demo/protocol.mjs",
     "/tools/caupa-demo/session.mjs",
     "/tools/caupa-demo/signal.mjs",
-    "/tools/caupa-demo/vibrometry.mjs",
     "/tools/caupa-demo/view.mjs",
     "/tools/caupa-demo/webgpu.mjs",
     "/tools/caupa-demo/workspace.mjs",
@@ -21,6 +20,8 @@
     "/tools/shared/fft.mjs",
     "/tools/shared/file-intake.mjs",
     "/tools/shared/scalar-expression.mjs",
+    "/tools/shared/acoustic-beamformer.mjs",
+    "/tools/shared/audio-output.mjs",
     "/tools/shared/webmcp.mjs",
     "/js/csv-export.mjs",
     "/js/webmcp.mjs"

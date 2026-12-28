@@ -8,7 +8,7 @@ window.ports=[];
 Object.defineProperty(navigator,'serial',{value:{async requestPort(){
   const log=[];ports.push(log);
   let rx,mask,staged,start,carrier=40000,mode=0,role=0,trim=0,gen=2,gates=0,buffer=0;
-  let stream=0,first=0;
+  let stream=0,first=0,micSense=0;
   const port={async open(){},async close(){},readable:new ReadableStream({start(c){rx=c;window.unplug=()=>c.close()}}),
     writable:new WritableStream({write(q){
       const u=new DataView(q.buffer,q.byteOffset,q.byteLength),op=q[2],flags=q[10];
@@ -33,22 +33,22 @@ Object.defineProperty(navigator,'serial',{value:{async requestPort(){
       if(op===51){w(0,buffer);h(6,1);}
       if(op===41&&u.getUint32(12,true)===0)staged=q.slice(16,184);
       if(op===42)mask=staged;
-      if(op===64){gates=q[17];start=u.getUint16(12,true);}
-      if(window.vib && op===64 && q[18]===1){
-        if(q[16]!==4)throw Error('I/Q width');
+      if(op===64){gates=q[17];start=u.getUint16(12,true);micSense=q[18]|0x80;}
+      if(window.vib && op===64 && q[18]===11){
+        if(q[16]!==1)throw Error('baseband width');
         first=0;
         stream=setInterval(()=>{
           for(let k=0;k<5;k++){
-            const data=new Uint8Array(24+16*20),view=new DataView(data.buffer);
+            const data=new Uint8Array(24+8*20),view=new DataView(data.buffer);
             data.set([77,56,67]);view.setUint32(4,first,true);view.setUint16(8,data.length-12,true);
-            view.setUint32(12,first,true);data.set([20,1,4,0],20);
-            for(let j=0;j<20;j++)view.setInt16(28+16*j,mode===2&&!window.silent?Math.round(20*Math.sin((first+j)*0.4)):0,true);
+            view.setUint32(12,first,true);data.set([20,11,1,0],20);
+            for(let j=0;j<20;j++)for(let ch=0;ch<4;ch++)view.setInt16(24+8*j+2*ch,mode===0&&!window.silent?Math.round(2500*Math.sin((first+j)*0.2)):0,true);
             first+=20;rx.enqueue(data);
           }
         },10);
       }
-      if(op===65||op===3){clearInterval(stream);stream=0;}
-      if(stream&&op===2){a[35]=129;if(mode===2)a[33]|=2;}
+      if(op===65||op===3){clearInterval(stream);stream=0;micSense=0;}
+      if(op===2){a[35]=micSense;}
       if(window.vib && op===33 && q[14]!==255)throw Error('Master');
       if(window.vib && op===41 && staged.some((v,i)=>i%2 && v!==24))throw Error('Drive');
       if(op===66&&mask&&gates===64){
@@ -348,10 +348,10 @@ def check(browser, base):
     nav('settings').click()
     expect(viewport).to_be_visible()
     expect(gl).to_be_visible()
-    for name in ['audio','reflect','tweezers','volume','force','sonar','vibration','depth','raw','cal','haptics']:
+    for name in ['audio','reflect','tweezers','volume','force','sonar','acoustic','depth','raw','cal','haptics']:
         mode(name)
-        if name == 'vibration':
-            expect(page.locator('#cp-vibration')).to_be_visible()
+        if name == 'acoustic':
+            expect(page.locator('#cp-acoustic')).to_be_visible()
             expect(page.locator('#cp-listen-state')).to_have_text('就绪')
             expect(get('s.volume')).to_be_visible()
         if name == 'depth':
@@ -371,7 +371,7 @@ def check(browser, base):
     assert not errors, errors
 
 
-def vibration_scan(browser, base):
+def acoustic_scan(browser, base):
     page = browser.new_page(service_workers='block', viewport={'width': 360, 'height': 740})
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
@@ -379,7 +379,7 @@ def vibration_scan(browser, base):
     window.vib=true; window.silent=true; window.pcm=0;
     const start=AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start=function(...args){
-      if(this.buffer.sampleRate===10000) {
+        if(this.buffer.sampleRate===40000) {
         window.buffers=(window.buffers||0)+1;
         if(this.buffer.getChannelData(0).some(v=>Math.abs(v)>0.01))pcm++;
       }
@@ -387,7 +387,7 @@ def vibration_scan(browser, base):
     };
     """)
     page.goto(base.rstrip('/') + '/tools/caupa-demo/')
-    page.locator('[data-key="s.mode"]').select_option('vibration')
+    page.locator('[data-key="s.mode"]').select_option('acoustic')
     start = page.locator('[data-do=depth]')
     state = page.locator('#cp-listen-state')
     volume = page.locator('[data-key="s.volume"]')
@@ -396,11 +396,10 @@ def vibration_scan(browser, base):
     start.click()
     expect(state).to_have_text('Listening')
     page.wait_for_function('window.buffers>4')
-    assert page.evaluate('pcm===0 && !ports[0].some(([op])=>op===66)')
+    assert page.evaluate('pcm===0 && ports[0].some(([op,flags])=>op===64&&flags===0)')
     page.evaluate('window.silent=false')
     page.wait_for_function('pcm>3')
-    page.wait_for_function('ports[0].filter(([op])=>op===42).length>=2', timeout=5000)
-    expect(page.locator('[data-key="s.distance"]')).to_be_disabled()
+    assert page.evaluate('!ports[0].some(([op])=>[32,33,40,41,42,66].includes(op))')
     volume.press('Home')
     expect(volume).to_have_value('0')
     volume.press('End')
@@ -527,7 +526,7 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=args.channel, headless=True)
         check(browser, args.base)
-        vibration_scan(browser, args.base)
+        acoustic_scan(browser, args.base)
         depth_scan(browser, args.base)
         touch_and_webgpu(browser, args.base)
         gpu_errors(browser, args.base)

@@ -1,5 +1,27 @@
 [
   {
+    "tests": [
+      "scripts/site/reuse/acoustic-beamformer.test.mjs"
+    ],
+    "summary": "Four-channel passive delay-and-sum beamforming with live steering and DC rejection.",
+    "id": "acoustic-beamformer",
+    "usage": "Create a beam with the calibrated microphone coordinates and sample rate, call process([ch0, ch1, ch2, ch3]) for each synchronized frame, and call setDirection(azimuth, elevation) when steering changes.",
+    "kind": "algorithm",
+    "examples": [
+      "public/tools/caupa-demo/app.mjs"
+    ],
+    "keywords": [
+      "microphone array",
+      "beamforming",
+      "directional audio",
+      "passive listening",
+      "PDM"
+    ],
+    "source": [
+      "public/tools/shared/acoustic-beamformer.mjs"
+    ]
+  },
+  {
     "id": "ai-radar",
     "kind": "algorithm",
     "summary": "AI Radar 数据表族的筛选、排序和可分享状态。",
@@ -127,6 +149,29 @@
     "tests": [
       "scripts/site/reuse/audio-clip-cache.test.mjs"
     ]
+  },
+  {
+    "id": "audio-output",
+    "examples": [
+      "public/tools/caupa-demo/app.mjs"
+    ],
+    "kind": "browser",
+    "tests": [
+      "scripts/tools/caupa-demo/browser-smoke.py"
+    ],
+    "summary": "Bounded-latency Web Audio playback for local real-time PCM streams.",
+    "keywords": [
+      "audio",
+      "playback",
+      "Web Audio",
+      "PCM",
+      "latency",
+      "播放"
+    ],
+    "source": [
+      "public/tools/shared/audio-output.mjs"
+    ],
+    "usage": "Create AudioOutput during a user gesture, call play(samples, sampleRate), update volume in percent, and close it when the stream ends."
   },
   {
     "id": "catalog-art",
@@ -448,11 +493,23 @@
     "id": "diffuse-tail",
     "kind": "browser",
     "summary": "用实测声程和双频衰减时间构建 Web Audio 无源散射延迟网络，仅输出立体声混响尾音。",
-    "keywords": ["audio", "reverb", "delay", "混响", "声学"],
-    "source": ["public/games/shared/diffuse-tail.mjs"],
+    "keywords": [
+      "audio",
+      "reverb",
+      "delay",
+      "混响",
+      "声学"
+    ],
+    "source": [
+      "public/games/shared/diffuse-tail.mjs"
+    ],
     "usage": "diffuseTail(ctx, delays, low, high) 以秒计，传入至少四个不同的正路径时间和低、高频 RT60。将声源接 input，output 接混音节点，衰减完毕调用 dispose() 断开反馈环路。",
-    "examples": ["public/games/white-vault/sound.mjs"],
-    "tests": ["scripts/games/white-vault/smoke.py"]
+    "examples": [
+      "public/games/white-vault/sound.mjs"
+    ],
+    "tests": [
+      "scripts/games/white-vault/smoke.py"
+    ]
   },
   {
     "id": "directory-search",
@@ -533,11 +590,26 @@
     "id": "exhibit-motion",
     "kind": "browser",
     "summary": "目录与研究主题共用的图形按键：进场、指针跟随、焦点、按压和 SVG 局部动效。",
-    "keywords": ["card", "tilt", "pointer", "motion", "卡片", "动效"],
-    "source": ["src/lib/exhibit-motion.js"],
+    "keywords": [
+      "card",
+      "tilt",
+      "pointer",
+      "motion",
+      "卡片",
+      "动效"
+    ],
+    "source": [
+      "src/lib/exhibit-motion.js"
+    ],
     "usage": "Site.astro 按页面引入。链接加 .exhibit-key，图形用 .catalog-illustration 或 .research-art，可选 .exhibit-arrow 和 --slot。站点 CSS 保持点击面固定，细指针按帧更新方向，尊重减少动态效果偏好。",
-    "examples": ["src/components/CatalogCard.astro", "src/render/site-content/about.js"],
-    "tests": ["scripts/site/shell/directory-smoke.py", "scripts/site/shell/site-chrome-smoke.py"]
+    "examples": [
+      "src/components/CatalogCard.astro",
+      "src/render/site-content/about.js"
+    ],
+    "tests": [
+      "scripts/site/shell/directory-smoke.py",
+      "scripts/site/shell/site-chrome-smoke.py"
+    ]
   },
   {
     "id": "fetch-json",
@@ -1165,21 +1237,48 @@
     "id": "onnx-wasm",
     "kind": "browser",
     "summary": "同源单线程 ONNX Runtime Web 加载。",
-    "keywords": ["ONNX", "WASM", "inference", "模型", "推理"],
-    "source": ["public/tools/shared/onnx-wasm.mjs"],
+    "keywords": [
+      "ONNX",
+      "WASM",
+      "inference",
+      "模型",
+      "推理"
+    ],
+    "source": [
+      "public/tools/shared/onnx-wasm.mjs"
+    ],
     "usage": "按 Worker 缓存 loadOnnxWasm(options)。调用者创建和释放会话。原版运行库 URL 与许可位于 kannmu-culling/runtime/ort/。",
-    "examples": ["public/tools/kannmu-culling/model.mjs"],
-    "tests": ["scripts/tools/kannmu-culling/kannmu-culling.test.mjs"]
+    "examples": [
+      "public/tools/kannmu-culling/model.mjs"
+    ],
+    "tests": [
+      "scripts/tools/kannmu-culling/kannmu-culling.test.mjs"
+    ]
   },
   {
     "id": "orbit-camera",
     "kind": "algorithm",
     "summary": "Z 轴向上的三维轨道相机，支持透视与正交投影、平移、指针锚定缩放和屏幕平面拖动。",
-    "keywords": ["3D", "camera", "orbit", "projection", "视口", "投影", "相机"],
-    "source": ["public/tools/shared/orbit-camera.mjs"],
+    "keywords": [
+      "3D",
+      "camera",
+      "orbit",
+      "projection",
+      "视口",
+      "投影",
+      "相机"
+    ],
+    "source": [
+      "public/tools/shared/orbit-camera.mjs"
+    ],
     "usage": "new OrbitCamera() 后 reset(center, span)，span 为视口高度对应的世界长度。angles(yaw, pitch) 传入度数，project(point, width, height) 返回以左上角为原点的 CSS 像素和相对中心的深度。framing(points) 返回按视口宽高计算取景跨度的函数。axis(point, i, height) 返回沿轴拖动的屏幕方向和距离换算。delta、pan 和 zoom 复用相同的坐标系，缩放上下限由调用方决定。",
-    "examples": ["public/tools/caupa-demo/view.mjs", "public/tools/caupa-demo/workspace.mjs"],
-    "tests": ["scripts/tools/caupa-demo/viewport.test.mjs"]
+    "examples": [
+      "public/tools/caupa-demo/view.mjs",
+      "public/tools/caupa-demo/workspace.mjs"
+    ],
+    "tests": [
+      "scripts/tools/caupa-demo/viewport.test.mjs"
+    ]
   },
   {
     "id": "panel-key",
@@ -1282,21 +1381,45 @@
     "id": "quad-radiosity",
     "kind": "algorithm",
     "summary": "对有向四边形场景采样双向可见性，计算天空光、面光源和太阳光的多次漫反射。",
-    "keywords": ["radiosity", "global illumination", "form factors", "辐射度", "全局光照"],
-    "source": ["public/games/shared/quad-radiosity.mjs"],
+    "keywords": [
+      "radiosity",
+      "global illumination",
+      "form factors",
+      "辐射度",
+      "全局光照"
+    ],
+    "source": [
+      "public/games/shared/quad-radiosity.mjs"
+    ],
     "usage": "radiosity(quads, { sky, sun, direction, pitch, rays, bounces }) 接受局部坐标下的凸面 {v:[a,b,c,d], n, albedo, emission?}，输入为线性 RGB，direction 指向太阳。按 grids 的 start/width/height 索引 rgb 的三通道天空及间接辐照度，直射日光另算。可选 irradiance(quad,u,v) 在每个单元中心补充单独积分的小光源，不要对同一光源重复传 emission。静态场景建议放入 Worker。",
-    "examples": ["public/games/still-tide/kiln.mjs"],
-    "tests": ["scripts/site/reuse/quad-radiosity.test.mjs"]
+    "examples": [
+      "public/games/still-tide/kiln.mjs"
+    ],
+    "tests": [
+      "scripts/site/reuse/quad-radiosity.test.mjs"
+    ]
   },
   {
     "id": "ray-index",
     "kind": "algorithm",
     "summary": "对静态三角面建立可跨 Worker 传输的包围盒树，查询双面最近交点。",
-    "keywords": ["ray", "BVH", "triangle", "射线", "声学"],
-    "source": ["public/games/shared/ray-index.mjs"],
+    "keywords": [
+      "ray",
+      "BVH",
+      "triangle",
+      "射线",
+      "声学"
+    ],
+    "source": [
+      "public/games/shared/ray-index.mjs"
+    ],
     "usage": "rayIndex(flatXYZ) 按每个三角形九个数建树；firstHit(tree, origin, unitDirection, limit, near) 返回 {distance,normal} 或 null。法线朝向来射方向的反向，距离开区间。",
-    "examples": ["scripts/site/reuse/ray-index.test.mjs"],
-    "tests": ["scripts/site/reuse/ray-index.test.mjs"]
+    "examples": [
+      "scripts/site/reuse/ray-index.test.mjs"
+    ],
+    "tests": [
+      "scripts/site/reuse/ray-index.test.mjs"
+    ]
   },
   {
     "id": "redirect",
@@ -1381,11 +1504,24 @@
     "id": "room-response",
     "kind": "algorithm",
     "summary": "从三角网格声程、表面吸收与开口估计双频混响时间，检验声源与听者间的一次镜面反射路径。",
-    "keywords": ["acoustics", "image source", "RT60", "房间", "声学", "混响"],
-    "source": ["public/games/shared/room-response.mjs"],
+    "keywords": [
+      "acoustics",
+      "image source",
+      "RT60",
+      "房间",
+      "声学",
+      "混响"
+    ],
+    "source": [
+      "public/games/shared/room-response.mjs"
+    ],
     "usage": "decayField(rayIndex, point, {absorption}) 返回秒为单位的 low、high 和 paths 及逸出比例 escape。imagePaths(rayIndex, source, receiver) 返回已校验遮挡的反射点、方向和米制声程。坐标均为米。",
-    "examples": ["public/games/understill/sound.mjs"],
-    "tests": ["scripts/site/reuse/room-response.test.mjs"]
+    "examples": [
+      "public/games/understill/sound.mjs"
+    ],
+    "tests": [
+      "scripts/site/reuse/room-response.test.mjs"
+    ]
   },
   {
     "id": "scalar-expression",
@@ -1905,11 +2041,28 @@
     "id": "verified-bytes",
     "kind": "browser",
     "summary": "同源二进制文件与分片流式拼装，核对完整长度和 SHA-256。",
-    "keywords": ["WASM", "inference", "模型", "校验", "分片", "下载", "verifiedBytes"],
-    "source": ["public/tools/shared/verified-bytes.mjs"],
+    "keywords": [
+      "WASM",
+      "inference",
+      "模型",
+      "校验",
+      "分片",
+      "下载",
+      "verifiedBytes"
+    ],
+    "source": [
+      "public/tools/shared/verified-bytes.mjs"
+    ],
     "usage": "verifiedBytes(url 或 [{url,bytes}], {bytes,sha256}, label, options) 校验文件并返回 Uint8Array。可选 timeout、cache、onBytes(增量)。调用者负责清单与尺寸上限。",
-    "examples": ["public/tools/infinite-radio/worker.mjs", "public/tools/infinite-radio/audio.mjs", "public/tools/shared/onnx-wasm.mjs"],
-    "tests": ["scripts/tools/infinite-radio/radio.test.mjs", "scripts/tools/kannmu-culling/kannmu-culling.test.mjs"]
+    "examples": [
+      "public/tools/infinite-radio/worker.mjs",
+      "public/tools/infinite-radio/audio.mjs",
+      "public/tools/shared/onnx-wasm.mjs"
+    ],
+    "tests": [
+      "scripts/tools/infinite-radio/radio.test.mjs",
+      "scripts/tools/kannmu-culling/kannmu-culling.test.mjs"
+    ]
   },
   {
     "id": "webm-duration",

@@ -184,6 +184,7 @@ export class Capture {
       count: s.count,
       continuous: s.continuous,
       baseband: s.baseband,
+      enhanced: !!s.enhanced,
     };
     this.rows = [];
     this.total = 0;
@@ -198,7 +199,7 @@ export class Capture {
       first !== this.total >>> 0 ||
       (this.origin !== null && this.origin !== origin) ||
       width !== this.config.width ||
-      flags !== 1 + 2 * this.config.baseband ||
+      flags !== 1 + 2 * this.config.baseband + 8 * this.config.enhanced ||
       data.length !== count * (this.config.baseband ? 8 : 16)
     ) {
       this.broken = true;

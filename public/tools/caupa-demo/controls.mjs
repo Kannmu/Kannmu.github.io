@@ -7,7 +7,7 @@ export const modes = {
   volume: 'Volumetric POV|双板体显示',
   force: 'Radiation force|声辐射压',
   sonar: 'Four-mic sonar|四麦声呐',
-  vibration: 'Active vibrometry|主动测振',
+  acoustic: 'Acoustic zoom|定向拾音',
   depth: '3D detection|3D 探测',
   raw: 'Wavefront lab|波前合成',
   cal: 'Calibration|校准与诊断',
@@ -99,7 +99,7 @@ const scenes = {
   },
   force: { layout: 'down', center: [0, 0, 0] },
   sonar: { beam: 'plane' },
-  vibration: { fieldVisible: false },
+  acoustic: { fieldVisible: false },
   depth: { beam: 'plane', fieldVisible: false },
   raw: { beam: 'vortex' },
   cal: { layer: 'trim' },
@@ -726,11 +726,10 @@ export function controls(ctx) {
     row(n('maxSpeed', 'v / µm/s', 1000, 60000, 1), n('maxAccel', 'a / µm/s²', 1000, 800000, 1)) +
     check('resident', 'Store short loops on board|短轨迹片上常驻') +
     `<p>${label('R ≤ 22 mm, Z 28–60 mm. Long loops, color changes and pen lifts use USB streaming.|半径 ≤ 22 mm，高度 28–60 mm。长轨迹、变色和多笔画消隐走 USB 流。')}</p>` + path();
-  const panels = () => s.mode === 'vibration'
-    ? `<fieldset id="cp-listen-settings">${row(n('aimX', 'Azimuth / °|方位角 / °', -30, 30, 0.1),
-        n('aimY', 'Elevation / °|俯仰角 / °', -30, 30, 0.1))}${row(n('probeLevel', 'Transmit level / 128|发射电平 / 128', 1, 128, 1),
-        pick('receiver', 'Receiver|接收通道', { '-1': 'Adaptive|自适应', 0: 'RX 0', 1: 'RX 1', 2: 'RX 2', 3: 'RX 3' }))}</fieldset>` +
-      `<p>${label('Aim relative to the board. Positive angles point toward +X and +Y. Stop to change the beam. A higher drive can overload the receivers.|正角分别指向板上 +X 和 +Y。停发后可调整波束。发射电平过高会使接收端过载。')}</p>`
+  const panels = () => s.mode === 'acoustic'
+    ? `<fieldset id="cp-listen-settings">${row(n('aimX', 'Azimuth / °|方位角 / °', -60, 60, 0.1),
+        n('aimY', 'Elevation / °|俯仰角 / °', -60, 60, 0.1))}</fieldset>` +
+      `<p>${label('Passive four-microphone capture. Headphones recommended. Select a direction to steer the listening beam.|四麦克风被动拾音。建议佩戴耳机。调整方向即可转动拾音波束。')}</p>`
     : s.mode === 'depth' ? depth() : dynamic ? tweezers() :
     sceneControls() +
     (s.mode === 'cal' ? cal() : '') +
@@ -775,8 +774,8 @@ export function controls(ctx) {
     pad();
   const device = () => dynamic
     ? row(bool('b.enabled', 'Transmit|参与发射'), input('b.speed', 'm/s', 200, 500), input('b.brightness', 'LED', 0, 255, 1))
-    : s.mode === 'vibration'
-    ? `<fieldset id="cp-transmit">${bool('b.enabled', 'Transmit|参与发射')}</fieldset>`
+    : s.mode === 'acoustic'
+    ? `<p>${label('Passive capture. Ultrasound output stays off.|被动拾音，超声发射保持关闭。')}</p>`
     : s.mode === 'depth'
     ? `<fieldset id="cp-transmit">${row(bool('b.enabled', 'Transmit|参与发射'), input('b.master', 'Master|总增益', 0, 255, 1))}</fieldset>`
     : boardPanel() + sync() + (s.mode !== 'sonar' ? sonar() : '');

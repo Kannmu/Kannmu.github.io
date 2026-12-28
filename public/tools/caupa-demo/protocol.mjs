@@ -67,7 +67,7 @@ export const sense = (s) =>
   join(
     u16(s.start),
     u16(integer(s.step, s.width, 65535)),
-    bytes(integer(s.width, 1, 64), integer(s.count, 1, 64), +s.continuous + 2 * s.baseband, 0),
+    bytes(integer(s.width, 1, 64), integer(s.count, 1, 64), +s.continuous + 2 * s.baseband + 8 * !!s.enhanced, 0),
   );
 export const rate = (s) =>
   join(u32(integer(Math.round(s.rate * 65536), 0, 16 * 65536)), u32(integer(s.ease, 0, 60000)));

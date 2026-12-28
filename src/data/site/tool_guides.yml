@@ -521,18 +521,18 @@ paper-status-lookup:
     - 输入 DOI、PMID 或论文标题，查看通知类型和日期，再点开原始通知。
 caupa-demo:
   en:
-    intro: Preview fields or measure echoes. Esc requests an emergency stop on all boards.
+    intro: Explore the array, listen passively, or measure echoes. Esc requests an emergency stop on all boards.
     steps:
     - Drag to rotate. Scroll or pinch to zoom. Home resets the view. In simulation, drag the crosshair and select Preview.
     - In desktop Chrome or Edge, choose 3D detection and Start. Select the USB port. The array emits bursts. Stop freezes the cloud. Save Point cloud CSV in Controls.
-    - Active vibrometry starts at maximum drive. Aim at a surface, set the distance and select Start. Use headphones and adjust Playback volume.
+    - Choose Acoustic zoom and Start. Select the USB board, steer with Azimuth and Elevation, and use headphones. Ultrasound stays off.
     - In Calibration, keep a flat reflector parallel, about 100 mm away. Calibrate frequency emits ultrasound and saves the verified peak before phase calibration.
   zh-CN:
-    intro: 预览声场或测量回波。按 Esc 向所有已连接板卡请求急停。
+    intro: 查看声场、被动拾音或测量回波。按 Esc 向所有已连接板卡请求急停。
     steps:
     - 拖动旋转，滚轮或双指捏合缩放。按 Home 复位视角。仿真时可拖动准星，再点「预览」。
     - 桌面 Chrome 或 Edge 选「3D 探测」，点「启动」并选择串口。阵列会发射短脉冲。「停发」冻结画面，在「参数」导出点云 CSV。
-    - 「主动测振」默认最大发射电平。正对物体表面，输入距离，点「启动」。戴上耳机，调节「播放音量」。
+    - 选择「定向拾音」并点「启动」。选择 USB 板卡，用「方位角」和「俯仰角」转动波束。戴上耳机，超声发射保持关闭。
     - 在「校准与诊断」中，让反射板与阵列平行，相距约 100 mm。先点「校准谐振频率」，发射超声并保存通过验证的频率，再做阵元相位校准。
 infinite-radio:
   en:
