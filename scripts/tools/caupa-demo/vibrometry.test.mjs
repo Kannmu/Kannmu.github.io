@@ -2,34 +2,23 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { board, tau } from '../../../public/tools/caupa-demo/field.mjs';
 import { Capture } from '../../../public/tools/caupa-demo/signal.mjs';
-import { echoReference, polarity, vibrationPlan, Vibrometer } from '../../../public/tools/caupa-demo/vibrometry.mjs';
+import { vibrationPlan, Vibrometer } from '../../../public/tools/caupa-demo/vibrometry.mjs';
 
-test('measured carrier, axial focus, differential gates and phase diversity', () => {
+test('measured carrier, axial focus and full drive', () => {
   for (const carrier of [36000, 40300, 44000]) {
     const b = board();
     b.profile.carrier = carrier;
     for (const distance of [0.5, 2, 5, 10]) {
-      const plan = vibrationPlan(b, distance, 24);
-      const frame = plan.frame(0);
+      const plan = vibrationPlan(b, distance, 128);
+      const frame = plan.frame;
       assert.equal(frame.length, 84);
       frame.forEach(([phase, level], j) => {
         const [x, y, z] = b.profile.coordinates[j].map((x) => x / 1e6);
         const delay = Math.hypot(x, y, distance + 0.007 - z) - distance;
         const turns = phase / 256 + delay * carrier / b.speed;
         assert.ok(Math.abs(turns - Math.round(turns)) <= 1 / 512);
-        assert.equal(level, 24);
+        assert.equal(level, 128);
       });
-      const gate = plan.ranges.findIndex((r) => Math.abs(r - distance) < 0.085);
-      assert.ok(gate >= 0);
-      const scans = Array.from({ length: plan.shots }, (_, k) => plan.ranges.map((r) =>
-        [0, 0, 20 + k, 0, 0, 0, Math.abs(r - distance) > 0.3 ? 500 * polarity(k) : 0, 0]));
-      assert.equal(echoReference(plan, scans).locked, false);
-      scans.forEach((rows, k) => { rows[gate][2] += 65 * polarity(k); });
-      const ref = echoReference(plan, scans);
-      assert.ok(ref.locked);
-      assert.equal(ref.peak.range, plan.ranges[gate]);
-      assert.equal(ref.offset, 64);
-      assert.deepEqual(ref.weights, [0, 0, 1, 0]);
     }
   }
 });
@@ -48,18 +37,31 @@ test('density packets, overflow and stream gaps cannot feed playback', () => {
   }
 });
 
+test('zero signal never blocks playback and arbitrarily small sidebands pass', () => {
+  for (const receiver of [-1, 0, 1, 2, 3]) {
+    const pcm = [];
+    const dsp = new Vibrometer(40300, receiver, (data) => pcm.push(...data));
+    for (let k = 0; k < 1024; k++) dsp.push(new Float64Array(8));
+    assert.equal(pcm.length, 896);
+    assert.ok(pcm.every((x) => x === 0));
+    for (let k = 0; k < 2048; k++) {
+      const row = new Float64Array(8);
+      row[receiver < 0 ? 2 : receiver] = 1e-9 * Math.sin(0.7 * k);
+      dsp.push(row);
+    }
+    assert.ok(pcm.slice(-512).some((x) => Math.abs(x) > 1e-10));
+  }
+});
+
 // Integrate the *input* signal over the 16 mixer quadrants of each FPGA
 // frame independently of the spectral cancellation formula in the receiver.
 function playback(carrier, moving) {
   const pcm = [];
-  const dsp = new Vibrometer(carrier, [0, 0, 1, 0], (data, rate) => {
+  const dsp = new Vibrometer(carrier, 2, (data, rate) => {
     assert.equal(rate, carrier / 4);
     pcm.push(...data);
   });
   const row = new Float64Array(8);
-  for (let k = 0; k < 4096; k++) dsp.push(row);
-  assert.equal(pcm.length, 0);
-  dsp.start();
   for (let k = 0; k < 14000; k++) {
     const t = k / dsp.rate;
     const phase = moving ? 0.06 * Math.sin(tau * 917 * t) : 0;

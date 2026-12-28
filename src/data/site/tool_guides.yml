@@ -525,14 +525,14 @@ caupa-demo:
     steps:
     - Drag to rotate. Scroll or pinch to zoom. Home resets the view. In simulation, drag the crosshair and select Preview.
     - In desktop Chrome or Edge, choose 3D detection and Start. Select the USB port. The array emits bursts. Stop freezes the cloud. Save Point cloud CSV in Controls.
-    - In Active vibrometry, aim at a surface, enter its distance and select Start. Use headphones and adjust Playback volume.
+    - Active vibrometry starts at maximum drive. Aim at a surface, set the distance and select Start. Use headphones and adjust Playback volume.
     - In Calibration, keep a flat reflector parallel, about 100 mm away. Calibrate frequency emits ultrasound and saves the verified peak before phase calibration.
   zh-CN:
     intro: 预览声场或测量回波。按 Esc 向所有已连接板卡请求急停。
     steps:
     - 拖动旋转，滚轮或双指捏合缩放。按 Home 复位视角。仿真时可拖动准星，再点「预览」。
     - 桌面 Chrome 或 Edge 选「3D 探测」，点「启动」并选择串口。阵列会发射短脉冲。「停发」冻结画面，在「参数」导出点云 CSV。
-    - 选「主动测振」，正对物体表面，输入距离，点「启动」。戴上耳机，调节「播放音量」。
+    - 「主动测振」默认最大发射电平。正对物体表面，输入距离，点「启动」。戴上耳机，调节「播放音量」。
     - 在「校准与诊断」中，让反射板与阵列平行，相距约 100 mm。先点「校准谐振频率」，发射超声并保存通过验证的频率，再做阵元相位校准。
 infinite-radio:
   en:

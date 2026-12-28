@@ -42,16 +42,16 @@ Object.defineProperty(navigator,'serial',{value:{async requestPort(){
             const data=new Uint8Array(24+16*20),view=new DataView(data.buffer);
             data.set([77,56,67]);view.setUint32(4,first,true);view.setUint16(8,data.length-12,true);
             view.setUint32(12,first,true);data.set([20,1,4,0],20);
-            for(let j=0;j<20;j++)view.setInt16(28+16*j,mode===2?Math.round(20*Math.sin((first+j)*0.4)):0,true);
+            for(let j=0;j<20;j++)view.setInt16(28+16*j,mode===2&&!window.silent?Math.round(20*Math.sin((first+j)*0.4)):0,true);
             first+=20;rx.enqueue(data);
           }
         },10);
       }
       if(op===65||op===3){clearInterval(stream);stream=0;}
       if(stream&&op===2){a[35]=129;if(mode===2)a[33]|=2;}
-      if(op===66&&mask&&gates===56&&window.vib){
-        if(!window.silent)h(16*16+12,mask[0]<100||mask[0]>200 ? 120 : -120);
-      }else if(op===66&&mask&&gates===64){
+      if(window.vib && op===33 && q[14]!==255)throw Error('Master');
+      if(window.vib && op===41 && staged.some((v,i)=>i%2 && v!==128))throw Error('Drive');
+      if(op===66&&mask&&gates===64){
         // A reflector at (80, -50, 730) mm, using the staged RAW phases
         // and mock DESCRIBE geometry. RX1 has failed silently.
         const k=2*Math.PI/8.575;
@@ -379,7 +379,10 @@ def vibration_scan(browser, base):
     window.vib=true; window.silent=true; window.pcm=0;
     const start=AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start=function(...args){
-      if(this.buffer.sampleRate===10000 && this.buffer.getChannelData(0).some(v=>Math.abs(v)>0.01))pcm++;
+      if(this.buffer.sampleRate===10000) {
+        window.buffers=(window.buffers||0)+1;
+        if(this.buffer.getChannelData(0).some(v=>Math.abs(v)>0.01))pcm++;
+      }
       return start.apply(this,args);
     };
     """)
@@ -391,13 +394,12 @@ def vibration_scan(browser, base):
     expect(page.locator('#cp-map')).to_be_hidden()
     assert page.evaluate('ports.length') == 0
     start.click()
-    expect(state).to_have_text('Weak echo, muted', timeout=12000)
-    assert page.evaluate('pcm') == 0
+    expect(state).to_have_text('Listening')
+    page.wait_for_function('window.buffers>4')
+    assert page.evaluate('pcm===0 && !ports[0].some(([op])=>op===66)')
     page.evaluate('window.silent=false')
-    start.click()
-    expect(state).to_have_text('Listening', timeout=12000)
     page.wait_for_function('pcm>3')
-    page.wait_for_function('ports[0].filter(([op])=>op===42).length>=66', timeout=5000)
+    page.wait_for_function('ports[0].filter(([op])=>op===42).length>=2', timeout=5000)
     expect(page.locator('[data-key="s.distance"]')).to_be_disabled()
     volume.press('Home')
     expect(volume).to_have_value('0')

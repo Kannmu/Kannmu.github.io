@@ -182,7 +182,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       el('transmit').disabled = task;
       if (btn('points')) btn('points').disabled = !cloud().length;
       if (s.mode === 'vibration') {
-        field('s.distance').disabled = field('s.probeLevel').disabled = task;
+        field('s.distance').disabled = el('listen-settings').disabled = task;
       }
     }
     const driver = session.tweezers;
@@ -689,7 +689,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
   }
   async function detect(b) {
     if (task || session.running || session.busy || !sensing()) return;
-    if (!b.enabled || !b.master) throw Error(t('Enable transmission and master gain in Device.', '请在「设备」中勾选参与发射并设置总增益。'));
+    if (!b.enabled || (s.mode === 'depth' && !b.master)) throw Error(t('Enable transmission and master gain in Device.', '请在「设备」中勾选参与发射并设置总增益。'));
     const token = ++scanId;
     task = true;
     status();
@@ -715,8 +715,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
         if (!b.trims.channels.some((c) => c.enabled && c.gain)) throw Error('TX');
         vibration = vibrationPlan(b, s.distance, s.probeLevel);
         started = true;
-        await session.listen(b, vibration, (pcm, rate) => player?.play(pcm, rate));
-        if (token === scanId) await halt(false);
+        await session.listen(b, vibration, s.receiver, (pcm, rate) => player?.play(pcm, rate));
         return;
       }
       depth = depthPlan(b);
@@ -743,27 +742,19 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
   }
 
   function drawVibration() {
-    const b = current(), ref = vibration?.ref, dsp = vibration?.dsp;
-    const plan = vibration ?? vibrationPlan(b, s.distance, s.probeLevel);
-    const ranges = plan.ranges, low = ranges[0], high = ranges.at(-1);
-    set('listen-state', !task
-      ? ref && !ref.locked ? t('Weak echo, muted', '回波弱，已静音') : t('Ready', '就绪')
-      : !vibration ? t('Connecting…', '连接中…')
-      : !ref ? t('Probing', '探测中') + `  ${plan.done || 0} / ${plan.shots}`
-      : !dsp?.live ? t('Measuring noise', '测量底噪') : t('Listening', '监听中'));
+    const b = current(), dsp = vibration?.dsp;
+    set('listen-state', !task ? t('Ready', '就绪') : vibration?.live
+      ? t('Listening', '监听中') : t('Starting…', '启动中…'));
     set('frequency', b.link ? `${b.profile.carrier} Hz` : 'USB —');
-    set('low', low.toFixed(2) + ' m');
-    set('high', high.toFixed(2) + ' m');
-    set('echo-peak', ref ? `${ref.peak.range.toFixed(2)} m   ${ref.peak.db.toFixed(1)} dB` : '—');
-    set('rx', ref?.locked ? 'RX ' + ref.weights.flatMap((w, j) => w ? [j] : []).join(' / ') : '—');
-    const x = (range) => clamp(640 * (range - low) / (high - low), 0, 640);
-    el('gate').setAttribute('x', x(plan.distance - 0.2));
-    el('gate').setAttribute('width', x(plan.distance + 0.2) - x(plan.distance - 0.2));
-    const plot = (id, values) => el(id).setAttribute('d', values?.length
-      ? 'M' + Array.from(values, (db, i) => `${(640 * i / (values.length - 1)).toFixed(1)} ${99 - Math.min(98, db * 3)}`).join(' L')
+    set('tx-level', `TX  ${s.probeLevel} / 128`);
+    set('rx', s.receiver < 0 ? 'RX 0–3' : `RX ${s.receiver}`);
+    const plot = (id, values, height) => el(id).setAttribute('d', values?.length
+      ? 'M' + Array.from(values, (v, i) => `${(640 * i / (values.length - 1)).toFixed(1)} ${height(v).toFixed(1)}`).join(' L')
       : '');
-    plot('echo-path', ref?.profile.map((p) => p.db));
-    plot('sidebands', dsp?.levels.subarray(Math.ceil(120 * 256 / dsp.rate), 1 + Math.floor(3600 * 256 / dsp.rate)));
+    plot('waveform', dsp?.trace, (v) => 50 - v * 49);
+    const n = dsp?.levels.length;
+    plot('sidebands', dsp?.levels.subarray(Math.ceil(120 * n / dsp.rate), 1 + Math.floor(3600 * n / dsp.rate)),
+      (v) => 99 / (1 + 6 * v));
   }
 
   function drawDepth() {

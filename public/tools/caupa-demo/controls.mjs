@@ -727,9 +727,9 @@ export function controls(ctx) {
     check('resident', 'Store short loops on board|短轨迹片上常驻') +
     `<p>${label('R ≤ 22 mm, Z 28–60 mm. Long loops, color changes and pen lifts use USB streaming.|半径 ≤ 22 mm，高度 28–60 mm。长轨迹、变色和多笔画消隐走 USB 流。')}</p>` + path();
   const panels = () => s.mode === 'vibration'
-    ? n('probeLevel', 'Transmit level / 128|发射电平 / 128', 1, 64, 1) +
-      `<p>${label('Set the distance from the array face. Start probes within ±0.2 m and begins playback. A weak echo keeps playback muted. Stop and restart after moving the target.|输入从阵列发射面量起的距离。启动后在前后 0.2 米内寻找回波并开始监听。回波弱时保持静音。移动目标后请停发并重新启动。')}</p>` +
-      `<p>${label('Continuous ultrasound also receives other reflections. Use headphones to prevent feedback.|连续波也会收到其他反射。建议用耳机避免反馈。')}</p>`
+    ? `<fieldset id="cp-listen-settings">${row(n('probeLevel', 'Transmit level / 128|发射电平 / 128', 1, 128, 1),
+        pick('receiver', 'Receiver|接收通道', { '-1': 'All|全部', 0: 'RX 0', 1: 'RX 1', 2: 'RX 2', 3: 'RX 3' }))}</fieldset>` +
+      `<p>${label('Distance sets the focus. Continuous ultrasound also picks up other reflections. Try a single receiver if channels cancel.|距离控制发射焦点。连续波也会收到其他反射。多路信号互相抵消时，可以选择单路接收。')}</p>`
     : s.mode === 'depth' ? depth() : dynamic ? tweezers() :
     sceneControls() +
     (s.mode === 'cal' ? cal() : '') +
@@ -774,7 +774,9 @@ export function controls(ctx) {
     pad();
   const device = () => dynamic
     ? row(bool('b.enabled', 'Transmit|参与发射'), input('b.speed', 'm/s', 200, 500), input('b.brightness', 'LED', 0, 255, 1))
-    : ['depth', 'vibration'].includes(s.mode)
+    : s.mode === 'vibration'
+    ? `<fieldset id="cp-transmit">${bool('b.enabled', 'Transmit|参与发射')}</fieldset>`
+    : s.mode === 'depth'
     ? `<fieldset id="cp-transmit">${row(bool('b.enabled', 'Transmit|参与发射'), input('b.master', 'Master|总增益', 0, 255, 1))}</fieldset>`
     : boardPanel() + sync() + (s.mode !== 'sonar' ? sonar() : '');
   return { label, button, row, select, pick, input, n, check, section, panels, device, layout };

@@ -79,15 +79,12 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
             <label><span>${t('Playback volume', '播放音量')} <b></b></span>
               <input type="range" min="0" max="100" step="1" data-key="s.volume" data-unit="%"></label>
           </div>
-          <div class="cp-pair"><span>${t('Echo by distance', '距离回波')}</span><span id="cp-echo-peak"></span></div>
-          <svg viewBox="0 0 640 100" preserveAspectRatio="none" aria-hidden="true">
-            <rect id="cp-gate" height="100" fill="currentColor" opacity=".12"/><path id="cp-echo-path"/>
-          </svg>
-          <div class="cp-pair cp-scale"><span id="cp-low"></span><span id="cp-high"></span></div>
-          <div class="cp-pair"><span>${t('Sidebands above noise', '高于底噪的边带')}</span><span id="cp-rx"></span></div>
+          <div class="cp-pair"><span>${t('Waveform', '波形')}</span><span id="cp-tx-level"></span></div>
+          <svg viewBox="0 0 640 100" preserveAspectRatio="none" aria-hidden="true"><path id="cp-waveform"/></svg>
+          <div class="cp-pair"><span>${t('Spectrum', '频谱')}</span><span id="cp-rx"></span></div>
           <svg viewBox="0 0 640 100" preserveAspectRatio="none" aria-hidden="true"><path id="cp-sidebands"/></svg>
           <div class="cp-pair cp-scale"><span>120 Hz</span><span>3.6 kHz</span></div>
-          <p>${t('Aim at a stationary surface. Start emits ultrasound. Use headphones.', '固定阵列，正对目标表面。启动会发射超声，建议使用耳机。')}</p>
+          <p>${t('Start emits ultrasound at full power by default. Keep the beam away from people and animals. Use headphones.', '默认以最大电平发射超声。请避开人和动物，建议使用耳机。')}</p>
         </div>
       </section>
       <div id="cp-hint"></div><output role="status" id="cp-message"></output>

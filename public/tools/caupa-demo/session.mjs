@@ -18,7 +18,7 @@ import {
 } from './protocol.mjs';
 import { envelopeRate, sameCarrier, transform, targets, participants, rawFrame, jointFocus, phase, illumination, spatialDrive, dynamicTrapFrames, trapMode, trapMaster } from './field.mjs';
 import { compileSequence, options, sample, compileDynamicSequence, microSequence, TrapMotion } from './path.mjs';
-import { echoReference, polarity, Vibrometer } from './vibrometry.mjs';
+import { Vibrometer } from './vibrometry.mjs';
 import { AudioSource, Capture, unpack, analyze } from './signal.mjs';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const send = (b, ...args) => b.link.send(...args);
@@ -498,65 +498,48 @@ export class Session {
     if (!await this.readGates(b, cap, id, due + 500)) throw new DOMException('Cancelled', 'AbortError');
     return cap;
   }
-  async listen(b, plan, output) {
+  async listen(b, plan, receiver, output) {
     const id = ++this.epoch;
     this.active = [b];
     const command = (...args) => { this.check(id); return send(b, ...args); };
-    const { frame, gates, shots, carrier } = plan;
+    const { frame, carrier } = plan;
     await this.idle(b, id);
     const { generation, missed } = b.status;
     if (generation !== b.profile.generation || !b.status.locked || b.status.faults) throw Error('CAL / LOCK / FAULT');
-    await command(OP.GUARD, guard(b));
-    const verify = async (mode) => {
+    await command(OP.GUARD, guard({ ...b, master: 255 }));
+    const verify = async () => {
       const status = await command(OP.STATUS);
       this.check(id);
       b.status = status;
-      if (status.mode !== mode || !status.locked || status.faults || status.generation !== generation ||
+      if (status.mode !== 2 || !status.locked || status.faults || status.generation !== generation ||
           status.link & 32 || status.missed !== missed) throw Error('TX / CAL / RX');
     };
-    const scans = [], images = [0, 128].map((p) => burst(b, gates, frame(p)));
-    for (let k = 0; k < shots; k++) {
-      await this.stage(b, id, images[polarity(k) < 0 ? 1 : 0]);
-      const cap = await this.ping(b, gates, id);
-      await verify(2);
-      scans.push(cap.rows);
-      plan.done = k + 1;
-    }
-    const ref = plan.ref = echoReference(plan, scans);
-    await this.idle(b, id);
-    this.check(id);
-    if (!ref.locked) return;
-    const dsp = plan.dsp = new Vibrometer(carrier, ref.weights, output);
+    const dsp = plan.dsp = new Vibrometer(carrier, receiver, output);
     // Hot-replace the same finite frame only while RX and TX are healthy.
     // The MCU fades out independently if the browser or USB disappears.
     const image = sequence({ hz: 10, stepUs: 5000000, loops: 1, interpolation: 0 },
-      0, [], [frame(ref.offset)], 1, b.profile.arena);
+      0, [], [frame], 1, b.profile.arena);
     await this.armMic(b, { start: 0, step: 4, width: 4, count: 1, continuous: true, baseband: false }, id);
     this.check(id);
     const cap = b.cap;
-    cap.consume = (row) => dsp.push(row);
-    let last = 0;
-    const checkStream = async (mode) => {
-      await sleep(150);
-      await verify(mode);
-      if (b.status.sense !== 0x81 || (mode && !(b.status.link & 2))) throw Error('TX / I/Q');
-      if (b.cap !== cap || cap.broken || cap.total === last) throw Error('I/Q USB');
-      last = cap.total;
-    };
-    while (dsp.learned < 24) await checkStream(0);
+    cap.consume = () => {};
     const renew = async () => {
       await this.stage(b, id, image);
       await command(OP.SEQ_PLAY);
       return performance.now() + 2000;
     };
-    cap.consume = () => {};
-    let next = await renew();
-    await checkStream(2);
-    this.check(id);
-    dsp.start();
-    cap.consume = (row) => dsp.push(row);
+    let next = await renew(), last = 0;
     for (;;) {
-      await checkStream(2);
+      await sleep(150);
+      await verify();
+      this.check(id);
+      if (b.status.sense !== 0x81 || !(b.status.link & 2)) throw Error('TX / I/Q');
+      if (b.cap !== cap || cap.broken || cap.total === last) throw Error('I/Q USB');
+      if (!last) {
+        cap.consume = (row) => dsp.push(row);
+        plan.live = true;
+      }
+      last = cap.total;
       if (performance.now() >= next) next = await renew();
     }
   }
