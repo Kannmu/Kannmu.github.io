@@ -31,7 +31,7 @@ Object.defineProperty(navigator,'serial',{value:{async requestPort(){
       if(op===48){mode=3;buffer=0;}
       if(op===50){buffer+=q.length-12;return;}
       if(op===51){w(0,buffer);h(6,1);}
-      if(op===41)staged=q.slice(16,184);
+      if(op===41&&u.getUint32(12,true)===0)staged=q.slice(16,184);
       if(op===42)mask=staged;
       if(op===64){gates=q[17];start=u.getUint16(12,true);}
       if(window.vib && op===64 && q[18]===1){
@@ -50,7 +50,7 @@ Object.defineProperty(navigator,'serial',{value:{async requestPort(){
       if(op===65||op===3){clearInterval(stream);stream=0;}
       if(stream&&op===2){a[35]=129;if(mode===2)a[33]|=2;}
       if(window.vib && op===33 && q[14]!==255)throw Error('Master');
-      if(window.vib && op===41 && staged.some((v,i)=>i%2 && v!==128))throw Error('Drive');
+      if(window.vib && op===41 && staged.some((v,i)=>i%2 && v!==24))throw Error('Drive');
       if(op===66&&mask&&gates===64){
         // A reflector at (80, -50, 730) mm, using the staged RAW phases
         // and mock DESCRIBE geometry. RX1 has failed silently.

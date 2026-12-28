@@ -517,14 +517,14 @@ export class Session {
     const dsp = plan.dsp = new Vibrometer(carrier, receiver, output);
     // Hot-replace the same finite frame only while RX and TX are healthy.
     // The MCU fades out independently if the browser or USB disappears.
-    const image = sequence({ hz: 10, stepUs: 5000000, loops: 1, interpolation: 0 },
+    const fixed = sequence({ hz: 10, stepUs: 5000000, loops: 1, interpolation: 0 },
       0, [], [frame], 1, b.profile.arena);
     await this.armMic(b, { start: 0, step: 4, width: 4, count: 1, continuous: true, baseband: false }, id);
     this.check(id);
     const cap = b.cap;
     cap.consume = () => {};
     const renew = async () => {
-      await this.stage(b, id, image);
+      await this.stage(b, id, fixed);
       await command(OP.SEQ_PLAY);
       return performance.now() + 2000;
     };
@@ -540,7 +540,9 @@ export class Session {
         plan.live = true;
       }
       last = cap.total;
-      if (performance.now() >= next) next = await renew();
+      if (performance.now() >= next) {
+        next = await renew();
+      }
     }
   }
   async depth(b, plan, update) {

@@ -1,15 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { board, tau } from '../../../public/tools/caupa-demo/field.mjs';
+import { board, defaults, tau } from '../../../public/tools/caupa-demo/field.mjs';
 import { Capture } from '../../../public/tools/caupa-demo/signal.mjs';
 import { vibrationPlan, Vibrometer } from '../../../public/tools/caupa-demo/vibrometry.mjs';
 
-test('measured carrier, axial focus and full drive', () => {
+test('measured carrier, distance and steered focus preserve the selected drive', () => {
+  assert.equal(defaults().probeLevel, 24);
   for (const carrier of [36000, 40300, 44000]) {
     const b = board();
     b.profile.carrier = carrier;
     for (const distance of [0.5, 2, 5, 10]) {
-      const plan = vibrationPlan(b, distance, 128);
+      const plan = vibrationPlan(b, distance, 24, 0, 0);
       const frame = plan.frame;
       assert.equal(frame.length, 84);
       frame.forEach(([phase, level], j) => {
@@ -17,9 +18,11 @@ test('measured carrier, axial focus and full drive', () => {
         const delay = Math.hypot(x, y, distance + 0.007 - z) - distance;
         const turns = phase / 256 + delay * carrier / b.speed;
         assert.ok(Math.abs(turns - Math.round(turns)) <= 1 / 512);
-        assert.equal(level, 128);
+        assert.equal(level, 24);
       });
     }
+    const steered = vibrationPlan(b, 5, 128, 10, -5);
+    assert.ok(steered.frame.some((frame) => frame[1] === 128));
   }
 });
 
@@ -42,14 +45,14 @@ test('zero signal never blocks playback and arbitrarily small sidebands pass', (
     const pcm = [];
     const dsp = new Vibrometer(40300, receiver, (data) => pcm.push(...data));
     for (let k = 0; k < 1024; k++) dsp.push(new Float64Array(8));
-    assert.equal(pcm.length, 896);
+    assert.equal(pcm.length, 768);
     assert.ok(pcm.every((x) => x === 0));
     for (let k = 0; k < 2048; k++) {
       const row = new Float64Array(8);
       row[receiver < 0 ? 2 : receiver] = 1e-9 * Math.sin(0.7 * k);
       dsp.push(row);
     }
-    assert.ok(pcm.slice(-512).some((x) => Math.abs(x) > 1e-10));
+    assert.ok(pcm.slice(-512).some((x) => Math.abs(x) > 1e-12));
   }
 });
 

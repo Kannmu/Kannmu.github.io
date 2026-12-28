@@ -727,9 +727,10 @@ export function controls(ctx) {
     check('resident', 'Store short loops on board|短轨迹片上常驻') +
     `<p>${label('R ≤ 22 mm, Z 28–60 mm. Long loops, color changes and pen lifts use USB streaming.|半径 ≤ 22 mm，高度 28–60 mm。长轨迹、变色和多笔画消隐走 USB 流。')}</p>` + path();
   const panels = () => s.mode === 'vibration'
-    ? `<fieldset id="cp-listen-settings">${row(n('probeLevel', 'Transmit level / 128|发射电平 / 128', 1, 128, 1),
-        pick('receiver', 'Receiver|接收通道', { '-1': 'All|全部', 0: 'RX 0', 1: 'RX 1', 2: 'RX 2', 3: 'RX 3' }))}</fieldset>` +
-      `<p>${label('Distance sets the focus. Continuous ultrasound also picks up other reflections. Try a single receiver if channels cancel.|距离控制发射焦点。连续波也会收到其他反射。多路信号互相抵消时，可以选择单路接收。')}</p>`
+    ? `<fieldset id="cp-listen-settings">${row(n('aimX', 'Azimuth / °|方位角 / °', -30, 30, 0.1),
+        n('aimY', 'Elevation / °|俯仰角 / °', -30, 30, 0.1))}${row(n('probeLevel', 'Transmit level / 128|发射电平 / 128', 1, 128, 1),
+        pick('receiver', 'Receiver|接收通道', { '-1': 'Adaptive|自适应', 0: 'RX 0', 1: 'RX 1', 2: 'RX 2', 3: 'RX 3' }))}</fieldset>` +
+      `<p>${label('Aim relative to the board. Positive angles point toward +X and +Y. Stop to change the beam. A higher drive can overload the receivers.|正角分别指向板上 +X 和 +Y。停发后可调整波束。发射电平过高会使接收端过载。')}</p>`
     : s.mode === 'depth' ? depth() : dynamic ? tweezers() :
     sceneControls() +
     (s.mode === 'cal' ? cal() : '') +

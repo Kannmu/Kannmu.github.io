@@ -1,33 +1,99 @@
-import { phase, wavelength } from './field.mjs';
+import { phase, rad, wavelength } from './field.mjs';
 import { fft } from '../shared/fft.mjs';
 
-// Board-local focus. All phases are delays, the firmware applies EEPROM trims once.
-export function vibrationPlan(b, distance, level) {
+const dot = (a, b) => a.reduce((s, v, j) => s + v * b[j], 0);
+
+// All settings are relative to the selected board. Keep the unshaped
+// aperture available for an actual A/B measurement using the same DSP.
+export function vibrationPlan(b, distance, level, azimuth = 0, elevation = 0) {
   if (!(distance >= 0.5 && distance <= 10 && level >= 1 && level <= 128 &&
-      b.speed >= 200 && b.speed <= 500)) throw RangeError('Z / TX / m/s');
+      Math.abs(azimuth) <= 30 && Math.abs(elevation) <= 30 &&
+      b.speed >= 200 && b.speed <= 500)) throw RangeError('Z / TX / ° / m/s');
   const { carrier, coordinates } = b.profile;
-  const lambda = wavelength(b.speed, carrier), z = distance * 1000;
+  const lambda = wavelength(b.speed, carrier), z = distance;
+  const a = azimuth * rad, e = elevation * rad;
   const frame = coordinates.map(([x, y, h]) => {
-    const path = Math.hypot(x / 1000, y / 1000, z + 7 - h / 1000);
+    const path = Math.hypot(x / 1000 - z * Math.sin(a) * Math.cos(e), y / 1000 - z * Math.sin(e),
+      z * Math.cos(a) * Math.cos(e) + 0.007 - h / 1000);
     return [phase(-256 * (path - z) / lambda), level];
   });
   return { frame, carrier };
 }
 
-const N = 256, hop = N / 2;
+const N = 512, hop = N / 2;
 const window = Float64Array.from({ length: N }, (_, k) => Math.sin(Math.PI * (k + 0.5) / N));
 const zeros = () => new Float64Array(N);
+const vector = () => new Float64Array(8);
 
-// 50% overlap, sine analysis/synthesis windows. The four PDM quadrants
-// in the FPGA use I=+--+, Q=++--. For a low-frequency input the ratio
-// I/Q = (1-z)/(1+z) = -j tan(pi f / (4 fc)), z=exp(j 2pi f / (4 fc)).
-// Null that response before playback. This is an ideal mixer model.
+// Track the dominant shared *signed* sideband motion across all I/Q axes.
+// The real principal vector handles opposite phases as well as quadrature.
+// Never use the unfiltered Q axis as a second audible microphone.
+class Motion {
+  cov = Array.from({ length: 8 }, vector);
+  axis = Float64Array.of(0.13, -0.07, 1, 0.15, 0.06, 0.08, 0.18, -0.08);
+  weights = Float64Array.of(0, 0, 1, 0);
+  update(spectra, rate, receiver) {
+    const cov = this.cov;
+    const block = Array.from({ length: 8 }, vector);
+    // Cap the leverage of clicks and individual spectral lines on steering.
+    for (let k = Math.ceil(180 * N / rate); k * rate / N <= 3300; k++) {
+      let total = 0;
+      for (const { re, im } of spectra) total += re[k] ** 2 + im[k] ** 2;
+      const scale = 1 / (N + total);
+      for (let i = 0; i < 8; i++) {
+        const a = spectra[i];
+        for (let j = 0; j <= i; j++) {
+          const b = spectra[j];
+          block[i][j] += (a.re[k] * b.re[k] + a.im[k] * b.im[k]) * scale;
+        }
+      }
+    }
+    for (let i = 0; i < 8; i++) {
+      for (let j = 0; j <= i; j++) {
+        const active = receiver < 0 || (i % 4 === receiver && j % 4 === receiver);
+        cov[j][i] = cov[i][j] = 0.89 * cov[i][j] + (active ? 0.11 * block[i][j] : 0);
+      }
+    }
+    // Sign continuity prevents polarity flips at adjacent overlap frames.
+    const old = this.axis;
+    let v = old;
+    for (let n = 0; n < 4; n++) {
+      const w = Float64Array.from(cov, (row, i) => dot(row, v) + 1e-8 * v[i]);
+      const norm = Math.hypot(...w);
+      v = w.map((x) => x / norm);
+    }
+    if (dot(old, v) < 0) v = v.map((x) => -x);
+    this.axis = v;
+    let xx = 0, total = 0;
+    for (let j = 0; j < 4; j++) {
+      xx += v[j] ** 2;
+      total += cov[j][j] + cov[j + 4][j + 4];
+    }
+    const principal = cov.reduce((s, row, j) => s + v[j] * dot(row, v), 0);
+    const excess = Math.max(0, principal * (receiver < 0 ? 8 : 2) / (total + 1e-9) - 1);
+    const confidence = excess ** 2 / (excess ** 2 + 0.12);
+    if (receiver >= 0) {
+      this.weights.fill(0);
+      this.weights[receiver] = 1;
+    } else {
+      const sign = dot(this.weights, v) < 0 ? -1 : 1;
+      const alpha = confidence * 0.5;
+      const w = this.weights.map((x, j) => x * (1 - alpha) + alpha * sign * v[j] / Math.sqrt(xx + 1e-8));
+      const norm = Math.hypot(...w);
+      this.weights = w.map((x) => x / norm);
+    }
+  }
+}
+
 export class Vibrometer {
-  i = zeros();
-  q = zeros();
-  tail = zeros();
+  rows = Array.from({ length: 8 }, zeros);
   trace = new Float32Array(512);
   levels = zeros();
+  noise = zeros();
+  power = zeros();
+  tail = zeros();
+  motion = new Motion();
+  mean = vector();
   index = 0;
   gain = 0;
   constructor(carrier, receiver, output) {
@@ -37,31 +103,53 @@ export class Vibrometer {
     this.output = output;
   }
   push(row) {
-    const ch = this.receiver;
-    this.i[this.index] = ch < 0 ? (row[0] + row[1] + row[2] + row[3]) / 4 : row[ch];
-    this.q[this.index++] = ch < 0 ? (row[4] + row[5] + row[6] + row[7]) / 4 : row[ch + 4];
-    if (this.index < N) return;
+    for (let j = 0; j < 8; j++) {
+      this.mean[j] += (row[j] - this.mean[j]) * (20 / this.rate);
+      this.rows[j][this.index] = row[j];
+    }
+    if (++this.index < N) return;
     this.process();
-    this.i.copyWithin(0, hop);
-    this.q.copyWithin(0, hop);
+    for (const row of this.rows) row.copyWithin(0, hop);
     this.index = hop;
   }
   process() {
-    const transform = (a) => {
-      const mean = a.reduce((x, y) => x + y, 0) / N;
-      return fft(a.map((x, k) => (x - mean) * window[k]));
-    };
-    const { re, im } = transform(this.i), q = transform(this.q);
+    const spectra = this.rows.map((row) => {
+      const mean = row.reduce((x, y) => x + y, 0) / N;
+      return fft(row.map((x, k) => (x - mean) * window[k]));
+    });
+    this.motion.update(spectra, this.rate, this.receiver);
     const clean = zeros(), conjugate = zeros();
     for (let k = 1; k < hop; k++) {
       const f = k * this.rate / N;
       if (f < 120 || f > 3600) continue;
+      // FPGA I=+--+, Q=++--. Reject the ideal low-frequency response
+      // I/Q = -j tan(pi f / (4 fc)) independently for each receiver.
       const a = Math.tan(Math.PI * f / (4 * this.carrier));
-      const x = re[k] - a * q.im[k], y = im[k] + a * q.re[k];
-      clean[k] = clean[N - k] = x;
+      let x = 0, y = 0;
+      for (let j = 0; j < 4; j++) {
+        const i = spectra[j], q = spectra[j + 4], w = this.motion.weights[j];
+        x += w * (i.re[k] - a * q.im[k]);
+        y += w * (i.im[k] + a * q.re[k]);
+      }
+      clean[k] = x;
       conjugate[k] = -y;
-      conjugate[N - k] = y;
-      this.levels[k] = 0.8 * this.levels[k] + 0.2 * Math.hypot(x, y) / N;
+      const p = (x * x + y * y) / N;
+      this.power[k] = 0.72 * this.power[k] + 0.28 * p;
+      this.levels[k] = Math.sqrt(this.power[k] / N);
+      const old = this.noise[k];
+      this.noise[k] = old + (this.power[k] - old) * (this.power[k] < old ? 0.16 : 0.008);
+    }
+    let noise = 0;
+    for (let k = 1; k < hop; k++) {
+      // Smooth broadband Wiener-like attenuation with nonzero gain at
+      // every in-band bin. No silence detector or preferred tone.
+      const p = this.power[k], floor = this.noise[k];
+      const ratio = p / (p + 2 * floor + 1e-15);
+      const mask = 0.1 + 0.9 * ratio * ratio;
+      clean[N - k] = clean[k] *= mask;
+      conjugate[k] *= mask;
+      conjugate[N - k] = -conjugate[k];
+      noise += floor;
     }
     const block = fft(clean, conjugate).re;
     const pcm = new Float32Array(hop);
@@ -71,9 +159,8 @@ export class Vibrometer {
       this.tail[k] = block[k + hop] * window[k + hop] / N;
       sum += pcm[k] ** 2;
     }
-    // Continuous gain with a smooth upper bound. Even the smallest sample
-    // passes through, without a noise estimate, spectral mask or squelch.
-    const target = 0.2 / Math.sqrt(0.001 + sum / hop);
+    // Use the pre-mask noise power to avoid undoing noise reduction.
+    const target = 0.2 / Math.sqrt(0.001 + sum / hop + noise / N);
     this.gain += (target - this.gain) * (target < this.gain ? 0.85 : 0.04);
     for (let k = 0; k < hop; k++) pcm[k] = Math.tanh(pcm[k] * this.gain);
     this.trace.copyWithin(0, hop);

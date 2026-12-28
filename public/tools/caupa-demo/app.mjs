@@ -713,7 +713,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       if (listening) {
         if (state.sense || !state.locked || state.role) throw Error('MIC / LOCK / PA9');
         if (!b.trims.channels.some((c) => c.enabled && c.gain)) throw Error('TX');
-        vibration = vibrationPlan(b, s.distance, s.probeLevel);
+        vibration = vibrationPlan(b, s.distance, s.probeLevel, s.aimX, s.aimY);
         started = true;
         await session.listen(b, vibration, s.receiver, (pcm, rate) => player?.play(pcm, rate));
         return;
@@ -746,8 +746,8 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     set('listen-state', !task ? t('Ready', '就绪') : vibration?.live
       ? t('Listening', '监听中') : t('Starting…', '启动中…'));
     set('frequency', b.link ? `${b.profile.carrier} Hz` : 'USB —');
-    set('tx-level', `TX  ${s.probeLevel} / 128`);
-    set('rx', s.receiver < 0 ? 'RX 0–3' : `RX ${s.receiver}`);
+    set('tx-level', `TX  ${s.probeLevel} / 128   ${s.aimX}° / ${s.aimY}°`);
+    set('rx', s.receiver < 0 ? t('Adaptive RX', '自适应接收') : `RX ${s.receiver}`);
     const plot = (id, values, height) => el(id).setAttribute('d', values?.length
       ? 'M' + Array.from(values, (v, i) => `${(640 * i / (values.length - 1)).toFixed(1)} ${height(v).toFixed(1)}`).join(' L')
       : '');

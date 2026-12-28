@@ -84,7 +84,7 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
           <div class="cp-pair"><span>${t('Spectrum', '频谱')}</span><span id="cp-rx"></span></div>
           <svg viewBox="0 0 640 100" preserveAspectRatio="none" aria-hidden="true"><path id="cp-sidebands"/></svg>
           <div class="cp-pair cp-scale"><span>120 Hz</span><span>3.6 kHz</span></div>
-          <p>${t('Start emits ultrasound at full power by default. Keep the beam away from people and animals. Use headphones.', '默认以最大电平发射超声。请避开人和动物，建议使用耳机。')}</p>
+          <p>${t('Aim at the surface. Keep the ultrasound beam away from people and animals. Use headphones.', '正对目标表面，让超声波束避开人和动物。建议使用耳机。')}</p>
         </div>
       </section>
       <div id="cp-hint"></div><output role="status" id="cp-message"></output>

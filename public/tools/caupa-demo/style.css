@@ -248,6 +248,10 @@ html:has(#cp-stage.cp-full) {
   gap: 12px;
   grid-template-columns: minmax(0, 1fr);
 }
+#cp-listen-settings {
+  display: grid;
+  gap: 12px;
+}
 #cp-listen-settings,
 #cp-transmit {
   min-width: 0;
