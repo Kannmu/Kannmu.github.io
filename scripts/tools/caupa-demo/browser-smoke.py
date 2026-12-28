@@ -8,6 +8,7 @@ window.ports=[];
 Object.defineProperty(navigator,'serial',{value:{async requestPort(){
   const log=[];ports.push(log);
   let rx,mask,staged,start,carrier=40000,mode=0,role=0,trim=0,gen=2,gates=0,buffer=0;
+  let stream=0,first=0;
   const port={async open(){},async close(){},readable:new ReadableStream({start(c){rx=c;window.unplug=()=>c.close()}}),
     writable:new WritableStream({write(q){
       const u=new DataView(q.buffer,q.byteOffset,q.byteLength),op=q[2],flags=q[10];
@@ -33,7 +34,24 @@ Object.defineProperty(navigator,'serial',{value:{async requestPort(){
       if(op===41)staged=q.slice(16,184);
       if(op===42)mask=staged;
       if(op===64){gates=q[17];start=u.getUint16(12,true);}
-      if(op===66&&mask&&gates===64){
+      if(window.vib && op===64 && q[18]===1){
+        if(q[16]!==4)throw Error('I/Q width');
+        first=0;
+        stream=setInterval(()=>{
+          for(let k=0;k<5;k++){
+            const data=new Uint8Array(24+16*20),view=new DataView(data.buffer);
+            data.set([77,56,67]);view.setUint32(4,first,true);view.setUint16(8,data.length-12,true);
+            view.setUint32(12,first,true);data.set([20,1,4,0],20);
+            for(let j=0;j<20;j++)view.setInt16(28+16*j,mode===2?Math.round(20*Math.sin((first+j)*0.4)):0,true);
+            first+=20;rx.enqueue(data);
+          }
+        },10);
+      }
+      if(op===65||op===3){clearInterval(stream);stream=0;}
+      if(stream&&op===2){a[35]=129;if(mode===2)a[33]|=2;}
+      if(op===66&&mask&&gates===56&&window.vib){
+        if(!window.silent)h(16*16+12,mask[0]<100||mask[0]>200 ? 120 : -120);
+      }else if(op===66&&mask&&gates===64){
         // A reflector at (80, -50, 730) mm, using the staged RAW phases
         // and mock DESCRIBE geometry. RX1 has failed silently.
         const k=2*Math.PI/8.575;
@@ -330,8 +348,12 @@ def check(browser, base):
     nav('settings').click()
     expect(viewport).to_be_visible()
     expect(gl).to_be_visible()
-    for name in ['audio','reflect','tweezers','volume','force','sonar','depth','raw','cal','haptics']:
+    for name in ['audio','reflect','tweezers','volume','force','sonar','vibration','depth','raw','cal','haptics']:
         mode(name)
+        if name == 'vibration':
+            expect(page.locator('#cp-vibration')).to_be_visible()
+            expect(page.locator('#cp-listen-state')).to_have_text('就绪')
+            expect(get('s.volume')).to_be_visible()
         if name == 'depth':
             expect(btn('depth')).to_have_text('启动')
             expect(page.locator('#cp-cloud')).to_contain_text('0 点')
@@ -346,6 +368,46 @@ def check(browser, base):
     page.goto(base.rstrip('/') + '/tools/')
     expect(page.locator('a[href="/tools/caupa-demo/"]').first).to_be_visible()
     context.close()
+    assert not errors, errors
+
+
+def vibration_scan(browser, base):
+    page = browser.new_page(service_workers='block', viewport={'width': 360, 'height': 740})
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.add_init_script(MOCK + """
+    window.vib=true; window.silent=true; window.pcm=0;
+    const start=AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start=function(...args){
+      if(this.buffer.sampleRate===10000 && this.buffer.getChannelData(0).some(v=>Math.abs(v)>0.01))pcm++;
+      return start.apply(this,args);
+    };
+    """)
+    page.goto(base.rstrip('/') + '/tools/caupa-demo/')
+    page.locator('[data-key="s.mode"]').select_option('vibration')
+    start = page.locator('[data-do=depth]')
+    state = page.locator('#cp-listen-state')
+    volume = page.locator('[data-key="s.volume"]')
+    expect(page.locator('#cp-map')).to_be_hidden()
+    assert page.evaluate('ports.length') == 0
+    start.click()
+    expect(state).to_have_text('Weak echo, muted', timeout=12000)
+    assert page.evaluate('pcm') == 0
+    page.evaluate('window.silent=false')
+    start.click()
+    expect(state).to_have_text('Listening', timeout=12000)
+    page.wait_for_function('pcm>3')
+    page.wait_for_function('ports[0].filter(([op])=>op===42).length>=66', timeout=5000)
+    expect(page.locator('[data-key="s.distance"]')).to_be_disabled()
+    volume.press('Home')
+    expect(volume).to_have_value('0')
+    volume.press('End')
+    expect(volume).to_have_value('100')
+    page.keyboard.press('Escape')
+    expect(page.locator('#cp-message')).to_have_text('ESTOP')
+    expect(start).to_be_enabled()
+    assert page.evaluate('ports[0].some(([op])=>op===3)')
+    page.close()
     assert not errors, errors
 
 
@@ -463,6 +525,7 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=args.channel, headless=True)
         check(browser, args.base)
+        vibration_scan(browser, args.base)
         depth_scan(browser, args.base)
         touch_and_webgpu(browser, args.base)
         gpu_errors(browser, args.base)

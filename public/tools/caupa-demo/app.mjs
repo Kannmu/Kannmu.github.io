@@ -39,6 +39,7 @@ import { sample, trackCenter, buildPath, readPath, apertureAt, options, dynamicR
 import { workspace } from './workspace.mjs';
 import { scope, waterfall } from './view.mjs';
 import { analyze, simulatedCapture, AudioSource } from './signal.mjs';
+import { EchoPlayer, vibrationPlan } from './vibrometry.mjs';
 import { depthPlan } from './depth.mjs';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -88,6 +89,8 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     icon,
   };
   const current = () => ctx.b;
+  const sensing = () => ['depth', 'vibration'].includes(s.mode);
+  let vibration, player;
   const { row, button, pick, select } = controls(ctx);
   const ui = workspace(root, ctx, {
     edit,
@@ -100,7 +103,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       drawing = [];
     },
     preview() {
-      if (s.mode === 'depth') {
+      if (sensing()) {
         if (task) void halt(false);
         return;
       }
@@ -162,7 +165,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
           ? t('Uploading…', '上传中…')
           : session.running
             ? t('Device running', '实机运行中')
-            : auxiliary || (s.mode === 'depth'
+            : auxiliary || (sensing()
               ? current().link ? `USB ${current().name}` : t('Not connected', '未连接')
               : active.length ? `USB × ${active.length}` : t('Simulation', '仿真')),
     );
@@ -173,11 +176,14 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       session.busy ||
       calibrating ||
       task ||
-      ['sonar', 'cal', 'depth'].includes(s.mode);
+      ['sonar', 'cal', 'depth', 'vibration'].includes(s.mode);
     btn('depth').disabled = !!(task || session.running || session.busy || calibrating);
     if (el('transmit')) {
       el('transmit').disabled = task;
-      btn('points').disabled = !cloud().length;
+      if (btn('points')) btn('points').disabled = !cloud().length;
+      if (s.mode === 'vibration') {
+        field('s.distance').disabled = field('s.probeLevel').disabled = task;
+      }
     }
     const driver = session.tweezers;
     if (btn('lock')) {
@@ -229,6 +235,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       if (btn(k)) btn(k).disabled = !!(session.running || session.busy || task);
   }
   function useBoard(i) {
+    vibration = null;
     local.board = i;
     s.primary = i;
     grid = null;
@@ -425,13 +432,18 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       return;
     }
     const oldEngine = s.engine;
-    if (s.mode === 'depth' && k !== 's.mode') return;
+    if (sensing() && k !== 's.mode') {
+      if (k === 's.volume') player?.volume(value);
+      else if (!task) vibration = null;
+      return;
+    }
     if (k === 's.layout' && (session.active.length || task)) void halt(true);
     if (k === 's.mode') {
       if (session.active.length || task || linked().some((b) => b.cap || b.solo || b.job)) void halt(true);
       for (const device of boards) if (!device.link) device.cap = null;
       scanId++;
       previewAudio.close();
+      vibration = null;
       scene(s, value);
       simulation = parked = null;
       depth = null;
@@ -442,7 +454,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       time = 0;
       playing = false;
       topology();
-      if (value === 'depth') ui.show('');
+      if (sensing()) ui.show('');
       selectTx(0);
       notify('');
     }
@@ -603,7 +615,12 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     },
     true,
   );
+  function mute() {
+    player?.close();
+    player = null;
+  }
   async function halt(hard) {
+    mute();
     simulation = null;
     playing = false;
     task = false;
@@ -671,13 +688,20 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     return depth?.bands.flatMap((band) => band.points) ?? [];
   }
   async function detect(b) {
-    if (task || session.running || session.busy || s.mode !== 'depth') return;
+    if (task || session.running || session.busy || !sensing()) return;
     if (!b.enabled || !b.master) throw Error(t('Enable transmission and master gain in Device.', '请在「设备」中勾选参与发射并设置总增益。'));
     const token = ++scanId;
     task = true;
     status();
     let started = false;
     try {
+      const listening = s.mode === 'vibration';
+      if (listening) {
+        vibration = null;
+        player = new EchoPlayer(s.volume);
+        await player.context.resume();
+        if (token !== scanId || document.hidden) return;
+      }
       if (!b.link) await action('connect');
       if (token !== scanId || b !== current() || document.hidden) return;
       const state = await b.link.send(OP.STATUS);
@@ -686,22 +710,60 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       if (state.generation !== b.profile.generation) await readTrims(b, state.generation);
       if (token !== scanId || document.hidden) return;
       if (state.mode || b.job || state.state === 7) throw Error('UMH-84 BUSY');
+      if (listening) {
+        if (state.sense || !state.locked || state.role) throw Error('MIC / LOCK / PA9');
+        if (!b.trims.channels.some((c) => c.enabled && c.gain)) throw Error('TX');
+        vibration = vibrationPlan(b, s.distance, s.probeLevel);
+        started = true;
+        await session.listen(b, vibration, (pcm, rate) => player?.play(pcm, rate));
+        if (token === scanId) await halt(false);
+        return;
+      }
       depth = depthPlan(b);
       if (!depth.bands.every((band) => band.gain.some(Boolean))) throw Error(t('No active emitters.', '没有有效发射阵元。'));
       started = dirty = true;
       await session.depth(b, depth, () => (dirty = true));
     } catch (e) {
       if (token !== scanId) return;
-      if (started && !b.link) throw Error(`USB ${b.name} ×`);
+      if (started && !b.link) {
+        mute();
+        await session.stop(true);
+        throw Error(`USB ${b.name} ×`);
+      }
       if (started) await halt(true);
       throw e;
     } finally {
       if (token === scanId) {
+        mute();
         task = false;
         dirty = true;
         status();
       }
     }
+  }
+
+  function drawVibration() {
+    const b = current(), ref = vibration?.ref, dsp = vibration?.dsp;
+    const plan = vibration ?? vibrationPlan(b, s.distance, s.probeLevel);
+    const ranges = plan.ranges, low = ranges[0], high = ranges.at(-1);
+    set('listen-state', !task
+      ? ref && !ref.locked ? t('Weak echo, muted', '回波弱，已静音') : t('Ready', '就绪')
+      : !vibration ? t('Connecting…', '连接中…')
+      : !ref ? t('Probing', '探测中') + `  ${plan.done || 0} / ${plan.shots}`
+      : !dsp?.live ? t('Measuring noise', '测量底噪') : t('Listening', '监听中'));
+    set('frequency', b.link ? `${b.profile.carrier} Hz` : 'USB —');
+    set('low', low.toFixed(2) + ' m');
+    set('high', high.toFixed(2) + ' m');
+    set('echo-peak', ref ? `${ref.peak.range.toFixed(2)} m   ${ref.peak.db.toFixed(1)} dB` : '—');
+    set('rx', ref?.locked ? 'RX ' + ref.weights.flatMap((w, j) => w ? [j] : []).join(' / ') : '—');
+    const x = (range) => clamp(640 * (range - low) / (high - low), 0, 640);
+    el('gate').setAttribute('x', x(plan.distance - 0.2));
+    el('gate').setAttribute('width', x(plan.distance + 0.2) - x(plan.distance - 0.2));
+    const plot = (id, values) => el(id).setAttribute('d', values?.length
+      ? 'M' + Array.from(values, (db, i) => `${(640 * i / (values.length - 1)).toFixed(1)} ${99 - Math.min(98, db * 3)}`).join(' L')
+      : '');
+    plot('echo-path', ref?.profile.map((p) => p.db));
+    plot('sidebands', dsp?.levels.subarray(Math.ceil(120 * 256 / dsp.rate), 1 + Math.floor(3600 * 256 / dsp.rate)));
   }
 
   function drawDepth() {
@@ -822,10 +884,15 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
           b,
           port,
           (e) => {
+            if (s.mode === 'vibration' && task && current() === b) {
+              void halt(true).then(() => fail(e));
+              return;
+            }
             fail(e);
             if (session.active.includes(b)) void session.stop(true).catch(fail);
           },
           () => {
+            if (s.mode === 'vibration' && task && current() === b) mute();
             if (session.active.includes(b)) void session.stop(true).catch(fail);
             notify(`USB ${b.name} ×`, true);
             render();
@@ -835,19 +902,20 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
           await b.link.close();
           return;
         }
-        depth = null;
+        vibration = depth = null;
         selectTx(0);
         break;
       }
       case 'disconnect':
         await halt(true);
         await link.close();
+        vibration = null;
         b.link = null;
         b.status = b.sync = b.env = null;
         break;
       case 'addBoard':
         boards.push(board(boards.length));
-        if (['depth', 'tweezers'].includes(s.mode)) {
+        if (sensing() || s.mode === 'tweezers') {
           topology();
           return useBoard(boards.length - 1);
         }
@@ -1277,7 +1345,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     previewAudio.close();
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && s.mode === 'depth' && task) void halt(true);
+    if (document.hidden && sensing() && task) void halt(true);
   });
   function gamepad(dt) {
     const pad = Array.from(navigator.getGamepads?.() ?? []).find((g) => g?.mapping === 'standard');
@@ -1484,6 +1552,15 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
   function tick(now) {
     const dt = Math.max(0, (now - last) / 1000);
     last = now;
+    if (s.mode === 'vibration') {
+      if (dirty || now - lastScope >= (task ? 80 : 500)) {
+        drawVibration();
+        telemetry(current());
+        dirty = false;
+        lastScope = now;
+      }
+      return;
+    }
     if (s.mode === 'depth') {
       if (now - lastScope >= 250) {
         telemetry(current());
@@ -1616,7 +1693,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     try {
       tick(now);
     } catch (e) {
-      if (s.mode === 'depth' && task) void halt(true);
+      if (sensing() && task) void halt(true);
       if (session.running) session.fail(session.epoch, e);
       else fail(e);
       playing = false;
@@ -1627,7 +1704,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     for (const b of linked()) {
       const driver = session.tweezers;
       if (driver?.b === b && (driver.inFlight || (driver.resident && el('device').hidden))) continue;
-      if (b.polling || session.busy || (s.mode === 'depth' && task && current() === b)) continue;
+      if (b.polling || session.busy || (sensing() && task && current() === b)) continue;
       const epoch = session.epoch,
         prev = b.profile.generation;
       poll(b).then(

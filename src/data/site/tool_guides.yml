@@ -521,19 +521,19 @@ paper-status-lookup:
     - 输入 DOI、PMID 或论文标题，查看通知类型和日期，再点开原始通知。
 caupa-demo:
   en:
-    intro: Preview sound fields or measure 3D echoes with an ultrasound array.
+    intro: Preview fields or measure echoes. Esc requests an emergency stop on all boards.
     steps:
     - Drag to rotate. Scroll or pinch to zoom. Home resets the view. In simulation, drag the crosshair and select Preview.
-    - In desktop Chrome or Edge, choose 3D detection and Start. Choose the USB port if prompted. The array emits ultrasound bursts. Move slowly.
+    - In desktop Chrome or Edge, choose 3D detection and Start. Select the USB port. The array emits bursts. Stop freezes the cloud. Save Point cloud CSV in Controls.
+    - In Active vibrometry, aim at a surface, enter its distance and select Start. Use headphones and adjust Playback volume.
     - In Calibration, keep a flat reflector parallel, about 100 mm away. Calibrate frequency emits ultrasound and saves the verified peak before phase calibration.
-    - F frames the cloud. Press 7 for a top view or hover for XYZ in mm. Stop freezes the cloud. Save Point cloud CSV in Controls. Esc requests an emergency stop on all boards.
   zh-CN:
-    intro: 预览声场，或用实机测量三维回波。
+    intro: 预览声场或测量回波。按 Esc 向所有已连接板卡请求急停。
     steps:
     - 拖动旋转，滚轮或双指捏合缩放。按 Home 复位视角。仿真时可拖动准星，再点「预览」。
-    - 用桌面版 Chrome 或 Edge 选「3D 探测」，点「启动」。如有提示，选择设备串口。阵列会发射超声短脉冲，请缓慢移动。
+    - 桌面 Chrome 或 Edge 选「3D 探测」，点「启动」并选择串口。阵列会发射短脉冲。「停发」冻结画面，在「参数」导出点云 CSV。
+    - 选「主动测振」，正对物体表面，输入距离，点「启动」。戴上耳机，调节「播放音量」。
     - 在「校准与诊断」中，让反射板与阵列平行，相距约 100 mm。先点「校准谐振频率」，发射超声并保存通过验证的频率，再做阵元相位校准。
-    - 按 F 看点云，按 7 俯视，悬停读毫米坐标。点「停发」冻结画面，在「参数」导出点云 CSV。按 Esc 向所有已连接板卡请求急停。
 infinite-radio:
   en:
     intro: The Continuo model writes music in your browser, one note at a time.

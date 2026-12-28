@@ -11,6 +11,7 @@
     "/tools/caupa-demo/protocol.mjs",
     "/tools/caupa-demo/session.mjs",
     "/tools/caupa-demo/signal.mjs",
+    "/tools/caupa-demo/vibrometry.mjs",
     "/tools/caupa-demo/view.mjs",
     "/tools/caupa-demo/webgpu.mjs",
     "/tools/caupa-demo/workspace.mjs",

@@ -879,3 +879,89 @@ html:has(#cp-stage.cp-full) {
     display: none;
   }
 }
+
+#cp-stage.cp-listening #cp-viewport > :not(#cp-vibration, #cp-message) {
+  display: none;
+}
+#cp-vibration {
+  height: 100%;
+  overflow: auto;
+  padding: clamp(16px, 5cqw, 56px);
+  display: flex;
+  box-sizing: border-box;
+}
+#cp-vibration[hidden] {
+  display: none;
+}
+.cp-listen {
+  width: min(100%, 760px);
+  margin: auto;
+  display: grid;
+  gap: 10px;
+}
+#tool-app .cp-listen :is(label, p), .cp-listen {
+  color: #b8c5c9;
+}
+#tool-app .cp-listen p {
+  margin: 0;
+  font-size: 13px;
+}
+.cp-listen strong {
+  color: var(--cp-ink);
+  font-size: clamp(19px, 4cqw, 28px);
+}
+.cp-listen .cp-listen-inputs {
+  gap: clamp(12px, 4cqw, 40px);
+  padding-block: 10px;
+  margin-bottom: 6px;
+  align-items: end;
+}
+#tool-app .cp-listen label {
+  flex: 1 1 120px;
+}
+#tool-app .cp-listen label:last-child {
+  flex-grow: 2;
+}
+#tool-app .cp-listen input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 38px;
+  margin: 0;
+  background-color: var(--cp-key);
+  color: var(--cp-ink);
+  border-color: var(--cp-line);
+  accent-color: var(--cp-accent);
+  color-scheme: dark;
+}
+.cp-listen b {
+  color: var(--cp-accent);
+  float: right;
+}
+.cp-listen svg {
+  display: block;
+  width: 100%;
+  height: clamp(60px, 17cqh, 162px);
+  color: var(--cp-accent);
+  background:
+    linear-gradient(var(--cp-line) 1px, transparent 1px) 0 0 / 100% 33.333%,
+    linear-gradient(90deg, var(--cp-line) 1px, transparent 1px) 0 0 / 10% 100%;
+  border-bottom: 1px solid var(--cp-line);
+}
+.cp-listen path {
+  stroke: currentColor;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  fill: none;
+}
+#cp-sidebands {
+  color: #78d7cb;
+}
+.cp-listen .cp-scale {
+  font-size: 12px;
+  margin: -5px 0 6px;
+}
+#tool-app .cp-listening #cp-message:not(:empty) {
+  top: 3px;
+  max-width: 92%;
+  z-index: 1;
+}

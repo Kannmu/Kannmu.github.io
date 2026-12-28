@@ -71,6 +71,25 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
         <div>${key('in', 'plus', 'Zoom in (+)|放大 (+)')}${key('out', 'minus', 'Zoom out (−)|缩小 (−)')}${key('center', 'focus', 'Frame focus (F)|焦点归中 (F)')}${key('reset', 'refresh-cw', 'Reset view (Home)|复位视角 (Home)')}</div>
         <div>${key('help', ...panels.help)}</div>
       </div>
+      <section id="cp-vibration" hidden>
+        <div class="cp-listen">
+          <div class="cp-pair"><strong id="cp-listen-state" role="status"></strong><span id="cp-frequency"></span></div>
+          <div class="cp-pair cp-listen-inputs">
+            ${n('distance', 'Target distance (m)|目标距离（米）', 0.5, 10, 0.01)}
+            <label><span>${t('Playback volume', '播放音量')} <b></b></span>
+              <input type="range" min="0" max="100" step="1" data-key="s.volume" data-unit="%"></label>
+          </div>
+          <div class="cp-pair"><span>${t('Echo by distance', '距离回波')}</span><span id="cp-echo-peak"></span></div>
+          <svg viewBox="0 0 640 100" preserveAspectRatio="none" aria-hidden="true">
+            <rect id="cp-gate" height="100" fill="currentColor" opacity=".12"/><path id="cp-echo-path"/>
+          </svg>
+          <div class="cp-pair cp-scale"><span id="cp-low"></span><span id="cp-high"></span></div>
+          <div class="cp-pair"><span>${t('Sidebands above noise', '高于底噪的边带')}</span><span id="cp-rx"></span></div>
+          <svg viewBox="0 0 640 100" preserveAspectRatio="none" aria-hidden="true"><path id="cp-sidebands"/></svg>
+          <div class="cp-pair cp-scale"><span>120 Hz</span><span>3.6 kHz</span></div>
+          <p>${t('Aim at a stationary surface. Start emits ultrasound. Use headphones.', '固定阵列，正对目标表面。启动会发射超声，建议使用耳机。')}</p>
+        </div>
+      </section>
       <div id="cp-hint"></div><output role="status" id="cp-message"></output>
       <output id="cp-focus-coord" aria-live="polite"></output>
       <div id="cp-legend"><div><span></span><span></span></div><i></i></div>
@@ -97,7 +116,7 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
     drawer = el('drawer');
   const fieldLabel = map.getAttribute('aria-label');
   const view = new View(map, el('aperture'), el('gl'), (error, reason) => {
-    if (s.mode === 'depth') { view.updated = true; return; }
+    if (['depth', 'vibration'].includes(s.mode)) { view.updated = true; return; }
     const message = el('message');
     const detail = error.message?.split('\n')[0].slice(0, 160);
     message.textContent = {
@@ -154,10 +173,20 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
   }
   function render() {
     const three = orbit();
-    const depth = s.mode === 'depth';
+    const depth = s.mode === 'depth', vibration = s.mode === 'vibration';
+    stage.classList.toggle('cp-listening', vibration);
+    el('vibration').hidden = !vibration;
+    nav('display').hidden = vibration;
+    if (vibration) {
+      const volume = el('vibration').querySelector('[type=range]');
+      volume.value = s.volume;
+      volume.parentElement.querySelector('b').textContent = s.volume + ' %';
+      refresh('s.distance');
+    }
     for (const e of [el('slice'), nav('move'), nav('monitor'),
-      root.querySelector('[data-do="run"]'), root.querySelector('[data-do="preview"]')]) e.hidden = depth;
-    root.querySelector('[data-do="depth"]').hidden = el('cloud').hidden = !depth;
+      root.querySelector('[data-do="run"]'), root.querySelector('[data-do="preview"]')]) e.hidden = depth || vibration;
+    root.querySelector('[data-do="depth"]').hidden = !depth && !vibration;
+    el('cloud').hidden = !depth;
     el('help').firstElementChild.innerHTML = shortcuts.filter(([, , fieldOnly]) => !depth || !fieldOnly)
       .map(([a, b]) => `<dt>${label(a)}</dt><dd>${label(b)}</dd>`).join('');
     el('cursor').hidden = true;

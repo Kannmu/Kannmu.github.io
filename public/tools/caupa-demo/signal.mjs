@@ -206,7 +206,12 @@ export class Capture {
     }
     this.origin = origin;
     this.total += count;
-    this.rows.push(...unpack(data, this.config.baseband));
+    const rows = unpack(data, this.config.baseband);
+    if (this.consume) {
+      for (const row of rows) this.consume(row);
+      return;
+    }
+    this.rows.push(...rows);
     if (this.rows.length > 73728) {
       this.rows.splice(0, 8192);
       this.first += 8192;
