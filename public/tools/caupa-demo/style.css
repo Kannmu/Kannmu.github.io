@@ -900,6 +900,8 @@ html:has(#cp-stage.cp-full) {
 }
 .cp-listen {
   width: min(100%, 760px);
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
   margin: auto;
   display: grid;
   gap: 10px;
@@ -916,16 +918,21 @@ html:has(#cp-stage.cp-full) {
   font-size: clamp(19px, 4cqw, 28px);
 }
 .cp-listen .cp-listen-inputs {
-  gap: clamp(12px, 4cqw, 40px);
+  gap: 6px clamp(12px, 4cqw, 40px);
   padding-block: 10px;
   margin-bottom: 6px;
   align-items: end;
 }
 #tool-app .cp-listen label {
-  flex: 1 1 120px;
+  flex: 1 1 170px;
 }
-#tool-app .cp-listen label:last-child {
-  flex-grow: 2;
+#tool-app .cp-listen .kt-button {
+  background: var(--cp-key);
+  color: var(--cp-ink);
+  border-color: var(--cp-line);
+}
+#tool-app .cp-listen .kt-button:enabled:hover {
+  border-color: var(--cp-accent);
 }
 #tool-app .cp-listen input {
   width: 100%;

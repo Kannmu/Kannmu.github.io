@@ -2,6 +2,7 @@ import { controls, modes } from './controls.mjs';
 import { add, mul, clamp } from './field.mjs';
 import { camera } from './depth.mjs';
 import { View, slicePoint } from './view.mjs';
+import { maxZoomGainDb } from '../shared/acoustic-beamformer.mjs';
 
 // Only the active inspector is shown. Hardware actions are deliberately separate
 // from navigation and preview, and stop controls always stay outside the drawer.
@@ -53,6 +54,8 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
     ['Preview / stop|预览 / 停发', 'Space|空格', true],
     ['E-stop|急停', 'Esc'],
   ];
+  const slider = (k, l, lo, hi, unit) =>
+    `<label class="cp-range"><span>${label(l)} <b>${s[k]} ${unit}</b></span><input type="range" min="${lo}" max="${hi}" step="1" data-key="s.${k}" value="${s[k]}" data-unit="${unit}"></label>`;
   root.innerHTML = `<div id="cp-stage">
     <div class="cp-bar">
       <div class="cp-cluster" id="cp-mode">${menu('cube', pick('mode', 'Experiment|实验', modes))}
@@ -75,14 +78,15 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
         <div class="cp-listen">
           <div class="cp-pair"><strong id="cp-listen-state" role="status"></strong><span id="cp-frequency"></span></div>
           <div class="cp-pair cp-listen-inputs">
-            <label><span>${t('Input gain', '拾音增益')} <b></b></span>
-              <input type="range" min="0" max="54" step="1" data-key="s.listenGain" data-unit="dB"></label>
-            <label><span>${t('Headphone volume', '耳机音量')} <b></b></span>
-              <input type="range" min="0" max="100" step="1" data-key="s.volume" data-unit="%"></label>
+            ${slider('listenGain', 'Input gain|拾音增益', 0, maxZoomGainDb, 'dB')}
+            ${slider('suppression', 'Noise reduction|降噪强度', 0, 100, '%')}
+            ${slider('volume', 'Headphone volume|耳机音量', 0, 100, '%')}
           </div>
+          <div class="cp-pair">${button('noise', 'Learn background|采样底噪')}<span id="cp-noise" role="status"></span></div>
+          <div class="cp-pair"><span>${t('Set gain / Limiter reduction', '设定倍数 / 限幅衰减')}</span><span id="cp-boost"></span></div>
           <div class="cp-pair"><span>${t('RX0–RX3 level', 'RX0–RX3 电平')}</span><span id="cp-listen-level"></span></div>
           <div class="cp-pair"><span>${t('Beam direction', '拾音方向')}</span><span id="cp-rx"></span></div>
-          <p>${t('Passive capture from four synchronized microphones. Ultrasound output stays off.', '使用四路同步麦克风被动拾音，超声发射保持关闭。')}</p>
+          <p>${t('Start with low headphone volume. Ultrasound stays off.', '请从低耳机音量开始。超声发射保持关闭。')}</p>
         </div>
       </section>
       <div id="cp-hint"></div><output role="status" id="cp-message"></output>
@@ -186,8 +190,6 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
       .map(([a, b]) => `<dt>${label(a)}</dt><dd>${label(b)}</dd>`).join('');
     el('cursor').hidden = true;
     map.setAttribute('aria-label', depth ? t('3D ultrasound echoes. Drag to rotate. Home resets the view.', '三维超声回波。拖动旋转，Home 复位。') : fieldLabel);
-    const slider = (k, l, lo, hi, unit) =>
-      `<label class="cp-range"><span>${label(l)} <b>${s[k]} ${unit}</b></span><input type="range" min="${lo}" max="${hi}" step="1" data-key="s.${k}" value="${s[k]}" data-unit="${unit}"></label>`;
     const projection = `<label class="cp-check"><input type="checkbox" id="cp-projection" ${cam.perspective ? 'checked' : ''}>${t('Perspective', '透视')}</label>`;
     el('options').innerHTML = depth ?
       projection + check('gridVisible', 'Grid|网格') + check('arrayVisible', 'Array|阵列') +

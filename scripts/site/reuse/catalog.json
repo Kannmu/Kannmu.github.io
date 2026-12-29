@@ -3,9 +3,9 @@
     "tests": [
       "scripts/site/reuse/acoustic-beamformer.test.mjs"
     ],
-    "summary": "Passive microphone array beamforming with live steering, adaptive interference suppression and output limiting.",
+    "summary": "Passive microphone array beamforming with live steering, spatial noise reduction, optional background learning and peak/RMS limiting.",
     "id": "acoustic-beamformer",
-    "usage": "Create createAcousticZoom with microphone coordinates and sample rate. Feed synchronized PCM frames to process(frame), which returns mono blocks as they become available. Set direction in degrees and input gain in dB. createDelayAndSum provides a single-sample beam.",
+    "usage": "Use createAcousticZoom({positions, sampleRate, gainDb, suppression}) with coordinates in mm and synchronized normalized PCM. process(frame) returns a mono block or null. setDirection(az, el) in degrees resets the noise profile. setGain(0…maxZoomGainDb), setSuppression(0…100), learnNoise() during 1.5 s of background alone, clearNoise(); read noiseProfile and limiter reductionDb. createDelayAndSum provides a single-sample beam.",
     "kind": "algorithm",
     "examples": [
       "public/tools/caupa-demo/app.mjs"
@@ -15,6 +15,9 @@
       "beamforming",
       "directional audio",
       "passive listening",
+      "麦克风阵列",
+      "降噪",
+      "限幅",
       "PDM"
     ],
     "source": [

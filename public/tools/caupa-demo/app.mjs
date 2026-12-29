@@ -182,9 +182,6 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     if (el('transmit')) {
       el('transmit').disabled = task;
       if (btn('points')) btn('points').disabled = !cloud().length;
-      if (s.mode === 'acoustic') {
-        el('listen-settings').disabled = task;
-      }
     }
     const driver = session.tweezers;
     if (btn('lock')) {
@@ -436,9 +433,11 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     if (sensing() && k !== 's.mode') {
       if (k === 's.volume') player?.volume(value);
       else if (k === 's.listenGain') acoustic?.setGain(value);
+      else if (k === 's.suppression') acoustic?.setSuppression(value);
       else if (s.mode === 'acoustic' && acoustic && ['s.aimX', 's.aimY'].includes(k))
         acoustic.setDirection(s.aimX, s.aimY);
       else if (!task) acoustic = null;
+      dirty = true;
       return;
     }
     if (k === 's.layout' && (session.active.length || task)) void halt(true);
@@ -620,6 +619,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     true,
   );
   function mute() {
+    acoustic = null;
     player?.close();
     player = null;
   }
@@ -720,7 +720,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
         if (token !== scanId || document.hidden) return;
         started = true;
         acoustic = createAcousticZoom({ positions: microphones, sampleRate: MICROPHONE_PCM_RATE, speed: b.speed,
-          azimuth: s.aimX, elevation: s.aimY, gainDb: s.listenGain });
+          azimuth: s.aimX, elevation: s.aimY, gainDb: s.listenGain, suppression: s.suppression });
         try {
           await session.listenPassive(b, acoustic, (pcm) => player?.play(pcm));
         } catch (e) {
@@ -759,6 +759,17 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     set('listen-state', !task ? t('Ready', '就绪') : acoustic?.live
       ? t('Listening', '监听中') : t('Starting…', '启动中…'));
     set('frequency', b.link ? '40 kHz PCM' : 'USB —');
+    const reduction = acoustic?.live ? `${round(acoustic.reductionDb, 1)} dB` : '—';
+    set('boost', `${round(10 ** (s.listenGain / 20), 1)}× / ${reduction}`);
+    const profile = acoustic?.noiseProfile ?? 'off';
+    const noise = btn('noise');
+    noise.disabled = !acoustic?.live || (!s.suppression && profile === 'off');
+    const title = profile === 'off' ? t('Learn background', '采样底噪') : t('Clear background', '清除底噪样本');
+    if (noise.textContent !== title) noise.textContent = title;
+    set('noise', profile === 'learning' ? t('Sampling…', '采样中…')
+      : !s.suppression ? t('Noise reduction off', '降噪已关闭')
+      : profile === 'active' ? t('Background learned', '已应用底噪样本')
+      : t('Keep the source quiet for 1.5 s', '采样时让目标声源静音 1.5 秒'));
     set('listen-level', acoustic?.live ? acoustic.levelsDb.map((level) => Math.round(level)).join(' / ') + ' dBFS' : '—');
     set('tx-level', t('Passive · TX off', '被动拾音 · 发射关闭'));
     set('rx', `${s.aimX}° / ${s.aimY}°`);
@@ -865,6 +876,12 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     switch (id) {
       case 'depth':
         return detect(b);
+      case 'noise':
+        if (!acoustic?.live) return;
+        if (acoustic.noiseProfile === 'off') acoustic.learnNoise();
+        else acoustic.clearNoise();
+        dirty = true;
+        return;
       case 'points':
         return csv([['x_m', 'y_m', 'z_m', 'range_m', 'contrast_db', 'origin_us'],
           ...cloud().map((p) => [...p.xyz, p.range, p.db, p.origin])], 'points');

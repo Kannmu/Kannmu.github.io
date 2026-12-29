@@ -181,6 +181,7 @@ export function defaults() {
     distance: 2,
     volume: 35,
     listenGain: 36,
+    suppression: 85,
     aimX: 0,
     aimY: 0,
     wave: 'sine',
