@@ -75,9 +75,12 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
         <div class="cp-listen">
           <div class="cp-pair"><strong id="cp-listen-state" role="status"></strong><span id="cp-frequency"></span></div>
           <div class="cp-pair cp-listen-inputs">
+            <label><span>${t('Input gain', '拾音增益')} <b></b></span>
+              <input type="range" min="0" max="54" step="1" data-key="s.listenGain" data-unit="dB"></label>
             <label><span>${t('Headphone volume', '耳机音量')} <b></b></span>
               <input type="range" min="0" max="100" step="1" data-key="s.volume" data-unit="%"></label>
           </div>
+          <div class="cp-pair"><span>${t('RX0–RX3 level', 'RX0–RX3 电平')}</span><span id="cp-listen-level"></span></div>
           <div class="cp-pair"><span>${t('Beam direction', '拾音方向')}</span><span id="cp-rx"></span></div>
           <p>${t('Passive capture from four synchronized microphones. Ultrasound output stays off.', '使用四路同步麦克风被动拾音，超声发射保持关闭。')}</p>
         </div>
@@ -170,9 +173,10 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
     el('acoustic').hidden = !acoustic;
     nav('display').hidden = acoustic;
     if (acoustic) {
-      const volume = el('acoustic').querySelector('[type=range]');
-      volume.value = s.volume;
-      volume.parentElement.querySelector('b').textContent = s.volume + ' %';
+      for (const input of el('acoustic').querySelectorAll('[type=range]')) {
+        input.value = s[input.dataset.key.slice(2)];
+        input.parentElement.querySelector('b').textContent = `${input.value} ${input.dataset.unit}`;
+      }
     }
     for (const e of [el('slice'), nav('move'), nav('monitor'),
       root.querySelector('[data-do="run"]'), root.querySelector('[data-do="preview"]')]) e.hidden = depth || acoustic;

@@ -180,6 +180,7 @@ export function defaults() {
     depth: 100,
     distance: 2,
     volume: 35,
+    listenGain: 36,
     aimX: 0,
     aimY: 0,
     wave: 'sine',

@@ -11,6 +11,8 @@ import {
   medium,
   guard,
   sense,
+  MICROPHONE_PCM_RATE,
+  MICROPHONE_PCM_FLAGS,
   rate,
   direct,
   sequence,
@@ -431,9 +433,10 @@ export class Session {
     if (!this.active.includes(b)) b.armed = false;
     await send(b, OP.MIC_STOP);
   }
-  async armMic(b, s, id) {
+  async armMic(b, s, id, consume) {
     this.check(id);
-    b.cap = new Capture(s, b.profile.carrier);
+    b.cap = new Capture(s, s.pcm ? MICROPHONE_PCM_RATE : b.profile.carrier);
+    b.cap.consume = consume;
     b.cap.epoch = id;
     await send(b, OP.MIC_START, sense(s), s.wait ? WAIT_SYNC : 0);
     this.check(id);
@@ -504,28 +507,22 @@ export class Session {
     await this.idle(b, id);
     const { generation, missed } = b.status;
     if (generation !== b.profile.generation || b.status.faults || b.sync?.mode) throw Error('CAL / PA9 / FAULT');
-    const rate = b.profile.carrier;
-    if (Math.abs(beamformer.sampleRate - rate) > 0.5) throw Error('MIC sample rate');
-    const pcm = new Float32Array(256);
-    let count = 0;
-    const flush = () => {
-      if (!count) return;
-      output(pcm.slice(0, count), rate);
-      count = 0;
+    const frame = new Float32Array(4);
+    const consume = (data) => {
+      const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+      for (let i = 0; i < data.byteLength; i += 8) {
+        for (let ch = 0; ch < 4; ch++) frame[ch] = view.getInt16(i + 2 * ch, true) / 32768;
+        const pcm = beamformer.process(frame);
+        if (pcm) output(pcm);
+      }
     };
-    await this.armMic(b, { start: 0, step: 1, width: 1, count: 64, continuous: true, baseband: true, enhanced: true }, id);
+    await this.armMic(b, { start: 0, step: 1, width: 1, count: 1, continuous: true, baseband: true, pcm: true }, id, consume);
     const cap = b.cap;
-    cap.consume = (row) => {
-      const frame = row.map((value) => value / 32768);
-      pcm[count++] = beamformer.process(frame);
-      if (count === pcm.length) flush();
-    };
-    beamformer.reset();
     const verify = async () => {
       const status = await command(OP.STATUS);
       this.check(id);
       b.status = status;
-      if (status.mode || status.sense !== 0x8b || status.faults || status.generation !== generation ||
+      if (status.mode || (status.link & 6) || status.sense !== (0x80 | MICROPHONE_PCM_FLAGS) || status.faults || status.generation !== generation ||
           status.missed !== missed) throw Error('MIC / TX OFF / USB');
     };
     let last = 0;

@@ -184,7 +184,7 @@ export class Capture {
       count: s.count,
       continuous: s.continuous,
       baseband: s.baseband,
-      enhanced: !!s.enhanced,
+      pcm: !!s.pcm,
     };
     this.rows = [];
     this.total = 0;
@@ -199,7 +199,7 @@ export class Capture {
       first !== this.total >>> 0 ||
       (this.origin !== null && this.origin !== origin) ||
       width !== this.config.width ||
-      flags !== 1 + 2 * this.config.baseband + 8 * this.config.enhanced ||
+      flags !== 1 + 2 * this.config.baseband + 16 * this.config.pcm ||
       data.length !== count * (this.config.baseband ? 8 : 16)
     ) {
       this.broken = true;
@@ -207,12 +207,8 @@ export class Capture {
     }
     this.origin = origin;
     this.total += count;
-    const rows = unpack(data, this.config.baseband);
-    if (this.consume) {
-      for (const row of rows) this.consume(row);
-      return;
-    }
-    this.rows.push(...rows);
+    if (this.consume) this.consume(data);
+    else this.rows.push(...unpack(data, this.config.baseband));
     if (this.rows.length > 73728) {
       this.rows.splice(0, 8192);
       this.first += 8192;

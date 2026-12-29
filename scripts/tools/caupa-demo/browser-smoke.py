@@ -34,14 +34,14 @@ Object.defineProperty(navigator,'serial',{value:{async requestPort(){
       if(op===41&&u.getUint32(12,true)===0)staged=q.slice(16,184);
       if(op===42)mask=staged;
       if(op===64){gates=q[17];start=u.getUint16(12,true);micSense=q[18]|0x80;}
-      if(window.vib && op===64 && q[18]===11){
+      if(window.pcmMonitor && op===64 && q[18]===19){
         if(q[16]!==1)throw Error('baseband width');
         first=0;
         stream=setInterval(()=>{
-          for(let k=0;k<5;k++){
+          for(let k=0;k<20;k++){
             const data=new Uint8Array(24+8*20),view=new DataView(data.buffer);
             data.set([77,56,67]);view.setUint32(4,first,true);view.setUint16(8,data.length-12,true);
-            view.setUint32(12,first,true);data.set([20,11,1,0],20);
+            view.setUint32(12,first,true);data.set([20,19,1,0],20);
             for(let j=0;j<20;j++)for(let ch=0;ch<4;ch++)view.setInt16(24+8*j+2*ch,mode===0&&!window.silent?Math.round(2500*Math.sin((first+j)*0.2)):0,true);
             first+=20;rx.enqueue(data);
           }
@@ -376,14 +376,22 @@ def acoustic_scan(browser, base):
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.add_init_script(MOCK + """
-    window.vib=true; window.silent=true; window.pcm=0;
-    const start=AudioBufferSourceNode.prototype.start;
-    AudioBufferSourceNode.prototype.start=function(...args){
-        if(this.buffer.sampleRate===40000) {
+    window.pcmMonitor=true; window.silent=true; window.pcm=0;
+    const connect=AudioNode.prototype.connect;
+    AudioWorkletNode.prototype.connect=function(destination) {
+      const analyser=this.context.createAnalyser();
+      analyser.fftSize=512;
+      window.monitorOutput=analyser;
+      connect.call(this,analyser);
+      return connect.call(analyser,destination);
+    };
+    const post=MessagePort.prototype.postMessage;
+    MessagePort.prototype.postMessage=function(data,...args){
+      if(data instanceof Float32Array && data.length===256) {
         window.buffers=(window.buffers||0)+1;
-        if(this.buffer.getChannelData(0).some(v=>Math.abs(v)>0.01))pcm++;
+        if(data.some(v=>Math.abs(v)>0.01))pcm++;
       }
-      return start.apply(this,args);
+      return post.call(this,data,...args);
     };
     """)
     page.goto(base.rstrip('/') + '/tools/caupa-demo/')
@@ -397,8 +405,14 @@ def acoustic_scan(browser, base):
     expect(state).to_have_text('Listening')
     page.wait_for_function('window.buffers>4')
     assert page.evaluate('pcm===0 && ports[0].some(([op,flags])=>op===64&&flags===0)')
+    expect(page.locator('#cp-frequency')).to_have_text('40 kHz PCM')
     page.evaluate('window.silent=false')
     page.wait_for_function('pcm>3')
+    page.wait_for_function('''() => {
+      const samples=new Float32Array(monitorOutput.fftSize);
+      monitorOutput.getFloatTimeDomainData(samples);
+      return samples.some(value=>Math.abs(value)>0.02);
+    }''')
     assert page.evaluate('!ports[0].some(([op])=>[32,33,40,41,42,66].includes(op))')
     volume.press('Home')
     expect(volume).to_have_value('0')

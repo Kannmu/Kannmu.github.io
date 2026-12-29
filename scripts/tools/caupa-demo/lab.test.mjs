@@ -21,11 +21,11 @@ import {
   sense,
 } from '../../../public/tools/caupa-demo/protocol.mjs';
 
-test('passive filtered baseband uses the additive CIC2 flag and keeps legacy sense bits stable', () => {
+test('fixed-rate PCM uses a dedicated flag and keeps legacy sense bits stable', () => {
   assert.equal(sense({ start: 0, step: 1, width: 1, count: 64, continuous: true, baseband: true })[6], 3);
-  assert.equal(sense({ start: 0, step: 1, width: 1, count: 64, continuous: true, baseband: true, enhanced: true })[6], 11);
-  const capture = new Capture({ start: 0, step: 1, width: 1, count: 64, continuous: true, baseband: true, enhanced: true });
-  capture.append({ first: 0, origin: 10, data: new Uint8Array(32), flags: 11, count: 4, width: 1, overflow: false });
+  assert.equal(sense({ start: 0, step: 1, width: 1, count: 64, continuous: true, baseband: true, pcm: true })[6], 19);
+  const capture = new Capture({ start: 0, step: 1, width: 1, count: 64, continuous: true, baseband: true, pcm: true });
+  capture.append({ first: 0, origin: 10, data: new Uint8Array(32), flags: 19, count: 4, width: 1, overflow: false });
   assert.equal(capture.rows.length, 4);
   assert.ok(capture.rows.every((row) => row.length === 4));
 });

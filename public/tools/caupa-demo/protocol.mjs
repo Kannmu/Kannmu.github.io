@@ -63,11 +63,13 @@ export function join(...parts) {
 export const position = (p) => join(...p.map((mm) => word(Math.round(mm * 1000), 4, true)));
 export const source = (s) => join(position(s.p), bytes(s.amp, s.phase, 0, 0));
 export const node = (n) => join(position(n.p), bytes(n.amp, ...n.rgb));
+export const MICROPHONE_PCM_RATE = 40000;
+export const MICROPHONE_PCM_FLAGS = 0x13;
 export const sense = (s) =>
   join(
     u16(s.start),
     u16(integer(s.step, s.width, 65535)),
-    bytes(integer(s.width, 1, 64), integer(s.count, 1, 64), +s.continuous + 2 * s.baseband + 8 * !!s.enhanced, 0),
+    bytes(integer(s.width, 1, 64), integer(s.count, 1, 64), +s.continuous + 2 * s.baseband + 16 * !!s.pcm, 0),
   );
 export const rate = (s) =>
   join(u32(integer(Math.round(s.rate * 65536), 0, 16 * 65536)), u32(integer(s.ease, 0, 60000)));

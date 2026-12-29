@@ -39,10 +39,10 @@
 
 ## 被动阵列拾音
 
-「Acoustic zoom」读取四路硬件同步麦克风的连续基带样本，主机按板载几何做可转向延时求和，并通过 Web Audio 输出。开始前须空闲且 PA9 不在锁相模式。采集设置 `MIC_START` continuous + baseband，不发送 `GUARD`、`DIRECT`、`SEQ_PLAY` 或任何发射命令。停止、Esc、页面隐藏、断连和异常会停掉采集并关闭本地播放。音频只在本机处理。
+「听觉增强（Acoustic Zoom）」读取四路硬件同步 PCM，按板载几何对齐目标方向，抑制旁向声、扩散混响和底噪，通过 Web Audio 实时送入耳机。开始前须空闲且 PA9 不在锁相模式。采集设置 `MIC_START` continuous + baseband + PDM_AUDIO（0x13），不发送 `GUARD`、`DIRECT`、`SEQ_PLAY` 或任何发射命令。停止、Esc、页面隐藏、断连和异常会停掉采集并关闭本地播放。音频只在本机处理。
 
-- `public/tools/shared/acoustic-beamformer.mjs` 是通用四通道延时求和模块，输入同步帧及方向角，输出单声道样本。`audio-output.mjs` 提供低排队延迟的 PCM 播放。CAUPA 调用方只连接 Web Serial、映射麦克风帧和方向控件。
-- 四路 PDM 基带在 FPGA 抽取。现有 `BASEBAND` 处理保持兼容，旧 I/Q 与门控采集格式不变。被动拾音使用专用高阶低通抽取选项，避免 PDM 带外噪声混叠进音频带。
+- `public/tools/shared/acoustic-beamformer.mjs` 输入同步帧和方向角，使用 512 点半重叠窗、频域延时求和、自适应旁向抵消与相干性后滤波，再做输入增益和软限幅。`audio-output.mjs` 通过 AudioWorklet 有界队列播放 PCM，并适配采样时钟漂移。CAUPA 调用方只连接 Web Serial、映射麦克风帧和方向控件。
+- 固件通过通用四路 PCM 选项把 4 MHz PDM 经三级 CIC 以 100:1 固定比率抽取至 40 kHz。原有 I/Q、门控、密度及 CIC2 流继续跟随设备载波。将阵列麦克风面朝向目标，戴耳机调整「拾音增益」和「耳机音量」。
 - 真实距离、方向性、声学增益、语音可懂度、延迟及噪声抑制必须由台架测量。页面结果和模拟串口不能证明这些物理性能，暂不对 3–10 m 或信噪比提升作保证。
 
 ## 台架验收边界

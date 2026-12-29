@@ -32,14 +32,14 @@ import {
   byte,
   illumination,
 } from './field.mjs';
-import { OP, bytes, guard, medium, node, direct, encodeTrims } from './protocol.mjs';
+import { OP, bytes, guard, medium, node, direct, encodeTrims, MICROPHONE_PCM_RATE } from './protocol.mjs';
 import { Session, connect, poll, configure, synchronize, readTrims } from './session.mjs';
 import { controls, access, scene, preset } from './controls.mjs';
 import { sample, trackCenter, buildPath, readPath, apertureAt, options, dynamicRoute, TrapMotion } from './path.mjs';
 import { workspace } from './workspace.mjs';
 import { scope, waterfall } from './view.mjs';
 import { analyze, simulatedCapture, AudioSource } from './signal.mjs';
-import { createDelayAndSum } from '../shared/acoustic-beamformer.mjs';
+import { createAcousticZoom } from '../shared/acoustic-beamformer.mjs';
 import { AudioOutput } from '../shared/audio-output.mjs';
 import { depthPlan } from './depth.mjs';
 
@@ -435,6 +435,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     const oldEngine = s.engine;
     if (sensing() && k !== 's.mode') {
       if (k === 's.volume') player?.volume(value);
+      else if (k === 's.listenGain') acoustic?.setGain(value);
       else if (s.mode === 'acoustic' && acoustic && ['s.aimX', 's.aimY'].includes(k))
         acoustic.setDirection(s.aimX, s.aimY);
       else if (!task) acoustic = null;
@@ -699,11 +700,11 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     let started = false;
     try {
       const listening = s.mode === 'acoustic';
+      let audioReady;
       if (listening) {
-        acoustic = null;
         player = new AudioOutput(s.volume);
-        await player.context.resume();
-        if (token !== scanId || document.hidden) return;
+        audioReady = player.start(MICROPHONE_PCM_RATE);
+        void audioReady.catch(() => {});
       }
       if (!b.link) await action('connect');
       if (token !== scanId || b !== current() || document.hidden) return;
@@ -715,9 +716,19 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       if (state.mode || b.job || state.state === 7) throw Error('UMH-84 BUSY');
       if (listening) {
         if (state.sense || b.sync?.mode) throw Error('MIC / PA9');
+        await audioReady;
+        if (token !== scanId || document.hidden) return;
         started = true;
-        acoustic = createDelayAndSum({ sampleRate: b.profile.carrier, speed: b.speed, azimuth: s.aimX, elevation: s.aimY });
-        await session.listenPassive(b, acoustic, (pcm, rate) => player?.play(pcm, rate));
+        acoustic = createAcousticZoom({ positions: microphones, sampleRate: MICROPHONE_PCM_RATE, speed: b.speed,
+          azimuth: s.aimX, elevation: s.aimY, gainDb: s.listenGain });
+        try {
+          await session.listenPassive(b, acoustic, (pcm) => player?.play(pcm));
+        } catch (e) {
+          if (e.code === 1 || e.code === 6)
+            throw Error(t('Update the UMH-84 MCU and FPGA firmware to enable PCM capture.',
+              '请更新 UMH-84 的 MCU 和 FPGA 固件以启用 PCM 采集。'));
+          throw e;
+        }
         return;
       }
       depth = depthPlan(b);
@@ -747,7 +758,8 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     const b = current();
     set('listen-state', !task ? t('Ready', '就绪') : acoustic?.live
       ? t('Listening', '监听中') : t('Starting…', '启动中…'));
-    set('frequency', b.link ? `${b.profile.carrier} Hz` : 'USB —');
+    set('frequency', b.link ? '40 kHz PCM' : 'USB —');
+    set('listen-level', acoustic?.live ? acoustic.levelsDb.map((level) => Math.round(level)).join(' / ') + ' dBFS' : '—');
     set('tx-level', t('Passive · TX off', '被动拾音 · 发射关闭'));
     set('rx', `${s.aimX}° / ${s.aimY}°`);
   }

@@ -83,8 +83,8 @@ screen-recorder:
     depending on browser support. The video stays on this device.
   zh-CN: 启用 JavaScript 后，在浏览器弹窗里选择屏幕、应用窗口或标签页。可录入麦克风和共享声音，录完回放并下载浏览器支持的 MP4 或 WebM。视频保留在本机。
 caupa-demo:
-  en: Explore fields from 84 emitters, compile paths, and control UMH-84 v8 boards locally over Web Serial. Acoustic zoom passively steers four synchronized onboard microphones to a direction and plays the result locally with ultrasound output off. Three-dimensional detection and calibration can emit ultrasound. Export microphone samples and calibration locally.
-  zh-CN: 查看 84 阵元声场、编译轨迹，并通过 Web Serial 在本机控制 UMH-84 v8。「定向拾音」用四路同步板载麦克风进行被动方向拾音，超声发射保持关闭，声音仅在本机播放。三维探测和校准会发射超声。可在本机导出麦克风采样和校准表。
+  en: Explore fields from 84 emitters, compile paths, and control UMH-84 v8 boards locally over Web Serial. Acoustic Zoom takes four synchronized onboard microphone channels at 40 kHz, enhances the selected direction and plays it locally with ultrasound output off. Three-dimensional detection and calibration can emit ultrasound. Export microphone samples and calibration locally.
+  zh-CN: 查看 84 阵元声场、编译轨迹，并通过 Web Serial 在本机控制 UMH-84 v8。「听觉增强」用四路同步板载麦克风以 40 kHz 采样，增强所选方向的声音并在本机播放。超声发射保持关闭。三维探测和校准会发射超声。可在本机导出麦克风采样和校准表。
 infinite-radio:
   en: Press Play to load the Continuo model. It generates notes locally from a random or typed seed using WebAssembly SIMD. Web Audio plays the instrument samples. Watch the stage or follow up to four seconds of upcoming notes in seven lanes. Longer bars mean longer notes. Orange marks notes as they sound.
   zh-CN: 按「播放」加载 Continuo 模型。浏览器用 WebAssembly SIMD 在本机根据随机或手动输入的种子生成音符，再用 Web Audio 播放乐器采样。可近看乐器，或切换到七轨瀑布，最多预看四秒。音条越长，音符越久，发声时变橙。

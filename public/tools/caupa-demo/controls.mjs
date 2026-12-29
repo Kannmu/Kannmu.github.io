@@ -7,7 +7,7 @@ export const modes = {
   volume: 'Volumetric POV|双板体显示',
   force: 'Radiation force|声辐射压',
   sonar: 'Four-mic sonar|四麦声呐',
-  acoustic: 'Acoustic zoom|定向拾音',
+  acoustic: 'Acoustic Zoom|听觉增强',
   depth: '3D detection|3D 探测',
   raw: 'Wavefront lab|波前合成',
   cal: 'Calibration|校准与诊断',
@@ -729,7 +729,7 @@ export function controls(ctx) {
   const panels = () => s.mode === 'acoustic'
     ? `<fieldset id="cp-listen-settings">${row(n('aimX', 'Azimuth / °|方位角 / °', -60, 60, 0.1),
         n('aimY', 'Elevation / °|俯仰角 / °', -60, 60, 0.1))}</fieldset>` +
-      `<p>${label('Passive four-microphone capture. Headphones recommended. Select a direction to steer the listening beam.|四麦克风被动拾音。建议佩戴耳机。调整方向即可转动拾音波束。')}</p>`
+      `<p>${label('Point the microphone side toward the source, then adjust azimuth and elevation.|将麦克风一面朝向声源，再调节方位角和俯仰角。')}</p>`
     : s.mode === 'depth' ? depth() : dynamic ? tweezers() :
     sceneControls() +
     (s.mode === 'cal' ? cal() : '') +

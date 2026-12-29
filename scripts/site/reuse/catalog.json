@@ -3,9 +3,9 @@
     "tests": [
       "scripts/site/reuse/acoustic-beamformer.test.mjs"
     ],
-    "summary": "Four-channel passive delay-and-sum beamforming with live steering and DC rejection.",
+    "summary": "Passive microphone array beamforming with live steering, adaptive interference suppression and output limiting.",
     "id": "acoustic-beamformer",
-    "usage": "Create a beam with the calibrated microphone coordinates and sample rate, call process([ch0, ch1, ch2, ch3]) for each synchronized frame, and call setDirection(azimuth, elevation) when steering changes.",
+    "usage": "Create createAcousticZoom with microphone coordinates and sample rate. Feed synchronized PCM frames to process(frame), which returns mono blocks as they become available. Set direction in degrees and input gain in dB. createDelayAndSum provides a single-sample beam.",
     "kind": "algorithm",
     "examples": [
       "public/tools/caupa-demo/app.mjs"
@@ -171,7 +171,7 @@
     "source": [
       "public/tools/shared/audio-output.mjs"
     ],
-    "usage": "Create AudioOutput during a user gesture, call play(samples, sampleRate), update volume in percent, and close it when the stream ends."
+    "usage": "Create AudioOutput and start(rate) during a user gesture. Call play(samples) with owned Float32Array PCM blocks, set volume in percent, and close it when capture ends."
   },
   {
     "id": "catalog-art",
