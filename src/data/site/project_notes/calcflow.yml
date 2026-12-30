@@ -1,0 +1,14 @@
+en: |-
+  ## Give changing inputs a name
+
+  Try **Split a bill** and change the head count. The total and the share both update because the formulas refer to that named value. In your own sheet, use names for inputs you plan to change, then refer to them wherever they’re needed.
+
+  ### Does CalcFlow know what the numbers stand for?
+
+  It evaluates the expressions, not their units. Convert quantities before adding them, and use parentheses to show which part of an expression you want evaluated together.
+zh-CN: |-
+  ## 同一个数字要填好几处时
+
+  总价和每人应付都用到人数。把人数命名后，改一次就够了：引用它的算式会重新计算。可以打开「分摊账单」，看看哪一条算式用了哪一个名字。
+
+  **元和分能直接混着加吗？** CalcFlow 不认单位，得先换成同一种再算。写算式时可以用括号指定哪一部分先算。

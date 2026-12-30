@@ -1,0 +1,14 @@
+en: |-
+  ## Put two prices on the same footing
+
+  Choose a **Plan**, platform and **Billing period**. For the ranking, the tool checks the age of the quote and whether it has a recent rate from Frankfurter. It leaves store listings with no known billing period in their quoted currency and leaves USD reference prices without a market out of the country rankings.
+
+  ### Is that what I’ll pay?
+
+  Open the source from the row to check the price for your account. Taxes and promotions at checkout can differ from the public quote. A quote can also stay visible after its verification becomes too old to rank.
+zh-CN: |-
+  ## 先定账期，再看地区
+
+  **会按表上的价格扣款吗？** 到行内来源核对。税费、账号资格或优惠会改变结账金额，表里换算的只是公开报价。
+
+  选好「档位」、平台和「账期」再横比。上榜要有近期核验和 Frankfurter 的近期汇率；旧价还能留在页面上，只是不排。商店未标账期的报价保留原币，不做换算。美元参考价不归到任何地区。

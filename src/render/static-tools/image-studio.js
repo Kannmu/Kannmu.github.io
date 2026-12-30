@@ -1,5 +1,7 @@
-export default function renderStaticToolsImageStudioHtml({} = {}) {
+import { projectNotes } from '../../lib/project-notes.js';
+export default function renderStaticToolsImageStudioHtml({ page, site } = {}) {
   return `<section class="tool-editorial" id="tool-notes" tabindex="-1">
+  ${projectNotes({ page, site })}
   <div data-tool-lang="en" lang="en">
     <nav aria-label="Image Studio links"><a href="#app">Back to Image Studio</a><a href="/tools/">All tools</a><a href="/privacy/">Privacy</a></nav>
   </div>

@@ -1,0 +1,14 @@
+en: |-
+  ## Follow the base model before choosing weights
+
+  Type a repository name into **Search table**. Each row follows one direct base link declared in the Hugging Face model card or Hub tags. Compare **Derived license ID** and **Base license ID**; a difference in the ID or custom license name counts as a change. Open the sources below for pinned revisions and any listed license files or card links.
+
+  ### Can I redistribute an ungated download?
+
+  An ungated repository only tells you about download access. Matching labels don’t establish that the terms are identical, either. Check the license text for the files you want to distribute.
+zh-CN: |-
+  ## 能下载的权重，能直接再发布吗？
+
+  看「衍生仓访问」可以知道是否免门控，能不能再发则要读许可。就算两边标识相同，条款也可能不同。「方法与出处」里有锁定到提交的链接，可沿链接查模型卡和列出的许可文本。
+
+  在「搜索表格」里找 Hugging Face 仓库。每行只看模型卡或 Hub 标签声明的一层基座关系。衍生许可标识和基座许可标识有差别，或者自定义名称不同，图表就记为声明变更。

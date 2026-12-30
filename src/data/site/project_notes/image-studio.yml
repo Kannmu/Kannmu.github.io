@@ -1,0 +1,16 @@
+en: |-
+  ## Decide what should stay in the picture
+
+  With no existing photo, describe the scene and choose **Generate image**. To work on a photo, add it under **Reference images** and choose **Edit image**. Name the parts you want to keep in your prompt, then compare them with the original afterwards. The model may redraw even those parts.
+
+  ### Where does the request go?
+
+  Pick a service and use its API key. That service processes the request, including the reference images you submit. Check its model options, charges and upload policy before sending a private photo.
+zh-CN: |-
+  ## 改图前，先看参考图会发到哪里
+
+  你选哪家图像服务，就填哪家的 API 密钥。提交时参考图会随请求发给它。私人照片发出前，看看对方有哪些模型、怎么收费、怎样处理上传的图片。
+
+  只想从一句话生成画面，就点「生成图片」。手里有原片的话，把它放进「参考图」，写清要改什么，点「编辑图片」。
+
+  **能保证其他地方不动吗？** 提示词里可以写明哪些地方要保留，但模型仍可能重画那里。结果出来后和原片对照着看。

@@ -1,3 +1,4 @@
+import { projectNotes } from '../lib/project-notes.js';
 import renderToolGuideHtml from './tool-guide.js';
 import { entriesOf, escapeHtml, fallback, formatDate, sizeOf } from '../lib/format.js';
 export default function renderAiPolicyDiffHtml({ page, site } = {}) {
@@ -251,6 +252,7 @@ export default function renderAiPolicyDiffHtml({ page, site } = {}) {
   output += `
   </section>
 
+  ${projectNotes({ page, site })}
   <section class="pd-section pd-sources" id="sources" aria-labelledby="pd-sources-heading">
     <div class="pd-section-head">
       <h2 id="pd-sources-heading">${ui?.documents ?? ''}</h2>

@@ -1,3 +1,4 @@
+import { projectNotes } from '../lib/project-notes.js';
 import renderToolGuideHtml from './tool-guide.js';
 import { entriesOf, escapeHtml, fallback, sizeOf } from '../lib/format.js';
 export default function renderAiOssHtml({ page, site } = {}) {
@@ -174,11 +175,13 @@ export default function renderAiOssHtml({ page, site } = {}) {
 
   <section class="oss-method" id="method" aria-labelledby="oss-method-heading">
     <h2 id="oss-method-heading">${c?.sources ?? ''}</h2>
-    <div class="oss-method-grid">
-      <article><h3>${c?.score_title ?? ''}</h3><p>${c?.score_text ?? ''}</p><p>${c?.signals_text ?? ''}</p></article>
-      <article><h3>${c?.discovery_title ?? ''}</h3><p>${c?.discovery_text ?? ''}</p><p><a href="https://github.com/trending?since=weekly">GitHub Trending</a> · <a href="https://pypistats.org/api/">PyPI Stats</a> · <a href="https://github.com/npm/registry/blob/master/docs/download-counts.md">npm</a></p></article>
-      <article><h3>${c?.issue_title ?? ''}</h3><p>${c?.issue_text ?? ''}</p><p><a href="https://docs.github.com/en/rest/search/search">GitHub REST API</a></p></article>
-    </div>
+    ${projectNotes({ page, site })}
+    <ul>
+      <li><a href="https://github.com/trending?since=weekly">GitHub Trending</a></li>
+      <li><a href="https://pypistats.org/api/">PyPI Stats</a></li>
+      <li><a href="https://github.com/npm/registry/blob/master/docs/download-counts.md">npm</a></li>
+      <li><a href="https://docs.github.com/en/rest/search/search">GitHub REST API</a></li>
+    </ul>
   </section>
   <script type="application/json" data-copy>${JSON.stringify(c ?? null) ?? ''}</script>
   <script type="application/ld+json">{

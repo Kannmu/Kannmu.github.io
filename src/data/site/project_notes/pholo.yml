@@ -1,0 +1,14 @@
+en: |-
+  ## Keep the edges of every photo
+
+  Choose **Add photos** and pick a layout. In **Adjust**, set the frame or canvas size that suits where the image will go. PhoLo scales each photo without stretching or cutting it. Mixing tall and wide photos can leave gaps, especially in a tight frame.
+
+  ### What will I get when I download?
+
+  One composition. Choose its pixel size under **Export**, not by changing the frame. On a phone you can also open the share menu to save it. Keep the originals if you need the photos separately at their original dimensions.
+zh-CN: |-
+  ## 排完要留的是拼图，还是原片？
+
+  「导出」会把照片保存到一张合成图里。这里选分辨率，手机也可以从共享菜单保存。它不会按原尺寸逐张导出；想留单张原图，导入前的文件别删。
+
+  用「添加图片」放入照片，选好排版后到「调整」改画幅或画布。工具会等比缩放，把照片完整放进去。横竖图混在一起，画幅不合适时可以留点空，或者换种排法。

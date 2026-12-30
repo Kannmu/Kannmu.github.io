@@ -1,0 +1,14 @@
+en: |-
+  ## Save the plant for the next job
+
+  In **Create**, choose a starting shape and move a slider to see how the plant grows from its parameters. **Save template** keeps the editable design. The **Plant seed** panel is where you copy or paste a seed.
+
+  ### Can I take the tree to another editor?
+
+  Use **Export GLB** to take the model geometry. The lighting and wind you see belong to the scene. The model is generated, not captured from a real specimen.
+zh-CN: |-
+  ## 要接着改，就保存模板
+
+  在「造物」选一种形态原型，拖一条滑块，转到侧面看看轮廓。树形按参数生成；切光或风会改变场景里看到的样子。这里不是在给真植物做扫描。
+
+  **能把这株树拿到别的软件里吗？** 用「导出 GLB」带走模型几何。要复制或粘贴种子，打开「植物种子」面板。想回工作台继续调形态，点「保存模板」。

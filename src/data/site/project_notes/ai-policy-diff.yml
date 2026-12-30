@@ -1,0 +1,14 @@
+en: |-
+  ## Check what changed in the source
+
+  Use **Search changes** or pick a provider, then open **Original text diff** on an item. A plus marks an added line; a minus marks a removed line. The diff compares captured versions of selected public texts after normalization, so the timeline is not a log of everything a provider changed.
+
+  ### What does the date on an item mean?
+
+  An observed date is when the tracker captured the change in UTC. A historical entry can use the publisher’s version date. Open the official source to check which wording and effective date apply now.
+zh-CN: |-
+  ## 时间线上的日期是什么日期？
+
+  监测日期是本站在 UTC 看到改动的时间。历史条目也可能沿用发布方给的版本日期。要查现在适用哪条、什么时候生效，回到官方来源核对。
+
+  用「搜索变更」找关键词，或选服务商。点开「原文对比」，加号是新增行，减号是删除行。这里比较的是选定公开文本整理格式后的版本，不会记录服务商的所有变动。

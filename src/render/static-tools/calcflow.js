@@ -1,3 +1,4 @@
+import { projectNotes } from '../../lib/project-notes.js';
 import renderToolGuideHtml from '../tool-guide.js';
 export default function renderStaticToolsCalcflowHtml({ page, site } = {}) {
   return `<section class="tool-editorial tool-editorial--calcflow kt-shell">
@@ -11,6 +12,7 @@ export default function renderStaticToolsCalcflowHtml({ page, site } = {}) {
       anchor: 'tool-notes',
     },
   )}
+  ${projectNotes({ page, site })}
   ${
     page.lang === 'zh-CN'
       ? `

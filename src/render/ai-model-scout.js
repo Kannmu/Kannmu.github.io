@@ -1,3 +1,4 @@
+import { projectNotes } from '../lib/project-notes.js';
 import renderDialogCloseHtml from './dialog-close.js';
 import renderToolGuideHtml from './tool-guide.js';
 import { entriesOf, escapeHtml, sizeOf } from '../lib/format.js';
@@ -161,21 +162,18 @@ export default function renderAiModelScoutHtml({ page, site } = {}) {
 
   <section id="sources" class="ab-sources" aria-labelledby="ab-sources-heading">
     <h2 id="ab-sources-heading">${c?.sources_heading ?? ''}</h2>
+    ${projectNotes({ page, site })}
     <div class="ab-method">
       <article>
         <h3>${c?.view_writing ?? ''}</h3>
-        <p>${c?.writing_note ?? ''}</p>
         <a href="${writing_url ?? ''}">Arena ${c?.source_writing ?? ''}</a> <time datetime="${b?.dates?.writing ?? ''}">${b?.dates?.writing ?? ''}</time>
       </article>
       <article>
         <h3>${c?.view_coding ?? ''}</h3>
-        <p>${c?.coding_note ?? ''}</p>
         <ul><li><a href="${coding_url ?? ''}">Arena ${c?.source_coding ?? ''}</a> <time datetime="${b?.dates?.coding ?? ''}">${b?.dates?.coding ?? ''}</time></li><li><a href="${webdev_url ?? ''}">Arena ${c?.source_webdev ?? ''}</a> <time datetime="${b?.dates?.webdev ?? ''}">${b?.dates?.webdev ?? ''}</time></li></ul>
       </article>
       <article>
         <h3>${c?.view_value ?? ''}</h3>
-        <p>${c?.value_note ?? ''}</p>
-        <p>${c?.prices_note ?? ''}</p>
         <a href="${pricing_url ?? ''}">${c?.source_price ?? ''}</a> <time datetime="${b?.dates?.pricing ?? ''}" title="${c?.price_read ?? ''}">${b?.dates?.pricing ?? ''}</time> · <a href="${String(base ?? '') + 'models-dev-license.txt'}">MIT</a>
       </article>
     </div>

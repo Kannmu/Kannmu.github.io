@@ -1,5 +1,6 @@
 import renderLifeDataDatasetHtml from './life-data/dataset.js';
 import renderLifeDataRelatedHtml from './life-data/related.js';
+import { projectNotes } from '../lib/project-notes.js';
 import renderLifeDataSourcesHtml from './life-data/sources.js';
 import renderToolGuideHtml from './tool-guide.js';
 import { entriesOf, escapeHtml, fallback } from '../lib/format.js';
@@ -209,12 +210,9 @@ export default function renderChinaPhotoLightHtml({ page, site } = {}) {
     </div>
   </section>
 
-  <section class="photo-section photo-method" aria-labelledby="photo-method-heading">
-    <h2 id="photo-method-heading">${text?.method ?? ''}</h2>
-    <p>${text?.horizon ?? ''}</p>
-    <p>${text?.thresholds ?? ''}</p>
-    <p>${text?.direction ?? ''}</p>
-  </section>
+  <div class="photo-section photo-method">
+    ${projectNotes({ page, site })}
+  </div>
 
   ${renderLifeDataSourcesHtml(
     {

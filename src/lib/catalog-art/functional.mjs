@@ -26,6 +26,18 @@ export const functional = {
     p('M70 52v-5a10 10 0 0 1 20 0v5', ink) + r(70,48,4,8,2,fill) + solid(r(86,48,4,8,2)),
   'solar-arc': faint(p('M32 64Q80 -18 128 64M80 23v41M48 43v21')) + p('M28 64h104M44 72h72') +
     p('M32 64Q39 52 48 43M113 43Q121 52 128 64',ink) + dot(48,43,6),
+  // Diagrams for companion articles, distinct from tool previews.
+  'bill-dependencies': r(23,37,32,22,4,fill) + p('M55 48h20m0 0V31h21m-21 17v17h21') + r(96,20,40,22,4) + r(96,54,40,22,4),
+  'whole-photo-pair': faint(r(23,19,114,58,4)) + r(31,37,57,32,3) + r(97,25,29,46,3,ink) + faint(p('m34 63 18-13 10 6 9-9 13 16')),
+  'reference-edit': r(25,25,45,46,5) + faint(p('m29 60 14-10 9 5 7-8 8 13')) + p('M71 48h21') + r(92,25,45,46,5) + p('m111 36 9 7-9 7-9-7z',fill),
+  'billing-periods': r(25,27,46,42,4) + r(89,27,46,42,4) + p('M26 37h44m20 0h44') + p('M38 49h21m-21 9h15',ink) + faint(p('M99 48h27m-27 8h27')),
+  'task-token-budget': r(32,31,52,31,4) + p('M84 47h14') + r(98,34,29,25,4,fill) + faint(p('M40 41h33m-33 10h27')),
+  'star-download-ratio': p('m49 22 6 13 15 2-11 10 3 15-13-8-13 8 3-15-11-10 15-2z',ink) + p('M109 27v26m-12-12 12 12 12-12m-26 21h28') + faint(p('M80 24v47')),
+  'diff-lines': r(25,23,110,50,5) + faint(p('M35 37h73m-73 24h88')) + p('M47 49h55m-67 0h7m-3-3v6',ink),
+  'license-edges': solid(r(22,23,40,50,5),.15) + r(98,23,40,50,5) +
+    p('M62 48h36m-8-7 8 7-8 7') + faint(p('M30 39h24m-24 8h24m-24 8h17M106 39h24m-24 16h17')) + p('M106 47h24',ink),
+  'sun-crossings': faint(p('M22 42h116M22 57h116M22 70h116')) +
+    p('M34 18Q73 29 124 83') + p('M84 57q7 6 14 13',ink) + c(84,57,3) + dot(98,70,3),
   glow: `<g stroke="none" fill="#292e30">${r(26,16,108,64,7)}</g>` +
     `<g class="${ink}">${[15,9,5,2].map(w => `<g opacity="${w === 2 ? 1 : .24}" stroke-width="${w}">${r(49,33,62,30,9)}</g>`).join('')}</g>` +
     `<g stroke="#fff2cd" stroke-width="1.4">${r(49,33,62,30,9)}</g>`,

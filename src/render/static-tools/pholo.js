@@ -1,3 +1,4 @@
+import { projectNotes } from '../../lib/project-notes.js';
 import renderToolGuideHtml from '../tool-guide.js';
 import renderUiIconHtml from '../ui-icon.js';
 export default function renderStaticToolsPholoHtml({ page, site } = {}) {
@@ -12,6 +13,7 @@ export default function renderStaticToolsPholoHtml({ page, site } = {}) {
       anchor: 'tool-notes',
     },
   )}
+  ${projectNotes({ page, site })}
   <div data-tool-lang="en" lang="en">
     <details class="tool-guide">
       <summary>${renderUiIconHtml(

@@ -1,0 +1,34 @@
+en: |-
+  ## Planning a morning or evening shoot
+
+  Choose a **City** and a **Shoot date** to see sunrise, sunset, and the golden and blue hour windows. Sunrise and sunset each come with a bearing. The morning results are below the timeline. For the Sun’s altitude and bearing at any other minute, move the **Sun position by time** slider. Select **Copy link** to send someone the same city and date.
+
+  The planner uses Beijing time (UTC+08:00) for both the clock and the calendar. **Today** means today in Beijing, wherever you open the page. The form accepts any day from January 1, 1992 through December 31, 2099. The city table only shows examples for the first of each month.
+
+  ## How to read the numbers
+
+  The planner calculates the geometric altitude of the Sun’s center at a fixed point in each city. It uses −4° to +6° for golden hour and −6° to −4° for blue hour. How long the Sun takes to cross either range depends on the city and the date. Bearings run clockwise from true north: 90° is due east and 270° is due west.
+
+  ## Can I check my exact camera position?
+
+  You can pick one of the 23 cities, but you can’t enter coordinates for a specific spot. A ridge or building can cut off direct sunlight before the listed sunset.
+zh-CN: |-
+  ## 拍摄时间怎么查
+
+  想拍傍晚的暖光，光知道几点日落还不够。选「城市」和「拍摄日期」，页面会列出日出、日落的时间和方向，以及早晚各自的黄金时段和蓝调时段。清晨的结果在时间轴下方。
+
+  日落的方向只对应那一刻。想知道别的时间太阳照过来的方向，拖动「不同时刻的太阳位置」滑块。滑块也会显示那一分钟的太阳高度。约人一起拍，可以点「复制链接」，发过去就是你选好的城市和日期。
+
+  ## 这两个时段按什么算
+
+  工具用城市定点计算太阳中心的几何高度。黄金时段是 −4° 到 +6°，蓝调时段是 −6° 到 −4°。方位从真北起顺时针读，90° 是正东，270° 是正西。
+
+  ## 常见问题
+
+  **黄金时段有多长？** 看太阳走完这段高度要多久。同一座城市换个日期，时长也可能不同，不一定是一个小时。
+
+  **在国外打开，页面上的「今天」是哪天？** 按北京的日历算。页面时刻也用北京时间（UTC+08:00）。
+
+  **能查自己的机位吗？** 工具只支持列表里的 23 个城市，不能输入机位坐标。碰上山脊或楼房遮挡，直射光可能比表上的日落时间更早消失。
+
+  **日期只能选月初吗？** 表单里从 1992 年 1 月 1 日到 2099 年 12 月 31 日每天都能选，含首尾两天。城市表里的月初日期是示例。

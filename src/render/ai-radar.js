@@ -1,3 +1,4 @@
+import { projectNotes } from '../lib/project-notes.js';
 import dataset from './dataset-jsonld.js';
 import panelKey from './panel-key.js';
 import renderResearchAiReviewVisibilityReadingHtml from './research/ai-review-visibility-reading.js';
@@ -129,6 +130,7 @@ export default function renderAiRadarHtml({ page, site } = {}) {
     radar_no_value = 'No data';
     radar_period = 'Reporting period';
   }
+  const notes = projectNotes({ page, site });
   const radar_accent = String(radar_config?.accent ?? '').toLowerCase();
   radar_row_count = sizeOf(radar_snapshot?.rows);
   radar_title = fallback(page.radar_title, radar_copy?.title);
@@ -289,9 +291,9 @@ export default function renderAiRadarHtml({ page, site } = {}) {
     <p class="ai-radar__quiet" role="status" data-radar-empty${radar_row_count > 0 ? ` hidden` : ''}>${escapeHtml(radar_no_rows)}</p>
   </section>
 
-  <details class="ai-radar__method" id="radar-method">
+  <details class="ai-radar__method" id="radar-method"${notes ? ' open' : ''}>
     ${panelKey({site},{icon:'book-open',label:escapeHtml(radar_method)})}
-    <p>${escapeHtml(radar_copy?.method)}</p>
+    ${notes || `<p>${escapeHtml(radar_copy?.method)}</p>`}
   ${
     page.worked_example
       ? `

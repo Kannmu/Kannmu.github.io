@@ -41,7 +41,7 @@ export default function renderStaticToolsShellsImageStudioHtml({ app_en, app_zh,
         heading: 'Kannmu Image Studio',
       },
     )}
-    ${renderStaticToolsImageStudioHtml({})}
+    ${renderStaticToolsImageStudioHtml({ page, site })}
   </body>
 </html>
 `;

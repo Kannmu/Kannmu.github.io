@@ -1,0 +1,14 @@
+en: |-
+  ## How much does a comparable model cost?
+
+  In **Coding value**, set the score gap you’ll accept from the coding leader, then enter your input and output lengths. The table puts the cheapest eligible model first. The default allows an eight point gap and estimates 100 tasks with 10,000 input and 2,000 output tokens each, using the matched uncached text rates from Models.dev. A missing rate means no estimate, not zero cost.
+
+  The **Coding** score averages rank percentiles from Arena’s text coding and web development boards. Each board needs at least 100 votes for the same configuration. **Writing** uses Arena’s creative writing rating instead, based on votes for responses such as stories or poems. Try your own tasks if the benchmark prompts don’t look like the work you have in mind.
+zh-CN: |-
+  ## 先想要比写作还是编程
+
+  「写作」用 Arena 的创意写作评分，故事、诗歌等回答由读者投票。「编程」把文字编程、网页开发两榜的排名百分位求平均，同一模型配置在两榜都至少要有 100 票。榜上的题目如果跟自己的任务差得远，拿几条真实输入试一试。
+
+  ### 没报价的模型免费吗？
+
+  缺的是匹配到该配置的 Models.dev 费率，费用不能按零算。「性价比」只比较距编程榜首不超过所设分差且有报价的配置。默认分差八分，每次输入一万、输出两千 token。工具按无缓存文字费率算一百次任务的花费，便宜的排在前面。

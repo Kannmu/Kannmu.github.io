@@ -30,5 +30,6 @@ if (page.layout && !Layout && !Content) throw new Error(`Unknown layout ${page.l
   {page.scenes ? <Story {page}><Content /></Story> : <>
     {page.original_post && !page.translation_key && <p>{page.note_summary && <strong>English summary · </strong>}<a href={page.original_post} hreflang="zh-CN" data-article-original="true">Read the full post in Chinese</a></p>}
     <Content />
+    {page.project_page && <p><a href={page.project_page} data-companion-project>{page.lang === 'zh-CN' ? '打开项目' : 'Open the project'}</a></p>}
   </>}
 </Document> : Layout ? <Layout {page} {site} /> : <Fragment set:html={bodyMarkup(page, site)} />}

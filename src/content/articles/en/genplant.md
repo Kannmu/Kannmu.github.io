@@ -1,29 +1,21 @@
 ---
-title: 'GenPlant: Grow a 3D plant from a number'
-description: Generate and explore reproducible 3D plants in the browser with a seed and Three.js.
+title: What a plant seed saves in GenPlant
+description: See what a plant seed, a saved template and a GLB file each preserve.
 lang: en
 translation_key: genplant-note
 original_post: /zh/2025/10/26/GenPlant/
 date: '2025-10-26'
 permalink: /en/genplant/
 ads: false
+project_page: /tools/genplant/
 ---
 
-GenPlant grows 3D plants in your browser. A seed is a number that sets the outcome: reuse the same seed to grow the same plant. The generator models plant growth, the controls adjust its shape, and Three.js renders the result live. Generation doesn't require a server.
+A tree you want to open in another 3D editor calls for a different file than a tree you want to keep growing in GenPlant. Try both with the **Cloud Crown** preset. Move **Posture** and rotate the view to see how the silhouette changes. Now switch the light: the same shape looks different without another turn of the slider.
 
-[Open GenPlant](/tools/genplant/) · [View the source](https://github.com/Kannmu/GenPlant)
+## When you want to edit the plant again
 
-<img src="/img/Tch/GenPlant/genplant-interface.webp" alt="The GenPlant browser interface" width="1600" height="1221" loading="lazy" decoding="async" />
+A seed is input to the generator, not a file full of vertices. The **Plant seed** panel lets you copy an encoded seed or paste one back in. The generator uses seed information and shape settings to build a model in the browser, and Three.js draws it. Use **Save template** to keep an editable design in the workspace.
 
-## Grow a plant
+A GLB, by contrast, carries 3D geometry to another application. Choose **Export GLB** for the Cloud Crown you just changed. The other viewer can use its own lighting, and the file does not turn its controls into GenPlant’s shape sliders. This is a stylized model, not a scan of a particular tree.
 
-1. Enter a number and choose **Generate Plant**, or choose **Random Plant**.
-2. Drag to rotate and scroll to zoom. Choose **Reset Camera** to reset the view.
-
-<img src="/img/Tch/GenPlant/random-plants.webp" alt="Nine randomly generated plants" width="1600" height="1600" loading="lazy" decoding="async" />
-
-## How it works
-
-The controls pass settings to the generator, which builds the plant’s structure, geometry, and materials. The renderer uses Three.js and WebGL to draw the model on a canvas. The source uses JavaScript modules and loads Three.js from `esm.sh`. To preview the source locally, serve it from a local HTTP server.
-
-<img src="/img/Tch/GenPlant/seed-results.webp" alt="Plants generated from seeds 2025, 1314, 42, and 999" width="1600" height="1600" loading="lazy" decoding="async" />
+[GenPlant source](https://github.com/Kannmu/GenPlant)

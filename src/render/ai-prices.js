@@ -1,3 +1,4 @@
+import { projectNotes } from '../lib/project-notes.js';
 import renderToolGuideHtml from './tool-guide.js';
 import { entriesOf, escapeHtml, fallback, sizeOf } from '../lib/format.js';
 export default function renderAiPricesHtml({ page, site } = {}) {
@@ -210,6 +211,7 @@ export default function renderAiPricesHtml({ page, site } = {}) {
     </div>
   </section>
 
+  ${projectNotes({ page, site })}
   <section class="ap-section ap-method" id="sources" aria-labelledby="ap-sources-heading">
     <h2 id="ap-sources-heading">${ui?.methodology ?? ''}</h2>
     <ul><li><a href="${fallback(data?.fx?.source, 'https://frankfurter.dev/') ?? ''}">Frankfurter</a></li><li><a href="${String(namespace ?? '') + 'data.json'}">${ui?.json ?? ''}</a></li></ul>

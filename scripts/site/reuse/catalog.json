@@ -1357,6 +1357,16 @@
     ]
   },
   {
+    "id": "project-notes",
+    "kind": "component",
+    "summary": "在项目工作区下方静态渲染双语说明，连接同语言的独立文章。",
+    "keywords": ["project notes", "companion article", "项目正文", "扩展阅读"],
+    "source": ["src/lib/project-notes.js"],
+    "usage": "将 en 和 zh-CN Markdown 放在 src/data/site/project_notes/<id>.yml。在已有说明的位置调用 projectNotes({ page, site })；文章 front matter 的 project_page 必须是该语言的项目路径。",
+    "examples": ["src/render/china-photo-light.js", "src/render/ai-radar.js"],
+    "tests": ["scripts/site/articles/project-notes.test.mjs"]
+  },
+  {
     "id": "qr-code",
     "kind": "algorithm",
     "summary": "本地生成 UTF-8 QR Code Model 2 矩阵并绘制到 Canvas。",

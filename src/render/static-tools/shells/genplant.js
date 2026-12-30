@@ -1,3 +1,4 @@
+import { projectNotes } from '../../../lib/project-notes.js';
 import renderStaticToolsAppHeadHtml from '../app-head.js';
 import renderToolGuideAssetsHtml from '../../tool-guide-assets.js';
 import renderToolGuideHtml from '../../tool-guide.js';
@@ -22,6 +23,14 @@ export default function renderStaticToolsShellsGenplantHtml({ app_en, app_zh, pa
   <link rel="stylesheet" crossorigin href="${String(app_en ?? '') + 'assets/index-BIQ45oqp.css'}">
   <link rel="stylesheet" href="${String(app_en ?? '') + 'readability.css'}">
   ${renderToolGuideAssetsHtml({})}
+  <link rel="stylesheet" href="/tools/shared/editorial.css">
+  <style>
+    html { overflow: auto; }
+    body[data-mood] { height: auto; overflow: visible; }
+    body[data-mood] > #stage { flex: none; block-size: 100dvh; }
+    #stage > #three-canvas { position: absolute; }
+    @media (scripting: none) { body[data-mood] > #stage { block-size: auto; } }
+  </style>
 
 </head>
 <body data-mood="morning">
@@ -210,7 +219,7 @@ export default function renderStaticToolsShellsGenplantHtml({ app_en, app_zh, pa
             <div id="webglFallback" class="webgl-fallback hidden" role="alert" data-zh="当前设备无法启动 3D 场景，请开启硬件加速后重试。">The 3D garden couldn't start. Enable hardware acceleration and try again.</div>
         </div>
     </main>
-
+    <div class="tool-editorial">${projectNotes({ page, site })}</div>
 </body>
 </html>
 `;
