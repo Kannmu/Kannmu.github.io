@@ -59,7 +59,7 @@ asset_versions:
   infinite_radio_runtime: '17632e67dd81'
   tool_boot_js: '367e31d670b0'
   stash_runtime: '2561c5378429'
-  text_file_merger_runtime: '045f0beb1f57'
+  text_file_merger_runtime: '69c0957061a0'
   game_app_boot_js: '2ec9877ef5d1'
   game_icons: '755eee9bb311'
   game_guide_css: '43e5bf66480a'

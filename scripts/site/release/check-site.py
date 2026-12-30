@@ -565,6 +565,9 @@ def check_cloudflare_headers():
         "include": ["/*"],
         "exclude": {
             "/api/*", "/_astro/*", "/css/*", "/js/*", "/assets/*", "/img/*",
+            "/favicon.ico", "/apple-touch-icon.png", "/apple-touch-icon-precomposed.png",
+            "/portfolio/gallery/*",
+            "/games/tidekeep/island.bin", "/games/tidekeep/irradiance.webp",
             # Live tool assets bypass Functions. Retired radio binaries must
             # reach the 410 handler, even if Pages still has a cached copy.
             *(f"/tools/{folder.parent.name}/assets/*" for folder in ROOT.glob("tools/*/assets")
@@ -593,6 +596,15 @@ def check_cloudflare_headers():
     require("https://kannmu-github-io.pages.dev/*\n  X-Robots-Tag: noindex" in headers,
             "Missing hostname-scoped noindex for the duplicate Pages host")
     require("/sw.js\n  Cache-Control: no-cache" in headers, "The worker URL must revalidate")
+    touch_icons = []
+    for name in ("apple-touch-icon.png", "apple-touch-icon-precomposed.png"):
+        icon = ROOT / name
+        data = icon.read_bytes() if icon.is_file() else b""
+        require(data.startswith(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR") and len(data) >= 24
+                and unpack(">II", data[16:24]) == (180, 180), f"Missing or invalid 180x180 {name}")
+        require(f"/{name}\n  Cache-Control: public, max-age=86400" in headers, f"Missing public cache header for {name}")
+        touch_icons.append(data)
+    require(touch_icons[0] == touch_icons[1], "Apple touch icon aliases must use the same artwork")
     require("/tools/livecrop/*.mjs\n  Cache-Control: no-cache" in headers and
             "/tools/shared/sha256.mjs\n  Cache-Control: no-cache" in headers,
             "The LiveCrop worker module graph must revalidate stable imports")

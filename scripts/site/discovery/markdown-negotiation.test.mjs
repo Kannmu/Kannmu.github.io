@@ -6,14 +6,49 @@ import { onRequest, htmlToMarkdown } from '../../../functions/_middleware.js';
 
 const html = `<!doctype html><html><head><title>Example</title><script>ignore()</script></head><body><nav>Navigation</nav><main><h1>Public tools</h1><p>Read <a href="/tools/">the catalog</a>.</p><pre><code>{"ok": true}</code></pre><ul><li>One</li><li>Two</li></ul></main><footer>Footer</footer></body></html>`;
 
-function context(accept, response = new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }), mode) {
-  const headers = new Headers(accept ? { Accept: accept } : {});
+function context(accept, response = new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }), mode,
+  { path = '/tools/', requestHeaders = {} } = {}) {
+  const headers = new Headers(requestHeaders);
+  if (accept) headers.set('Accept', accept);
   if (mode) headers.set('Sec-Fetch-Mode', mode);
   return {
-    request: new Request('https://kannmu.com/tools/', { headers }),
+    request: new Request(`https://kannmu.com${path}`, { headers }),
     next: async () => response,
   };
 }
+
+test('public HTML has a positive edge TTL without loosening browser revalidation', async () => {
+  const browser = 'public, max-age=0, must-revalidate';
+  for (const [accept, mode] of [['text/html,application/xhtml+xml', 'navigate'], ['*/*'], [undefined]]) {
+    const response = await onRequest(context(accept, new Response(html, {
+      headers: { 'Content-Type': 'text/html', 'Cache-Control': browser, Vary: 'Accept-Encoding' },
+    }), mode));
+    assert.equal(response.headers.get('Cache-Control'), browser);
+    assert.equal(response.headers.get('CDN-Cache-Control'), 'public, max-age=300, stale-while-revalidate=600, stale-if-error=3600');
+    assert.equal(await response.text(), html);
+  }
+});
+
+test('no shared HTML TTL for variants, cookie/auth/range, locale queries, errors, or private responses', async () => {
+  const cases = [
+    { accept: 'text/html, TEXT/MARKDOWN;q=0' }, { accept: 'text/html, APPLICATION/JSON;q=0.2' },
+    { accept: 'application/vnd.kannmu.offline-html', mode: 'navigate' },
+    { path: '/tools/?lang=zh' }, { requestHeaders: { Cookie: 'test=yes' } },
+    { requestHeaders: { Authorization: 'Bearer test' } }, { requestHeaders: { Range: 'bytes=0-1' } },
+    { status: 404 }, { status: 504 }, { status: 206 },
+    { headers: { 'Set-Cookie': 'test=yes' } }, { headers: { 'CF-Mitigated': 'challenge' } },
+    { headers: { 'Cache-Control': 'private, max-age=60' } }, { headers: { 'Cache-Control': 'no-store' } },
+    { headers: { 'Cache-Control': 'no-cache' } }, { headers: { 'Cache-Control': 'public, s-maxage=0' } },
+    { headers: { 'Cloudflare-CDN-Cache-Control': 'no-store' } },
+    { headers: { Vary: 'Cookie' } }, { headers: { Vary: 'Origin' } }, { headers: { Vary: '*' } },
+  ];
+  for (const entry of cases) {
+    const response = await onRequest(context(entry.accept, new Response(html, {
+      status: entry.status ?? 200, headers: { 'Content-Type': 'text/html', ...entry.headers },
+    }), entry.mode, entry));
+    assert.equal(response.headers.get('CDN-Cache-Control'), null, JSON.stringify(entry));
+  }
+});
 
 test('Markdown conversion keeps headings, links, lists and code while removing shell chrome', () => {
   const markdown = htmlToMarkdown(html, 'https://kannmu.com');

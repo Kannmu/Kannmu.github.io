@@ -44,7 +44,7 @@ const context = { page: page, site: site, tool_meta: tool, tool_base: base, tool
   <Fragment set:html={assets(context,{shared_chrome:true})} /><Fragment set:html={meta(context)} />
   {alternates.map(([code,url]) => <link rel="alternate" hreflang={code} href={new URL(url,Astro.site)} />)}
   <link rel="alternate" hreflang="x-default" href={new URL(base,Astro.site)} />
-  <Fragment set:html={resources(context)} /><Fragment set:html={icons(context)} />
+  <Fragment set:html={resources(context)} /><Fragment set:html={icons(context, { appleTouchIcon: !page.tool_offline })} />
   {page.tool_offline && <>
     <meta name="theme-color" content="#424840" /><link rel="apple-touch-icon" href={base+'app/assets/install-192.png'} />
     <link rel="modulepreload" href={entry} media="(scripting: enabled)" />

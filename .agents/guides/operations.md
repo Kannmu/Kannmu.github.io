@@ -6,3 +6,5 @@
 - **Cloudflare 监控与优化：** 可以使用本机的 `cf` (cloudflare cli) 工具来查看我的网页情况，访问情况，并且优化 CDN 等等设置。
 
 发布时遵循[Git 工作流](git-workflow.md)。涉及索引、目录或公开机器接口的改动，按[发布验证](agent-discovery.md#发布验证)检查站点产物。
+
+Cloudflare Pages 缓存规则、线上复查和 504/499 排查见[边缘运维说明](../../scripts/integrations/cloudflare-site/README.md)。

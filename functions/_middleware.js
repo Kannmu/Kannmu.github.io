@@ -2,8 +2,24 @@ const MARKDOWN_MEDIA_TYPE = 'text/markdown';
 const JSON_MEDIA_TYPE = 'application/json';
 const OFFLINE_MEDIA_TYPE = 'application/vnd.kannmu.offline-html';
 const MARKDOWN_TOKEN_DIVISOR = 4;
+// CDN only: the browser must still revalidate HTML. The zone rule admits only
+// ordinary public requests; it must not override origin caching directives.
+const EDGE_HTML_CACHE = 'public, max-age=300, stale-while-revalidate=600, stale-if-error=3600';
 const CONTENT_SIGNAL = 'ai-train=yes, search=yes, ai-input=yes';
 const DISCOVERY_LINK = '</.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json", </developers/openapi.json>; rel="service-desc"; type="application/json", </developers/>; rel="service-doc", </llms.txt>; rel="describedby"; type="text/plain"';
+
+function canCacheHtml(request, response, accept) {
+  if (response.status !== 200 || new URL(request.url).search) return false;
+  // Match the zone rule conservatively, even if a machine format has q=0 or
+  // the browser is navigating. Cloudflare's default key does not vary on Accept.
+  if ([MARKDOWN_MEDIA_TYPE, JSON_MEDIA_TYPE, OFFLINE_MEDIA_TYPE].some(type => accept?.toLowerCase().includes(type))) return false;
+  if (['Authorization', 'Cookie', 'Range'].some(name => request.headers.has(name))) return false;
+  const { headers } = response;
+  if (['Set-Cookie', 'CF-Mitigated', 'CDN-Cache-Control', 'Cloudflare-CDN-Cache-Control'].some(name => headers.has(name))) return false;
+  if (/\b(?:private|no-store|no-cache|s-maxage)\b/i.test(headers.get('Cache-Control') ?? '')) return false;
+  return (headers.get('Vary') ?? '').toLowerCase().split(',').map(name => name.trim())
+    .every(name => ['', 'accept', 'accept-encoding', 'sec-fetch-mode'].includes(name));
+}
 
 function preferredType(header) {
   if (!header) return false;
@@ -249,6 +265,9 @@ export async function onRequest(context) {
   const format = preferredType(accept);
   const json = format === JSON_MEDIA_TYPE;
   if (navigation || response.status !== 200 || (!offline && !format)) {
+    if (canCacheHtml(context.request, response, accept)) {
+      headers.set('CDN-Cache-Control', EDGE_HTML_CACHE);
+    }
     return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
   }
 
