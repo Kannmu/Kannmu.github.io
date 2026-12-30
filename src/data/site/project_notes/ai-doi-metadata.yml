@@ -1,0 +1,12 @@
+en: |
+  ## Read each percentage against its DOI count
+
+  The tool takes Crossref’s 2024 journal-article records for the selected ISSNs. A DOI contributes at most once to each column: it has at least one author ORCID, a structured affiliation ROR, a license URL, or a positive deposited reference count.
+
+  Use **Sampled DOIs** as the denominator for a journal row. The chart pools DOI counts across the journals before dividing, rather than averaging journal percentages. A missing field tells you about the deposited metadata, not necessarily what appears in the article.
+zh-CN: |
+  ## 百分比的分母是 DOI 条数
+
+  表取选定 ISSN 在 Crossref 中出版日期落在 2024 年的期刊文章记录。一条 DOI 有至少一个作者 ORCID、结构化的机构 ROR、许可链接或正数的参考文献计数，就为相应列贡献一次。同一篇多位作者填了 ORCID，也只计一条。
+
+  单刊的分母是该行「样本 DOI」。柱图把各刊的 DOI 条数汇总后再算比例，不是把期刊百分比平均。字段没提交进 Crossref，不代表文章正文里也没有。

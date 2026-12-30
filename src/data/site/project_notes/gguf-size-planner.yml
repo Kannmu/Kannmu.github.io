@@ -1,0 +1,12 @@
+en: |
+  ## Budget for the whole download
+
+  Find your repository and **Variant**, then read **Total bytes** for the full package. **Largest file (bytes)** tells you how big the largest individual shard is. For split weights, the planner groups numbered files in the same folder with the same filename stem and declared shard count. The repository link takes you to the file or shard folder at the measured commit.
+
+  The chart only compares Q4_K_M model weights and uses GiB. The table uses bytes from Hugging Face file metadata and lists vision projectors separately. If your loader needs a projector as well, budget for both rows. These numbers tell you what to download, not how much memory inference takes.
+zh-CN: |
+  ## 同一套权重要下多大
+
+  表里按「仓库」和「版本」找模型。「总字节数」算的是整套文件，「最大单文件（字节）」才是其中最大的一份。拆成多片的权重，按同一目录、文件名前缀和标注的分片总数归到一起。点仓库链接会打开当时统计的提交，能找到单文件或分片所在目录。
+
+  柱图只比 Q4_K_M 权重，单位是 GiB。表格直接用 Hugging Face 文件元数据里的字节数，视觉投影器另占一行。加载器需要投影器的话，下载预算还得加上那一行。表中没有运行内存的估算。

@@ -1,0 +1,12 @@
+en: |
+  ## Count the files the loader needs
+
+  Use **Hub task**, **Repository** and **Data type** to find the profile you plan to ship. **Payload bytes** adds the graph, its matching external weights, and the tokenizer and configuration files used by that Transformers.js v3.8.1 loading path. Each file size comes from a pinned Hugging Face revision.
+
+  A small graph can have a large companion weight file. Read the total if you’re budgeting for a first download. It doesn’t include the JavaScript or WASM runtime and doesn’t measure browser memory or time to load.
+zh-CN: |
+  ## 一个 ONNX 文件不一定够
+
+  用「Hub 任务」「仓库」和「数据类型」找到要部署的组合。若权重独立存放，计算图很小也不代表下载量小，看「载荷总字节」才知道。这里按 Transformers.js v3.8.1 的加载路径，把计算图、对应外置权重和需要的分词器及配置文件加起来。字节数取自 Hugging Face 的固定提交。
+
+  总量只算模型仓库里的这些文件，不含 JavaScript 和 WASM 运行库。要估首屏等待时间，还得看网络和缓存。

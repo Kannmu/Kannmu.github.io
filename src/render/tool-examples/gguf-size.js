@@ -12,11 +12,11 @@ export default function renderToolExamplesGgufSizeHtml({ page } = {}, props = {}
       page.lang === 'zh-CN'
         ? `
     <h2 id="gguf-example-title">Qwen2.5-72B 的 Q4_K_M 要下载多大？</h2>
-    <p><a href="${escapeHtml(example?.url)}">Qwen2.5-72B-Instruct Q4_K_M</a> 的完整权重为 <strong>${gib ?? ''} GiB，共 ${example?.cells?.files ?? ''} 个分片</strong>。把同一版本的所有编号文件大小相加；视觉投影器在表中另算。</p>
+    <p><a href="${escapeHtml(example?.url)}">Qwen2.5-72B-Instruct Q4_K_M</a> 的完整权重为 <strong>${gib ?? ''} GiB，共 ${example?.cells?.files ?? ''} 个分片</strong>。</p>
     `
         : `
     <h2 id="gguf-example-title">How big is the Qwen2.5-72B Q4_K_M download?</h2>
-    <p><a href="${escapeHtml(example?.url)}">Qwen2.5-72B-Instruct Q4_K_M</a> takes <strong>${gib ?? ''} GiB across ${example?.cells?.files ?? ''} shards</strong> for the complete weights. Add up every numbered file in the same set; vision projectors are listed separately.</p>
+    <p><a href="${escapeHtml(example?.url)}">Qwen2.5-72B-Instruct Q4_K_M</a> takes <strong>${gib ?? ''} GiB across ${example?.cells?.files ?? ''} shards</strong> for the complete weights.</p>
     `
     }
   </section>`;

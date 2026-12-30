@@ -1,0 +1,12 @@
+en: |
+  ## Check access before you budget an evaluation run
+
+  Find the benchmark and read **Access gate** alongside the license declared on Hugging Face. The two describe different things: access to the repository and the terms it lists. The tool asks the anonymous Dataset Viewer for sizes only when the repository is ungated, so a blank count for a gated dataset doesn’t mean it has no rows.
+
+  Use **Rows by split name** for the split you’ll actually run. The table adds same-named splits across configurations, so check the Viewer for the configuration-level count if you’re using only one subset.
+zh-CN: |
+  ## 跑评测前，核对访问门槛和拆分
+
+  找到评测集，先看「访问门槛」，再看 Hugging Face 仓库声明的许可证。能否访问和许可怎么写是两回事。工具只给无门槛仓库查匿名数据集查看器的行数，受限数据集的行数留空，不是零。
+
+  估跑一轮要处理多少样本，用「各同名拆分的行数」找你会跑的拆分。同名拆分会跨配置相加；只跑某个配置就点进查看器单查那一份。

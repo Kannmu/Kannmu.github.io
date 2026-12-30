@@ -66,18 +66,27 @@
     "wfc-spatial": "atrium"
   },
   "articles": {
+    "ai-doi-metadata": "doi-fields",
+    "ai-modality-map": "route-ports",
     "ai-model-scout": "task-token-budget",
     "ai-oss": "star-download-ratio",
     "ai-policy-diff": "diff-lines",
     "ai-prices": "billing-periods",
+    "ai-review-visibility": "edition-hosts",
+    "ai-sdk-release-gap": "registry-dates",
+    "ai-status-recovery": "incident-clock",
+    "ai-wheel-coverage": "wheel-tag-match",
     "aigc-generated-road-bike": "bike.webp",
     "begin-blog": "pen",
+    "browser-onnx-payload": "external-tensors",
     "calcflow": "bill-dependencies",
     "camera-market": "price-history",
     "china-photo-light": "sun-crossings",
     "effects-on-simulator-sickness-in-vr": "headset",
+    "evaluation-dataset-audit": "dataset-splits",
     "eye-tracking-and-eye-expression": "gaze",
     "genplant": "seed.webp",
+    "gguf-size-planner": "weight-shards",
     "image-studio": "reference-edit",
     "magnetic-light": "lamp.webp",
     "model-license-trail": "license-edges",
@@ -99,6 +108,7 @@
     "unity-python-interaction": "link",
     "unityshader-edge-glowing": "glow",
     "usb-hub": "hub.webp",
-    "voicerecognition": "mel.webp"
+    "voicerecognition": "mel.webp",
+    "zenmux-balance": "quota-windows"
   }
 }

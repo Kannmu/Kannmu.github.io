@@ -1,0 +1,12 @@
+en: |
+  ## Compare release dates, not version numbers
+
+  Pick a **Provider** and read **Published later** with **Gap (days)**. Each registry contributes its highest eligible version: a listed, non-deprecated stable SemVer on npm, or a final or post-release with a non-yanked wheel or source archive on PyPI.
+
+  The comparison uses the npm version publish time and the first non-yanked PyPI file upload for that version. It measures elapsed 24-hour days using UTC timestamps. A later release doesn’t tell you when a particular feature landed: check the two changelogs for that.
+zh-CN: |
+  ## 两端谁发得更晚
+
+  选「厂商」，看「较晚发布的一端」和「相差天数」。npm 这端取仍在列且未弃用的最高稳定 SemVer；PyPI 这端取仍有未撤回 Wheel 或源码包的最高正式版或后续修订版。
+
+  时刻分别取 npm 的版本发布时间、PyPI 该版本最早一份未撤回文件的上传时间。两者都按 UTC 比，每 24 小时算一天。想找某项功能哪一端先有，还得翻两份更新日志，不能用时差代替。

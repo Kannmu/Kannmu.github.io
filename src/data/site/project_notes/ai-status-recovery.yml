@@ -1,0 +1,12 @@
+en: |
+  ## Read the provider’s incident clock
+
+  Filter by **Provider**, **Reported components** or **Status**, then open an incident to read the original report. The table covers incidents in the providers’ public feeds created on the latest 30 UTC calendar dates, up to the snapshot time. An incident can appear there even if it hasn’t closed.
+
+  **Creation to resolution (min)** starts when the provider created the incident and ends at its reported resolution. The median uses closed incidents with a valid interval. A missing duration isn’t zero, and this clock doesn’t start at the moment your first request failed.
+zh-CN: |
+  ## 恢复用时从通报创建开始算
+
+  用「供应商」「通报组件」或「状态」缩小范围，点事件名看原通报。页面只收录公开列表里、截至快照时在最近 30 个 UTC 日历日期内创建的事件。还没结案的也会列出。
+
+  「创建到恢复（分钟）」是通报恢复时间减去通报创建时间。中位数只用已结束且时间有效的事件。缺值不是零分钟，通报创建也未必是你的第一条请求失败的时刻。

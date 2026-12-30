@@ -1,0 +1,12 @@
+en: |
+  ## Three numbers answer three different questions
+
+  In **Overview**, the rolling quotas show flows used and flows left when ZenMux returns those windows. The monthly card shows plan limits, not the current amount left. Read the separate pay-as-you-go balance when you need to know how much credit is available there.
+
+  In **Analytics**, switch between **Cost** and **Tokens** to see whether a model leads by spend or by volume. Both keys you enter are saved in this browser. On a shared device, clear the site’s stored data before you leave.
+zh-CN: |
+  ## 余额、滚动额度和月度上限分开读
+
+  「总览」里，如果 ZenMux 返回了滚动窗口的数据，可以查已用和剩余 Flow 次数。月度卡片显示的是套餐上限，不是当月还剩多少。按量付费账户还有多少钱，看单独的「按量付费余额」。
+
+  「用量分析」可切换「费用」和「词元」，看看模型是花钱多，还是处理的词元多。两种密钥填过都会保存在这个浏览器。用的是公用电脑，走前清除站点存储。

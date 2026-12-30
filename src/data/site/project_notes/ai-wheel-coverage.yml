@@ -1,0 +1,12 @@
+en: |
+  ## Look for the wheel your machine can install
+
+  Find the package and read the column for your OS and architecture. The matrix uses filename tags from the highest PyPI final or post-release with a non-yanked wheel or source archive. A macOS `universal2` tag counts for both Mac architectures. A wheel tagged `any` appears under **Universal tags**, outside the platform bars.
+
+  Open the PyPI files link before pinning the release. **Python / ABI tags** and **Requires-Python** summarize the release, so check the individual file for your Python version, interpreter compatibility and minimum macOS or Linux libc requirements. A matching wheel says nothing about your GPU drivers.
+zh-CN: |
+  ## 找到能装在这台机器上的 Wheel
+
+  按包名查，再看对应的操作系统和架构列。表取 PyPI 上还有未撤回 Wheel 或源码包的最高正式版或后续修订版，平台从文件名标签判断。macOS 的 `universal2` 在两种 Mac 架构里都计入，`any` 则单列在「通用标签」，不进平台柱图。
+
+  「Python / ABI 标签」和「Requires-Python」汇总的是整个发行版。锁定版本前，点进 PyPI 文件页看你要装的那一份，核对 Python 版本、解释器兼容性，以及 macOS 最低版本或 Linux libc。装得上 Wheel 也不代表 GPU 驱动已经配好。

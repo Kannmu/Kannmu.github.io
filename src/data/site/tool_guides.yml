@@ -81,14 +81,13 @@ zenmux-balance:
     - Paste your ZenMux Management API key. Your usage loads automatically.
     - Open Overview for your remaining quota, or Analytics to see which models used
       it.
-    - To look up one request in Generation, use a regular API key and that request’s
-      ID.
+    - Open Request lookup and enter a regular API key and the Request ID to check one call.
   zh-CN:
     intro: 看看 ZenMux 额度还剩多少、用到了哪里。
     steps:
     - 粘贴「ZenMux 管理 API 密钥」，页面会自动加载用量。
-    - 到「总览」看剩余额度，到「统计分析」看各模型用了多少。
-    - 想查某一次请求，就打开「Generation」，填普通 API 密钥和那次请求的编号。
+    - 到「总览」看剩余额度，到「用量分析」看各模型用了多少。
+    - 想查某一次请求，就打开「请求查询」，填普通 API 密钥和那次的「请求 ID」。
 flight-planner:
   en:
     intro: Compare flights from nearby airports without searching each airport from

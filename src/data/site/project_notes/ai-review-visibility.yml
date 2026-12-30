@@ -1,0 +1,12 @@
+en: |
+  ## Find where DBLP points readers
+
+  Filter by **Conference** and **Year** to see the indexed hosts for that group. The figures come from the first 100 DBLP search hits per venue and year in 2023 and 2024, after keeping only records that match the venue, year, DBLP conference stream and paper type.
+
+  A paper counts once for each distinct host in its electronic-edition links. More than one host can point to the same paper, so don’t add host counts to get a paper total. A link to a site that hosts reviews doesn’t tell you whether the reviews for that paper are public.
+zh-CN: |
+  ## 看 DBLP 收录了哪些入口
+
+  按会议和年份筛选。工具对 2023、2024 年各场会议取 DBLP 搜索返回的前 100 条，再核对会议、年份、DBLP 会议路径和条目类型，只留匹配的会议及研讨会论文。
+
+  同一篇论文在某个电子版链接域名下只数一次，也可能被数进别的域名。各域名的篇数不能相加当作论文总量。域名指向评审平台，也不能据此认定那篇论文的评审公开了。

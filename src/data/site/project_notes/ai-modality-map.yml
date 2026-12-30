@@ -1,0 +1,12 @@
+en: |
+  ## Filter for what goes in and what comes back
+
+  Choose **Inputs** and **Outputs** separately. If you want to send an image and get text back, set **Image** on the input side and **Text** on the output side. The output chart counts each route in every category it declares, so adding its bars can count a route twice.
+
+  Each row describes one route in OpenRouter’s all-output catalog. **Tool calling** and **Structured parameters** track separate declarations, including JSON Schema. **Not listed** means the catalog didn’t list that parameter; it isn’t the result of a test request. Check the exact route before using it, including any expiry in the catalog.
+zh-CN: |
+  ## 能接收什么，能返回什么
+
+  想发图进去、收文字回来，就在「输入模态」选「图像」，在「输出模态」选「文本」。一行是 OpenRouter 全输出目录里的一条路由。输出柱图分开数每种模态，一条路由声明了两种输出，就会出现在两根柱里。
+
+  工具调用和 JSON Schema 参数分别看。表里写「未列出」，说明目录没有声明该参数，不是发过请求以后测出的结论。接入前看清路由名和目录里有没有到期日。
