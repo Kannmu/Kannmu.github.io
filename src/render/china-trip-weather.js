@@ -3,6 +3,8 @@ import renderLifeDataRelatedHtml from './life-data/related.js';
 import renderLifeDataSourcesHtml from './life-data/sources.js';
 import renderToolGuideHtml from './tool-guide.js';
 import { entriesOf, escapeHtml, sizeOf, sliceFrom } from '../lib/format.js';
+import { projectNotes } from '../lib/project-notes.js';
+
 export default function renderChinaTripWeatherHtml({ page, site } = {}) {
   let city,
     ctw,
@@ -180,11 +182,10 @@ export default function renderChinaTripWeatherHtml({ page, site } = {}) {
     </div>
   </section>
 
-  <section class="ctw-method" aria-labelledby="ctw-method-heading">
-    <h2 id="ctw-method-heading">${ctw?.about ?? ''}</h2>
-    <p>${ctw?.grid ?? ''} ${ctw?.aggregation ?? ''}</p>
+  ${projectNotes({ page, site })}
+  <div class="ctw-method">
     <p>${ctw?.credit ?? ''} ${snapshot?.upstream?.service ?? ''} ${snapshot?.upstream?.version ?? ''}, ${ctw?.accessed ?? ''} <time datetime="${snapshot?.upstream?.retrieved_on ?? ''}">${snapshot?.upstream?.retrieved_on ?? ''}</time>. ${ctw?.raw ?? ''} <a href="${escapeHtml(ctw_first?.api_url)}">${escapeHtml(ctw_first?.[ctw_name])}</a> / <a href="${escapeHtml(ctw_second?.api_url)}">${escapeHtml(ctw_second?.[ctw_name])}</a>.</p>
-  </section>
+  </div>
   ${renderLifeDataSourcesHtml(
     {
       page,

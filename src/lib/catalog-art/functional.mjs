@@ -27,6 +27,15 @@ export const functional = {
   'solar-arc': faint(p('M32 64Q80 -18 128 64M80 23v41M48 43v21')) + p('M28 64h104M44 72h72') +
     p('M32 64Q39 52 48 43M113 43Q121 52 128 64',ink) + dot(48,43,6),
   // Diagrams for companion articles, distinct from tool previews.
+  'leave-bridge': faint(r(24,30,112,37,5)) + r(27,37,54,23,4,ink) + [0,1,2,3,4,5].map(i => r(31+i*17,41,12,15,2)).join('') + p('M31 63q0 8 8 8h82q8 0 8-8'),
+  'july-heat-rain': p('M54 26v28a12 12 0 1 0 12 0V26a6 6 0 0 0-12 0zM60 37v28') + dot(60,66,5) + p('M83 47h38c8-1 6-12-1-12-1-13-20-15-25-3-7-2-14 3-12 15z',ink) + faint(p('m94 55-4 9m15-9-4 9m15-9-4 9')),
+  'jade-disk-record': faint(r(82,22,47,51,4) + p('M94 33h25m-25 9h20m-20 9h25m-25 9h14')) + solid(p('M57 16a31 31 0 1 0 0 62 31 31 0 1 0 0-62zm0 20a11 11 0 1 1 0 22 11 11 0 1 1 0-22z'),.2) + c(57,47,31,ink) + c(57,47,11,ink),
+  'word-hit-count': faint(p('M27 31h29m8 0h32m8 0h28M27 47h17m44 0h44M27 63h54m12 0h38')) + r(51,41,30,12,3,ink) + p('M58 47h16') + dot(86,63,3),
+  'travel-cross-rate': c(41,49,15) + c(80,30,15,ink) + c(119,49,15) + p('m54 40 12-6m28 0 12 6M58 66q22 19 44 0m-9 0h9v8') + faint(p('M36 49h10m29-19h10m29 19h10')),
+  'journal-id-match': r(26,35,67,23,4) + faint(p('M34 43v8m5-8v8m6-8v8m7-8v8m4-8v8m6-8v8m8-8v8m4-8v8m7-8v8')) + c(100,47,20,ink) + p('m114 62 14 14',ink),
+  'journal-fee-layers': r(29,22,88,41,4) + p('M41 33h64m-64 9h27m-27 9h24') + r(82,44,47,30,5,ink) + p('M96 59h18m-9-9v18',ink),
+  'proceedings-volume': faint(r(37,23,22,53,3) + r(61,23,20,53,3) + p('M43 32h10m14 0h8M32 77h96')) + r(84,19,37,56,4,ink) + p('M93 33h19m-19 8h19m-19 8h14',ink),
+  'journal-year-count': r(32,22,96,52,4) + faint(p('M32 40h96M32 57h96M65 22v52m31-52v52')) + r(97,41,30,15,2,ink) + p('M104 49h16',ink),
   'bill-dependencies': r(23,37,32,22,4,fill) + p('M55 48h20m0 0V31h21m-21 17v17h21') + r(96,20,40,22,4) + r(96,54,40,22,4),
   'whole-photo-pair': faint(r(23,19,114,58,4)) + r(31,37,57,32,3) + r(97,25,29,46,3,ink) + faint(p('m34 63 18-13 10 6 9-9 13 16')),
   'reference-edit': r(25,25,45,46,5) + faint(p('m29 60 14-10 9 5 7-8 8 13')) + p('M71 48h21') + r(92,25,45,46,5) + p('m111 36 9 7-9 7-9-7z',fill),

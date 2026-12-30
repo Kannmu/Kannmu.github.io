@@ -89,21 +89,6 @@ export default function renderResearchJournalOutputTrendsHtml({ page, site } = {
   </div>
 </section>
 
-<section class="research-meta" aria-labelledby="jt-method">
-  ${
-    jt_zh
-      ? `
-  <h2 id="jt-method">统计口径</h2>
-  <p>按 Crossref 出版年（<code>published</code>）统计 <code>journal-article</code> 类型的 DOI 记录，覆盖最近六个完整日历年（UTC）。</p>
-  <p>表头列出每刊唯一的查询 ISSN；其他印刷或电子 ISSN 用于搜索。<strong>0</strong> 表示没有匹配记录，<strong>未知</strong>表示没有经核实的数值。</p>
-  `
-      : `
-  <h2 id="jt-method">How counts are defined</h2>
-  <p>Counts cover Crossref DOI records of type <code>journal-article</code> by publication year (<code>published</code>) for the six most recent complete calendar years (UTC).</p>
-  <p>Each column shows its single query ISSN. Other print or online ISSNs are searchable aliases. <strong>0</strong> means no matching records; <strong>Unknown</strong> means no count was verified.</p>
-  `
-  }
-</section>
 `;
   return output;
 }

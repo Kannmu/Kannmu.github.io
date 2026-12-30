@@ -3,6 +3,8 @@ import panelKey from '../panel-key.js';
 import renderDatasetJsonldHtml from '../dataset-jsonld.js';
 import renderToolGuideHtml from '../tool-guide.js';
 import { entriesOf, escapeHtml, fallback, sizeOf, sliceFrom } from '../../lib/format.js';
+import { projectNotes } from '../../lib/project-notes.js';
+
 export default function renderResearchToolHtml({ page, site } = {}, props = {}) {
   let research_base,
     research_catalog,
@@ -111,6 +113,7 @@ ${!(page.tool_css === research_css_path) ? `<link rel="stylesheet" href="${escap
   </header>
 
   ${props.body ?? ''}
+  ${projectNotes({ page, site })}
 
   <details class="research-meta">${panelKey({site},{icon:'book-open',label:research_sources_label})}`;
   research_source_urls = ''.split(',').filter(Boolean);

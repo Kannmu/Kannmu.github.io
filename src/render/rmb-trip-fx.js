@@ -3,6 +3,8 @@ import renderLifeDataRelatedHtml from './life-data/related.js';
 import renderLifeDataSourcesHtml from './life-data/sources.js';
 import renderToolGuideHtml from './tool-guide.js';
 import { entriesOf, escapeHtml, fallback } from '../lib/format.js';
+import { projectNotes } from '../lib/project-notes.js';
+
 export default function renderRmbTripFxHtml({ page, site } = {}) {
   let first_currency, fx, last_observation, snapshot;
   let output = '';
@@ -155,12 +157,8 @@ export default function renderRmbTripFxHtml({ page, site } = {}) {
     </div>
   </section>
 
-  <section class="fx-section fx-method" aria-labelledby="fx-method-title">
-    <h2 id="fx-method-title">${escapeHtml(fx?.methods)}</h2>
-    <p class="fx-formula">${escapeHtml(fx?.formula)}</p>
-    <p>1 EUR = ${last_observation?.rates?.CNY ?? ''} CNY. ${escapeHtml(fx?.inverse)}</p>
-    <p>${escapeHtml(fx?.window_rule)}</p>
-  </section>
+  ${projectNotes({ page, site })}
+  <p>1 EUR = ${last_observation?.rates?.CNY ?? ''} CNY.</p>
 
   ${renderLifeDataSourcesHtml(
     {

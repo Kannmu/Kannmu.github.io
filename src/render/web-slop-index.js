@@ -1,5 +1,7 @@
 import renderToolGuideHtml from './tool-guide.js';
 import { entriesOf, escapeHtml, formatDate, sizeOf } from '../lib/format.js';
+import { projectNotes } from '../lib/project-notes.js';
+
 export default function renderWebSlopIndexHtml({ page, site } = {}) {
   let base,
     c,
@@ -101,11 +103,7 @@ export default function renderWebSlopIndexHtml({ page, site } = {}) {
 
   <section class="ws-section" id="method" aria-labelledby="ws-method">
     <h2 id="ws-method">${c?.method ?? ''}</h2>
-    <div class="ws-method">
-      <div><h3>${c?.sample_title ?? ''}</h3><p>${c?.sample_body ?? ''}</p></div>
-      <div><h3>${c?.index_title ?? ''}</h3><p>${c?.index_body ?? ''}</p></div>
-      <div><h3>${c?.pairs_title ?? ''}</h3><p>${c?.pairs_body ?? ''}</p></div>
-    </div>
+    ${projectNotes({ page, site })}
     <details class="ws-disclosure">
       <summary>${c?.markers ?? ''} <span>(${sizeOf(s?.markers) ?? ''})</span></summary>
       <ul class="ws-words" lang="en">`;

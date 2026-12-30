@@ -4,6 +4,8 @@ import renderLifeDataRelatedHtml from './life-data/related.js';
 import renderLifeDataSourcesHtml from './life-data/sources.js';
 import renderToolGuideHtml from './tool-guide.js';
 import { entriesOf, escapeHtml, sizeOf } from '../lib/format.js';
+import { projectNotes } from '../lib/project-notes.js';
+
 export default async function renderMetChineseArtHtml({ page, site } = {}) {
   let copy, item_date, item_medium, item_title, matches, material, met_base, met_lang, period, snapshot, total;
   let output = '';
@@ -116,11 +118,7 @@ ${renderToolGuideHtml({
   </div>
 </section>
 
-<section class="met-method" aria-labelledby="met-method-heading">
-  <h2 id="met-method-heading">${escapeHtml(copy?.method)}</h2>
-  <p>${escapeHtml(copy?.grouping)}</p>
-  <p>${escapeHtml(copy?.coverage)}</p>
-</section>
+${projectNotes({ page, site })}
 ${renderLifeDataSourcesHtml(
   {
     page,

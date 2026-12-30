@@ -1,0 +1,12 @@
+en: |
+  ## Compare the month you plan to travel
+
+  Choose a month and two cities. The high and low are averages of daily highs and lows, not the hottest or coldest readings in the record. A wet day means at least 1 mm of precipitation, including snow measured as liquid water. The wet-day figure averages that month across ten years, so it can have a decimal.
+
+  NASA POWER provides grid estimates for a representative point in each city, not measurements at your hotel or hiking trail. Check a local forecast once you have travel dates.
+zh-CN: |
+  ## 看常年的冷热和雨天
+
+  把月份选到打算出发的那个月，挑两座城市。表里的高温、低温是每天最高温、最低温分别求平均，不是十年里的极值。降水达到 1 毫米才算一个降水日，雪也按折成水后的量计入。表里有小数，是因为算的是十年里同一个月平均有几天达到门槛。
+
+  NASA POWER 给的是城市代表位置所在网格的估算。要去山上或郊外，别把市区格点当成目的地的天气；出发前还得查具体日期的预报。

@@ -1,6 +1,8 @@
 import renderCopyFeedbackIconHtml from './copy-feedback-icon.js';
 import renderToolGuideHtml from './tool-guide.js';
 import { entriesOf, escapeHtml, sizeOf } from '../lib/format.js';
+import { projectNotes } from '../lib/project-notes.js';
+
 export default function renderCameraPricesHtml({ page, site } = {}) {
   let current,
     data_url,
@@ -228,9 +230,9 @@ export default function renderCameraPricesHtml({ page, site } = {}) {
   </div>
   <p><a href="https://www.soldcomps.io">${escapeHtml(labels?.soldcomps)}</a></p>
 </section>
+${projectNotes({ page, site })}
 <section class="cp-secondary cp-methods" aria-labelledby="cp-methods-title">
   <h2 id="cp-methods-title">${escapeHtml(labels?.methods)}</h2>
-  <p>${escapeHtml(labels?.dateNote)}</p>
   <ul class="cp-source-links" role="list">
     <li><a href="https://www.soldcomps.io/comps">SoldComps.io</a></li>
     <li><a href="https://techafterlife.com/price-index/">Tech Afterlife</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)</li>

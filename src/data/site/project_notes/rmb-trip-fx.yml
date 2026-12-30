@@ -1,0 +1,12 @@
+en: |
+  ## Price a purchase or stretch a budget
+
+  To price something abroad, enter the amount in local currency and read the CNY result. To see how much a yuan budget buys, switch direction. Divide the ECB’s CNY per EUR by the destination units per EUR for CNY per local unit. The other direction uses the reciprocal.
+
+  The 30 and 90 day ranges count calendar days through the latest published ECB date, inclusive, using only observations that were published. Neither direction adds card fees or exchange spreads.
+zh-CN: |
+  ## 看标价和算预算，用的方向不同
+
+  拿到外币账单，就填当地金额看要多少人民币；手上只有人民币预算，就反过来算能换多少。页面用欧洲央行的参考汇率交叉计算：每欧元折合的人民币除以每欧元折合的当地金额，反向取倒数。
+
+  「回看区间」的 30 天、90 天从最新发布日往回数，含最新日，只纳入实际公布的汇率，周末不补数。刷卡或拿现金时看银行和柜台的实付报价，页面没加手续费或买卖差价。

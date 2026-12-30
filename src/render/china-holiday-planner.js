@@ -3,6 +3,8 @@ import renderLifeDataRelatedHtml from './life-data/related.js';
 import renderLifeDataSourcesHtml from './life-data/sources.js';
 import renderToolGuideHtml from './tool-guide.js';
 import { entriesOf, escapeHtml, sizeOf, sliceFrom } from '../lib/format.js';
+import { projectNotes } from '../lib/project-notes.js';
+
 export default function renderChinaHolidayPlannerHtml({ page, site } = {}) {
   let latest, newest_first, snapshot, ui;
   let output = '';
@@ -167,10 +169,7 @@ export default function renderChinaHolidayPlannerHtml({ page, site } = {}) {
   <script type="application/json" data-chp-ui>${String(JSON.stringify(ui ?? null) ?? '').replaceAll('<', '\\u003c') ?? ''}</script>
 </div>
 
-<section class="chp-method" aria-labelledby="chp-method-heading">
-  <h2 id="chp-method-heading">${escapeHtml(ui?.method_heading)}</h2>
-  <p>${escapeHtml(ui?.method)} ${escapeHtml(ui?.schedule_note)}</p>
-</section>
+${projectNotes({ page, site })}
 ${renderLifeDataSourcesHtml(
   {
     page,

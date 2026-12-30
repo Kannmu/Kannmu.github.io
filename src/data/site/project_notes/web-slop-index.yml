@@ -1,0 +1,12 @@
+en: |
+  ## What a rise on the chart means
+
+  **Marker index** compares the rate of 21 exact word forms with that source’s own 2022 rate. At 200, those forms occur twice as often per word as in the baseline. **Unseen word pairs** counts occurrences of adjacent pairs absent from a separate fixed reference, as a share of all pairs.
+
+  The curves pool four weeks at a time; the readings table shows individual weeks. A gap means weeks are missing. The sources sample public Hacker News comments and arXiv computational linguistics abstracts. Neither line measures the share of text written by AI.
+zh-CN: |
+  ## 曲线变高，究竟多了什么
+
+  「措辞指数」只数 21 个指定词形，先按总词数比频率，再用各来源自己的 2022 年频率作基准。200 表示这些词形出现得有基准期两倍勤。「少见词对」数固定参考集里没见过的相邻词对；同一词对出现三次就算三次。
+
+  读数表按周列值，曲线合并连续四周的计数后再算。缺一周就没有那个四周值。Hacker News 的公开评论和 arXiv 计算语言学摘要是两类样本，不能从它们推算全网 AI 写作占比。
