@@ -63,6 +63,11 @@ def main():
     body, headers, cache = fetch("/", accept="text/html", headers={"Sec-Fetch-Mode": "navigate"})
     assert cache == "HIT" and headers.get_content_type() == "text/html"
     assert b"<!doctype html" in body[:128].lower() and b"/apple-touch-icon.png" in body
+    for request_headers in ({"Cookie": "edge_probe=yes"}, {"Authorization": "Bearer public-edge-probe"}):
+        _, headers, cache = fetch("/", accept="text/html", headers=request_headers)
+        assert headers.get_content_type() == "text/html"
+        assert cache not in {"HIT", "STALE", "UPDATING", "REVALIDATED"}, cache
+        assert not headers.get("CDN-Cache-Control"), headers.get("CDN-Cache-Control")
     _, headers, cache = fetch("/site-locale", accept="application/json")
     uncached(headers, cache)
     _, headers, cache = fetch("/sw.js")

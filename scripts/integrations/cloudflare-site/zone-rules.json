@@ -3,7 +3,7 @@
     {
       "ref": "kannmu_public_html",
       "description": "Kannmu: cache ordinary public HTML using origin TTL",
-      "expression": "http.host eq \"kannmu.com\" and http.request.method in {\"GET\" \"HEAD\"} and not any(http.request.headers.names[*] in {\"authorization\" \"cookie\"}) and http.request.uri.query eq \"\" and not any(http.request.headers.names[*] eq \"range\") and (ends_with(http.request.uri.path, \"/\") or http.request.uri.path in {\"/offline\" \"/zh/offline\"}) and not (http.request.uri.path wildcard \"/api/*\" or http.request.uri.path wildcard \"/gpt-image-api/*\" or http.request.uri.path wildcard \"/agent/*\" or http.request.uri.path wildcard \"/cdn-cgi/*\" or http.request.uri.path wildcard \"/.webmcp/*\" or http.request.uri.path wildcard \"/.well-known/*\") and not any(lower(http.request.headers[\"accept\"][*])[*] contains \"text/markdown\") and not any(lower(http.request.headers[\"accept\"][*])[*] contains \"application/json\") and not any(lower(http.request.headers[\"accept\"][*])[*] contains \"application/vnd.kannmu.offline-html\")",
+      "expression": "http.host eq \"kannmu.com\" and http.request.method in {\"GET\" \"HEAD\"} and http.cookie eq \"\" and not any(lower(http.request.headers.names[*])[*] eq \"authorization\") and http.request.uri.query eq \"\" and not any(lower(http.request.headers.names[*])[*] eq \"range\") and (ends_with(http.request.uri.path, \"/\") or http.request.uri.path in {\"/offline\" \"/zh/offline\"}) and not (http.request.uri.path wildcard \"/api/*\" or http.request.uri.path wildcard \"/gpt-image-api/*\" or http.request.uri.path wildcard \"/agent/*\" or http.request.uri.path wildcard \"/cdn-cgi/*\" or http.request.uri.path wildcard \"/.webmcp/*\" or http.request.uri.path wildcard \"/.well-known/*\") and not any(lower(http.request.headers[\"accept\"][*])[*] contains \"text/markdown\") and not any(lower(http.request.headers[\"accept\"][*])[*] contains \"application/json\") and not any(lower(http.request.headers[\"accept\"][*])[*] contains \"application/vnd.kannmu.offline-html\")",
       "action": "set_cache_settings",
       "action_parameters": {
         "cache": true,
@@ -19,7 +19,7 @@
     {
       "ref": "kannmu_static_assets",
       "description": "Kannmu: cache known public assets using origin TTL",
-      "expression": "http.host eq \"kannmu.com\" and http.request.method in {\"GET\" \"HEAD\"} and not any(http.request.headers.names[*] in {\"authorization\" \"cookie\"}) and not (http.request.uri.path wildcard \"/tools/infinite-radio/assets/*\" and not http.request.uri.path wildcard \"/tools/infinite-radio/assets/continuo-*\") and (http.request.uri.path in {\"/favicon.ico\" \"/apple-touch-icon.png\" \"/apple-touch-icon-precomposed.png\" \"/js/site-sound.mjs\" \"/js/ui-sound.mjs\" \"/js/tactile-voices.mjs\" \"/js/sw-registration.js\" \"/games/tidekeep/island.bin\" \"/games/tidekeep/irradiance.webp\"} or http.request.uri.path wildcard \"/_astro/*\" or http.request.uri.path wildcard \"/tools/*/assets/*\" or http.request.uri.path wildcard \"/games/tactile-field/assets/*\" or http.request.uri.path wildcard \"/portfolio/dist/assets/*\" or http.request.uri.path wildcard \"/assets/fonts/*\" or http.request.uri.path wildcard \"/css/*\" or http.request.uri.path wildcard \"/img/*.webp\" or http.request.uri.path wildcard \"/portfolio/gallery/*.gz\" or http.request.uri.path wildcard \"/portfolio/gallery/*.webp\" or http.request.uri.path wildcard \"/games/skyrim-interiors/*/*.bin\")",
+      "expression": "http.host eq \"kannmu.com\" and http.request.method in {\"GET\" \"HEAD\"} and http.cookie eq \"\" and not any(lower(http.request.headers.names[*])[*] eq \"authorization\") and not (http.request.uri.path wildcard \"/tools/infinite-radio/assets/*\" and not http.request.uri.path wildcard \"/tools/infinite-radio/assets/continuo-*\") and (http.request.uri.path in {\"/favicon.ico\" \"/apple-touch-icon.png\" \"/apple-touch-icon-precomposed.png\" \"/js/site-sound.mjs\" \"/js/ui-sound.mjs\" \"/js/tactile-voices.mjs\" \"/js/sw-registration.js\" \"/games/tidekeep/island.bin\" \"/games/tidekeep/irradiance.webp\"} or http.request.uri.path wildcard \"/_astro/*\" or http.request.uri.path wildcard \"/tools/*/assets/*\" or http.request.uri.path wildcard \"/games/tactile-field/assets/*\" or http.request.uri.path wildcard \"/portfolio/dist/assets/*\" or http.request.uri.path wildcard \"/assets/fonts/*\" or http.request.uri.path wildcard \"/css/*\" or http.request.uri.path wildcard \"/img/*.webp\" or http.request.uri.path wildcard \"/portfolio/gallery/*.gz\" or http.request.uri.path wildcard \"/portfolio/gallery/*.webp\" or http.request.uri.path wildcard \"/games/skyrim-interiors/*/*.bin\")",
       "action": "set_cache_settings",
       "action_parameters": {
         "cache": true,
@@ -35,7 +35,7 @@
     {
       "ref": "kannmu_live_and_workers",
       "description": "Kannmu: bypass live endpoints, service workers and negotiated documents",
-      "expression": "(http.host in {\"kannmu.com\" \"mcp.kannmu.com\"} and http.request.uri.path in {\"/mcp\" \"/mcp/\"}) or (http.host eq \"kannmu.com\" and (http.request.uri.path in {\"/site-locale\" \"/site-locale/\" \"/js/offline-document.js\" \"/games/tactile-field/tf-worker.js\"} or ends_with(http.request.uri.path, \"/sw.js\") or ((ends_with(http.request.uri.path, \"/\") or http.request.uri.path in {\"/offline\" \"/zh/offline\"}) and (any(http.request.headers.names[*] in {\"authorization\" \"cookie\" \"range\"}) or any(lower(http.request.headers[\"accept\"][*])[*] contains \"text/markdown\") or any(lower(http.request.headers[\"accept\"][*])[*] contains \"application/json\") or any(lower(http.request.headers[\"accept\"][*])[*] contains \"application/vnd.kannmu.offline-html\")))))",
+      "expression": "(http.host in {\"kannmu.com\" \"mcp.kannmu.com\"} and http.request.uri.path in {\"/mcp\" \"/mcp/\"}) or (http.host eq \"kannmu.com\" and (http.request.uri.path in {\"/site-locale\" \"/site-locale/\" \"/js/offline-document.js\" \"/games/tactile-field/tf-worker.js\"} or ends_with(http.request.uri.path, \"/sw.js\") or ((ends_with(http.request.uri.path, \"/\") or http.request.uri.path in {\"/offline\" \"/zh/offline\"}) and (http.cookie ne \"\" or any(lower(http.request.headers.names[*])[*] in {\"authorization\" \"range\"}) or any(lower(http.request.headers[\"accept\"][*])[*] contains \"text/markdown\") or any(lower(http.request.headers[\"accept\"][*])[*] contains \"application/json\") or any(lower(http.request.headers[\"accept\"][*])[*] contains \"application/vnd.kannmu.offline-html\")))))",
       "action": "set_cache_settings",
       "action_parameters": {
         "cache": false,
@@ -57,5 +57,8 @@
       },
       "enabled": true
     }
-  ]
+  ],
+  "zone_settings": {
+    "always_online": "off"
+  }
 }
