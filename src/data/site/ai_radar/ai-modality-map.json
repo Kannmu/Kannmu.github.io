@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-modality-map",
-  "updated_at": "2026-12-29T13:58:12.586Z",
+  "updated_at": "2026-12-30T13:10:08.178Z",
   "sources": [
     {
       "name": "OpenRouter Models API",
@@ -15,7 +15,7 @@
   "metrics": [
     {
       "key": "routes",
-      "value": 807
+      "value": 806
     },
     {
       "key": "output_modalities",
@@ -37,7 +37,7 @@
     },
     {
       "label": "image",
-      "value": 79
+      "value": 78
     },
     {
       "label": "speech",
@@ -807,8 +807,8 @@
         "context_tokens": 1000000,
         "tool_calling": "tools",
         "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "listed",
-        "expires_on": null
+        "catalog_status": "expiry_listed",
+        "expires_on": "2027-03-30"
       }
     },
     {
@@ -8929,20 +8929,6 @@
         "structured_parameters": "structured_outputs|response_format",
         "catalog_status": "listed",
         "expires_on": null
-      }
-    },
-    {
-      "id": "recraft/recraft-v2",
-      "url": "https://openrouter.ai/recraft/recraft-v2",
-      "cells": {
-        "route": "recraft/recraft-v2",
-        "input_modalities": "text",
-        "output_modalities": "image",
-        "context_tokens": 65536,
-        "tool_calling": "not_listed",
-        "structured_parameters": "not_listed",
-        "catalog_status": "expiry_listed",
-        "expires_on": "2026-12-30"
       }
     },
     {
