@@ -9,7 +9,10 @@
     "build": "astro build",
     "preview": "astro preview",
     "check:covers": "node scripts/site/catalog/check-illustrations.mjs && node --test scripts/site/catalog/*.test.mjs && python -B scripts/site/catalog/test_covers.py",
-    "test": "node --test tests/*.test.mjs"
+    "test:unit": "node --test --test-concurrency=1 tests/*.test.mjs",
+    "test:smoke": "node --test tests/*.smoke.mjs",
+    "test": "node --test --test-concurrency=1 tests/*.test.mjs tests/*.smoke.mjs",
+    "check": "npm run build && npm test"
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "0.4.10",

@@ -3,7 +3,6 @@ _posts/_draft
 _posts/_archive
 _archive
 .archived_context/
-node_modules
 .vscode
 *.log
 *.lock
@@ -11,8 +10,6 @@ node_modules
 .DS_Store
 .jekyll-cache
 .bundle
-*/.DS_Store
-*/*/.DS_Store
 /_posts/ACM_User_Manual
 /img/User_Manual
 # */.trae/*
@@ -42,7 +39,14 @@ temp/
 # Local originals for the optimized GenPlant WebP illustrations.
 /docs/img/Tch/GenPlant/*.png
 
-# Local build and test caches.
+# Local dependencies, build output, and test caches.
+node_modules/
+/dist/
+/.astro/
+/.cache/
+/.venv/
+/playwright-report/
+/test-results/
 /.jekyll-metadata
 /docs/.jekyll-metadata
 __pycache__/
@@ -70,8 +74,6 @@ __pycache__/
 # Local source snapshots, not public downloads.
 /docs/games/strata-courts/strata-courts.zip
 /docs/tools/spatial-soundfield/spatial-soundfield.zip
-/.astro/
-/dist/
 /baseline/
 
 *.env

@@ -62,15 +62,9 @@ npm ci
 npm run dev
 ```
 
-生产构建、验收和预览：
+纯单元检查用 `npm run test:unit`（无需构建）。生产构建和冒烟检查一起用 `npm run check`，再按需运行 `npm run preview`。已有最新构建时也可以直接运行 `npm test`。VM 安装、按需检查和排障见[轻量开发说明](docs/vm-dev.md)。
 
-```sh
-npm run build
-npm test
-npm run preview
-```
-
-发布目录是 `dist/`。GitHub Pages 使用 Actions 上传校验后的目录；Cloudflare Pages 在仓库根运行 `npm run build` 并部署同一目录。站点自己的资源指纹由 `python -B scripts/site/release/asset-versions.py --write` 更新。构建后运行 `python -B scripts/site/release/check-site.py dist` 和 `python -B scripts/site/release/check-auto-ads.py dist` 检查公开契约。
+发布目录是 `dist/`。推送到 `master` 后会自动部署：GitHub Pages 由 Actions 验证并上传产物；Cloudflare Pages 在仓库根运行 `npm run build` 并部署同一目录。站点自己的资源指纹由 `python3 -B scripts/site/release/asset-versions.py --write` 更新。公开契约检查见[轻量开发说明](docs/vm-dev.md#按改动选择额外检查)。
 
 ## ✍️ 更新内容（无需改 HTML）
 

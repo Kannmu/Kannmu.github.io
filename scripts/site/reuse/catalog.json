@@ -535,7 +535,6 @@
       "public/js/catalog-directory.mjs"
     ],
     "tests": [
-      "scripts/site/shell/directory-smoke.mjs",
       "scripts/site/shell/directory-smoke.py"
     ]
   },
@@ -1448,7 +1447,7 @@
       "src/data/site/route_aliases.json"
     ],
     "tests": [
-      "tests/site.test.mjs",
+      "tests/site.smoke.mjs",
       "scripts/site/release/check-site.py"
     ]
   },
@@ -1699,7 +1698,7 @@
       "src/lib/catalog-heading.js"
     ],
     "tests": [
-      "tests/site.test.mjs"
+      "tests/catalog-transitions.test.mjs"
     ]
   },
   {
@@ -1911,7 +1910,7 @@
       "scripts/tools/README.md"
     ],
     "tests": [
-      "tests/site.test.mjs",
+      "tests/site.smoke.mjs",
       "scripts/site/release/check-site.py"
     ]
   },
@@ -1946,7 +1945,7 @@
       "public/tools/shared/copy-feedback.mjs"
     ],
     "tests": [
-      "tests/site.test.mjs",
+      "tests/site.smoke.mjs",
       "scripts/tools/shared/tool-feedback-smoke.py"
     ]
   },

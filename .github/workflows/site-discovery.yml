@@ -123,7 +123,7 @@ jobs:
           python3 -B scripts/games/strata-courts/strata-courts-bundles.py --check
           node --test scripts/games/strata-courts/*.test.mjs
       - name: Build the Astro site
-        run: npm ci && npm run build && npm test
+        run: npm ci && npm run check
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

@@ -1,3 +1,4 @@
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import renderLocaleSwitchHtml from '../src/render/locale-switch.js';
 
@@ -10,12 +11,13 @@ const site = {
   ],
 };
 
-const control = renderLocaleSwitchHtml({
-  page: { game_id: 'kannmu-dial', lang: 'en' },
-  site,
+test('game locale switch links to the matching translated route', () => {
+  const control = renderLocaleSwitchHtml({
+    page: { game_id: 'kannmu-dial', lang: 'en' },
+    site,
+  });
+  assert.match(control, /href="\/games\/kannmu-dial\/zh\/"/);
+  assert.match(control, /hreflang="zh-CN"/);
+  assert.doesNotMatch(control, /other-game/);
+  assert.equal(renderLocaleSwitchHtml({ page: { game_id: 'kannmu-dial', lang: 'zh-CN' }, site }).match(/class="locale-control/g)?.length, 1);
 });
-assert.match(control, /href="\/games\/kannmu-dial\/zh\/"/);
-assert.match(control, /hreflang="zh-CN"/);
-assert.doesNotMatch(control, /other-game/);
-assert.equal(renderLocaleSwitchHtml({ page: { game_id: 'kannmu-dial', lang: 'zh-CN' }, site }).match(/class="locale-control/g)?.length, 1);
-console.log('Game locale switch renders the matching translated route.');
