@@ -16,6 +16,7 @@ import fallback from '../render/tool-no-script.js';
 import { startupModules } from '../lib/startup-modules.js';
 import importMap, { modulePreloads } from '../render/module-fingerprints.js';
 import { bodyMarkup } from '../lib/render.js';
+import { projectNotes } from '../lib/project-notes.js';
 const { page,site } = Astro.props;
 const base = `/tools/${page.tool_id}/`;
 const lang = page.lang ?? 'en';
@@ -35,6 +36,8 @@ const startup = script && !page.tool_offline && !page.tool_native
 const entry = versioned(page.tool_entry, runtimeVersion);
 const sharedStyleVersions = { '/tools/shared/research.css': versions.research_css };
 const context = { page: page, site: site, tool_meta: tool, tool_base: base, tool_icons: versioned(runtime?.icons ?? site.tool_icon_path, runtimeVersion) };
+// The radio player uses a viewport-height grid. Keep prose out of its tracks.
+const notesAfterMain = ['infinite-radio', 'infinite-jazz'].includes(page.tool_id);
 ---
 <!doctype html>
 <html lang={lang} dir={locale?.direction}>
@@ -76,9 +79,10 @@ const context = { page: page, site: site, tool_meta: tool, tool_base: base, tool
 <body class={`kt kt-${page.tool_id}`}>
   <Fragment set:html={header({document_lang:lang,page,site},{main_id:'main'})} />
   <main class="kt-shell kt-main" id="main" tabindex="-1">
-    <Fragment set:html={await catalogHeading(page.tool_native ? app(context) : await bodyMarkup(page,site), 'tools', page.tool_id)} />
+    <Fragment set:html={await catalogHeading(page.tool_native ? app(context, { notes: !notesAfterMain }) : await bodyMarkup(page,site), 'tools', page.tool_id)} />
     <Fragment set:html={fallback(context,{force:page.tool_native})} />
   </main>
+  {notesAfterMain && <div class="kt-shell"><Fragment set:html={projectNotes(context)} /></div>}
   <footer class="kt-footer"><div class="kt-shell">
     <span data-kt-copy="footer">Kannmu Tools</span>
     {page.tool_offline && <span data-offline-ready hidden>{prefix ? '已可离线使用' : 'Ready offline'}</span>}

@@ -1,0 +1,12 @@
+en: |
+  ## An edit does not replace the original
+
+  Open a saved item and use **Original** to check what came in. Switch to **Current** to see your edits. Pasting the same original again finds the existing item instead of adding a new copy.
+
+  Both views live in this browser. Use **Back up ZIP** before clearing site data or moving to another browser. A backup contains originals as well as your edits.
+zh-CN: |
+  ## 改过的内容和原件都在
+
+  点开一条记录，「原件」里是刚存进来的内容，「当前」是后来改过的样子。再次粘贴一模一样的原件，暂存台会找到之前那条，不另建一份。
+
+  暂存内容留在这个浏览器里。要换浏览器或清理网站数据，先用「备份 ZIP」。备份会带上原件和修改。

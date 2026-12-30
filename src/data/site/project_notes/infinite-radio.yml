@@ -1,0 +1,12 @@
+en: |
+  ## Pause keeps your place; a seed starts over
+
+  **Pause** leaves the current performance where it is. Use **Enter seed** and **Play from the start** to hear that station’s opening again on the same model and browser setup. Keep a copy of the seed if you want to revisit it later; the page doesn’t store it.
+
+  Switching between **Instrument stage** and **Note waterfall** changes the view, not the performance.
+zh-CN: |
+  ## 想接着听，还是想从头听
+
+  只想停一会儿，就点「暂停」，回来还能接着听。想回到开头，用「输入种子」和「从头播放」。同一模型和运行环境里，相同种子可以重现开头。页面不会替你保存种子，想下次找回来可以抄一份。
+
+  「乐器舞台」和「音符瀑布」是同一场演奏的两个视角，切过去不会换台。

@@ -1,3 +1,4 @@
+import { projectNotes } from '../lib/project-notes.js';
 import switchLocale from './locale-switch.js';
 import localeAssets from './locale-control-assets.js';
 import palette from './site-palette.js';
@@ -45,6 +46,7 @@ export default function interiors(context) {
       <button type="button" id="retry" hidden>${t('Retry HD download','重新加载高清场景')}</button>
       <button type="button" id="enter" disabled>${icon('play')}<span role="status">${t('Loading…','加载中…')}</span></button>
       <noscript>${t('Explore three interiors with JavaScript and WebGL2.','启用 JavaScript 和 WebGL2，探索三处室内场景。')}</noscript>
+      ${projectNotes({ page, site })}
     </dialog>
   </main>`;
 }

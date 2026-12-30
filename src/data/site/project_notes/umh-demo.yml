@@ -1,0 +1,8 @@
+en: |
+  ## What the dot on the touchpad shows
+
+  The touchpad moves the requested focus sideways; **Z 高度** changes its height separately. In **进入演示模式** (Simulator), the page shows what you asked it to do without a controller. The dot is a position setting, not a sensor reading.
+zh-CN: |
+  ## 触觉板上的点是什么
+
+  在「触觉板」上拖动，只改焦点的平面位置；高度单独由「Z 高度」设置。「进入演示模式」后，不接控制器也能看这几个值怎么变。屏幕上的点表示指定的位置，不是传感器测出来的。

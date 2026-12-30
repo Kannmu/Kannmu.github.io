@@ -1,0 +1,12 @@
+en: |
+  ## Check which audio the browser shares
+
+  **Shared audio** asks the browser for sound from the source you pick. For a tab with sound, also enable audio sharing in the browser’s picker if it offers that option. **Microphone** is a separate input. If the browser supplies both, the recorder mixes them into the file.
+
+  Download the result before reloading. The recording stays in the open page until you save it.
+zh-CN: |
+  ## 画面录进去了，声音呢？
+
+  「共享声音」只是向浏览器请求所选画面的声音。如果浏览器的选取窗口还有「共享音频」，也要在那里勾上。「麦克风」是另一路。两路都拿到时，工具会把它们混进同一个录制文件。
+
+  录完记得下载。录像留在当前页面里，刷新后找不回来。

@@ -1,0 +1,8 @@
+en: |
+  ## Follow one part in a busy passage
+
+  In **Note waterfall**, select a lane to widen it. The other instruments keep playing. Longer bars mark notes that last longer; the shade varies with velocity. The lanes only show instruments that have appeared in the current performance, and this model does not generate a cello part.
+zh-CN: |
+  ## 想看清某一件乐器弹了什么
+
+  打开「音符瀑布」，点一条轨道可把它加宽。其他乐器照常响。音条越长，音的时值越长；颜色深浅随力度变化。轨道只显示本轮已经出现的声部。爵士模型不生成大提琴声部。

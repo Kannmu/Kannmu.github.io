@@ -1,0 +1,8 @@
+en: |
+  ## Read the plan before you watch it move
+
+  In **Simulator**, pick a shape and choose the **Plan** view above the canvas. The intended drawing, command path and simulated bead motion are different layers. The speed chart covers one planned loop. Changing **Preview speed** changes how fast you watch it, not the loop that was planned.
+zh-CN: |
+  ## 俯视图里的几条线别混着看
+
+  留在「演示模式」，选好图形后点画布上方的「规划」。图形想画成什么样、陷阱收到什么指令、仿真小球怎么走，是几层不同的线。下方速度图对应一圈的规划结果。「预览速度」只改观看快慢，不会重算这一圈。

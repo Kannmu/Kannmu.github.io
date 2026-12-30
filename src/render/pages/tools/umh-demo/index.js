@@ -1,3 +1,4 @@
+import { projectNotes } from '../../../../lib/project-notes.js';
 import renderAdsHtml from '../../../ads.js';
 import renderSiteThemeRuntimeHtml from '../../../site-theme-runtime.js';
 import renderSiteThemeHtml from '../../../site-theme.js';
@@ -44,6 +45,10 @@ export default function renderPagesToolsUmhDemoIndexHtml({ page, site } = {}) {
         gap: 0 .75rem;
         padding-inline: 1rem;
       }
+      .demo-notes { max-inline-size: 70ch; margin-inline: auto; padding: 1rem; }
+      .demo-notes h2 { font-size: 1.2rem; font-weight: 650; }
+      .demo-notes p { margin-block: .6rem; }
+      .demo-notes a { text-decoration: underline; }
       #boot {
         position: fixed;
         inset: 0;
@@ -108,6 +113,10 @@ export default function renderPagesToolsUmhDemoIndexHtml({ page, site } = {}) {
       )}
     </div>
     <div id="root"><div id="boot">UMH DEMO · 正在加载</div></div>
+    <div class="demo-notes">
+      ${projectNotes({ page, site })}
+      ${projectNotes({ page, site }, { lang: 'en' })}
+    </div>
     ${renderToolNoScriptHtml(
       {
         page,

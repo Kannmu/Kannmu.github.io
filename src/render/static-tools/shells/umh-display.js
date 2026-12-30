@@ -1,3 +1,4 @@
+import { projectNotes } from '../../../lib/project-notes.js';
 import renderStaticToolsAppHeadHtml from '../app-head.js';
 import renderToolGuideAssetsHtml from '../../tool-guide-assets.js';
 import renderToolGuideHtml from '../../tool-guide.js';
@@ -23,6 +24,10 @@ export default function renderStaticToolsShellsUmhDisplayHtml({ app_en, app_zh, 
   <script data-cfasync="false" type="module" crossorigin="anonymous" src="${String(app_en ?? '') + 'assets/index-mcp-b59f2fa7.js'}"></script>
   <link rel="stylesheet" crossorigin href="${String(app_en ?? '') + 'assets/index-D-rsDbOH.css'}">
   ${renderToolGuideAssetsHtml({})}
+  <style>
+    .main:has(.project-notes) { overflow-y: auto; }
+    .main > .project-notes { max-inline-size: 70ch; margin-inline: auto; padding: 1rem var(--gutter, 1rem); }
+  </style>
 </head>
 <body>
   <div class="ambient" aria-hidden="true">
@@ -209,7 +214,7 @@ export default function renderStaticToolsShellsUmhDisplayHtml({ app_en, app_zh, 
           </div>
         </aside>
       </section>
-
+      ${projectNotes({ page, site })}
     </main>
 
     <footer class="statusbar">

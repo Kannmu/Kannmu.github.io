@@ -1,3 +1,4 @@
+import { projectNotes } from '../lib/project-notes.js';
 import renderToolGuideHtml from './tool-guide.js';
 import renderUiIconHtml from './ui-icon.js';
 import { escapeHtml } from '../lib/format.js';
@@ -130,6 +131,7 @@ ${renderToolGuideHtml({
     <p role="status" hidden></p>
   </dialog>
 </section>
+${projectNotes({ page, site })}
 <ul class="cull-resources">
   <li><a href="/tools/kannmu-culling/llms.txt">${escapeHtml(culling?.method)}</a></li>
   <li><a href="/tools/kannmu-culling/model-license.txt" rel="license">${escapeHtml(culling?.model_license)}</a></li>

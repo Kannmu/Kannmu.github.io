@@ -1,8 +1,7 @@
 import { marked } from 'marked';
 import { escapeHtml } from './format.js';
 
-export function projectNotes({ page, site }) {
-  const lang = page?.lang ?? 'en';
+export function projectNotes({ page, site }, { lang = page?.lang ?? 'en' } = {}) {
   const id = page?.tool_id ?? page?.game_id ?? page?.gym_id;
   const copy = site?.data?.project_notes?.[id]?.[lang];
   if (!copy) return '';

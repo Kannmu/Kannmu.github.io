@@ -1,0 +1,12 @@
+en: |
+  ## Use the score to pick what to open first
+
+  Add a burst of similar photos and the gallery puts the higher aesthetic scores first as they come in. Open the near duplicates side by side on your own before deciding which to keep. The model scores the whole frame, not the sharpness of a particular face.
+
+  **Remove selected** only takes photos out of this session. The originals stay where they are. If you export a CSV before the queue finishes, it includes scores and issues so far, not photos still waiting.
+zh-CN: |
+  ## 连拍里哪张先看
+
+  把同一组连拍放进来，照片算完一张就按美感分进入列表，不用等整组跑完。分数看的是画面整体。要挑人物照，还得点开相近的几张，看看眼睛有没有闭上、焦点是不是落在脸上。
+
+  「删除所选」只会把照片移出这一轮的列表，不动原文件。队列没走完就导出 CSV，表里只有已经算出的分数和已发现的问题。

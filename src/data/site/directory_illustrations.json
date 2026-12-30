@@ -66,6 +66,16 @@
     "wfc-spatial": "atrium"
   },
   "articles": {
+    "kannmu-culling": "burst-selection",
+    "screen-recorder": "capture-audio-mix",
+    "kannmu-stash": "original-and-crop",
+    "caupa-demo": "two-field-peaks",
+    "infinite-radio": "station-replay",
+    "infinite-jazz": "piano-waterfall",
+    "umh-demo": "focus-plane",
+    "umh-display": "light-path-corner",
+    "skyrim-interiors": "cutaway-room",
+    "tidekeep": "water-hall-stairs",
     "paper-status-lookup": "paper-notice-pair",
     "seu-charging": "sockets-in-one-box",
     "flight-planner": "airport-choices",

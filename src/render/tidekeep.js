@@ -1,3 +1,4 @@
+import { projectNotes } from '../lib/project-notes.js';
 import switchLocale from './locale-switch.js';
 import localeAssets from './locale-control-assets.js';
 import palette from './site-palette.js';
@@ -33,6 +34,7 @@ export default function tidekeep(context) {
           </div>
           <p id="controls">${t('Walk with WASD, run with Shift. Look with the mouse or IJKL. Press Esc to pause. On touchscreens, drag the left side to walk and the right to look.','WASD 行走，Shift 疾走，鼠标或 IJKL 环视，Esc 暂停。触屏左侧滑动行走，右侧拖动环视。')}</p>
           <noscript>${t('Enable JavaScript and WebGL 2 for this first-person island walk.','启用 JavaScript 和 WebGL 2 即可第一人称探索岛堡。')}</noscript>
+          ${projectNotes({ page, site })}
         </div>
       </section>
       <p id="status" role="status" hidden></p>
