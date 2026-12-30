@@ -1,0 +1,12 @@
+en: |
+  ## Look at what stays in the frame
+
+  Use **Choose photos** for JPEG, PNG or still WebP files. LiveCrop ranks up to three results per photo. A result can crop, straighten or change perspective, so check both the edges of the preview and the shape of objects you recognize.
+
+  **Save image** exports the choice for the active photo. **Download ZIP** uses the selected result for each processed photo. The model runs in the browser and the photos stay on your device.
+zh-CN: |
+  ## 选完构图再导出
+
+  点「选择照片」，可加 JPEG、PNG 或静态 WebP。每张最多给三个推荐。别只看「首选」：不同结果可能会裁边、扶正或改透视。选的时候看看关键东西还在不在，熟悉的物体有没有被拉得太扁。
+
+  「保存图片」只存当前这一张选中的版本。「下载 ZIP」打包的是各张照片当前选中的成片，不是把所有候选都装进去。照片在本机浏览器处理。

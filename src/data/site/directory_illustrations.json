@@ -66,6 +66,16 @@
     "wfc-spatial": "atrium"
   },
   "articles": {
+    "paper-status-lookup": "paper-notice-pair",
+    "seu-charging": "sockets-in-one-box",
+    "flight-planner": "airport-choices",
+    "reading-friction": "clause-connector",
+    "deepseek-prices": "cached-input-split",
+    "livecrop": "stream-in-frame",
+    "spatial-soundfield": "rain-and-fire",
+    "text-file-merger": "text-join",
+    "kannmu-skylight": "slat-shadow",
+    "kannmu-vector": "cut-corner",
     "ai-doi-metadata": "doi-fields",
     "ai-modality-map": "route-ports",
     "ai-model-scout": "task-token-budget",

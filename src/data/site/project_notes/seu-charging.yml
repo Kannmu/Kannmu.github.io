@@ -1,0 +1,12 @@
+en: |
+  ## Count sockets in one box
+
+  Choose your campus and set **Free sockets needed in one box**. A site with four free sockets can disappear from a search for three if no single box has three. Open the site and select the box to see which socket numbers are free.
+
+  Check the report time before leaving. A report at least six minutes old is marked **Older report**. A socket with unknown status does not count as free.
+zh-CN: |
+  ## 空位分在几个箱？
+
+  选好校区后，如果几辆车想一起插在同一个箱上，就填「同箱需要几个空位」。车棚合计有四个空位，不等于能找到三个同箱空位。点进车棚，再选箱号，可看具体哪几个插口空着。
+
+  出门之前看一眼上报时间。距上报已满六分钟，页面会标「数据较旧」；状态未知的插口不会算成空位。

@@ -1,0 +1,12 @@
+en: |
+  ## Compare the same request type
+
+  Set **Input (M)** and **Output (M)** in millions of tokens. **Cache hit (%)** is the share of input tokens billed at the cached rate; it doesn’t change the output volume. Compare estimates in one currency and one request type. A batch job runs asynchronously, so its price sits apart from live requests.
+
+  The table compares routes verified for the 1017 version. If you see a price range, the final estimate depends on the applicable rate. Subscription renewals are listed separately from token charges.
+zh-CN: |
+  ## 输入里有多少走缓存价
+
+  「输入（百万）」和「输出（百万）」填的是百万 token 数。「缓存命中率（%）」只拆分输入：命中的按缓存价，其余按普通输入价，输出照原量算。
+
+  先挑好币种和请求类型。批处理是异步任务，价格不和即时调用混排。表里只列已核实为 1017 版的线路；显示区间时，要看实际适用哪档费率。订阅续费另外列，不折算成每百万 token 的单价。

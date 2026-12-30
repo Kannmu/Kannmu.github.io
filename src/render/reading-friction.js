@@ -1,3 +1,4 @@
+import { projectNotes } from '../lib/project-notes.js';
 import renderCopyFeedbackIconHtml from './copy-feedback-icon.js';
 import renderToolGuideHtml from './tool-guide.js';
 import { entriesOf, escapeHtml } from '../lib/format.js';
@@ -92,6 +93,7 @@ ${renderToolGuideHtml({
   output += `</div>
   <div class="rf-research"><p>${c?.study ?? ''} ${c?.pairMethod ?? ''}</p><p><a href="${model?.paper?.url ?? ''}">${model?.paper?.id ?? ''}</a> / <a href="/tools/reading-friction/evidence-sources.txt">${c?.reference ?? ''}</a></p></div>
 </section>
+${projectNotes({ page, site })}
 <script id="rf-copy" type="application/json">${JSON.stringify(c ?? null) ?? ''}</script>
 <script id="rf-rules" type="application/json">${JSON.stringify(model?.rules ?? null) ?? ''}</script>
 `;

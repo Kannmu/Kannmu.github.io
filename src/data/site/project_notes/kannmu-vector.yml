@@ -1,0 +1,12 @@
+en: |
+  ## Keep the shapes behind a Boolean result
+
+  Select overlapping shapes and use **Combine** to choose a Boolean operation. **Subtract** cuts the upper shape out of the one below. The result keeps its operands, so you can use **Edit operands** to change the cut without starting over.
+
+  Use **Flatten** when you want paths you can edit directly instead of a live operation. Save a project copy first if you still need the original operands.
+zh-CN: |
+  ## 缺口的位置还能改
+
+  选中重叠的形状，在「布尔运算」里点「减去顶层」。上面那个形状所占的位置会从下面扣掉，原来的形状还留在结果里。用「编辑操作数」可移动或修改它们，不必重画一遍。
+
+  如果想直接编辑结果的锚点，再用「转为路径」。还想留着可改的布尔关系，就先存一份项目副本。

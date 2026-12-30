@@ -1,0 +1,12 @@
+en: |
+  ## Pick a city or a specific airport
+
+  Choose a suggestion for **From** and **To**, set your dates, and select **Find routes**. A city can have several airports under **Exact match**. Choosing an IATA code gives you a specific airport instead. Set **Nearby radius** if you can travel farther at either end. The distance shown is straight line distance.
+
+  Open **Check fares** to see fares on Skyscanner. If you enter the same kind of total for each pair, **Save fare** lets you compare your own numbers in the planner.
+zh-CN: |
+  ## 机场组合和票价分开查
+
+  「出发地」和「目的地」都要从建议里选。选城市，「精确匹配」可能有不止一个机场；只认某座机场，就选它的三字代码。两头都能多走一点的话，调「周边半径」再搜。「周边机场」显示的是直线距离。
+
+  实际航班和票价到 Skyscanner 查。把同样口径的行程总价记回页面，就能按自己填的数字比较。

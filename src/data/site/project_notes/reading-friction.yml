@@ -1,0 +1,12 @@
+en: |
+  ## Read the sentence around a highlight
+
+  Paste a paragraph and select **Check English text**. Click a highlighted passage to see what the rule picked up. Try reading before and after a suggested edit. The useful test is whether the reader can follow the same meaning with less rereading.
+
+  The rules look for six patterns in English prose. A mark doesn’t make a phrase ungrammatical, and unmarked text can still be awkward. The Chinese interface runs the same English checks.
+zh-CN: |
+  ## 高亮不等于写错
+
+  贴一段英文，点「检查英文」。点开高亮，看看工具标的是哪种结构，再把原句和改法各读一遍。有些句子只要补一个词，读者就不用回去找主语。
+
+  工具找的是英文里六种容易绊住读者的写法，不是语法裁判。切到中文界面只是换了菜单和说明，检测的仍是英文。

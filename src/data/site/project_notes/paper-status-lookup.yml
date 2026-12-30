@@ -1,0 +1,12 @@
+en: |
+  ## Search for the paper, not the notice
+
+  Paste the original paper’s DOI or PubMed link into **Paper DOI, PMID, or title**. If you only have a title, search for a few words and check the journal before opening a result. One paper can have several notices.
+
+  Each row gives the notice type and date. Follow the notice’s DOI or PubMed link to see what changed. No matches means the Crossref Retraction Watch snapshot has no matching notice. Check the journal’s page for updates the snapshot may not include.
+zh-CN: |
+  ## 通知日期不是论文发表日期
+
+  结果表一行是一条通知。同一篇论文若有多条更正，别只看最上面那条。点通知旁的 DOI 或 PubMed 链接，可以查它改了哪里。
+
+  「论文 DOI、PMID 或标题」填的是原论文的信息。只有标题时，可搜几个词，再用刊名核对。没搜到只说明这份 Crossref Retraction Watch 快照没有匹配记录，论文在期刊网站上可能另有更新。

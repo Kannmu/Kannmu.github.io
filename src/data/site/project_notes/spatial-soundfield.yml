@@ -1,0 +1,12 @@
+en: |
+  ## Move one sound at a time
+
+  Start with an existing scene and drag a sound around the listener. Use **Solo** to hear one track while placing it. With headphones you can listen for changes in direction; moving a source farther away also changes how it sounds.
+
+  **Share** keeps the built in sounds and their scene settings. It leaves out imported recordings and listening device settings, so the recipient can use their own output setup.
+zh-CN: |
+  ## 先把一个声源的位置听清楚
+
+  从现成的场景开始，把一个声源绕着听者拖动。听不清是哪一路在变，就给那一路点「独奏」。戴耳机可以比较左右方向，往远处拖时也能听听声音怎么变。
+
+  「分享」保留内置声源和场景设置，不带你导入的录音，也不会替对方改监听设备的设置。

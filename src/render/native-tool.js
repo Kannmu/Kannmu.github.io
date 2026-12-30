@@ -1,3 +1,4 @@
+import { projectNotes } from '../lib/project-notes.js';
 import { renderToolBackHtml } from './tool-header.js';
 import renderToolGuideHtml from './tool-guide.js';
 import { escapeHtml, fallback } from '../lib/format.js';
@@ -25,6 +26,7 @@ ${!page.tool_offline || page.tool_compact ? `${tool_intro ?? ''}` : ''}
 <section id="tool-app" data-tool-id="${escapeHtml(page.tool_id)}" data-tool-entry="${fallback(page.tool_entry, default_entry) ?? ''}" data-tool-icons="${escapeHtml(tool_icons ?? site.tool_icon_path)}" aria-label="${page.lang === 'zh-CN' ? `工具工作区` : `Tool workspace`}"></section>
 ${page.tool_compact ? '<aside class="kt-tool-toast" data-tool-toast hidden></aside>' : '<p class="kt-status" id="tool-status" role="status"></p>'}
 ${page.tool_offline && !page.tool_compact ? `${tool_intro ?? ''}` : ''}
+${projectNotes({ page, site })}
 `;
   return output;
 }

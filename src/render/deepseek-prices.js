@@ -1,3 +1,4 @@
+import { projectNotes } from '../lib/project-notes.js';
 import renderToolGuideHtml from './tool-guide.js';
 import renderUiIconHtml from './ui-icon.js';
 import { entriesOf, escapeHtml, fallback, formatDate, sizeOf } from '../lib/format.js';
@@ -284,6 +285,7 @@ export default function renderDeepseekPricesHtml({ page, site } = {}) {
   output += `
   </section>
 
+  ${projectNotes({ page, site })}
   <section id="sources" class="dp-section dp-sources" aria-labelledby="dp-sources-title">
     <div class="dp-section-head">
       <h2 id="dp-sources-title">${c?.sources ?? ''}</h2>

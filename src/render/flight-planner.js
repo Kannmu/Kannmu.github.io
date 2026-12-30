@@ -1,3 +1,4 @@
+import { projectNotes } from '../lib/project-notes.js';
 import renderToolGuideHtml from './tool-guide.js';
 import { entriesOf, escapeHtml } from '../lib/format.js';
 export default function renderFlightPlannerHtml({ page, site } = {}) {
@@ -122,6 +123,7 @@ export default function renderFlightPlannerHtml({ page, site } = {}) {
     <div id="fp-panel-exact" data-fp-panel="exact" role="tabpanel" aria-labelledby="fp-tab-exact" tabindex="0"></div>
     <div id="fp-panel-nearby" data-fp-panel="nearby" role="tabpanel" aria-labelledby="fp-tab-nearby" tabindex="0" hidden></div>
   </section>
+  <div class="fp-shell">${projectNotes({ page, site })}</div>
   <footer class="fp-credits fp-shell">
     <span>${fp?.credit_airports ?? ''}: <a href="https://ourairports.com/data/">OurAirports</a></span>
     <span>${fp?.credit_map ?? ''}: <a href="https://www.naturalearthdata.com/">Natural Earth</a></span>

@@ -1,3 +1,4 @@
+import { projectNotes } from '../lib/project-notes.js';
 import renderToolGuideHtml from './tool-guide.js';
 import renderUiIconHtml from './ui-icon.js';
 import { sizeOf } from '../lib/format.js';
@@ -216,6 +217,7 @@ export default function renderTextFileMergerHtml({ page, site } = {}) {
     </div>
   </li>
 </template>
+${projectNotes({ page, site })}
 ${renderToolGuideHtml({
   page,
   site,

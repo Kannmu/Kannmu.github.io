@@ -1,3 +1,4 @@
+import { projectNotes } from '../lib/project-notes.js';
 import renderToolGuideHtml from './tool-guide.js';
 import renderUiIconHtml from './ui-icon.js';
 export default function renderLivecropHtml({ page, site } = {}) {
@@ -108,6 +109,7 @@ export default function renderLivecropHtml({ page, site } = {}) {
     )}${t?.zip ?? ''}</button></div>
   </section>
 </div>
+${projectNotes({ page, site })}
 <script type="application/json" id="lc-copy">${JSON.stringify(t?.js ?? null) ?? ''}</script>
 `;
 }

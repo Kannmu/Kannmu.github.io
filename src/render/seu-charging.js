@@ -1,3 +1,4 @@
+import { projectNotes } from '../lib/project-notes.js';
 import renderCopyFeedbackIconHtml from './copy-feedback-icon.js';
 import renderToolGuideHtml from './tool-guide.js';
 import { entriesOf, escapeHtml } from '../lib/format.js';
@@ -173,6 +174,7 @@ export default function renderSeuChargingHtml({ page, site } = {}) {
     </section>
   </div>
 
+  ${projectNotes({ page, site })}
   <details class="seu-sources">
     <summary><svg aria-hidden="true"><use href="${icons ?? ''}#link"></use></svg><span data-seu-text="sources">${t?.sources ?? ''}</span><svg aria-hidden="true"><use href="${icons ?? ''}#chevron-down"></use></svg></summary>
     <ul role="list">
