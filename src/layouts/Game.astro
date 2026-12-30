@@ -10,8 +10,12 @@ import theme from '../render/site-theme.js';
 import palette from '../render/site-palette.js';
 import importMap from '../render/module-fingerprints.js';
 import { bodyMarkup } from '../lib/render.js';
+import { projectNotes } from '../lib/project-notes.js';
+import gameNotesStyle from '../render/game-notes-style.js';
 const { page, site } = Astro.props;
 const context = { page, site };
+// These two games already place their notes inside their own shells.
+const notes = ['skyrim-interiors', 'tidekeep'].includes(page.game_id) ? '' : projectNotes(context, { viewport: page.immersive });
 const base = `/games/${page.game_id}/`;
 const key = page.game_id.replaceAll('-', '_');
 const runtime = site.asset_versions[`${key}_runtime`];
@@ -38,9 +42,11 @@ const schema = { '@context':'https://schema.org', '@type':'VideoGame', name:page
   <Fragment set:html={siteChrome(context)} /><Fragment set:html={palette(context)} /></>}
   <script type="application/ld+json" set:html={JSON.stringify(schema).replaceAll('<','\\u003c')} />
   <Fragment set:html={locale(context,{shared_chrome:!page.immersive})} />
+  {notes && <Fragment set:html={gameNotesStyle} />}
 </head>
 <body>
   {!page.immersive && <Fragment set:html={header({document_lang:page.lang,page,site},{main_id:page.game_id === 'infinite-castle' ? 'castle' : 'game'})} />}
   <Fragment set:html={await catalogHeading(bodyMarkup(page, site), 'games', page.game_id)} />
+  <Fragment set:html={notes} />
   <script is:inline data-cfasync="false" type="module" crossorigin="anonymous" src={`${base}${page.game_entry ?? 'app.js'}${runtime ? `?v=${runtime}` : ''}`}></script>
 </body></html>

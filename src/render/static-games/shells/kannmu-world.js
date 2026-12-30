@@ -1,8 +1,11 @@
+import { projectNotes } from '../../../lib/project-notes.js';
+import gameNotesStyle from '../../game-notes-style.js';
 import renderStaticGamesAppHeadHtml from '../app-head.js';
 import renderGameChromeHtml from '../../game-chrome.js';
 import renderGameNoScriptHtml from '../../game-no-script.js';
 import { escapeHtml } from '../../../lib/format.js';
 export default function renderStaticToolsShellsKannmuWorldHtml({ app_en, app_zh, page, site } = {}) {
+  const notes = projectNotes({ page, site }, { viewport: true });
   let world_zh;
   let output = '';
   output += `<!doctype html>
@@ -27,6 +30,7 @@ export default function renderStaticToolsShellsKannmuWorldHtml({ app_en, app_zh,
   <script data-cfasync="false" type="module" crossorigin="anonymous" src="${String(app_en ?? '') + 'assets/index-CHh9hHzf.js'}"></script>
   <link rel="stylesheet" crossorigin href="${String(app_en ?? '') + 'assets/index-D6D7kqhu.css'}">
   <link rel="stylesheet" href="${String(app_en ?? '') + 'shell.css'}?v=${site.asset_versions?.kannmu_world_shell_css ?? ''}">
+  ${notes ? gameNotesStyle : ''}
 </head>
 <body class="world-page world-site">
 
@@ -62,6 +66,7 @@ export default function renderStaticToolsShellsKannmuWorldHtml({ app_en, app_zh,
   <button hidden id="controls" type="button" aria-label="${world_zh ? `世界控制` : `World controls`}" aria-keyshortcuts="H">
     <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" aria-hidden="true"><path d="M4 6h7m4 0h5M4 12h3m4 0h9M4 18h11m4 0h1"/><circle cx="13" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>
   </button>
+  ${notes}
 </body>
 </html>
 `;

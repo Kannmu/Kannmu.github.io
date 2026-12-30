@@ -4,6 +4,9 @@ import assets from '../../render/tool-shell-assets.js';
 import siteChrome from '../../render/site-chrome-assets.js';
 import header from '../../render/header.js';
 import sitePalette from '../../render/site-palette.js';
+import { projectNotes } from '../../lib/project-notes.js';
+import gameNotesStyle from '../../render/game-notes-style.js';
+const notes = projectNotes({ page, site }, { viewport: true });
 const zh = page.lang === 'zh-CN';
 const base = '/gyms/wfc-spatial/';
 const description = zh ? '在同一个建筑环境里寻找石碑，记住归途，或重新定位。人类与智能体共享生成、物理与评测。' : 'Walk a seeded architectural space. Find the monolith, return home, or recover your bearings using the same environment as an agent.';
@@ -24,6 +27,7 @@ const description = zh ? '在同一个建筑环境里寻找石碑，记住归途
   <link rel="stylesheet" href={`/tools/shared/tool.css?v=${site.asset_versions.tool_css}`}>
   <link rel="stylesheet" href={`${base}${stylesheet}`}>
   <Fragment set:html={modules} />
+  {notes && <Fragment set:html={gameNotesStyle} />}
   <script is:inline type="module">import '/gyms/wfc-spatial/ui/app.js';</script>
 <Fragment set:html={ads} /></head>
 <body class="kt">
@@ -56,6 +60,7 @@ const description = zh ? '在同一个建筑环境里寻找石碑，记住归途
     </article>
   </noscript>
 </main>
+<Fragment set:html={notes} />
 <dialog id="inspector" aria-labelledby="inspect-title"><div class="drawer-scroll"><div class="sheet">
   <header class="sheet-header"><h2 id="inspect-title" data-text="inspector">Inspector</h2><button id="inspect-close" autofocus aria-label="Close inspector" data-label="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
   <div class="tabs" role="tablist" aria-label="Inspector sections" data-label="sections">

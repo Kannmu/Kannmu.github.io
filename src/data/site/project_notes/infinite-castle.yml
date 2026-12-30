@@ -1,0 +1,8 @@
+en: |
+  ## Keep the seed for a return visit
+
+  The same **World seed** opens the same castle. Walk to check a doorway or stairs at ground level, or switch to flight for a view across the roofs. If switching back to walking doesn’t work where you are, move into open space and try again. The game requires WebGPU.
+zh-CN: |
+  ## 想重游，留住世界种子
+
+  同一个「世界种子」会生成同一座城。步行适合看门洞和楼梯怎样接起来，换飞行可以越过屋顶俯看。碰到不能切回步行的位置，挪到空旷处再试。游戏需要 WebGPU。

@@ -1,0 +1,8 @@
+en: |
+  ## Check the share count before the close
+
+  T-Sim replays historical trading days with a starting stock position. Under its T+1 rule, shares bought today don’t add to **Available to sell**. Compare **Current position** with the starting position before you use **Close and review**; the review shows whether you restored it and what fees cost.
+zh-CN: |
+  ## 收盘前看看底仓还差多少
+
+  做 T 训练场从一份底仓开始回放历史行情。按 T+1 规则，当天新买的股票不会增加「可卖」数量。点「收盘结算」前，先核对「当前持仓」与起初的底仓；结算会列出底仓是否还原，以及交易一共花了多少手续费。

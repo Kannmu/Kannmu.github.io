@@ -1,0 +1,8 @@
+en: |
+  ## The city starts behind the title
+
+  Choose **Enter** to walk from the view you see on the title screen. Look for gaps between piers and for treads near a change in floor height. To start in another layout, pause and enter a **World seed**. The renderer requires WebGPU; when the mouse isn’t locked, drag to look around.
+zh-CN: |
+  ## 从眼前的庭院走进去
+
+  点「进入」就从标题后面的机位开始走。柱子之间可能有洞口，地面有高差时，留意墙脚附近的台阶。想换布局，暂停后改「世界种子」。画面需要 WebGPU；鼠标没锁住时，可以按住拖动环顾。

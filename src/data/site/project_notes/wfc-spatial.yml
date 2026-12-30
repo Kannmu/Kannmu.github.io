@@ -1,0 +1,8 @@
+en: |
+  ## Decide where the walk should end
+
+  **Find** sends you to stone 1, and then stone 2 at complexity 4 or 5. In **Return**, stone 1 is only the halfway point; end at S. **Relocalize** moves you after you’ve explored and asks you to find S again. Open **Inspector** after a round to compare the path you walked with the shortest route on the floor plan.
+zh-CN: |
+  ## 同一座楼，终点看你选的任务
+
+  「寻碑」要进 1 号石碑的光圈，复杂度为 4 或 5 时还要去 2 号。「归航」访问 1 号后要回 S。「重定位」会在探索后把你移到别处，再让你找回 S。走完可以开「检查器」，在楼层地图上对照走过的轨迹和最短路径。
