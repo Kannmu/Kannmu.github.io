@@ -16,6 +16,18 @@ const required = response => PaymentRequiredV2Schema.parse(
   decodePaymentRequiredHeader(response.headers.get('PAYMENT-REQUIRED')),
 );
 
+async function assertChallenge(response, error) {
+  assert.equal(response.status, 402);
+  const challenge = decodePaymentRequiredHeader(response.headers.get('PAYMENT-REQUIRED'));
+  assert.equal(challenge.error, error);
+  const [accepted] = challenge.accepts;
+  assert.equal(Object.hasOwn(accepted, 'maxAmountRequired'), false);
+  assert.deepEqual(await response.json(), {
+    x402Version: 2, error, resource: challenge.resource,
+    accepts: [{ ...accepted, maxAmountRequired: accepted.amount }],
+  });
+}
+
 async function examplePayment() {
   const { resource, accepts: [accepted] } = required(await get());
   return { x402Version: 2, resource, accepted, payload: {
@@ -30,7 +42,8 @@ test('the only production route is inside /agent/ and unpaid requests are never 
   assert.deepEqual(config.routes, [{ pattern: 'https://kannmu.com/agent/*', zone_name: 'kannmu.com' }]);
   assert.equal(config.workers_dev, false);
   const response = await get();
-  assert.equal(response.status, 402);
+  await assertChallenge(response, 'PAYMENT-SIGNATURE required for GET');
+  assert.equal(response.headers.has('PAYMENT-RESPONSE'), false);
   assert.equal(response.headers.get('cache-control'), 'private, no-store');
   assert.equal(response.headers.get('cloudflare-cdn-cache-control'), 'no-store');
   const challenge = required(response);
@@ -60,14 +73,20 @@ test('prepare the index before settlement and only release it with a confirmed t
   const payment = await examplePayment();
   const signature = encodePaymentSignatureHeader(payment);
   const transaction = '0x' + '56'.repeat(32);
-  let verified = false, available = false, confirmed = false, settlements = 0;
+  const rejection = { success: false, transaction: '', network: payment.accepted.network,
+    errorReason: 'insufficient_funds' };
+  const payer = payment.payload.authorization.from;
+  let verified = false, available = false, settlement = 'timeout', settlements = 0;
   t.mock.method(globalThis, 'fetch', async (url, init) => {
     const path = new URL(url).pathname;
     if (path === '/verify') return Response.json({ isValid: verified });
     if (path === '/settle') {
       settlements++;
       assert.deepEqual(JSON.parse(init.body).paymentRequirements, payment.accepted);
-      if (!confirmed) throw new Error('timeout');
+      if (settlement === 'timeout') throw new Error('timeout');
+      if (settlement !== 'confirmed') {
+        return Response.json({ ...rejection, payer }, { status: settlement === 'receipt' ? 200 : 400 });
+      }
       return Response.json({ success: true, network: 'base', transaction });
     }
     if (!available) return new Response(null, { status: 500 });
@@ -82,7 +101,14 @@ test('prepare the index before settlement and only release it with a confirmed t
   const uncertain = await get(signature);
   assert.equal(uncertain.status, 503);
   assert.equal(uncertain.headers.has('PAYMENT-REQUIRED'), false);
-  confirmed = true;
+  for (const mode of ['receipt', 'SettleError']) {
+    settlement = mode;
+    const rejected = await get(signature);
+    await assertChallenge(rejected, 'Settlement rejected');
+    assert.deepEqual(decodePaymentResponseHeader(rejected.headers.get('PAYMENT-RESPONSE')),
+      mode === 'receipt' ? { ...rejection, payer } : rejection);
+  }
+  settlement = 'confirmed';
   const paid = await get(signature);
   assert.equal(paid.status, 200);
   assert.equal(paid.headers.get('cache-control'), 'private, no-store');

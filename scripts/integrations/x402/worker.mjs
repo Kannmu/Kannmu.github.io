@@ -30,7 +30,8 @@ const headers = {
 
 function challenge(error, failure) {
   const required = { x402Version: 2, error, resource, accepts: [offer] };
-  return Response.json({ error }, { status: 402, headers: {
+  const body = { ...required, accepts: [{ ...offer, maxAmountRequired: offer.amount }] };
+  return Response.json(body, { status: 402, headers: {
     ...headers, 'PAYMENT-REQUIRED': encodePaymentRequiredHeader(required),
     ...(failure && { 'PAYMENT-RESPONSE': encodePaymentResponseHeader(failure) }),
   } });
