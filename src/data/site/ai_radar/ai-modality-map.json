@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-modality-map",
-  "updated_at": "2026-12-30T13:10:08.178Z",
+  "updated_at": "2026-12-31T13:30:00.782Z",
   "sources": [
     {
       "name": "OpenRouter Models API",
@@ -15,7 +15,7 @@
   "metrics": [
     {
       "key": "routes",
-      "value": 806
+      "value": 798
     },
     {
       "key": "output_modalities",
@@ -23,37 +23,37 @@
     },
     {
       "key": "tool_routes",
-      "value": 436
+      "value": 434
     },
     {
       "key": "structured_routes",
-      "value": 443
+      "value": 440
     }
   ],
   "chart": [
     {
       "label": "text",
-      "value": 491
+      "value": 488
     },
     {
       "label": "image",
       "value": 78
     },
     {
-      "label": "speech",
-      "value": 56
-    },
-    {
       "label": "decisions",
       "value": 54
     },
     {
+      "label": "speech",
+      "value": 53
+    },
+    {
       "label": "embeddings",
-      "value": 47
+      "value": 46
     },
     {
       "label": "transcription",
-      "value": 45
+      "value": 44
     },
     {
       "label": "video",
@@ -2450,20 +2450,6 @@
       }
     },
     {
-      "id": "fish-audio/s1",
-      "url": "https://openrouter.ai/fish-audio/s1",
-      "cells": {
-        "route": "fish-audio/s1",
-        "input_modalities": "text",
-        "output_modalities": "speech",
-        "context_tokens": null,
-        "tool_calling": "not_listed",
-        "structured_parameters": "not_listed",
-        "catalog_status": "expiry_listed",
-        "expires_on": "2026-12-31"
-      }
-    },
-    {
       "id": "fish-audio/s2-pro",
       "url": "https://openrouter.ai/fish-audio/s2-pro",
       "cells": {
@@ -2531,20 +2517,6 @@
         "structured_parameters": "not_listed",
         "catalog_status": "listed",
         "expires_on": null
-      }
-    },
-    {
-      "id": "fish-audio/transcribe-1",
-      "url": "https://openrouter.ai/fish-audio/transcribe-1",
-      "cells": {
-        "route": "fish-audio/transcribe-1",
-        "input_modalities": "audio",
-        "output_modalities": "transcription",
-        "context_tokens": null,
-        "tool_calling": "not_listed",
-        "structured_parameters": "not_listed",
-        "catalog_status": "expiry_listed",
-        "expires_on": "2026-12-31"
       }
     },
     {
@@ -4508,34 +4480,6 @@
       }
     },
     {
-      "id": "microsoft/mai-voice-2",
-      "url": "https://openrouter.ai/microsoft/mai-voice-2",
-      "cells": {
-        "route": "microsoft/mai-voice-2",
-        "input_modalities": "text",
-        "output_modalities": "speech",
-        "context_tokens": null,
-        "tool_calling": "not_listed",
-        "structured_parameters": "not_listed",
-        "catalog_status": "expiry_listed",
-        "expires_on": "2026-12-31"
-      }
-    },
-    {
-      "id": "microsoft/mai-voice-2-flash",
-      "url": "https://openrouter.ai/microsoft/mai-voice-2-flash",
-      "cells": {
-        "route": "microsoft/mai-voice-2-flash",
-        "input_modalities": "text",
-        "output_modalities": "speech",
-        "context_tokens": null,
-        "tool_calling": "not_listed",
-        "structured_parameters": "not_listed",
-        "catalog_status": "expiry_listed",
-        "expires_on": "2026-12-31"
-      }
-    },
-    {
       "id": "microsoft/mai-voice-2.1",
       "url": "https://openrouter.ai/microsoft/mai-voice-2.1",
       "cells": {
@@ -4589,20 +4533,6 @@
         "structured_parameters": "not_listed",
         "catalog_status": "listed",
         "expires_on": null
-      }
-    },
-    {
-      "id": "microsoft/phi-4",
-      "url": "https://openrouter.ai/microsoft/phi-4",
-      "cells": {
-        "route": "microsoft/phi-4",
-        "input_modalities": "text",
-        "output_modalities": "text",
-        "context_tokens": 16384,
-        "tool_calling": "not_listed",
-        "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "expiry_listed",
-        "expires_on": "2026-12-31"
       }
     },
     {
@@ -4785,34 +4715,6 @@
         "structured_parameters": "not_listed",
         "catalog_status": "listed",
         "expires_on": null
-      }
-    },
-    {
-      "id": "mistralai/codestral-2508",
-      "url": "https://openrouter.ai/mistralai/codestral-2508",
-      "cells": {
-        "route": "mistralai/codestral-2508",
-        "input_modalities": "file|text",
-        "output_modalities": "text",
-        "context_tokens": 256000,
-        "tool_calling": "tools",
-        "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "expiry_listed",
-        "expires_on": "2026-12-31"
-      }
-    },
-    {
-      "id": "mistralai/codestral-2508:batch",
-      "url": "https://openrouter.ai/mistralai/codestral-2508:batch",
-      "cells": {
-        "route": "mistralai/codestral-2508:batch",
-        "input_modalities": "file|text",
-        "output_modalities": "text",
-        "context_tokens": 256000,
-        "tool_calling": "tools",
-        "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "expiry_listed",
-        "expires_on": "2026-12-31"
       }
     },
     {
@@ -5786,20 +5688,6 @@
       "url": "https://openrouter.ai/nvidia/nemotron-3.5-embed-1b",
       "cells": {
         "route": "nvidia/nemotron-3.5-embed-1b",
-        "input_modalities": "image|text",
-        "output_modalities": "embeddings",
-        "context_tokens": 32768,
-        "tool_calling": "not_listed",
-        "structured_parameters": "not_listed",
-        "catalog_status": "listed",
-        "expires_on": null
-      }
-    },
-    {
-      "id": "nvidia/nemotron-3.5-embed-8b:free",
-      "url": "https://openrouter.ai/nvidia/nemotron-3.5-embed-8b:free",
-      "cells": {
-        "route": "nvidia/nemotron-3.5-embed-8b:free",
         "input_modalities": "image|text",
         "output_modalities": "embeddings",
         "context_tokens": 32768,
@@ -7737,8 +7625,8 @@
         "context_tokens": 262144,
         "tool_calling": "not_listed",
         "structured_parameters": "not_listed",
-        "catalog_status": "listed",
-        "expires_on": null
+        "catalog_status": "expiry_listed",
+        "expires_on": "2027-01-08"
       }
     },
     {
@@ -7765,8 +7653,8 @@
         "context_tokens": 262144,
         "tool_calling": "not_listed",
         "structured_parameters": "not_listed",
-        "catalog_status": "listed",
-        "expires_on": null
+        "catalog_status": "expiry_listed",
+        "expires_on": "2027-01-08"
       }
     },
     {
@@ -11195,8 +11083,8 @@
         "context_tokens": 262144,
         "tool_calling": "not_listed",
         "structured_parameters": "not_listed",
-        "catalog_status": "listed",
-        "expires_on": null
+        "catalog_status": "expiry_listed",
+        "expires_on": "2027-01-08"
       }
     },
     {
@@ -11223,8 +11111,8 @@
         "context_tokens": 262144,
         "tool_calling": "not_listed",
         "structured_parameters": "not_listed",
-        "catalog_status": "listed",
-        "expires_on": null
+        "catalog_status": "expiry_listed",
+        "expires_on": "2027-01-08"
       }
     },
     {
