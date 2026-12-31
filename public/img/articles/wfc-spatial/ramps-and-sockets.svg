@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 460" width="800" height="460" font-family="'Noto Sans CJK SC','Noto Sans',Helvetica,Arial,sans-serif">
+  <rect width="800" height="460" fill="#f6f3ec"/>
+
+  <!-- LEFT: section, three storeys -->
+  <g transform="translate(40,72)">
+    <text x="0" y="0" font-size="15" fill="#22201c" font-weight="600">坡道不是一跑到底</text>
+    <text x="0" y="20" font-size="12" fill="#6b655c">每两层之间两条坡道，分处两个角，方向交错</text>
+
+    <!-- three floor slabs, height 3.8 each; draw at y=200, 132, 64 (scale ~18px/m) -->
+    <g stroke="#2b2925" stroke-width="2">
+      <rect x="20" y="200" width="340" height="10" fill="#ded8cb"/>
+      <rect x="20" y="132" width="340" height="10" fill="#ded8cb"/>
+      <rect x="20" y="64" width="340" height="10" fill="#ded8cb"/>
+    </g>
+    <text x="0" y="207" font-size="11" fill="#6b655c">f0</text>
+    <text x="0" y="139" font-size="11" fill="#6b655c">f1</text>
+    <text x="0" y="71" font-size="11" fill="#6b655c">f2</text>
+
+    <!-- ramp A: f0->f1 at near-left, rising right -->
+    <path d="M60 200 L180 142" stroke="#d9792b" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <text x="70" y="232" font-size="11" fill="#a85a12">坡道 A：f0 → f1</text>
+    <!-- ramp B: f1->f2 at far-right, rising left  (sign flips, staggered) -->
+    <path d="M310 132 L190 74" stroke="#d9792b" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <text x="205" y="52" font-size="11" fill="#a85a12">坡道 B：f1 → f2</text>
+    <!-- note: second lane mirrored -->
+    <text x="60" y="262" font-size="11" fill="#6b655c">各层还有第二条坡道在另一角，方向相反</text>
+    <text x="60" y="278" font-size="11" fill="#6b655c">两层之间才能成环（verticalLoops ≥ 1）</text>
+  </g>
+
+  <!-- RIGHT: map symbols / plan -->
+  <g transform="translate(420,72)">
+    <text x="0" y="0" font-size="15" fill="#22201c" font-weight="600">槽位决定房间</text>
+    <text x="0" y="20" font-size="12" fill="#6b655c">每个格子六个面，面与面按 11 种槽位配对</text>
+
+    <!-- how a socket meets its mate -->
+    <g transform="translate(0,44)" stroke-linecap="round">
+      <rect x="20" y="10" width="100" height="60" fill="#fffdf8" stroke="#2b2925" stroke-width="2"/>
+      <rect x="120" y="10" width="100" height="60" fill="#fffdf8" stroke="#2b2925" stroke-width="2"/>
+      <path d="M120 25 H220" stroke="#d9792b" stroke-width="7"/>
+      <path d="M120 55 H220" stroke="#b59968" stroke-width="5" stroke-dasharray="9 6"/>
+      <text x="70" y="97" font-size="11.5" fill="#22201c" text-anchor="middle">格子 A</text>
+      <text x="170" y="97" font-size="11.5" fill="#22201c" text-anchor="middle">格子 B</text>
+      <text x="240" y="38" font-size="11.5" fill="#a85a12">OPEN ↔ OPEN</text>
+      <text x="240" y="62" font-size="11.5" fill="#7a6335">SLAB ↔ SKYLIGHT</text>
+    </g>
+
+    <g transform="translate(0,172)" font-size="11.5" fill="#22201c">
+      <text x="0" y="0">六个面各带一个槽位，共 11 种：</text>
+      <text x="0" y="20" fill="#5c574d">SOLID · OPEN · ARCH · COLONNADE · PARAPET</text>
+      <text x="0" y="38" fill="#5c574d">BRIDGE · SLAB · VOID · RAMP_UP · RAMP_DOWN · SKYLIGHT</text>
+      <text x="0" y="66">对面必须是配对的槽位，允许集合被筛掉就回退。</text>
+      <text x="0" y="84">先摆好中庭、观景台、桥和坡道这些体量，</text>
+      <text x="0" y="102">求解器只决定剩下的开洞、围合和采光。</text>
+    </g>
+
+  </g>
+
+  <text x="40" y="432" font-size="11.5" fill="#6b655c">seed 42 / 复杂度 2：194 次坍缩，366 次修订，0 次回溯。求解失败按固定次序重算——不是重新抽签。</text>
+</svg>

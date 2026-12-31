@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440" width="800" height="440" font-family="'Noto Sans CJK SC','Noto Sans',Helvetica,Arial,sans-serif">
+  <rect width="800" height="440" fill="#f6f3ec"/>
+  <text x="40" y="44" font-size="22" fill="#22201c" font-weight="600">脚落水后，波纹留在哪张表里</text>
+  <text x="40" y="70" font-size="14" fill="#6b655c">water-state.mjs 的浅水格子与 field.mjs 的踏面判断互不依赖</text>
+
+  <!-- left: top-down grid -->
+  <g transform="translate(40,100)">
+    <rect x="0" y="0" width="300" height="300" fill="#fffdf8" stroke="#2b2925" stroke-width="2"/>
+    <!-- faint grid lines -->
+    <g stroke="#ded8cb" stroke-width="1">
+      <path d="M0 37.5H300M0 75H300M0 112.5H300M0 150H300M0 187.5H300M0 225H300M0 262.5H300"/>
+      <path d="M37.5 0V300M75 0V300M112.5 0V300M150 0V300M187.5 0V300M225 0V300M262.5 0V300"/>
+    </g>
+    <!-- ripples: rings of active cells -->
+    <g fill="none" stroke="#d9792b" stroke-width="2.5">
+      <circle cx="150" cy="165" r="34" opacity="1"/>
+      <circle cx="150" cy="165" r="66" opacity="0.65"/>
+      <circle cx="150" cy="165" r="98" opacity="0.38"/>
+    </g>
+    <circle cx="150" cy="165" r="10" fill="#22201c"/>
+    <circle cx="150" cy="165" r="18" fill="none" stroke="#22201c" stroke-width="1.5" stroke-dasharray="3 3"/>
+    <text x="150" y="196" font-size="12" fill="#22201c" text-anchor="middle">walker</text>
+    <text x="12" y="20" font-size="12" fill="#6b655c">96 × 96 格，每格 0.7 m ≈ 67 m</text>
+    <text x="12" y="288" font-size="12" fill="#6b655c">网格随 walker 平移（moveOrigin）</text>
+  </g>
+
+  <!-- right: pipeline -->
+  <g transform="translate(380,100)">
+    <rect x="0" y="0" width="380" height="60" rx="8" fill="#fffdf8" stroke="#d9d2c3"/>
+    <text x="16" y="25" font-size="14" fill="#22201c" font-weight="600">脚步落水（wet &gt; 0.02）</text>
+    <text x="16" y="45" font-size="12" fill="#6b655c">app.mjs 调用 waterField.impulse(x, z, 0.045 + 0.08·wet)</text>
+
+    <path d="M190 60 V78" stroke="#22201c" stroke-width="2" marker-end=""/>
+    <rect x="0" y="84" width="380" height="60" rx="8" fill="#fffdf8" stroke="#d9d2c3"/>
+    <text x="16" y="109" font-size="14" fill="#22201c" font-weight="600">高斯核向 7×7 个格子注入速度</text>
+    <text x="16" y="129" font-size="12" fill="#6b655c">weight = exp(−(dx²+dz²)/4)，只把这些格子标为 active</text>
+
+    <path d="M190 144 V162" stroke="#22201c" stroke-width="2"/>
+    <rect x="0" y="168" width="380" height="74" rx="8" fill="#fffdf8" stroke="#d9d2c3"/>
+    <text x="16" y="193" font-size="14" fill="#22201c" font-weight="600">step(dt)：只推进 active 格子</text>
+    <text x="16" y="213" font-size="12" fill="#6b655c">离散拉普拉斯 + 阻尼；每帧最多 4 个子步</text>
+    <text x="16" y="231" font-size="12" fill="#6b655c">能量低于阈值就取消 active，静止水面零开销</text>
+
+    <path d="M190 242 V260" stroke="#22201c" stroke-width="2"/>
+    <rect x="0" y="266" width="380" height="66" rx="8" fill="#fffdf8" stroke="#d9d2c3"/>
+    <text x="16" y="291" font-size="14" fill="#22201c" font-weight="600">→ 96×96 灰度纹理 + signal()</text>
+    <text x="16" y="311" font-size="12" fill="#6b655c">屏幕上的波峰/波谷和法线扰动来自这张表</text>
+  </g>
+
+  <text x="40" y="424" font-size="12" fill="#6b655c">水面渲染另叠加短波长细纹与按像素足迹淡出的法线；大尺度起伏才用到模拟场。</text>
+</svg>
