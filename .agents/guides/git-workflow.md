@@ -17,11 +17,25 @@
 
 ## 受控发布
 
-只有持有 Windows 互斥锁 `Global\KannmuSite-master-release` 的进程可发布：
+### Windows
+
+通过 Windows 路径发布的进程必须持有 Windows 互斥锁 `Global\KannmuSite-master-release`：
 
 1. 持锁 fetch，确认主工作树干净且可快进。
 2. 在专用发布工作树基于最新 `origin/master` 合入、测试，并普通 push。
 3. push 成功后，在主工作树执行 `git pull --ff-only origin master`。
 4. 冲突回任务分支解决；远端抢先则重新 fetch、合入并测试。
 
-不强推，不 stash 或清理他人的工作树。确认任务已合入且无未保存文件后，才删除本任务的分支和 worktree。发布失败或任务中断时，保留可恢复进度并标明未发布。
+### Linux VM
+
+Windows 互斥锁不适用于 Linux VM，不能用它判断有无并行发布。
+
+1. 取得 Kannmu 对本次发布范围的明确批准，并确认 Windows、Linux VM 或其他渠道没有并行发布；无法确认则停止。
+2. `git fetch origin`，记录最新 `origin/master` 的提交，从该基线在专用发布工作树中合入。核对发布候选仅含批准的变更，并用 `git merge-base --is-ancestor <基线> <候选>` 验证更新可快进；验证不通过则停止。
+3. 在该工作树完成构建、测试和站点发布检查。只在全部通过后发布已验证的候选提交：通过 GitHub API 更新 `refs/heads/master` 时必须显式传 `force: false`。
+4. 推送成功后，fetch 核对 `origin/master` 已指向发布提交，再在干净的主工作树执行 `git merge --ff-only origin/master`。
+5. 若发布前发现远端基线已变化，或 API 因远端抢先拒绝更新，停止本次更新，不原样重试。重新 fetch，以最新基线重新合入，重新核对发布范围和快进祖先关系、重跑检查，并再次确认无并行发布后，才可尝试更新。
+
+### 共同约束
+
+不强推，不修改、stash 或清理他人工作树。确认任务已合入且无未保存文件后，才删除本任务的分支和 worktree。发布失败或任务中断时，保留可恢复进度并标明未发布。
