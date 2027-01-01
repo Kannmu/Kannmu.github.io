@@ -3,6 +3,8 @@ import argparse
 from urllib.parse import urlsplit
 from playwright.sync_api import expect, sync_playwright
 
+from gallery_fixtures import CATALOG_URL, GalleryFixtures, gallery_browser_args
+
 
 def check_layout(page):
     grid = page.locator('.pf-grid')
@@ -37,14 +39,17 @@ def check(browser, base, zh, width):
     ctx = browser.new_context(viewport={'width': width, 'height': 860}, has_touch=True,
                               color_scheme='dark' if zh else 'light', reduced_motion='reduce',
                               service_workers='block')
+    gallery = GalleryFixtures(ctx, base)
     ctx.add_init_script("try { sessionStorage.setItem('kannmu:detected-language','en') } catch {}")
     page = ctx.new_page()
     errors, requests = [], []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('request', lambda r: requests.append(r.url))
     route = '/zh/portfolio/' if zh else '/portfolio/'
-    response = page.goto(base + route, wait_until='domcontentloaded')
+    with page.expect_response(CATALOG_URL) as catalog_response:
+        response = page.goto(base + route, wait_until='domcontentloaded')
     assert response and response.ok
+    assert catalog_response.value.ok, CATALOG_URL
     canvas = page.locator('.pf-stage canvas')
     room = page.locator('[data-pf-room]')
     viewer = page.locator('#pf-lightbox')
@@ -52,7 +57,7 @@ def check(browser, base, zh, width):
     expect(page.locator('.pf-page')).to_have_attribute('data-catalog-loaded', 'true')
     expect(page.locator('#siteNav a[href="' + route + '"]')).to_have_count(1)
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-    assert len([url for url in requests if urlsplit(url).path == '/catalog.json']) == 1
+    assert [url for url in requests if urlsplit(url).path == '/catalog.json'] == [CATALOG_URL]
     check_layout(page)
     years = page.locator('select[data-pf-year]')
     if years.locator('option').count() > 1:
@@ -112,6 +117,7 @@ def check(browser, base, zh, width):
     expect(canvas).to_have_attribute('data-photo', ids[0])
     expect(canvas).to_be_in_viewport()
     assert not errors,errors
+    gallery.assert_clean()
     print('PASS', route, width, len(ids), 'photos, 8 frames, orbit, table and grid installation')
     ctx.close()
 
@@ -123,10 +129,12 @@ if __name__ == '__main__':
     args=parser.parse_args()
     base=args.url.rstrip('/')
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(channel=args.channel,args=['--enable-unsafe-swiftshader'])
+        browser = pw.chromium.launch(channel=args.channel,args=['--enable-unsafe-swiftshader', *gallery_browser_args(base)])
         for zh, width in [(False,1440),(True,390)]:
             check(browser,base,zh,width)
-        page=browser.new_page(service_workers='block')
+        context = browser.new_context(service_workers='block')
+        gallery = GalleryFixtures(context, base)
+        page = context.new_page()
         page.add_init_script("Object.defineProperty(window, 'WebGL2RenderingContext', {value:undefined})")
         page.goto(base+'/zh/portfolio/',wait_until='domcontentloaded')
         expect(page.locator('[data-room-status]')).not_to_be_empty(timeout=20000)
@@ -134,5 +142,6 @@ if __name__ == '__main__':
         check_layout(page)
         page.locator('[data-pf-photo]').first.click()
         expect(page.locator('#pf-lightbox')).to_be_visible()
+        gallery.assert_clean()
         print('PASS no-WebGL fallback')
         browser.close()

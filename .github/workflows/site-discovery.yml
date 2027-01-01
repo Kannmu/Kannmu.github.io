@@ -78,6 +78,7 @@ jobs:
             scripts/games/strata-courts 'src/render/strata-courts*' src/data/site/strata-courts.yml scripts/site/release/asset-versions.py
           select_check browser src/pages src/components src/layouts src/lib src/data/routes.json .github/workflows/site-discovery.yml scripts/site/preview/serve-site.py \
             scripts/site/shell/site-chrome-smoke.py scripts/site/shell/site-performance-smoke.py scripts/site/shell/directory-smoke.py \
+            scripts/site/portfolio/gallery_fixtures.py tests/fixtures/gallery/photo.webp src/data/site/portfolio_photos.json public/portfolio \
             scripts/tools/research/journal-tools-smoke.py scripts/tools/shared/csv-export-smoke.py scripts/tools/seu-charging/browser-smoke.py \
             scripts/tools/shared/file-intake-smoke.py scripts/tools/shared/fetch-json-smoke.py scripts/tools/shared/civil-date-smoke.py \
             src/render src/data/site.yml public/css public/js public/assets/space/css \

@@ -1,13 +1,18 @@
 """Verify first-load asset boundaries and on-demand publication refresh in Chromium."""
 
 import argparse
-import json
 from pathlib import Path
 import re
+import sys
 from urllib.parse import parse_qs, urlsplit
 
-import yaml
 from playwright.sync_api import expect, sync_playwright
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from portfolio.gallery_fixtures import (
+    CATALOG_URL, MEDIA_ORIGIN, PHOTO_PATH, SNAPSHOT, GalleryFixtures,
+    assert_webp_response, gallery_browser_args, is_loopback,
+)
 
 
 CROSSREF = 'https://api.crossref.org/**'
@@ -18,6 +23,7 @@ CAMERA_CHART = '**/assets/vendor/chart/chart.umd.min.js'
 
 def asset_boundaries(browser, base):
     context = browser.new_context(service_workers='block', reduced_motion='no-preference')
+    gallery = GalleryFixtures(context, base)
     context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
     page = context.new_page()
     for route, reader, directory in (
@@ -78,6 +84,7 @@ def asset_boundaries(browser, base):
         assert progress.evaluate('el => !el.style.transform')
     page.emulate_media(reduced_motion='reduce')
     expect(progress).to_be_hidden()
+    gallery.assert_clean()
     context.close()
 
 
@@ -245,33 +252,22 @@ def directory_assets(browser, base):
 
 
 def gallery_asset_boundaries(browser, base):
-    def asset_key(url):
-        match = re.fullmatch(r'/photos/([0-9a-f]{64}\.webp)', urlsplit(url).path)
-        return match[1] if match else url
-
-    def check_webp(response, url):
-        assert response, f'No image response for {url}'
-        content_type = response.headers.get('content-type', '').split(';')[0]
-        assert response.ok and content_type == 'image/webp', (url, response.status, content_type)
-
     origin = urlsplit(base)[:2]
-    repo = Path(__file__).resolve().parents[3]
-    config = yaml.safe_load((repo / 'src/data/site.yml').read_text(encoding='utf-8'))
-    media_base = config['photography_media_origin'].rstrip('/')
-    media_origin = urlsplit(media_base)[:2]
-    catalog_url = f'{media_base}/catalog.json'
-    # Model a remote addition against the exact build snapshot. In the default
-    # smoke run, image requests still verify real CDN WebP responses.
-    snapshot = json.loads((repo / 'src/data/site/portfolio_photos.json').read_text(encoding='utf-8'))
-    updated = [*snapshot, {**snapshot[0], 'id': 'live-test-addition'}]
+    media_origin = urlsplit(MEDIA_ORIGIN)[:2]
+    loopback = is_loopback(base)
+    assert CATALOG_URL == 'https://photos.kannmu.com/catalog.json', CATALOG_URL
+    # Model a remote addition against the exact build snapshot.
+    updated = [*SNAPSHOT, {**SNAPSHOT[0], 'id': 'live-test-addition'}]
 
     def route_gallery(route):
         request = route.request
-        request_origin = urlsplit(request.url)[:2]
-        photo = request_origin == media_origin and request.resource_type == 'image' and asset_key(request.url) != request.url
-        if request.url == catalog_url:
+        parts = urlsplit(request.url)
+        if not loopback and request.url == CATALOG_URL:
             route.fulfill(json=updated, headers={'Access-Control-Allow-Origin': '*'})
-        elif request.method == 'GET' and (request_origin == origin or photo):
+        elif request.method == 'GET' and (parts[:2] == origin or (
+            not loopback and parts[:2] == media_origin
+            and request.resource_type == 'image' and PHOTO_PATH.fullmatch(parts.path)
+        )):
             route.continue_()
         else:
             route.abort()
@@ -280,6 +276,7 @@ def gallery_asset_boundaries(browser, base):
         context = browser.new_context(viewport={'width': width, 'height': 844}, service_workers='block')
         context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
         context.route('**/*', route_gallery)
+        gallery = GalleryFixtures(context, base, catalog=updated)
         context.add_init_script('''
             const fetch = window.fetch;
             window.fetch = function(input, ...args) {
@@ -295,14 +292,15 @@ def gallery_asset_boundaries(browser, base):
         page.on('request', lambda request: requested.add(request.url))
         page.on('response', lambda response: responses.update({response.url: response}))
         url = base + locale + '/portfolio/'
-        with page.expect_response(lambda item: item.url == catalog_url) as catalog_response:
+        with page.expect_response(lambda item: item.url == CATALOG_URL) as catalog_response:
             response = page.goto(url, wait_until='domcontentloaded')
         assert response and response.ok, url
+        assert catalog_response.value.ok
         catalog = catalog_response.value.json()
-        assert len(catalog) == len(snapshot) + 1, (url, len(catalog))
+        assert len(catalog) == len(SNAPSHOT) + 1, (url, len(catalog))
         expect(page.locator('[data-pf-photo]')).to_have_count(len(catalog))
         expect(page.locator('[data-pf-id="live-test-addition"]')).to_have_count(1)
-        assert page.evaluate('n => initialPhotos.length === n && initialPhotos.every(img => img.isConnected)', len(snapshot))
+        assert page.evaluate('n => initialPhotos.length === n && initialPhotos.every(img => img.isConnected)', len(SNAPSHOT))
         # Appending the last tile starts a new PhoLo search. Scrolling before it finishes
         # can leave the lazy image outside the viewport when the album changes height.
         expect(page.locator('.pf-grid')).to_have_attribute('data-layout', 'pholo', timeout=15000)
@@ -310,11 +308,15 @@ def gallery_asset_boundaries(browser, base):
         # The eager exhibit poster contains no artwork. All photos start at thumbnail resolution.
         poster = page.locator('.pf-poster')
         expect(poster).to_have_attribute('fetchpriority', 'high')
-        poster.evaluate('img => img.decode()')
-        poster_url = poster.evaluate('img => img.currentSrc')
+        # The exhibition can hide the poster as soon as the canvas is ready.
+        poster_url = page.evaluate('''async () => {
+          const poster = document.querySelector('.pf-poster');
+          await poster.decode();
+          return poster.currentSrc;
+        }''')
         assert urlsplit(poster_url).path == '/portfolio/gallery/poster.webp'
         assert poster_url in requested
-        check_webp(responses.get(poster_url), poster_url)
+        assert_webp_response(responses.get(poster_url), poster_url)
 
         tiles = page.locator('#sp-pf-photography [data-pf-tile]')
         grid = tiles.evaluate_all('''tiles => tiles.map(tile => {
@@ -331,7 +333,8 @@ def gallery_asset_boundaries(browser, base):
             assert tile['width'] > 0 and tile['height'] > 0, (url, tile)
         assert len(grid) == len(catalog)
         paths = {tile[key] for tile in grid for key in ('src', 'full')}
-        invalid = sorted(path for path in paths if urlsplit(path)[:2] != media_origin or asset_key(path) == path)
+        invalid = sorted(url for url in paths if urlsplit(url)[:2] != media_origin
+                         or not PHOTO_PATH.fullmatch(urlsplit(url).path) or urlsplit(url).query)
         assert not invalid, f'Unexpected gallery URLs in {url}: {invalid[:5]}'
 
         display = {tile['src'] for tile in grid}
@@ -340,14 +343,14 @@ def gallery_asset_boundaries(browser, base):
         thumbnails = page.locator('#sp-pf-photography :is(img[data-pf-tile], [data-pf-tile] img)')
         expect(thumbnails).to_have_count(len(grid))
         target = next((i for i, tile in enumerate(grid)
-                       if tile['full'] in full_only and asset_key(tile['full']) != asset_key(tile['src'])), None)
+                       if tile['full'] in full_only), None)
         for index in sorted({0, len(grid) - 1, target or 0}):
             image = thumbnails.nth(index)
             image.scroll_into_view_if_needed()
             expect(image).to_be_in_viewport()
             thumbnail_url = grid[index]['src']
             expect(image).to_have_js_property('complete', True, timeout=15000)
-            check_webp(responses.get(thumbnail_url), thumbnail_url)
+            assert_webp_response(responses.get(thumbnail_url), thumbnail_url)
             assert image.evaluate('img => img.currentSrc') == thumbnail_url, (url, grid[index])
             image.evaluate('img => img.decode()')
         unexpected = sorted(full_only & requested)
@@ -362,12 +365,13 @@ def gallery_asset_boundaries(browser, base):
         if target is not None:
             with page.expect_response(lambda response: response.url == full_url) as loaded:
                 original.click()
-            check_webp(loaded.value, full_url)
+            assert_webp_response(loaded.value, full_url)
         else:
             original.click()
         viewer = page.locator('#pf-lightbox-image')
         expect(viewer).to_have_js_property('src', full_url)
         viewer.evaluate('img => img.decode()')
+        gallery.assert_clean()
         context.close()
 
 
@@ -682,7 +686,7 @@ def main():
     args = parser.parse_args()
     base = args.url.rstrip('/')
     with sync_playwright() as runtime:
-        browser = runtime.chromium.launch(channel=args.channel, args=['--enable-unsafe-swiftshader'])
+        browser = runtime.chromium.launch(channel=args.channel, args=['--enable-unsafe-swiftshader', *gallery_browser_args(base)])
         try:
             reader_and_table_interactions(browser, base)
             asset_boundaries(browser, base)

@@ -1,10 +1,15 @@
 """Browser regression for the shared site shell. Run against a built Astro site."""
 
 import argparse
+from pathlib import Path
 import re
+import sys
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from portfolio.gallery_fixtures import CATALOG_URL, GalleryFixtures, assert_webp_response, gallery_browser_args, is_loopback
 
 
 STYLE = '''el => {
@@ -49,6 +54,7 @@ def check(base, browser):
     context = browser.new_context(viewport={'width': 1280, 'height': 850},
                                   color_scheme='light', service_workers='block')
     context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
+    gallery = GalleryFixtures(context, base)
     # The shell does not depend on the availability of the bibliographic APIs.
     for pattern in ('https://pub.orcid.org/**', 'https://api.crossref.org/**'):
         context.route(pattern, lambda route: route.fulfill(json={}, headers={'access-control-allow-origin': '*'}))
@@ -190,6 +196,7 @@ def check(base, browser):
     visit('/zh/portfolio/')
     breakpoint_focus(page)
     assert not errors, errors
+    gallery.assert_clean()
     context.close()
 
     fallback = browser.new_context(service_workers='block')
@@ -199,7 +206,9 @@ def check(base, browser):
     breakpoint_focus(fallback_page)
     fallback.close()
 
-    no_js = browser.new_context(java_script_enabled=False, viewport={'width': 320, 'height': 720})
+    no_js = browser.new_context(java_script_enabled=False, viewport={'width': 320, 'height': 720},
+                                service_workers='block')
+    gallery = GalleryFixtures(no_js, base)
     plain = no_js.new_page()
     for route in ('/tools/', '/games/', '/zh/archive/'):
         plain.goto(base + route, wait_until='domcontentloaded')
@@ -219,7 +228,8 @@ def check(base, browser):
         with plain.expect_response(lambda response: response.url == full_url) as loaded:
             opener.click()
         expect(plain).to_have_url(full_url)
-        assert loaded.value.ok and loaded.value.headers.get('content-type', '').startswith('image/webp'), full_url
+        assert_webp_response(loaded.value, full_url)
+    gallery.assert_clean()
     no_js.close()
 
     # Navigation and locale switching must work without the deferred runtime.
@@ -266,6 +276,7 @@ def dock_first_paint(base, browser):
         else:
             route.continue_()
     context.route('**/*', intercept)
+    gallery = GalleryFixtures(context, base)
     page = context.new_page()
     previous_boxes = None
     for path in ('/tools/', '/games/', '/gyms/', '/archive/', '/zh/portfolio/', '/zh/about/', '/zh/'):
@@ -301,6 +312,7 @@ def dock_first_paint(base, browser):
         assert page.locator('#page-bottom').bounding_box()['y'] < box['y'], path
         dock.locator('a[href="#top"]').click()
         page.wait_for_function('scrollY <= 1')
+    gallery.assert_clean()
     context.close()
 
 
@@ -639,6 +651,12 @@ def search_input_updates(base, browser):
 
 
 def portfolio_dialog(base, browser):
+    def isolate_dialog(context):
+        # The standalone gallery smoke covers WebGL. Keep dialog timing
+        # independent of the exhibition's software rendering on loopback.
+        if is_loopback(base):
+            context.add_init_script("Object.defineProperty(window, 'WebGL2RenderingContext', {value: undefined})")
+
     def backdrop_point(dialog):
         # A native dialog backdrop hit-tests as the dialog, unlike its controls and photo.
         point = dialog.evaluate('''dialog => {
@@ -658,6 +676,8 @@ def portfolio_dialog(base, browser):
                                       service_workers='block', reduced_motion='reduce',
                                       permissions=['clipboard-read', 'clipboard-write'])
         context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
+        gallery = GalleryFixtures(context, base)
+        isolate_dialog(context)
         page = context.new_page()
         url = base + locale + '/portfolio/#sp-pf-photography'
         response = page.goto(url, wait_until='domcontentloaded')
@@ -798,18 +818,21 @@ def portfolio_dialog(base, browser):
             expect(image).to_have_js_property('src', next_url)
             close.press('Escape')
             expect(opener).to_be_focused()
+        gallery.assert_clean()
         context.close()
 
     # Use an unopened image so decoding cannot reuse a full-size image from the navigation checks.
     context = browser.new_context(viewport={'width': 390, 'height': 850}, service_workers='block')
     context.add_init_script("sessionStorage.setItem('kannmu:detected-language', 'en')")
-    context.route('**/catalog.json', lambda route: route.abort())
+    gallery = GalleryFixtures(context, base)
+    isolate_dialog(context)
+    # Keep the saved tiles for the preview and retry scenario.
+    context.route(CATALOG_URL, lambda route: route.abort())
+    if not is_loopback(base):
+        fixture = context.request.get(base + '/img/Kannmu-Avatar.webp')
+        assert fixture.ok
+        context.route('**/photos/*.webp', lambda route: route.fulfill(response=fixture))
     page = context.new_page()
-    # Isolate abort → preview → retry from CDN latency. The gallery performance suite
-    # separately checks live WebP bytes, resolution selection and decoding.
-    fixture = context.request.get(base + '/img/Kannmu-Avatar.webp')
-    assert fixture.ok
-    context.route('**/photos/*.webp', lambda route: route.fulfill(response=fixture))
     page.goto(base + '/portfolio/', wait_until='domcontentloaded')
     opener = page.locator('[data-pf-tile] [data-pf-photo]').last
     full_url, preview_url = opener.evaluate('link => [link.href, link.querySelector("img").src]')
@@ -830,6 +853,7 @@ def portfolio_dialog(base, browser):
     expect(close).to_be_focused()
     close.press('Escape')
     expect(opener).to_be_focused()
+    gallery.assert_clean()
     context.close()
 
 
@@ -1406,7 +1430,7 @@ def main():
     args = parser.parse_args()
     base = args.url.rstrip('/')
     with sync_playwright() as runtime:
-        browser = runtime.chromium.launch(channel=args.channel)
+        browser = runtime.chromium.launch(channel=args.channel, args=gallery_browser_args(base))
         try:
             if args.game_guides_only:
                 readable_game_guides(base, browser)
