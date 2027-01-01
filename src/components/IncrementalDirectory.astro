@@ -1,7 +1,6 @@
 ---
 import Icon from './Icon.astro';
 import Card from './CatalogCard.astro';
-import slots from '../data/site/incremental_games.json';
 import { directory } from '../lib/catalog.js';
 const { lang } = Astro.props;
 const zh = lang === 'zh-CN';
@@ -20,14 +19,6 @@ const games = entries.filter(row => row.entry.group === group.id);
       {games.map((row, position) => <Card {row} {position} section="games" {zh} eager={position < 3} />)}
     </ul>
   </section>
-  {slots.length > 0 && <h2>{zh ? '开发中' : 'In development'}</h2>}
-  <ul class="inc-grid" role="list">
-    {slots.map(game => <li class="inc-card" data-incremental-slot={game.id}>
-      <span class="inc-icon"><Icon name={game.icon} inline /></span>
-      <h2>{game[lang].name}</h2>
-      <p class="inc-note">{game[lang].description}</p>
-    </li>)}
-  </ul>
 </article>
 
 <style>
@@ -37,7 +28,6 @@ const games = entries.filter(row => row.entry.group === group.id);
   header { margin-block-end: clamp(1.25rem, 3vw, 2rem); }
   header h1 { margin-block: 1.25rem .3rem; }
   header p { max-inline-size: 55ch; margin: 0; color: var(--text-secondary); }
-  .inc-card h2 { font-size: 1.1rem; }
-  .toolbox-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); margin-block-end: 2rem; }
+  .toolbox-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); margin-block-end: 2rem; }
   .toolbox-grid :global(.toolbox-favorite:disabled) { display:none; }
 </style>

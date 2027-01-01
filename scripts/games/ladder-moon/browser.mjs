@@ -41,18 +41,21 @@ try {
   await page.waitForSelector('#climb:enabled');
   assert.equal(await page.locator('.lm-count').first().textContent(), '1');
   assert.equal(await page.locator('h1').innerText(), '用梯子登月');
-  await page.evaluate(() => {
+  const checkpoint = await page.evaluate(key => {
     localStorage.setItem('test-other-game', 'safe');
     window.dispatchEvent(new PageTransitionEvent('pagehide'));
-    const now = Date.now();
+    const { savedAt, state } = JSON.parse(localStorage.getItem(key));
     const original = Date.now;
-    Date.now = () => now + 60_000;
-    window.dispatchEvent(new PageTransitionEvent('pageshow'));
-    Date.now = original;
-  });
+    // Stay off the floor-to-centimetres boundary: 60.01 s at 0.18 m/s yields 10.8018 m.
+    Date.now = () => savedAt + 60_010;
+    try { window.dispatchEvent(new PageTransitionEvent('pageshow')); }
+    finally { Date.now = original; }
+    return state;
+  }, store.key);
   const resumed = await state(page);
-  assert.ok(resumed.away >= 60 && resumed.height >= 14.8);
-  assert.match(await page.locator('#flash').textContent(), /离线.*10.8/);
+  assert.ok(Math.abs(resumed.away - checkpoint.away - 60.01) < 1e-8);
+  assert.ok(Math.abs(resumed.height - checkpoint.height - 10.8018) < 1e-8);
+  assert.match(await page.locator('#flash').textContent(), /离线.*\+10\.8 米/);
   await show(page, 'log');
   assert.ok(await page.locator('.inc-stats dd').count() >= 10);
   await close(page);

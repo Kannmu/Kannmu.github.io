@@ -8,7 +8,9 @@ export default function renderSiteChromeAssetsHtml(context) {
   const versions = site.asset_versions;
   // Bundled games discover their offline shell by enumerating script[src] in the document.
   const eagerSearch = page?.game_id === 'kannmu-world';
-  return `<link rel="stylesheet" href="${versioned('/css/site-transitions.css', versions.site_transitions_css)}">
+  // Cross-document snapshots can stall the game loop and dock reflow after a locale switch.
+  const transitions = page?.incremental_game ? '' : `<link rel="stylesheet" href="${versioned('/css/site-transitions.css', versions.site_transitions_css)}">`;
+  return `${transitions}
 <link rel="stylesheet" href="${versioned('/css/site-chrome.css', versions.site_chrome_css)}">
 ${renderLocaleControlAssetsHtml({ site })}
 ${renderSiteThemeRuntimeHtml(context)}

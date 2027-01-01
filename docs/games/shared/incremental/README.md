@@ -1,8 +1,8 @@
 # 增量游戏接入规范 / Incremental Games
 
-首批占位：`seed-mill`（Seed Mill / 种子工坊）、`sunprint-lab`（Sunprint Lab / 日印实验室）、`orbit-foundry`（Orbit Foundry / 轨道铸造厂）。[分类页数据](../../../../src/data/site/incremental_games.json)里的占位不指向未发布页面，不列入可玩的游戏清单。
+[双语分类页](../../../../src/components/IncrementalDirectory.astro)从[游戏清单](../../../../src/data/site/games.yml)筛选 `group: incremental`，按登记顺序用 `CatalogCard.astro` / `CatalogIllustration.astro` 展示可玩的游戏。首批为[用梯子登月](../../ladder-moon/README.md)、[把沙漠种满树](../../desert-forest/README.md)、[给月亮刷漆](../../paint-moon/README.md)。
 
-各开发者在自己的任务分支中负责 `public/games/<id>/`、`docs/games/<id>/README.md`、`scripts/games/<id>/` 和该游戏的渲染/文章源文件。按[工作树规范](../../../../.agents/guides/git-workflow.md)串行交接 `routes.json`、`games.yml`、目录封面映射、资产指纹和分类入口等共享文件；提交接入所需条目，不覆盖整份清单。游戏上线时由集成人员将对应占位换成真实的双语卡片，复用 `CatalogCard.astro` / `CatalogIllustration.astro`，并把分类文案改为不把已发布游戏称为「开发中」。
+各开发者在自己的任务分支中负责 `public/games/<id>/`、`docs/games/<id>/README.md`、`scripts/games/<id>/` 和该游戏的渲染/文章源文件。按[工作树规范](../../../../.agents/guides/git-workflow.md)串行交接 `routes.json`、`games.yml`、目录封面映射、资产指纹和分类入口等共享文件；提交接入所需条目，不覆盖整份清单。无需另建分类页清单。
 
 ## 模块与快照
 
@@ -68,4 +68,3 @@ game.start();
 - [ ] 两种语言共用同一进度；在真实浏览器测试刷新、后台返回、导出→清档→导回、确认取消、标签页冲突及存储拒绝。重置和导入只影响本游戏。
 - [ ] 英中、桌面和 360px、深浅主题、触屏与键盘均能完成操作；焦点清晰、图标有可访问名称、进度条有标签、离线收益不靠逐帧朗读传达。上线卡片有真实可点击目标，条目、可玩页和指南相互链接。
 - [ ] `npm run check`、`npm run check:covers`、专项用例、`node scripts/site/reuse/reuse.mjs check`、`python -B scripts/site/release/asset-versions.py`、`python -B scripts/site/release/check-site.py dist --new-since origin/master` 通过；新增文件先按路径暂存。浏览器预览使用游戏通用指南的回环服务。
-EOF

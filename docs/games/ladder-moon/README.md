@@ -1,6 +1,6 @@
 # Ladder to the Moon / 用梯子登月
 
-`/games/ladder-moon/`、`/games/ladder-moon/zh/` 共用 `src/render/ladder-moon.js`、`public/games/ladder-moon/app.mjs`，游戏内的站点 Dock 负责语言与主题。`guide/` 用 `src/render/ladder-moon-guide.js`；`src/content/articles/{en,zh}/ladder-moon.md` 通过 project notes 与游戏互链。分类页占位由集成人员按[接入规范](../shared/incremental/README.md)统一换卡。
+`/games/ladder-moon/`、`/games/ladder-moon/zh/` 共用 `src/render/ladder-moon.js`、`public/games/ladder-moon/app.mjs`，游戏内的站点 Dock 负责语言与主题。`guide/` 用 `src/render/ladder-moon-guide.js`；`src/content/articles/{en,zh}/ladder-moon.md` 通过 project notes 与游戏互链。分类页按[接入规范](../shared/incremental/README.md)从游戏清单读取卡片。
 
 ## 规则、存档与平衡
 
