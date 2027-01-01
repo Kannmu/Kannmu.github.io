@@ -463,3 +463,8 @@ h1 .catalog-illustration__accent-stroke { stroke: var(--accent-primary); }
   border-bottom: 2px solid var(--signal);
 }
 .site-loading progress { display: block; height: 4px; width: 100%; accent-color: var(--signal); }
+
+button.kr-tip {display:inline-flex;align-items:center;gap:.45rem;margin:.35rem 0;max-width:100%;color:var(--text-primary);cursor:pointer;background:transparent;pointer-events:auto;font: .8125rem/1.45 var(--ui-sans,system-ui);border:0;padding:.1rem;text-align:start}
+button.kr-tip img {flex:none;align-self:end;object-fit:contain;background:var(--bg-subtle);border-radius:50%}
+button.kr-tip span {border:1px solid var(--border-hairline);border-radius:.85rem .85rem .85rem .1rem;background:var(--bg-surface);padding:.4rem .65rem}
+button.kr-tip:focus-visible {outline:2px solid var(--accent-primary);outline-offset:2px}

@@ -1018,7 +1018,10 @@
     "source": [
       "public/js/kuro/kuro.mjs",
       "public/js/kuro/worker.mjs",
-      "public/js/kuro/draw.mjs"
+      "public/js/kuro/draw.mjs",
+      "public/js/kuro/dock.mjs",
+      "public/js/kuro/commentator.mjs",
+      "public/js/kuro/player.css"
     ],
     "usage": "按需引入 kuro.mjs，mount(el) 后在用户操作中 say(text, {lang}) 或 play(buffer)。",
     "examples": [

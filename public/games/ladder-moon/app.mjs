@@ -11,6 +11,14 @@ const $ = selector => document.querySelector(selector);
 const locale = document.documentElement.lang;
 const zh = locale === 'zh-CN';
 const t = (en, cn) => zh ? cn : en;
+let cue;
+import('../../js/kuro/commentator.mjs').then(({commentator})=>{
+  cue=commentator($('#intro'),{
+    enter:t('With 4 credits, buy a chair to climb automatically.','攒够4份建材，买一把椅子就能自动攀升。'),
+    finish:seconds=>t(`Moon landing in ${seconds} seconds.`,`成功登月，用时${seconds}秒。`),
+    record:seconds=>t(`New best time: ${seconds} seconds.`,`新纪录，用时${seconds}秒。`),
+  });
+}).catch(()=>{});
 const name = item => zh ? item.zh : item.en;
 const num = (n, decimals = 2) => formatNumber(n, { locale, decimals });
 const precise = new Intl.NumberFormat(locale, { maximumFractionDigits: 2, roundingMode: 'floor' });
@@ -108,6 +116,7 @@ function render({ state: s, reason, seconds }) {
     }
   }
   if (previous && previous.height < s.height && nextStop(previous) !== target) flash(`✦ ${name(stops[stops.indexOf(target) - 1])}`);
+  if (landed && previous && previous.height !== GOAL) cue?.(previous.best && s.elapsed < previous.best ? 'record' : 'finish', Math.round(s.elapsed));
   if (landed && previous?.height !== GOAL) flash(t('Moon landing!', '登月成功！'));
   if (seconds && settlement && ['start','offline'].includes(reason)) {
     const { dt, gain } = settlement;
