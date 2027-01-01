@@ -33,6 +33,22 @@ test('published game and tool bundles do not gate WebMCP on the legacy API', () 
   }
 });
 
+test('Chinese posts and stories expose a speech control without preloading models or WASM', () => {
+  for (const [route, body] of [['/zh/2026/12/31/calcflow/', 'rd-body'], ['/zh/2026/12/01/non-euclidean-dimension/', 'story-text']]) {
+    const page = text(`${route}index.html`);
+    assert.match(page, /data-article-speech\s+hidden/);
+    assert.ok(page.includes(`aria-controls="${body}" aria-label="朗读正文"`));
+    assert.match(page, /src="\/js\/tts\/article\.mjs\?v=[a-f0-9]+"/);
+    assert.doesNotMatch(page, /\/js\/tts\/(?:lvdou|g2p|worker|engine)/);
+  }
+  for (const route of ['/en/calcflow/', '/en/non-euclidean-dimension/', '/']) {
+    assert.doesNotMatch(text(`${route}index.html`), /data-article-speech|\/js\/tts\//);
+  }
+  for (const asset of ['lvdou-89kb.lvd', 'g2p.zg2u', 'lvdou.wasm', 'g2p.wasm']) {
+    assert.ok(statSync(output(`/js/tts/${asset}`)).size > 0);
+  }
+});
+
 test('story editions publish illustrations, accessible measurements and the reader module', () => {
   for (const route of ['/en/non-euclidean-dimension/', '/zh/2026/12/01/non-euclidean-dimension/']) {
     const page = text(`${route}index.html`);

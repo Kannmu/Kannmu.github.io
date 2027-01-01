@@ -68,6 +68,9 @@ ASSETS = {
     'site_prefetch_js': 'js/site-prefetch.js',
     'site_sound_js': ('js/site-sound.mjs', 'js/ui-sound.mjs', 'js/tactile-voices.mjs'),
     'site_webmcp_js': ('js/site-webmcp.js', 'js/webmcp.mjs'),
+    'tts_runtime': tuple('js/tts/' + name for name in (
+        'tts.mjs', 'article.mjs', 'worker.mjs', 'engine.mjs',
+        'lvdou.wasm', 'lvdou-89kb.lvd', 'g2p.wasm', 'g2p.zg2u')),
     'fetch_json_js': FETCH_JSON,
     'site_locale_js': 'js/site-locale.js',
     'academic_sync_js': 'js/academic-sync.js',

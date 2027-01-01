@@ -98,7 +98,14 @@ function articleMatches(data, query, language, link) {
   });
 }
 
-export function installWebMCP({ root, canonical, catalog }, page = window) {
+const speechInput = schema({
+  text: { type: 'string', minLength: 1, maxLength: 300, pattern: '\\p{Script=Han}', description: 'Mandarin Chinese text to read aloud.' },
+});
+const speechOutput = schema({
+  status: { type: 'string', enum: ['playing', 'blocked', 'stopped', 'unsupported', 'no_speech', 'error'] },
+});
+
+export function installWebMCP({ root, canonical, catalog, ttsVersion = '' }, page = window) {
   const base = new URL(root, page.location.href);
   const origins = new Set([base.origin, new URL(canonical, base).origin]);
   const link = (value) => safeLink(value, base, origins);
@@ -114,7 +121,7 @@ export function installWebMCP({ root, canonical, catalog }, page = window) {
       matches: articleMatches,
     },
   ];
-  return Promise.all(tools.map(({ name, description, directory, index, label, matches }) => registerWebMCP({
+  const registrations = tools.map(({ name, description, directory, index, label, matches }) => registerWebMCP({
     name, description, inputSchema, outputSchema: directory === 'tools/' ? toolOutput : articleOutput,
     async execute(input, { signal }) {
       const { query, language, limit } = readInput(input, page);
@@ -130,5 +137,19 @@ export function installWebMCP({ root, canonical, catalog }, page = window) {
       }
       return output;
     },
-  }, { document: page.document })?.ready));
+  }, { document: page.document })?.ready);
+  registrations.push(registerWebMCP({
+    name: 'speak',
+    description: 'Read Mandarin Chinese text aloud on this page, replacing any current reading. Returns when playback starts or reports why it could not start. If blocked, interact with the page first.',
+    inputSchema: speechInput, outputSchema: speechOutput, effectHint: 'consequential',
+    async execute({ text }, { signal }) {
+      if (!page.kannmuTTS) {
+        try { await import('./tts/tts.mjs' + (ttsVersion ? `?v=${encodeURIComponent(ttsVersion)}` : '')); }
+        catch { return { status: 'error' }; }
+      }
+      signal.throwIfAborted();
+      return page.kannmuTTS?.speak(text, { signal }).started ?? { status: 'unsupported' };
+    },
+  }, { document: page.document })?.ready);
+  return Promise.all(registrations);
 }
