@@ -1,0 +1,8 @@
+# Let Kuro Speak
+
+- English: https://kannmu.com/tools/kuro/
+- 简体中文: https://kannmu.com/tools/kuro/zh/
+- A fixed illustrated bust reads up to 200 UTF-16 code units in English (en), Mandarin (zh) or Japanese (ja). No image upload or account. Click Speak for playback; Save WebM renders 640 x 640 at 25 fps with VP8 and Opus, using WebCodecs. Speech and export run locally.
+- Prefill only: #lang=zh&text= followed by a URL-encoded phrase. The text is part of the shared link; recipients can see it. A link never starts playback.
+- No data API or persistent submissions. WebMCP speak is the site's separate Mandarin playback action. It does not export files.
+- Made with AI. Talking avatar by Steve Darlow, Pocket Avatar. https://kannmu.com/js/kuro/CHANGES.md

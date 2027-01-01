@@ -1,0 +1,19 @@
+.kt-kuro .kt-main {max-width:64rem}
+.kuro-work {display:grid;grid-template-columns:minmax(18rem,4fr) minmax(0,5fr);gap:1.25rem;margin-block:1.5rem}
+.kuro-stage {display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:radial-gradient(ellipse at 50% 40%,var(--bg-surface),var(--accent-soft));overflow:hidden}
+.kuro-stage>img,.kuro-stage .kr-face {width:min(100%,19rem);height:auto;aspect-ratio:1;object-fit:contain}
+.kuro-stage .kr-pane {width:100%}
+.kuro-stage small {color:var(--text-secondary);padding-top:.6rem}
+.kuro-stage a {color:inherit}
+.kuro-script {padding:clamp(1rem,3vw,2rem)}
+.kuro-fields,.kuro-controls {display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;margin-block:.5rem;justify-content:space-between}
+.kuro-fields select {width:auto}
+.kuro-fields label {margin:0}
+.kuro-fields output,.kuro-script p {color:var(--kt-muted);font-size:.875rem;line-height:1.6}
+.kuro-script textarea {font-size:1.1rem;line-height:1.65}
+.kuro-controls {margin-top:1.5rem;justify-content:start}
+.kuro-controls button {flex:1;white-space:nowrap}
+.kuro-script [role=status]:empty {display:none}
+.kuro-script [role=status] {color:var(--text-primary)}
+.kuro-script :focus-visible {outline:2px solid var(--accent-primary);outline-offset:3px}
+@media(max-width:740px){.kuro-work{grid-template-columns:1fr;gap:.75rem}.kuro-stage>img,.kuro-stage .kr-face{width:min(42vw,10rem)}.kuro-stage{padding:.65rem}.kuro-script textarea{height:7rem}.kuro-controls button{padding-inline:.5rem}}

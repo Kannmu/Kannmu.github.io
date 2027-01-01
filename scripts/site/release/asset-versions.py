@@ -144,6 +144,8 @@ ASSETS = {
     'flight_planner_js': tuple(f'tools/flight-planner/{name}.mjs' for name in ('flight-planner', 'planner', 'globe', 'globe-labels')),
     'camera_prices_css': 'tools/camera-prices/style.css',
     'camera_prices_js': ('tools/camera-prices/app.js', 'tools/shared/copy-feedback.mjs', TOOL_CSV_EXPORT, FETCH_JSON),
+    'kuro_css': 'tools/kuro/style.css',
+    'kuro_js': 'tools/kuro/app.mjs',
     'reading_friction_css': 'tools/reading-friction/style.css',
     'reading_friction_js': ('tools/reading-friction/app.mjs', 'tools/shared/copy-feedback.mjs'),
     'journal_research_runtime': (

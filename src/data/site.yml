@@ -88,6 +88,8 @@ asset_versions:
   flight_planner_js: 'a06f0987df38'
   camera_prices_css: 'd321ff7ebd37'
   camera_prices_js: '3e5f701da0e9'
+  kuro_css: 'f8b3afdd323b'
+  kuro_js: 'b17e13499b4a'
   reading_friction_css: '1e5f32d9b3c1'
   reading_friction_js: '07e970c3e49c'
   journal_research_runtime: 'b6554688afd5'

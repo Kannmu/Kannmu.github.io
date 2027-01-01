@@ -109,3 +109,6 @@ infinite-jazz:
     waterfall to see up to four seconds ahead. Each bar shows how long a note lasts and
     turns orange when the note plays.
   zh-CN: 按「播放」加载爵士模型。浏览器通过 WebAssembly SIMD 在本机根据种子生成音符。种子可以随机生成，也可以手动输入。乐器采样由 Web Audio 播放。你可以近看乐器，也可以切到六轨音符瀑布，提前看到最多四秒的音符。每根音条的长度表示音符持续多久，音符发声时，音条会变成橙色。
+kuro:
+  en: Kuro reads up to 200 characters in English, Mandarin or Japanese on this device. Use a browser with JavaScript and WebCodecs to save a 25 fps WebM video. The shared link includes the text and never starts playback.
+  zh-CN: 库洛可以在本机朗读不超过 200 字的中文、英文或日文。用支持 JavaScript 和 WebCodecs 的浏览器可保存每秒 25 帧的 WebM 视频。分享链接包含文字，不会自动播放。
