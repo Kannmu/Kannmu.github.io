@@ -1,6 +1,6 @@
 # Kuro：固定半身像
 
-共用 `src/render/site-content/kuro.js` 的 `presence(place, zh)`，每页只放一处。首页和目录在标题区，文章用 `reader`，折叠帮助用 `help`。`public/js/kuro/presence.mjs` 共享头像和自动播放条件，`intro.mjs` 只在需要说话时引入 `dock.mjs`。固定开场白在 `public/js/kuro/guides.mjs` 维护；构建时把每种语言的短音频和口型合并成一个文件。停留 750 毫秒或键盘聚焦后，只朗读指定的卡片、标题或步骤，不读取表单。自动讲解遵守静音、省流和页面可见性；浏览器拒绝有声播放时只展示口型和文字，不排队补播。用户分享的工具页仍需主动播放。
+共用 `src/render/site-content/kuro.js` 的 `presence(place, zh)`，每页只放一处。首页和目录在标题区，文章用 `reader`，折叠帮助用 `help`，只在第一次展开时由 `help.mjs` 激活模板，未展开不加载海报和播放器。`public/js/kuro/presence.mjs` 共享头像和自动播放条件，`intro.mjs` 只在需要说话时引入 `dock.mjs`。固定开场白在 `public/js/kuro/guides.mjs` 维护；构建时把每种语言的短音频和口型合并成一个文件。停留 750 毫秒或键盘聚焦后，只朗读指定的卡片、标题或步骤，不读取表单。自动讲解遵守静音、省流和页面可见性；浏览器拒绝有声播放时只展示口型和文字，不排队补播。用户分享的工具页仍需主动播放。
 
 `assets.mjs` 在同源 Cache Storage 中按指纹复用图集、语音字典、预制片段和模型，读取时核对长度和 SHA-256；不可用时退回浏览器 HTTP 缓存。持久缓存中没有用户输入和现场合成的音频。跨文档不保留工作线程、解码后的模型或 GPU 会话。`speech.mjs` 共用英日女声选择和口型推理，按名称指定 `en-us+f3` / `ja+f3`，每次切换重设音高和语调。
 

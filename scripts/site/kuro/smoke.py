@@ -50,6 +50,7 @@ with sync_playwright() as pw:
     print('Directories: automatic short guides, dwell, leave, persistent clip and atlas cache')
 
     visit('/tools/calcflow/zh/', quiet=True)
+    assert not find('.tool-guide .kr-face').count()
     find('.tool-guide summary').first.click()
     playing()
     assert find('.tool-guide p[data-kr-line]').is_visible() and not find('.kr-words').is_visible()

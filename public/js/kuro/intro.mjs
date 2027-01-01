@@ -123,12 +123,13 @@ function greet() {
   clearTimeout(greeting);
   greeting=setTimeout(()=>play(true),220);
 }
-if(help) help.addEventListener('toggle',()=>{
+function onGuide(){
   if(!help.open) return stop();
   // Some tools put Quick start below the work area. Keep the guide above
   // the fixed navigation when it opens near the bottom of a small screen.
   const rect=button.getBoundingClientRect();
   if(rect.bottom>innerHeight-80 && rect.top<innerHeight) help.scrollIntoView({block:'center'});
   greet();
-});
-greet();
+}
+if(help) {help.addEventListener('toggle',onGuide);onGuide();}
+else greet();
