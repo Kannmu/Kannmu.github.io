@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-status-recovery",
-  "updated_at": "2026-12-31T13:30:00.782Z",
+  "updated_at": "2027-01-01T13:57:55.121Z",
   "sources": [
     {
       "name": "OpenAI",
@@ -27,7 +27,7 @@
   "metrics": [
     {
       "key": "window_utc",
-      "value": "2026-12-02 → 2026-12-31"
+      "value": "2026-12-03 → 2027-01-01"
     },
     {
       "key": "incidents",
@@ -35,7 +35,7 @@
     },
     {
       "key": "recovery_coverage",
-      "value": "36 / 37 (97%)"
+      "value": "35 / 37 (95%)"
     },
     {
       "key": "component_coverage",
@@ -43,14 +43,10 @@
     },
     {
       "key": "median_recovery_minutes",
-      "value": 104.743
+      "value": 115.917
     }
   ],
   "chart": [
-    {
-      "label": "2026-12-02",
-      "value": 2
-    },
     {
       "label": "2026-12-03",
       "value": 0
@@ -165,10 +161,42 @@
     },
     {
       "label": "2026-12-31",
-      "value": 0
+      "value": 1
+    },
+    {
+      "label": "2027-01-01",
+      "value": 1
     }
   ],
   "rows": [
+    {
+      "id": "openai:01MB7AAGHASVXSPJ2ZP2PPWX8S",
+      "url": "https://status.openai.com/incidents/01MB7AAGHASVXSPJ2ZP2PPWX8S",
+      "cells": {
+        "incident": "Elevated errors with ChatGPT Work and Projects",
+        "provider": "OpenAI",
+        "impact": "minor",
+        "components": "ChatGPT Work",
+        "status": "resolved",
+        "created_at": "2027-01-01T00:27:46.000Z",
+        "resolved_at": "2026-12-31T20:09:00.000Z",
+        "recovery_minutes": null
+      }
+    },
+    {
+      "id": "anthropic:69zc2j27fhhf",
+      "url": "https://stspg.io/zl2sv0ql20c3",
+      "cells": {
+        "incident": "Some purchases in the Claude iOS app failed or were delayed",
+        "provider": "Anthropic",
+        "impact": "minor",
+        "components": "claude.ai",
+        "status": "resolved",
+        "created_at": "2026-12-31T17:31:41.659Z",
+        "resolved_at": "2027-01-01T03:19:08.496Z",
+        "recovery_minutes": 587.447
+      }
+    },
     {
       "id": "anthropic:vvbkfxvwkx5m",
       "url": "https://stspg.io/228ghwd6fym2",
@@ -657,34 +685,6 @@
         "created_at": "2026-12-04T10:17:31.000Z",
         "resolved_at": "2026-12-04T10:32:49.000Z",
         "recovery_minutes": 15.3
-      }
-    },
-    {
-      "id": "anthropic:fm226sc92blq",
-      "url": "https://stspg.io/k6j638b4nthq",
-      "cells": {
-        "incident": "Delays in the arrival of purchased Claude credits",
-        "provider": "Anthropic",
-        "impact": "minor",
-        "components": "Claude Console (platform.claude.com)|claude.ai",
-        "status": "resolved",
-        "created_at": "2026-12-02T03:56:57.047Z",
-        "resolved_at": "2026-12-02T05:10:19.307Z",
-        "recovery_minutes": 73.371
-      }
-    },
-    {
-      "id": "openai:01M8T24AK7PJH9Z9TBXH58SY6X",
-      "url": "https://status.openai.com/incidents/01M8T24AK7PJH9Z9TBXH58SY6X",
-      "cells": {
-        "incident": "Elevated errors with ChatGPT conversations",
-        "provider": "OpenAI",
-        "impact": "minor",
-        "components": "Conversations",
-        "status": "resolved",
-        "created_at": "2026-12-02T00:23:04.000Z",
-        "resolved_at": "2026-12-02T01:38:43.000Z",
-        "recovery_minutes": 75.65
       }
     }
   ]

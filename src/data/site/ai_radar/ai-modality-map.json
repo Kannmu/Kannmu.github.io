@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-modality-map",
-  "updated_at": "2026-12-31T13:30:00.782Z",
+  "updated_at": "2027-01-01T13:57:55.121Z",
   "sources": [
     {
       "name": "OpenRouter Models API",
@@ -15,7 +15,7 @@
   "metrics": [
     {
       "key": "routes",
-      "value": 798
+      "value": 799
     },
     {
       "key": "output_modalities",
@@ -23,17 +23,17 @@
     },
     {
       "key": "tool_routes",
-      "value": 434
+      "value": 435
     },
     {
       "key": "structured_routes",
-      "value": 440
+      "value": 441
     }
   ],
   "chart": [
     {
       "label": "text",
-      "value": 488
+      "value": 489
     },
     {
       "label": "image",
@@ -3948,10 +3948,10 @@
       }
     },
     {
-      "id": "langchain/raven-1:free",
-      "url": "https://openrouter.ai/langchain/raven-1:free",
+      "id": "langchain/raven-1",
+      "url": "https://openrouter.ai/langchain/raven-1",
       "cells": {
-        "route": "langchain/raven-1:free",
+        "route": "langchain/raven-1",
         "input_modalities": "text",
         "output_modalities": "decisions",
         "context_tokens": 5000000,
@@ -6071,8 +6071,8 @@
         "context_tokens": 400000,
         "tool_calling": "tools",
         "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "listed",
-        "expires_on": null
+        "catalog_status": "expiry_listed",
+        "expires_on": "2027-04-01"
       }
     },
     {
@@ -6127,8 +6127,8 @@
         "context_tokens": 400000,
         "tool_calling": "tools",
         "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "listed",
-        "expires_on": null
+        "catalog_status": "expiry_listed",
+        "expires_on": "2027-04-01"
       }
     },
     {
@@ -6225,8 +6225,8 @@
         "context_tokens": 400000,
         "tool_calling": "tools",
         "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "listed",
-        "expires_on": null
+        "catalog_status": "expiry_listed",
+        "expires_on": "2027-04-01"
       }
     },
     {
@@ -6295,8 +6295,8 @@
         "context_tokens": 400000,
         "tool_calling": "tools",
         "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "listed",
-        "expires_on": null
+        "catalog_status": "expiry_listed",
+        "expires_on": "2027-04-01"
       }
     },
     {
@@ -6309,8 +6309,8 @@
         "context_tokens": 400000,
         "tool_calling": "tools",
         "structured_parameters": "structured_outputs|response_format",
-        "catalog_status": "listed",
-        "expires_on": null
+        "catalog_status": "expiry_listed",
+        "expires_on": "2027-04-01"
       }
     },
     {
@@ -10710,6 +10710,20 @@
       }
     },
     {
+      "id": "z-ai/glm-5.4:tee",
+      "url": "https://openrouter.ai/z-ai/glm-5.4:tee",
+      "cells": {
+        "route": "z-ai/glm-5.4:tee",
+        "input_modalities": "image|text|video",
+        "output_modalities": "text",
+        "context_tokens": 262144,
+        "tool_calling": "tools",
+        "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
       "id": "z-ai/glm-5v-turbo",
       "url": "https://openrouter.ai/z-ai/glm-5v-turbo",
       "cells": {
@@ -11232,9 +11246,9 @@
       "url": "https://openrouter.ai/~z-ai/glm-latest:tee",
       "cells": {
         "route": "~z-ai/glm-latest:tee",
-        "input_modalities": "text",
+        "input_modalities": "image|text|video",
         "output_modalities": "text",
-        "context_tokens": 1048576,
+        "context_tokens": 262144,
         "tool_calling": "tools",
         "structured_parameters": "structured_outputs|response_format",
         "catalog_status": "listed",
