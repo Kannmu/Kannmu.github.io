@@ -21,6 +21,8 @@ asset_versions:
   tidekeep_runtime: 'ef69d3665ec4'
   ladder_moon_css: 'b6f69c9d63bb'
   ladder_moon_runtime: '4d2429ce621b'
+  desert_forest_css: '40bf9f3ae128'
+  desert_forest_runtime: 'f5a6bec37947'
   skyloom_css: 'a59e60796ab6'
   understill_css: '85b70e0547dc'
   understill_runtime: 'b88ce6c2f70a'

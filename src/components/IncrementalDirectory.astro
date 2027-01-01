@@ -1,17 +1,26 @@
 ---
 import Icon from './Icon.astro';
+import Card from './CatalogCard.astro';
 import slots from '../data/site/incremental_games.json';
 import { directory } from '../lib/catalog.js';
 const { lang } = Astro.props;
 const zh = lang === 'zh-CN';
-const group = directory('games').groups.find(({ id }) => id === 'incremental');
+const { groups, entries } = directory('games');
+const group = groups.find(({ id }) => id === 'incremental');
+const games = entries.filter(row => row.entry.group === group.id);
 ---
-<article class="shell incremental incremental-directory">
+<article class="shell toolbox incremental incremental-directory">
   <header>
     <a class="inc-button" href={zh ? '/zh/games/' : '/games/'}><Icon name="arrow-left" inline />{zh ? '全部游戏' : 'All games'}</a>
     <h1>{zh ? group.name : group.en}</h1>
-    <p>{zh ? '从一点资源起步，逐步扩产，让工坊自己运转。首批三款游戏正在开发中。' : 'Start with a little, build up production, and let it run. The first three games are in development.'}</p>
+    <p>{zh ? '从一点资源起步，逐步扩产，让生产自动运转。' : 'Start small, build up production and let it run.'}</p>
   </header>
+  <section data-group={group.id} aria-label={zh ? group.name : group.en}>
+    <ul class="toolbox-grid" role="list" data-shelf id="sp-games-incremental--idle">
+      {games.map((row, position) => <Card {row} {position} section="games" {zh} eager={position < 3} />)}
+    </ul>
+  </section>
+  {slots.length > 0 && <h2>{zh ? '开发中' : 'In development'}</h2>}
   <ul class="inc-grid" role="list">
     {slots.map(game => <li class="inc-card" data-incremental-slot={game.id}>
       <span class="inc-icon"><Icon name={game.icon} inline /></span>
@@ -22,10 +31,13 @@ const group = directory('games').groups.find(({ id }) => id === 'incremental');
 </article>
 
 <style>
+  /* A cross-document snapshot can hold the destination canvas and engine at frame zero. */
+  @view-transition { navigation: none; }
   .incremental-directory { padding-block: calc(var(--nav-h) + clamp(1.75rem, 5vw, 4rem)) clamp(1.75rem, 5vw, 4rem); }
   header { margin-block-end: clamp(1.25rem, 3vw, 2rem); }
   header h1 { margin-block: 1.25rem .3rem; }
   header p { max-inline-size: 55ch; margin: 0; color: var(--text-secondary); }
   .inc-card h2 { font-size: 1.1rem; }
+  .toolbox-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); margin-block-end: 2rem; }
+  .toolbox-grid :global(.toolbox-favorite:disabled) { display:none; }
 </style>
-EOF

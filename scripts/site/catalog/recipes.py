@@ -166,6 +166,7 @@ def dominoes(frame):
 LOCAL = {
     "ladder-moon": lambda: scene(load(PUBLIC / "games/ladder-moon/cover.webp")),
     "skyrim-interiors": lambda: scene(load(PUBLIC / "games/skyrim-interiors/poster.webp"), (0, 0, 1280, 716)),
+    "desert-forest": lambda: scene(load(PUBLIC / "games/desert-forest/oasis.webp"), (0, 57, 960, 593)),
     "tidekeep": lambda: scene(load(PUBLIC / "games/tidekeep/poster.webp"), (96, 0, 2846, 1536)),
     "infinite-jazz": lambda: exhibit(load(PUBLIC / "tools/infinite-radio/piano.webp")),
     "infinite-radio": lambda: exhibit(load(PUBLIC / "tools/infinite-radio/drums.webp")),
