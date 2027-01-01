@@ -23,7 +23,7 @@ export default function renderStaticToolsShellsPholoHtml({ app_en, app_zh, page,
     <script type="application/ld+json">
       {"@context":"https://schema.org","@type":"WebApplication","name":"PhoLo","url":"${new URL(page.url ?? '', site.url).href}","applicationCategory":"MultimediaApplication","operatingSystem":"Any","inLanguage":"${page.lang ?? ''}","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
     </script>
-    <script data-cfasync="false" type="module" crossorigin="anonymous" src="${String(app_en ?? '') + 'assets/index-mcp-9d860a44.js'}"></script>
+    <script data-cfasync="false" type="module" crossorigin="anonymous" src="${String(app_en ?? '') + 'assets/index-mcp-6cc02acd.js'}"></script>
     <script data-cfasync="false" type="module" src="/js/local-pipeline-bridge.mjs"></script>
     <link rel="stylesheet" crossorigin href="${String(app_en ?? '') + 'assets/index-CT4VMoqN.css'}">
 
