@@ -452,11 +452,18 @@ def game_search_language(base, browser):
         page.goto(base + ('/zh/games/' if zh else '/games/?lang=en'))
         opener = page.locator('#searchOpen')
         (opener.tap if zh else opener.click)()
-        page.locator('#search-input').fill('无限城' if zh else 'Infinite Castle')
-        expect(page.locator('#search-status')).to_have_text('找到 1 条结果。' if zh else '1 result found.')
-        expect(page.locator('[data-search-archive]')).to_have_attribute('href', base + ('/zh' if zh else '') + '/archive/')
-        link = page.locator('#search-results > li > a')
+        query = '无限城' if zh else 'Infinite Castle'
+        page.locator('#search-input').fill(query)
+        expect(page.locator('#search-status')).to_have_text('找到 2 条结果。' if zh else '2 results found.')
+        archive = base + ('/zh' if zh else '') + '/archive/?' + urlencode({'q': query})
+        expect(page.locator('[data-search-archive]')).to_have_attribute('href', archive)
+        # The playable result ranks ahead of its companion article in either language.
+        results = page.locator('#search-results > li > a')
+        expect(results).to_have_count(2)
+        link, article = results.first, results.nth(1)
         expect(link).to_have_attribute('hreflang', 'zh-CN' if zh else 'en')
+        expect(article).to_have_attribute('hreflang', 'zh-CN' if zh else 'en')
+        assert urlsplit(article.get_attribute('href')).path == ('/zh/2026/12/31/infinite-castle/' if zh else '/en/infinite-castle/')
         expect(link).to_be_visible()
         assert page.locator('#searchPage').evaluate('el => el.scrollWidth <= el.clientWidth'), page.url
         (link.tap if zh else link.click)()
@@ -480,7 +487,8 @@ def search_module_retry(base, browser):
             field.fill('无限城')
             expect(page.locator('#search-status')).to_have_text('暂时无法搜索。')
             page.locator('[data-search-retry]').click()
-            expect(page.locator('#search-results a')).to_have_count(1)
+            expect(page.locator('#search-results a')).to_have_count(2)
+            expect(page.locator('#search-results a').first).to_have_attribute('href', '/games/infinite-castle/zh/')
             assert requests.count('/search.json') == 1, requests
             assert requests.count('/js/' + module) == 2, requests
             expect(field).to_be_focused()

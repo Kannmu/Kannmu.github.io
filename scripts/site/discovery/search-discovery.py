@@ -192,7 +192,9 @@ def changed_routes(changes, sitemap, tools, games=()):
             if slug:
                 routes.update(urlsplit(url).path for url in sitemap if url.endswith(f"/{slug}/"))
         elif name.startswith("src/render/") and name.count("/") == 2 and name.endswith(".js"):
-            base = f"/tools/{PurePosixPath(name).stem}/"
+            slug = PurePosixPath(name).stem
+            catalog_urls.update(game_urls.get(slug, ()))
+            base = f"/tools/{slug}/"
             routes.update((base, base + "zh/"))
         elif name.startswith("docs/") and not name.startswith("docs/_") and name.endswith((".html", ".md")):
             path = "/" + name.removeprefix("docs/")
@@ -201,6 +203,27 @@ def changed_routes(changes, sitemap, tools, games=()):
             else:
                 routes.update((path, path.rsplit(".", 1)[0] + "/"))
     return sorted(sitemap & (catalog_urls | {ORIGIN + path for path in routes}))
+
+
+def release_routes(changes, sitemap, tools, games):
+    """Keep automatic notifications bounded without splitting a source's locales."""
+    def priority(item):
+        status, name = item
+        # New pages and directory updates come before bulk edits to existing posts.
+        return (name.startswith('src/content/articles/') and status != 'A', status != 'A', name)
+
+    selected, deferred = set(), set()
+    for _, name in sorted(changes, key=priority):
+        group = changed_routes([name], sitemap, tools, games)
+        if len(selected.union(group)) <= MAX_BATCH:
+            selected.update(group)
+        else:
+            deferred.update(group)
+    deferred.difference_update(selected)
+    if deferred:
+        print(f'IndexNow: {len(deferred)} URLs left to sitemap discovery or manual replay:', file=sys.stderr)
+        print('\n'.join(sorted(deferred)), file=sys.stderr)
+    return sorted(selected)
 
 
 def indexnow_key(site):
@@ -269,11 +292,12 @@ def main():
     sitemap = sitemap_urls((args.site / "sitemap.xml").read_bytes())
     if args.since:
         need(re.fullmatch(r"[a-f0-9]{40}", args.since), "Expected a full base commit SHA")
-        output = subprocess.check_output(["git", "-c", "core.quotePath=false", "diff", "--name-only", "-z",
-                                          "--diff-filter=ACMRT", "--no-renames", args.since, "HEAD", "--", "src/", "public/"])
+        output = subprocess.check_output(["git", "-c", "core.quotePath=false", "diff", "--name-status", "-z",
+                                          "--diff-filter=AMT", "--no-renames", args.since, "HEAD", "--", "src/", "public/"])
         tools = json.loads((args.site / CATALOG.lstrip("/")).read_bytes())["tools"]
         games = json.loads((args.site / GAME_CATALOG.lstrip("/")).read_bytes())["games"]
-        routes = changed_routes(output.decode("utf-8").split("\0"), sitemap, tools, games)
+        fields = output.decode('utf-8').split('\0')[:-1]
+        routes = release_routes(zip(fields[::2], fields[1::2], strict=True), sitemap, tools, games)
     else:
         routes = sorted({ORIGIN + path for path in args.route})
         need(set(routes) <= sitemap, "Selected route is not a built canonical URL")

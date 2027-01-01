@@ -12,7 +12,7 @@ project_page: /tools/genplant/
 
 In **Create**, pick **Cloud Crown**. Push the **Posture** slider, then rotate to a side view and watch the silhouette change. Now switch the light. Nothing about the shape moved, yet the bright side of the tree has. Those two actions touch two different layers, and that difference is the whole reason saving a plant in GenPlant needs three separate ideas.
 
-![GenPlant workspace](/img/articles/GenPlant/screenshot.webp)
+<img src="/img/articles/GenPlant/screenshot.webp" alt="GenPlant workspace" loading="lazy">
 
 ## A slider changes one layer, the scene changes another
 

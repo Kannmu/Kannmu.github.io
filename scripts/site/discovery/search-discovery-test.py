@@ -1,5 +1,7 @@
 """Offline regressions for the set of editorial URLs selected for IndexNow."""
 
+from contextlib import redirect_stderr
+from io import StringIO
 from pathlib import Path
 import runpy
 import unittest
@@ -65,6 +67,23 @@ class ChangedRoutesTest(unittest.TestCase):
         self.assertEqual(changed_routes(["src/data/site/directory_illustrations.json"], SITEMAP, TOOLS, GAMES),
                          sorted(origin + path for path in ("/games/", "/tools/", "/gyms/",
                                                             "/zh/games/", "/zh/tools/", "/zh/gyms/")))
+
+    def test_bulk_edits_keep_new_games_and_directories_without_splitting_articles(self):
+        changes = [('M', f'src/content/articles/en/note-{i}.md') for i in range(60)]
+        changes += [('M', 'src/data/site/games.yml'), ('A', 'src/render/tactile-field.js'),
+                    ('A', 'src/content/articles/zh/new.md')]
+        articles = {origin + f'/{lang}/note-{i}/' for i in range(60) for lang in ('zh', 'en')}
+        sitemap = SITEMAP | articles | {origin + '/zh/new/'}
+        log = StringIO()
+        with redirect_stderr(log):
+            routes = discovery['release_routes'](changes, sitemap, TOOLS, GAMES)
+            self.assertEqual(routes, discovery['release_routes'](reversed(changes), sitemap, TOOLS, GAMES))
+        self.assertTrue({TACTILE_EN, TACTILE_ZH, origin + '/games/', origin + '/zh/games/',
+                         origin + '/zh/new/'} <= set(routes))
+        self.assertEqual(len(routes), 49)
+        for i in range(60):
+            self.assertEqual(origin + f'/zh/note-{i}/' in routes, origin + f'/en/note-{i}/' in routes)
+        self.assertTrue(articles - set(routes) <= set(log.getvalue().splitlines()))
 
     def test_existing_top_level_include_still_selects_its_tool(self):
         self.assertEqual(changed_routes(["src/render/kannmu-culling.js"], SITEMAP, TOOLS),

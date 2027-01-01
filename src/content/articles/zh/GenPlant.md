@@ -19,7 +19,7 @@ project_page: /tools/genplant/zh/
 
 在「造物」里选「云冠」，先推一下「姿态」滑块，再转到侧面看轮廓。树形跟着变了。接着切一次光线：形状一点没动，但这株树在画面里亮的地方换了位置。这两个动作改的根本不是同一层东西，后面关于「保存什么」的麻烦，从这一步就能看出来。
 
-![GenPlant 工作台界面](/img/articles/GenPlant/screenshot.webp)
+<img src="/img/articles/GenPlant/screenshot.webp" alt="GenPlant 工作台界面" loading="lazy">
 
 ## 一个滑块，几层不同的东西
 
