@@ -45,7 +45,7 @@ asset_versions:
   site_prefetch_js: 'ac7aea541840'
   site_sound_js: 'f0d3fbf64b2b'
   site_webmcp_js: '250d17875df1'
-  tts_runtime: '428cd858e66c'
+  tts_runtime: '0b2c6a35c46a'
   fetch_json_js: '56769ac3652c'
   site_locale_js: '06df86e59724'
   academic_sync_js: '85b109ccd9be'

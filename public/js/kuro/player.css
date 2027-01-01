@@ -1,0 +1,23 @@
+.kuro-player {color:var(--text-primary);font: .875rem/1.45 var(--ui-sans,system-ui);text-align:center;isolation:isolate}
+.kuro-player [hidden],.kuro-player[hidden]{display:none!important}
+.kuro-dock {position:fixed;z-index:999;right:1rem;bottom:calc(var(--site-dock-clearance,0px) + 1rem);max-width:calc(100vw - 2rem)}
+.kuro-dock .kr-pane{box-sizing:border-box;width:min(22rem,100%);min-width:min(21rem,calc(100vw - 2rem));max-height:65dvh;overflow:auto;padding:.8rem;background:var(--bg-surface);border:1px solid var(--border-hairline);border-radius:1.25rem;box-shadow:0 12px 44px #11172f24}
+.kr-face {width:min(11rem,22dvh);aspect-ratio:1;margin:auto;overflow:hidden}
+.kr-face :is(canvas,img),.kr-orb img{display:block;width:100%;height:100%;object-fit:contain}
+.kr-words {min-height:2.9em;max-height:6em;overflow:auto;overflow-wrap:anywhere;padding:.55rem 0;border-top:1px solid var(--border-hairline);white-space:pre-line}
+.kr-load {padding:.45rem 0;color:var(--text-secondary);font-size:.8rem}
+.kr-load progress{display:block;width:100%;height:4px;accent-color:var(--signal);margin-top:.45rem}
+.kr-actions,.kr-extra:not(:empty){display:flex;gap:.3rem;align-items:center;justify-content:center;flex-wrap:wrap;margin:.35rem 0}
+.kuro-player :is(button,select){appearance:auto;color:inherit;background:var(--bg-surface);border:1px solid var(--border-hairline);border-radius:var(--key-radius,8px);min-height:2.3rem;padding:.3rem .48rem;cursor:pointer;font:inherit}
+.kuro-player button[aria-pressed=true]{background:var(--text-primary);color:var(--bg-surface)}
+.kuro-player :is(button,select):focus-visible{outline:2px solid var(--accent-primary);outline-offset:2px}
+.kuro-player button:disabled{opacity:.48;cursor:default}
+.kuro-player .kr-fold{position:absolute;right:.8rem;top:.8rem;width:2.3rem;font-size:1.2rem}
+.kuro-player small{display:block;margin-top:.55rem;font-size:.7rem;color:var(--text-secondary)}
+.kuro-player a{color:inherit;text-decoration:underline;text-underline-offset:.2em}
+.kuro-player .kr-orb{width:3.5rem;height:3.5rem;border-radius:50%;position:relative;overflow:hidden;padding:0;box-shadow:var(--key-relief)}
+.kuro-player[data-state=speaking] .kr-orb i{position:absolute;bottom:6px;left:50%;width:3px;height:10px;background:white;box-shadow:-6px 2px white,6px -2px white}
+@media(prefers-reduced-motion:no-preference){.kr-orb i{animation:kr-wave .42s ease-in-out infinite alternate}@keyframes kr-wave{to{transform:scaleY(.32)}}}
+@media(max-width:600px){.kuro-dock{right:.5rem;max-width:calc(100vw - 1rem);bottom:calc(var(--site-dock-clearance,0px) + .5rem)}.kuro-dock .kr-pane{width:calc(100vw - 1rem);padding:.65rem;max-height:48dvh}.kuro-dock .kr-face{width:min(6rem,13dvh)}.kuro-dock .kr-words{max-height:3em}.kuro-dock .kr-actions{font-size:.8rem;gap:.2rem}.kuro-dock .kr-actions :is(select,button){padding:.25rem .33rem}}
+::highlight(kuro-reading){background:color-mix(in srgb,var(--signal) 26%,transparent);color:inherit}
+.kr-reading{background:color-mix(in srgb,var(--signal) 15%,transparent)}
