@@ -13,7 +13,7 @@ export default function guide({ page, site }) {
 <h2>离线、存档和按键</h2>
 <p>离开页面时自动存档，设备按原速工作，每次最多补算八小时，到 100% 停止。中英文共用当前浏览器本站的本地存档。点硬盘图标导出 JSON，在另一台设备导入。导入会替换当前进度，从导入时刻继续；重置会清空这款游戏的全部进度。</p>
 <p>用 Tab 选中月亮，空格或回车落笔，有星时自动瞄准。Tab 也能选择可购买的卡片和菜单，Esc 关闭弹窗。</p>
-<p><a href="/zh/2027/01/01/paint-moon/">为什么花掉 160 滴漆，月亮没有褪色？</a> · <a href="/games/incremental/zh/">增量游戏</a></p>` : `
+<p><a href="/zh/2027/01/01/paint-moon/">为什么花掉 160 滴漆，月亮没有褪色？</a> · <a href="/zh/games/">全部游戏</a></p>` : `
 <p>Tap a crater to leave the first stroke. Hold to keep painting and drag to steer. Want a break? Save 160 drops and buy the roller on the second card.</p>
 <h2>Spend drops without losing ground</h2>
 <p>Each drop paints the moon and adds one drop to your budget. A card shows its level in the corner, the next gain above the price, and the price at the bottom. The brush improves each stroke. Rollers, sprayers, drones and rain work every second. Every fifth level adds 0.5 to that tool’s level multiplier, up to level 25.</p>
@@ -24,5 +24,5 @@ export default function guide({ page, site }) {
 <h2>Offline, saves and keys</h2>
 <p>Leaving saves your game. Equipment keeps working at its normal rate for up to eight hours per absence, stopping at 100%. Both languages share one local save for this site in this browser. Use the drive icon to export a JSON file and import it on another device. Import replaces progress and resumes from now. Reset clears this game’s entire history.</p>
 <p>Tab to the moon and press Space or Enter to paint, aiming at the star when one appears. Tab also reaches affordable upgrades and menus. Escape closes a dialog.</p>
-<p><a href="/en/paint-moon/">Why spending 160 drops leaves the moon intact</a> · <a href="/games/incremental/">Incremental games</a></p>`);
+<p><a href="/en/paint-moon/">Why spending 160 drops leaves the moon intact</a> · <a href="/games/">All games</a></p>`);
 }

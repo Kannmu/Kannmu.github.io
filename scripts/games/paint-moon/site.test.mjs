@@ -25,7 +25,7 @@ test('paint-moon: canonical routes, cards, project notes, guides and articles po
     assert.doesNotMatch(body, /[\u2013\u2014]|--|[ \t]-[ \t]/u);
     assert.ok(html(directory).includes(`href="${game}"`));
     assert.ok(html(game).includes(`href="${directory}"`));
-    assert.ok(html(game).includes(`href="/games/incremental/${zh ? 'zh/' : ''}"`));
+    assert.ok(html(game + 'guide/').includes(`href="${directory}"`));
     assert.ok(html(game).includes(`href="${game}guide/"`));
     assert.ok(html(game + 'guide/').includes(`href="${game}"`));
     assert.ok(html(game).includes(`href="${permalink}" data-companion-article`));

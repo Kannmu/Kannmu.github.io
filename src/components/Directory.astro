@@ -12,7 +12,6 @@ const { groups, entries } = model;
 const ordered = entries.slice().reverse().sort((a,b) => (b.updated ?? '9999').localeCompare(a.updated ?? '9999'));
 const prefix = model.prefix ?? `sp-${section}-`;
 const name = group => zh ? group.name : group.en;
-const incremental = section === 'games' && groups.find(group => group.id === 'incremental');
 const shelves = groups.map(group => {
   const rows = ordered.filter(row => row.entry.group === group.id);
   const children = [...new Set(rows.map(row => row.entry.subgroup))].map(id => ({
@@ -31,7 +30,6 @@ const leading = new Set(shelves.flatMap(group => group.children.flatMap(child =>
       {showcase && <span class="toolbox-size" aria-hidden="true">{entries.length}</span>}
     </div>
     <div class="toolbox-directory-actions">
-      {incremental && <a class="toolbox-filter toolbox-filter--label" href={zh ? '/games/incremental/zh/' : '/games/incremental/'}><Icon inline name={incremental.icon} />{name(incremental)}</a>}
       <details class="toolbox-favorites" data-directory-favorites data-count-label={common.favorites_count} data-remove-label={common.favorite_remove}>
         <summary class="toolbox-filter" title={common.favorites}><Icon inline name="bookmark" /><span class="sr-only">{common.favorites}</span></summary>
         <div class="toolbox-favorites-panel" aria-busy="true">

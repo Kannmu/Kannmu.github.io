@@ -6,35 +6,33 @@ import { parse } from 'parse5';
 const read = (path, root = '../dist/') => readFileSync(new URL(root + path, import.meta.url), 'utf8');
 const launchIds = ['ladder-moon', 'desert-forest', 'paint-moon'];
 const origin = 'https://kannmu.com';
-const en = '/games/incremental/';
-const zh = `${en}zh/`;
+const en = '/games/';
+const zh = '/zh/games/';
 const attr = (node, name) => node.attrs?.find(a => a.name === name)?.value;
 const tree = node => [node, ...(node.childNodes ?? []).flatMap(tree)];
 const text = node => tree(node).filter(n => n.nodeName === '#text').map(n => n.value).join('');
 const page = path => tree(parse(read(`${path.slice(1)}index.html`)));
 
-test('both incremental indexes link Games, localized playable cards and guides', () => {
+test('All games includes localized incremental cards, playable links and guides in both languages', () => {
   const catalog = JSON.parse(read('games/catalog.json'));
   assert.ok(catalog.groups.some(g => g.id === 'incremental' && g.subgroups.some(s => s.id === 'idle')));
   const games = catalog.games.filter(g => g.group === 'incremental');
   for (const id of launchIds) assert.ok(games.some(g => g.id === id && g.subgroup === 'idle'), id);
 
-  for (const [route, other, back, lang, title] of [[en, zh, '/games/', 'en', 'Incremental Games'], [zh, en, '/zh/games/', 'zh-CN', '增量游戏']]) {
-    assert.ok(page(back).some(n => n.tagName === 'a' && attr(n, 'href') === route && text(n).trim() === title));
+  for (const [route, other, lang] of [[en, zh, 'en'], [zh, en, 'zh-CN']]) {
     const nodes = page(route);
     assert.equal(attr(nodes.find(n => n.tagName === 'html'), 'lang'), lang);
     assert.equal(attr(nodes.find(n => attr(n, 'rel') === 'canonical'), 'href'), origin + route);
     assert.deepEqual(Object.fromEntries(nodes.filter(n => attr(n, 'hreflang') && attr(n, 'rel') === 'alternate')
       .map(n => [attr(n, 'hreflang'), attr(n, 'href')])), { en: origin + en, 'zh-CN': origin + zh, 'x-default': origin + en });
     assert.ok(nodes.some(n => attr(n, 'data-site-language') !== undefined && attr(n, 'href') === other));
-    assert.ok(nodes.some(n => attr(n, 'class') === 'inc-button' && attr(n, 'href') === back));
-    assert.equal(text(nodes.find(n => n.tagName === 'h1')), title);
-    assert.ok(!nodes.some(n => attr(n, 'data-incremental-slot') !== undefined));
-    const cards = nodes.filter(n => attr(n, 'data-tool-card') !== undefined);
-    assert.deepEqual(cards.map(n => attr(n, 'id')), games.map(g => `game-${g.id}`));
-    for (const [index, card] of cards.entries()) {
-      const game = games[index];
-      const elements = tree(card);
+    assert.ok(!nodes.some(n => attr(n, 'href')?.startsWith('/games/incremental/')));
+    const directory = tree(nodes.find(n => attr(n, 'data-toolbox') === 'games'));
+    const cards = directory.filter(n => attr(n, 'data-tool-card') !== undefined);
+    assert.deepEqual(cards.map(n => attr(n, 'id')).sort(), catalog.games.map(g => `game-${g.id}`).sort());
+    for (const game of games) {
+      const elements = tree(cards.find(n => attr(n, 'id') === `game-${game.id}`));
+      assert.ok(elements.some(n => attr(n, 'data-directory-favorite') === game.id));
       const link = elements.find(n => n.tagName === 'a');
       const href = attr(link, 'href');
       assert.equal(origin + href, game.localized_urls[lang] ?? game.url);
@@ -48,7 +46,8 @@ test('both incremental indexes link Games, localized playable cards and guides',
       assert.ok(play.some(n => n.tagName === 'a' && attr(n, 'href') === guide));
       assert.ok(page(guide).some(n => n.tagName === 'a' && attr(n, 'href') === href));
     }
-    assert.ok(!nodes.some(n => attr(n, 'src')?.startsWith('/games/shared/incremental/')), 'Landing page does not load the engine');
+    assert.ok(!nodes.some(n => (attr(n, 'src') ?? attr(n, 'href'))?.startsWith('/games/shared/incremental/')),
+      'All games does not load the incremental runtime or stylesheet');
   }
   for (const file of ['engine.mjs', 'save.mjs', 'progress.mjs', 'format.mjs', 'ui.mjs', 'ui.css']) {
     const path = `games/shared/incremental/${file}`;

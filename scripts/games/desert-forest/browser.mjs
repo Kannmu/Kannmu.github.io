@@ -45,11 +45,11 @@ try {
     const p = await pageFor(width,dark);
     const base=route+lang;
     if (lang) await p.emulateMedia({reducedMotion:'reduce'});
-    await p.goto('/games/incremental/'+lang);
+    await p.goto(lang ? '/zh/games/' : '/games/');
     await p.locator(`a.toolbox-open[href="${base}"]`).click();
     await p.waitForURL(origin+base);
     await p.waitForFunction(() => document.querySelector('canvas')?.width > 0 && document.querySelector('canvas').width !== 300, null, {polling:100});
-    await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve(true))));
+    await p.waitForFunction(() => new Promise(resolve => requestAnimationFrame(() => resolve(true))));
     assert.ok(await p.evaluate(() => document.querySelector('.project-notes-jump').getBoundingClientRect().top >= innerHeight));
     assert.equal(await p.getAttribute('html','lang'),lang?'zh-CN':'en');
     assert.equal(await p.getAttribute('html','data-theme'),dark?'dark':'light');

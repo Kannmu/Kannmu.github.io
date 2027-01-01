@@ -12,7 +12,7 @@ export default function guide(context) {
 <p>达到目标就能启程，也可以留下看森林。启程会清空树、种子、露珠和工具，保留累计统计、成就和传家种。前八次启程，目标每次翻倍，永久生长倍率每次乘 1.12，再选自动 +14% 或手种 +19%。同类加成相加。之后仍可换地图，目标和加成不再增加。</p>
 <h2>离线与备份</h2>
 <p>离开页面时自动存档，每次回来最多补算 8 小时，种满即停。进度只存在当前浏览器，中英文共用。左上角菜单可导出 JSON，换设备后导入。导入会替换当前进度，不补算文件存放时间。遇到标签页冲突，先导出，关掉另一页再刷新。</p>
-<p><a href="/zh/2027/01/01/desert-forest/">为什么花掉种子，森林却不会变小？</a> · <a href="/games/incremental/zh/">增量游戏</a></p>` : `
+<p><a href="/zh/2027/01/01/desert-forest/">为什么花掉种子，森林却不会变小？</a> · <a href="/zh/games/">全部游戏</a></p>` : `
 <p>Plant the first tree where you want the lake. Tap or click the sand, or Tab to it and press Space. Save 12 seeds and buy the pipe, the second card along the bottom. Now trees grow without you.</p>
 <h2>Trees and seeds</h2>
 <p>Each whole tree gives one seed. The top strip shows trees, target and growth per second beside your seed balance and trees per tap. Open it for exact stats and awards. The upper right button hides controls; press it again or use Escape to restore them.</p>
@@ -22,5 +22,5 @@ export default function guide(context) {
 <p>When the map fills up, stay or travel. Travel clears trees, seeds, drops and tools. Keep lifetime stats, awards and heirlooms. Each of the first eight journeys doubles your target, multiplies growth by 1.12 and adds either 14% to automation or 19% to taps. Bonuses of the same kind add together. After that, new maps keep the same target and bonuses.</p>
 <h2>Offline growth and backup</h2>
 <p>Leaving saves a checkpoint. Earn up to eight hours of growth per absence, capped at the target. Both languages share one save in this browser. Export JSON from the upper left menu before switching devices. Import replaces progress without counting time in the file. If another tab changed the save, export first, close that tab and reload.</p>
-<p><a href="/en/desert-forest/">Why spending seeds never shrinks the forest</a> · <a href="/games/incremental/">Incremental games</a></p>`);
+<p><a href="/en/desert-forest/">Why spending seeds never shrinks the forest</a> · <a href="/games/">All games</a></p>`);
 }

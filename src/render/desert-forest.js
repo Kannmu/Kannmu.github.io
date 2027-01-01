@@ -25,7 +25,7 @@ export default function render(context) {
   const icon = name => uiIcon(context, { name, inline: true });
   const key = (id, name, label) => `<button class="key" id="${id}" title="${label}" aria-label="${label}">${icon(name)}</button>`;
   const title = t('Tap the sand to plant a tree. Each tree earns a seed. Spend seeds on irrigation to fill the desert.', '轻点沙地种树。一棵树收一粒种子，花种子升级灌溉，把沙漠种满树。');
-  const section = t('/games/incremental/', '/games/incremental/zh/');
+  const games = t('/games/', '/zh/games/');
   return `${palette(context)}${localeAssets(context)}
   <main id="game" class="incremental">
     <h1 class="sr">${page.title}</h1><p class="sr" id="intro">${title}</p>
@@ -60,7 +60,7 @@ export default function render(context) {
         <button id="import" class="inc-button">${icon('arrow-up-to-line')}${t('Import','导入')}</button><input id="file" type="file" accept=".json,application/json" hidden>
         <button id="reset" class="inc-button">${icon('trash')}${t('Reset','重置')}</button></div>
         <p id="result" role="status"></p></section>
-      <footer class="row"><a href="${section}">${icon('arrow-left')}${t('Incremental games','增量游戏')}</a><a href="${zh?'/zh':''}/games/">${icon('gamepad-2')}${t('Games','全部游戏')}</a></footer>
+      <footer class="row"><a href="${games}">${icon('gamepad-2')}${t('All games','全部游戏')}</a></footer>
     </dialog>
     <dialog id="crossing" class="inc-prestige" aria-labelledby="destination">
       <h2 id="destination"></h2><p>${t('Leave the forest, seeds and tools behind. Keep awards, lifetime totals and heirlooms.', '告别这片森林、种子和工具。保留成就、历史统计和传家种。')}</p>
@@ -68,6 +68,6 @@ export default function render(context) {
       <div class="row"><button class="inc-button inc-button--primary" id="root"></button><button class="inc-button inc-button--primary" id="leaf">${t('Tap +19%','手种 +19%')}</button></div>
       <button class="inc-button" id="stay">${t('Stay here', '留在这里')}</button>
     </dialog>
-    <noscript><p>${page.title} — ${title}</p><a href="${page.permalink}guide/">${t('Guide','玩法指南')}</a> / <a href="${section}">${t('Incremental games','增量游戏')}</a></noscript>
+    <noscript><p>${page.title} — ${title}</p><a href="${page.permalink}guide/">${t('Guide','玩法指南')}</a> / <a href="${games}">${t('All games','全部游戏')}</a></noscript>
   </main>${controlsRuntime}`;
 }

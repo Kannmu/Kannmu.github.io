@@ -1,8 +1,8 @@
 # 增量游戏接入规范 / Incremental Games
 
-[双语分类页](../../../../src/components/IncrementalDirectory.astro)从[游戏清单](../../../../src/data/site/games.yml)筛选 `group: incremental`，按登记顺序用 `CatalogCard.astro` / `CatalogIllustration.astro` 展示可玩的游戏。首批为[用梯子登月](../../ladder-moon/README.md)、[把沙漠种满树](../../desert-forest/README.md)、[给月亮刷漆](../../paint-moon/README.md)。
+[全部游戏目录](../../../../src/components/Directory.astro)（`/games/`、`/zh/games/`）从[游戏清单](../../../../src/data/site/games.yml)读取 `group: incremental`，与其他分组一样按更新时间展示标准游戏卡片，不另设分类页。首批为[用梯子登月](../../ladder-moon/README.md)、[把沙漠种满树](../../desert-forest/README.md)、[给月亮刷漆](../../paint-moon/README.md)。
 
-各开发者在自己的任务分支中负责 `public/games/<id>/`、`docs/games/<id>/README.md`、`scripts/games/<id>/` 和该游戏的渲染/文章源文件。按[工作树规范](../../../../.agents/guides/git-workflow.md)串行交接 `routes.json`、`games.yml`、目录封面映射、资产指纹和分类入口等共享文件；提交接入所需条目，不覆盖整份清单。无需另建分类页清单。
+各开发者在自己的任务分支中负责 `public/games/<id>/`、`docs/games/<id>/README.md`、`scripts/games/<id>/` 和该游戏的渲染/文章源文件。按[工作树规范](../../../../.agents/guides/git-workflow.md)串行交接 `routes.json`、`games.yml`、目录封面映射和资产指纹等共享文件；提交接入所需条目，不覆盖整份清单。
 
 ## 模块与快照
 
@@ -58,7 +58,7 @@ game.start();
 
 ## 路由、目录、文章
 
-1. 英文 `/games/<id>/`，简中 `/games/<id>/zh/`。在 `routes.json` 用 `layout: standalone-game`、`incremental_game: true`（加载带指纹的共享 CSS）、同一 `game_id` 与 `translation_key`；分别设 `lang`、`title`、`description`，提供实际 `image`。用同一个 `game_entry` 和渲染模块；静态首屏有标题、第一步及同语言的游戏目录、分类入口和指南链接。游戏内按钮、状态、错误、成就、数值单位、离线和导入导出反馈全部双语；JS 以 `document.documentElement.lang` 取当前语言，不自行复制切换控件。
+1. 英文 `/games/<id>/`，简中 `/games/<id>/zh/`。在 `routes.json` 用 `layout: standalone-game`、`incremental_game: true`（加载带指纹的共享 CSS）、同一 `game_id` 与 `translation_key`；分别设 `lang`、`title`、`description`，提供实际 `image`。用同一个 `game_entry` 和渲染模块；静态首屏有标题、第一步及同语言的全部游戏目录和指南链接。游戏内按钮、状态、错误、成就、数值单位、离线和导入导出反馈全部双语；JS 以 `document.documentElement.lang` 取当前语言，不自行复制切换控件。
 2. 在 `games.yml` 登记 `group: incremental`、`subgroup: idle`、双语描述与 UTC 更新日期，按[封面规范](../../../../scripts/site/catalog/README.md)为 `games.<id>` 登记真实玩法图例。游戏专属 `README.md` 记录构建、测试和素材来源，不能进站点产物。若使用 `game_versioned_imports`（推荐），按[发布资产脚本](../../../../scripts/site/release/asset-versions.py)维护游戏的运行时组，列出实际用到的共享模块及其传递依赖（例如 `engine.mjs` → `save.mjs` → `game-storage.mjs`、`ui.mjs` → `format.mjs`），再重算指纹；不要给 API 文件名加版本号。
 3. 每款提供英文和简中玩法指南，推荐 `/games/<id>/guide/`、`/games/<id>/zh/guide/`，用 `layout: page`、同一指南 `translation_key`、[同语言返回组件](../../../../src/render/game-guide-back.js)。正文覆盖开始方式、产出与升级、离线上限、重生取舍、存档位置/备份和实际控制方式；先给能立即操作的步骤。如果另发归档文章，用 Markdown 放 `src/content/articles/{en,zh}/`，设置同一 `translation_key`、各自 `lang`、`permalink`、`date` 及本语言 `project_page`；按 `articles.<id>` 登记并共用一张文章图例。不要把维护说明当玩家文章。
 

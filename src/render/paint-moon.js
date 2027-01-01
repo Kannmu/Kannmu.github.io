@@ -75,8 +75,7 @@ export default function paintMoon({ page, site }) {
       <button class="inc-button" id="photo" disabled>${ui('camera')}${t('Save moon as PNG', '保存月亮图片')}</button>
       <button class="inc-button" id="reset">${ui('trash')}${t('Reset game', '清除进度')}</button>
       <p id="result" role="status"></p></div>
-      <nav>${nav(zh ? '/games/incremental/zh/' : '/games/incremental/', 'layers', t('Incremental games', '增量游戏'))}
-      ${nav(zh ? '/zh/games/' : '/games/', 'gamepad-2', t('All games', '全部游戏'))}</nav>`)}
+      <nav>${nav(zh ? '/zh/games/' : '/games/', 'gamepad-2', t('All games', '全部游戏'))}</nav>`)}
     ${dialog('palette', t('One more moon', '再刷一轮'), `<div class="inc-prestige">
       <div id="choices"></div><p id="design"></p><p id="reward"></p>
       <p class="inc-note">${t('Start a bare moon with no drops or equipment. Keep your collection, achievements and lifetime stats.', '月面、漆滴和装备归零。保留收藏、成就和累计统计。')}</p>

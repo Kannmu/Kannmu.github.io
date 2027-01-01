@@ -895,7 +895,7 @@
       "public/games/shared/incremental/ui.mjs"
     ],
     "usage": "standalone-game 路由设 incremental_game: true，在 .incremental 内使用 inc-* 类；bindStats 用 dl，setProgress 用有标签的原生 progress，renderAchievements 用 ul。传入已本地化文案。",
-    "examples": ["src/components/IncrementalDirectory.astro", "docs/games/shared/incremental/README.md"],
+    "examples": ["src/render/desert-forest.js", "docs/games/shared/incremental/README.md"],
     "tests": ["tests/incremental.smoke.mjs", "scripts/site/release/check-site.py"]
   },
   {

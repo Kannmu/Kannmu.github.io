@@ -594,26 +594,6 @@
     "site_interactions": false,
     "astro": true
   },
-  "/games/incremental/": {
-    "layout": "default",
-    "title": "Incremental Games | Kannmu Games",
-    "description": "Play incremental browser games. Start small, build up production and let it run.",
-    "catalog_directory": true,
-    "lang": "en",
-    "translation_key": "incremental-games",
-    "extra_css": "/games/shared/incremental/ui.css",
-    "astro": true
-  },
-  "/games/incremental/zh/": {
-    "layout": "default",
-    "title": "增量游戏｜涵无游戏",
-    "description": "从一点资源起步，逐步扩产，让生产自动运转。在线游玩涵无增量游戏。",
-    "catalog_directory": true,
-    "lang": "zh-CN",
-    "translation_key": "incremental-games",
-    "extra_css": "/games/shared/incremental/ui.css",
-    "astro": true
-  },
   "/games/infinite-castle/guide/": {
     "game_versioned_imports": [
       "/games/infinite-castle/sdf-game.js",

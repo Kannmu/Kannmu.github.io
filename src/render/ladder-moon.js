@@ -62,7 +62,7 @@ export default function render(context) {
       </section>
     </div>
     <p id="intro">${t('Tap the sky to climb. Every metre earns one building credit.', '点天空垫高。每升高一米，获得一份建材。')}</p>
-    <nav class="lm-links"><a href="${t('/games/', '/zh/games/')}">${icon('arrow-left')}${t('Games','游戏')}</a><a href="/games/incremental/${t('','zh/')}">${t('Incremental games','增量游戏')}</a><a href="${page.url}guide/">${guide}</a></nav>
+    <nav class="lm-links"><a href="${t('/games/', '/zh/games/')}">${icon('arrow-left')}${t('All games','全部游戏')}</a><a href="${page.url}guide/">${guide}</a></nav>
     ${modal('log', stats, '<dl class="inc-stats"></dl>')}
     ${modal('prizes', prizes, '<ul class="inc-achievements"></ul>')}
     ${modal('saves', saves, `<p class="inc-note">${t('Autosaved in this browser. Up to 8 hours away per visit.', '自动保存在本浏览器。每次最多结算 8 小时离线收益。')}</p>
