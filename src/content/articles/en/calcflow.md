@@ -20,6 +20,8 @@ Click **Try 12 people** in the example bar. `People` changes to 12, and the butt
 
 Follow the two orange arrows from `People` in the diagram. One goes to `Total`, because the number of people determines how many meals to buy. The other goes to `Each`, because the total has to be divided by that same number. If two of the original eight cancel, change the **Formula** in `People` directly to `6`. The total is then 132 yuan and the share is 22 yuan.
 
+<div data-article-experience></div>
+
 ## Use a result in another formula
 
 Each calculation has a name and a formula. The **Uses** list below `Each` shows which results it refers to. Click `Total` there to go to that row. When writing your own formula, open **Use a result** and choose an existing name to insert it. Each calculation needs a unique name, and names such as `pi`, `true`, and `undefined` are reserved.

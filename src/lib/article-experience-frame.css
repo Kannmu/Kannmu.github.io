@@ -1,0 +1,22 @@
+/* This sheet is inserted after the official routes' styles, and only its
+   opt-in root selector affects the nested document. */
+html[data-article-frame] {
+  --site-dock-clearance: 0px;
+  --nav-h: 0px;
+  --site-chrome-offset: 0px;
+  min-block-size: 0;
+  overflow-x: clip;
+  overscroll-behavior: auto;
+}
+html[data-article-frame] body {
+  margin: 0;
+  padding: 0;
+  min-block-size: 0;
+  overflow-x: clip;
+}
+html[data-article-frame] :is(#siteHeader, #searchPage, .skip-link, .kt-footer, .project-notes, .tool-guide, .game-guide, .project-notes-jump, .workspace-cover) {
+  display: none !important;
+}
+html[data-article-frame] body > :is(footer, .tool-editorial, .game-editorial) { display: none !important; }
+html[data-article-frame] :is(.kt-main, .kt-title, #game) { min-inline-size: 0; }
+html[data-article-frame] .kt-main { padding-block-start: 0.7rem; }

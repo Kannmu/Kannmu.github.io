@@ -20,7 +20,7 @@ export function articleDirectory(site, lang) {
     const display = zh ? post : en;
     return { entry: item, item, updated: date, tags, copy: { name: en.title, description: en.description, zh: { name: post.title } },
       lang: display.lang, edition: display.note_summary ? 'English summary' : (!zh && display === post ? 'Chinese original' : undefined),
-      url: en.url + (en.lang === 'en' && en.translation_key ? '?lang=en' : ''), zh: post.url };
+      url: en.url + (en.lang === 'en' && en.translation_key ? '?lang=en' : ''), zh: post.url, projectPage: post.project_page };
   });
   return { entries, groups: [...years.values()], prefix: 'sp-arc-', feed: site.data.feeds[lang], aliases,
     topics: [...topics].map(id => ({ id, name: labels[id]?.[zh ? 'zh' : 'en'] ?? id })).sort((a,b) => a.name.localeCompare(b.name, lang)) };

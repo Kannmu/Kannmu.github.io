@@ -9,7 +9,7 @@ const origin = 'https://kannmu.com';
 const key = 'kannmu:language';
 const detectedKey = 'kannmu:detected-language';
 
-function visit(path, { country = 'US', saved = null, query = false, offline = false, online, browser = null, chinese = '/zh/tools/', session = new Map() } = {}) {
+function visit(path, { country = 'US', saved = null, query = false, offline = false, online, browser = null, chinese = '/zh/tools/', session = new Map(), attributes = {} } = {}) {
   const storage = new Map(saved ? [[key, saved]] : []);
   const changes = [];
   const requests = [];
@@ -18,7 +18,10 @@ function visit(path, { country = 'US', saved = null, query = false, offline = fa
     replace: (url) => changes.push(url.replace(origin, '')),
   };
   let click, notify;
-  const root = { lang: path.startsWith('/zh/') ? 'zh-CN' : 'en' };
+  const root = {
+    lang: path.startsWith('/zh/') ? 'zh-CN' : 'en',
+    hasAttribute: (name) => Object.hasOwn(attributes, name),
+  };
   runInNewContext(program, {
     URL, AbortSignal, location, navigator: { onLine: online, languages: [browser] },
     localStorage: {
@@ -86,6 +89,13 @@ test('geolocation is used for bilingual default URLs without storing it as a pre
   assert.deepEqual(disconnected.changes, []);
   assert.deepEqual(disconnected.requests, []);
   assert.deepEqual(single.requests, []);
+});
+
+test('article frames skip locale detection and redirects', async () => {
+  const frame = visit('/tools/', { country: 'CN', attributes: { 'data-article-frame': '' } });
+  await settle();
+  assert.deepEqual(frame.requests, []);
+  assert.deepEqual(frame.changes, []);
 });
 
 test('successful detection is reused per tab without overriding a chosen language', async () => {

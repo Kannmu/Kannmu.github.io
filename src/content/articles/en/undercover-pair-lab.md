@@ -20,6 +20,8 @@ The screenshot shows the Chinese **Play a round** setup. **Build a deck** is the
 
 ![The mode tabs and Play a round settings in the Chinese interface](/img/articles/undercover-pair-lab/screenshot.webp)
 
+<div data-article-experience></div>
+
 ## Read the clues and download the deck
 
 The list shows both words in each pair and their difficulty. Open a row to see clues that fit both words and clues that tell them apart. A host can look through the deck ahead of time, skip a pair the group is unlikely to know, or prepare a hint.

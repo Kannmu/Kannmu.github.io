@@ -14,7 +14,7 @@ import coverage from '../../data/site/ai_radar/ai-doi-metadata.json' with { type
 import releases from '../../data/site/ai_radar/ai-sdk-release-gap.json' with { type: 'json' };
 import pricing from '../../data/site/deepseek_prices.json' with { type: 'json' };
 
-// Keep the tool and its article on the same archived camera series.
+// Archived camera series shown on the camera prices card.
 const prices = market.archive.series['fujifilm-x-pro3'];
 const sizes = gguf.rows.filter(row => row.cells.repo === gguf.rows[0].cells.repo).slice(0, 9).map(row => row.cells.total_bytes);
 const counts = journals.preview[0].counts;
@@ -57,7 +57,6 @@ export const snapshots = {
 
   // Data instruments: each preview is scaled within one series, unit and time range.
   'camera-market': p('M27 38h9l5-8h14l5 8h8v29H27z') + c(48,52,10) + sparkline(prices,75,65,58,33),
-  'price-history': faint(p('M30 24h100M30 48h100M30 72h100')) + sparkline(prices),
   annual: columns(counts,12,5) + p('M28 80h104'),
   'token-rates': columns(costs,18,8) + faint(p('M33 24h94M33 49h94M33 75h94')),
   benchmarks: columns(benchmarks.chart.slice(0,10).map(row => row.value),8,4) + p('M22 18v61h116'),

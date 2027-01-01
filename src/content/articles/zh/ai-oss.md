@@ -19,6 +19,8 @@ project_page: /tools/ai-oss/zh/
 
 ![2026 年 12 月 14 日的散点图和 LangBot 详情，显示 24,748 个星标与 1,374 次周下载](/img/articles/ai-oss/screenshot.webp)
 
+<div data-article-experience></div>
+
 ## 周下载量覆盖哪些安装方式
 
 每个仓库最多关联一个核验过的 npm 或 PyPI 包。如果项目同时在两个平台发布，或者还通过其他渠道分发，指数也只计选中的那个包。npm 的周下载数据带有起止日期；工具从 PyPI Stats 读取的周值没有这两个日期字段。跨平台比较时，可以先在「项目详情」确认包来自哪里，再看有没有显示统计起止日期。

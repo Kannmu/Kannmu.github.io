@@ -14,8 +14,18 @@ for (const group of [functional, snapshots, symbols]) {
 
 export { registry };
 export const drawingNames = [...drawings.keys()];
-export function directoryIllustration(section, id) {
-  const motif = registry[section]?.[id];
+
+// Companion links are the source of truth, not the article slug or language.
+export function projectArtworkSource(projectPage) {
+  const match = /^\/(tools|games|gyms)\/([a-z0-9-]+)\/(?:zh\/)?$/.exec(projectPage ?? '');
+  if (!match) return null;
+  const [, section, id] = match;
+  return Object.hasOwn(registry[section], id) ? { section, id } : null;
+}
+
+export function directoryIllustration(section, id, projectPage) {
+  const project = section === 'articles' && projectArtworkSource(projectPage);
+  const motif = project ? registry[project.section][project.id] : registry[section]?.[id];
   if (typeof motif === 'string' && /^[a-z0-9-]+\.webp$/.test(motif)) return { motif, preview: motif };
   if (!drawings.has(motif)) throw new Error(`Missing ${section} directory illustration for ${id}`);
   return { motif, markup: drawings.get(motif) };

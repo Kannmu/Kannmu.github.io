@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  if (document.documentElement.hasAttribute('data-article-frame')) return;
   const seen = new Set();
   let pending, timer;
   function cancel() {

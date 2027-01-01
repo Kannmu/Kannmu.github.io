@@ -22,6 +22,8 @@ The weights are relative. Suppose the three weights are 2, 1 and 1, for a total 
 
 Use the dividers or the plus and minus buttons to adjust these shares. In **Settings**, click **Adjust slice sizes**, then close the panel and drag the dividers on both sides of tea outward a little at a time. Moving a divider widens one slice and narrows its neighbor. Open **Settings** again to check the percentages. Aim for about 50% for tea and 25% each for coffee and water. You can also use the minus and plus buttons beside the choices. When you are ready to spin, close the panel and click **Finish adjusting**.
 
+<div data-article-experience></div>
+
 ## Flick the rim and check the pointer
 
 Drag slowly along the rim for a short distance and let go. Then try a quick flick. After you release it, the wheel keeps moving in the same direction and friction brings it to a stop. A slow drag may move it half a slice; a quick flick can send it around several times. Look at the slice under the orange pointer when it stops. The result box shows the name under **Selected**. To use the keyboard, press Tab until the wheel has focus, then push it with the left or right arrow key. Let go of the key and wait for the wheel to stop.

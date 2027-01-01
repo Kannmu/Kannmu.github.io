@@ -16,6 +16,8 @@ Under **Local currency**, choose **JPY · Japanese yen**. Set **Direction** to *
 
 The European Central Bank (ECB) publishes reference rates against the euro on working days. On December 29, 2026, one euro was worth 7.1143 yuan or 173.57 yen at those rates. Divide 7.1143 by 173.57 to get about 0.04098807 yuan per yen. Multiply that rate by 1,200 and round to two decimal places to get 49.19 yuan. The same calculation gives you a figure you can check later when planning a budget or recording an expense.
 
+<div data-article-experience></div>
+
 ## Convert a ticket price, a hotel price, or a budget in yuan
 
 If you have a price in another currency, keep **Local currency to CNY** selected. For a train ticket priced at 5,000 yen, keep JPY and enter `5000`. For a hotel night priced at 200 euros in the euro area, select **EUR · Euro** and enter `200`. One euro is one unit of the local currency in this case, so you can use the yuan per euro rate directly.

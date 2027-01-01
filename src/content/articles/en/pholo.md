@@ -18,6 +18,8 @@ Open PhoLo, select **Rectangle** at the top, then click **Add photos** and selec
 
 The screenshot shows the desktop workspace before any photos have been added. **Adjust** is on the right. **Layout** controls how the photos are arranged, and **Frame** sets the outer shape of the whole composition. **Separation** is the gap between the photos. Leave it unchanged for now so you can see what changing the frame does on its own.
 
+<div data-article-experience></div>
+
 ## Compare a wide frame with a square frame
 
 Under **Adjust**, open **Frame** and choose the wide `3 : 2` preset. Wait for the preview, then switch the same setting to **Square**. Check the edges of both photos and look at where the empty space falls. PhoLo can resize and move the photos to fit the square, while each photo keeps its own shape.

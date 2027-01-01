@@ -7,7 +7,7 @@ translation_key: "white-vault"
 project_page: "/games/white-vault/zh/"
 ---
 
-![白穹水殿里，成排石柱立在池水中，尽头的拱门透进天光](/img/articles/white-vault/catalog.webp)
+![白穹水殿里，成排石柱立在池水中，尽头的拱门透进天光](../../../assets/catalog/white-vault.webp)
 
 打开[白穹](/games/white-vault/zh/)，起点在厅外的一级石阶上。按住 W 进门，先走过干石面，再沿浸在水里的台阶下到池底。用同一套按键也可以走回岸上。下面先讲游戏怎样根据脚底的高度改变走路速度，再看落水时的波纹和声音怎样生成，以及走到下一个厅时怎样换场景。
 

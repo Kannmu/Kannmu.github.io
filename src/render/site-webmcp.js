@@ -1,6 +1,7 @@
 export default function renderSiteWebmcpHtml({ site } = {}) {
   return `<script>
 (() => {
+  if (document.documentElement.hasAttribute('data-article-frame')) return;
   // Notify the browser before the lazy import begins; registration stays in webmcp.mjs.
   const manager = window.toolManager;
   const context = typeof manager?.registerTool === 'function' ? manager : document.modelContext;

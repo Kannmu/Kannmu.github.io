@@ -5,9 +5,26 @@ import { bars, columns, sample, sparkline } from '../../../src/lib/catalog-art/s
 
 test('use the section and stable ID; never substitute a generic icon', () => {
   assert.equal(directoryIllustration('tools', 'genplant').preview, 'specimen.webp');
-  assert.equal(directoryIllustration('articles', 'genplant').preview, 'seed.webp');
   assert.match(directoryIllustration('gyms', 'wfc-spatial').markup, /<path/);
   assert.throws(() => directoryIllustration('games', 'genplant'), /Missing/);
+});
+
+test('resolve companion covers through project_page, including localized and legacy article slugs', () => {
+  for (const [article, section, project] of [
+    ['camera-market', 'tools', 'camera-prices'],
+    ['genplant', 'tools', 'genplant'],
+    ['kannmu-world', 'games', 'kannmu-world'],
+    ['wfc-spatial', 'gyms', 'wfc-spatial'],
+  ]) {
+    const expected = directoryIllustration(section, project);
+    for (const locale of ['', 'zh/']) {
+      assert.deepEqual(directoryIllustration('articles', article, `/${section}/${project}/${locale}`), expected);
+    }
+    assert.throws(() => directoryIllustration('articles', article), /Missing/);
+  }
+  assert.equal(directoryIllustration('articles', 'umh-demo', '/tools/umh-demo/').motif, 'focus-plane');
+  assert.equal(directoryIllustration('articles', 'umh-display', '/tools/umh-display/zh/').motif, 'light-path-corner');
+  assert.equal(directoryIllustration('articles', 'non-euclidean-dimension').preview, 'jump.webp');
 });
 
 test('sample both ends of a series without changing source order', () => {

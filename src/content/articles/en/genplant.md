@@ -20,6 +20,8 @@ Select **Create** at the top, then choose **Cloud Crown** under **Plant shapes**
 
 Cloud Crown provides a set of starting shape settings. GenPlant builds the model in the browser from the seed and those settings, then draws it with Three.js. This process does not need a scan of a real plant. **Posture** changes a setting the generator uses to build the shape. Light and wind are part of the scene, so a plant grown from the same seed can look different under different lighting.
 
+<div data-article-experience></div>
+
 ## Export the model as a GLB file
 
 Once the shape is ready, open **More** at the right end of the bottom toolbar and choose **Export GLB**. The file contains the current plant’s 3D geometry, including the shapes of the trunk, branches, and leaves. In an editor that reads GLB files, you can turn the model around or light it with that editor’s own controls. The file leaves out GenPlant’s **Posture** slider and the scene’s light and wind settings.

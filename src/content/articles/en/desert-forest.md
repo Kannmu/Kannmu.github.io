@@ -18,6 +18,8 @@ In the first desert, tap the sand twelve times without buying any tools. Each wh
 
 Your seed balance is the number of whole trees grown in this desert, minus the seeds you spent on tools. A purchase only uses seeds, so you can spend the full balance and keep all your progress toward filling the desert. Click the counters at the top and compare **Trees** and **Seeds** in **Stats**.
 
+<div data-article-experience></div>
+
 ## Buy a bucket before a pipe
 
 If you plan to keep planting by hand, use the five seeds from your first five taps to buy a **Bucket**. Each tap now plants two trees. Tap six more times to earn the twelve seeds for a pipe. That’s eleven taps in all, with seventeen trees planted by the time you buy the pipe. Saving for a pipe without a bucket takes twelve taps and leaves you with twelve trees at the same point.

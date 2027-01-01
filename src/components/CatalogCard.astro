@@ -12,7 +12,7 @@ const terms = [entry.id, item.id, ...(item.tags ?? []), item.name, item.descript
 <li class="toolbox-card" id={`${section.slice(0,-1)}-${entry.id}`} data-tool-card data-updated={updated ?? ""} data-tags={row.tags?.join('|')} tabindex="-1" data-terms={terms}>
   <a class:list={['toolbox-open', { 'exhibit-key': section !== 'articles' }]} style={section !== 'articles' && `--slot: ${position % 4}`} href={url} hreflang={row.lang} lang={row.lang} aria-label={row.edition ? `${name} · ${row.edition}` : name} data-prefetch>
     {section !== 'articles' && <span class="exhibit-arrow" aria-hidden="true"><Icon inline name="arrow-up-right" /></span>}
-    <Illustration {section} id={item.id} {eager} />
+    <Illustration {section} id={item.id} {eager} projectPage={row.projectPage} />
     <h3 title={name} style={`view-transition-name: catalog-title-${entry.id}`}>{name}</h3>
   </a>
   <button class="toolbox-favorite" type="button" data-directory-favorite={item.id} disabled aria-pressed="false" aria-label={`${zh ? '收藏' : 'Favorite'} ${name}`} data-label-add={zh ? '收藏' : 'Favorite'} data-label-remove={zh ? '取消收藏' : 'Remove from favorites'}><Icon inline name="bookmark" /></button>

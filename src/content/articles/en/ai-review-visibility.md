@@ -20,6 +20,8 @@ Set **Conference** to ICLR and **Year** to 2024. Leave **Indexed domain** unfilt
 
 **Papers with DOI** shows 0. The tool counts only explicit DOI fields in the DBLP records. A count of 0 does not establish that the papers lack DOIs.
 
+<div data-article-experience></div>
+
 ## Check the sample and counts
 
 The tool covers conferences in 2023 and 2024. For each conference and year, it takes the first 100 results in the order DBLP returns them. It then checks the conference, year, DBLP key prefix such as `conf/iclr/`, and record type, keeping only matching conference and workshop papers. The results follow DBLP’s search order. With no random sampling, the counts describe these records and cannot be treated as totals for the conference.

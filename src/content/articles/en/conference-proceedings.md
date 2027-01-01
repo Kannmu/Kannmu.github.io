@@ -18,6 +18,8 @@ Open the tool and type `CHI` in **Search**. Set **Series** to CHI and **Publicat
 
 If you remember the conference name and need to check the year, leave **Publication year** set to **All years** and click **Series index** on any CHI row. DBLP lists the CHI volumes by year on one page.
 
+<div data-article-experience></div>
+
 ## Open the contents and check the paper
 
 Click **Contents** in the main volume's row. This opens the DBLP table of contents. Use your browser's find command to look for the paper title, then check details such as the authors and page numbers. The title next to **Example paper** opens one DBLP record from the same volume. You can see the author order there, along with a DOI or page numbers if DBLP has them. **Volume record** opens the bibliographic record for the whole volume.

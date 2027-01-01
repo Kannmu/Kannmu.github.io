@@ -41,6 +41,7 @@ export function soundMuted() {
 // Prime playback within a real gesture, so async clipboard/IndexedDB success
 // can play even after transient activation has ended. Never unlock on hover.
 function unlock(event) {
+  if (document.documentElement.hasAttribute('data-article-frame')) return;
   if (context?.state === 'running' || resuming) return;
   if (event.type === 'pointerdown' && (event.pointerType !== 'mouse' || event.button !== 0)) return;
   if (!event.isTrusted || event.key === 'Escape' || soundMuted()) return;

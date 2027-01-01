@@ -10,7 +10,7 @@ original_post: "/zh/2026/12/31/kannmu-world/"
 
 When you find an angle that shows a reflection in Kannmu World’s white pool, you can send someone a snapshot link to that view. The example below sets the camera and solar time in the pool, then saves a second link from the coast so you can open the two views and compare them.
 
-![Kannmu World catalog illustration showing clouds and their light on the water](/img/articles/kannmu-world/catalog.webp)
+![Kannmu World catalog illustration showing clouds and their light on the water](../../../assets/catalog/coast.webp)
 
 ## What the link saves
 

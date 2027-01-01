@@ -1,0 +1,27 @@
+---
+import { experienceProfile } from '../lib/article-experience.js';
+import { inlineScript } from '../lib/inline-script.js';
+import frameMode from '../lib/article-experience-frame.js?raw';
+import frameStyle from '../lib/article-experience-frame.css?raw';
+const adsLoader = inlineScript(`(() => {
+  const template = document.currentScript.previousElementSibling;
+  if (!document.documentElement.hasAttribute('data-article-frame')) {
+    template.before(template.content.cloneNode(true));
+  }
+  template.remove();
+})();`);
+const init = inlineScript(frameMode);
+const { page } = Astro.props;
+const profile = experienceProfile(page.url);
+const html = profile ? await Astro.slots.render('default') : '';
+// Keep the full document and its app entry untouched. Embed mode starts before
+// any guards, and its CSS follows the varied native and bundled shell sheets.
+const document = profile && html.replace(/(<meta\s+charset=[^>]+>)/i, `$1${init}`)
+  // The parser must never discover the network ad script in embed mode. Preserve
+  // the top-level page's async script and the offline worker's stripping marker.
+  .replace(/<!--online-only-->(<script\b[^>]*><\/script>)/gi,
+    (_match, script) => `<template data-experience-online><!--online-only-->${script}</template>${adsLoader}`)
+  .replace(/<\/head>/i, `<style>${frameStyle}</style></head>`);
+if (profile && document === html) throw new Error(`No experience document head for ${page.url}`);
+---
+{profile ? <Fragment set:html={document} /> : <slot />}

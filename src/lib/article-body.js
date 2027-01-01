@@ -5,6 +5,7 @@ import { publicDir } from 'astro:config/server';
 import { imageMetadata } from 'astro/assets/utils';
 import { parseFragment } from 'parse5';
 import { escapeHtml } from './format.js';
+import { experienceMarker, experienceMarkup } from './article-experience.js';
 
 const images = new URL('img/', publicDir);
 const site = 'https://kannmu.com';
@@ -55,15 +56,21 @@ async function imageAttributes(attrs, first, customSource) {
 }
 
 // Use source offsets to keep the rest of the rendered Markdown and authored HTML intact.
-export async function prepareArticleBody(html, lang) {
-  if (!/<(?:img|table)\b/i.test(html)) return html;
+export async function prepareArticleBody(html, lang, experience) {
+  if (!experience && !/<(?:img|table)\b/i.test(html) && !html.includes(experienceMarker)) return html;
   const fragment = parseFragment(html, { sourceCodeLocationInfo: true });
   const edits = [];
   const pending = [];
   const tableLabel = lang === 'zh-CN' ? '可滚动表格' : 'Scrollable table';
   let first = true;
+  let markers = 0;
   function visit(node) {
     const location = node.sourceCodeLocation;
+    if (node.attrs?.some(attr => attr.name === experienceMarker)) {
+      if (!experience || ++markers !== 1 || node.tagName !== 'div' || !location?.endTag ||
+          node.parentNode !== fragment || node.childNodes?.length) throw new Error('Invalid article experience marker');
+      edits.push({ offset: location.startOffset, end: location.endOffset, value: experienceMarkup(experience) });
+    }
     if (node.tagName === 'img' && location?.startTag) {
       const attrs = Object.fromEntries(node.attrs.map(({ name, value }) => [name, value]));
       const offset = location.startTag.startOffset + 4;
@@ -78,9 +85,10 @@ export async function prepareArticleBody(html, lang) {
     for (const child of node.childNodes ?? []) visit(child);
   }
   visit(fragment);
+  if (experience && !markers) throw new Error(`Missing article experience marker for ${experience.url}`);
   await Promise.all(pending);
-  for (const { offset, value } of edits.sort((a, b) => b.offset - a.offset)) {
-    html = html.slice(0, offset) + value + html.slice(offset);
+  for (const { offset, end = offset, value } of edits.sort((a, b) => b.offset - a.offset)) {
+    html = html.slice(0, offset) + value + html.slice(end);
   }
   return html;
 }

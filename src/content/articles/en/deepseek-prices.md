@@ -34,6 +34,8 @@ Check both totals in the **Estimate** column of the Ambient row. Going from 0% t
 
 To estimate a cache hit rate, look at how much text repeats at the start of requests. That could include a system prompt, a long document placed first, or reused conversation history. The percentage is the share of input tokens billed at the cached rate. The request still has a million input tokens. To see what you would save by generating less text, change **Output (M)** in a separate comparison and keep the hit rate fixed.
 
+<div data-article-experience></div>
+
 ## Compare rates under the same request conditions
 
 Rates can vary by platform, route, and model version even when the model name looks the same. The comparison uses prices verified for release 1017. Keep the token volumes, currency, and request type the same across routes, and choose the rate period that applies when the request runs. Some sources publish a range. The tool calculates both ends of the estimate and sorts by the upper end. Open the route's price source to check which rate applies.

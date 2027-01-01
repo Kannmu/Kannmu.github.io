@@ -1,13 +1,13 @@
 ---
 import Icon from './Icon.astro';
 import { versioned } from '../lib/asset-url.js';
-const { body, site } = Astro.props;
+const { body, site, metadata = false } = Astro.props;
 const label = '朗读正文';
 ---
-<div class="article-speech" data-article-speech hidden>
-  <button type="button" class="panel-key panel-key--compact" aria-controls={body} aria-label={label} title={label}>
-    <span class="speech-icon" data-tts-play aria-hidden="true"><Icon name="play" /></span>
-    <span class="speech-icon" data-tts-stop aria-hidden="true" hidden><Icon name="square" /></span>
+<div class:list={['article-speech', { 'article-speech--metadata': metadata }]} data-article-speech hidden>
+  <button type="button" class:list={['panel-key', { 'panel-key--compact': !metadata }]} aria-controls={body} aria-label={label} title={label}>
+    <span class="speech-icon" data-tts-play aria-hidden="true"><Icon name="play" />{metadata && label}</span>
+    <span class="speech-icon" data-tts-stop aria-hidden="true" hidden><Icon name="square" />{metadata && '停止朗读'}</span>
   </button>
   <small data-tts-status role="status"></small>
 </div>
@@ -15,5 +15,15 @@ const label = '朗读正文';
 <style>
   .article-speech:not([hidden]) { display: inline-flex; align-items: center; gap: .65rem; margin-block-start: .75rem; vertical-align: middle; }
   .article-speech .panel-key > .speech-icon:not([hidden]) { position: static; clip-path: none; width: auto; height: auto; display: flex; }
+  .article-speech--metadata:not([hidden]) {
+    display: grid;
+    justify-items: start;
+    gap: 0;
+    inline-size: min-content;
+    margin-block-start: 0;
+  }
+  .article-speech--metadata .speech-icon { align-items: center; gap: .4rem; white-space: nowrap; }
+  .article-speech--metadata small { color: var(--text-muted); font: .8125rem/1.45 var(--ui-sans); }
+  .article-speech--metadata small:not(:empty) { margin-block-start: .375rem; }
   @media print { .article-speech:not([hidden]) { display: none; } }
 </style>

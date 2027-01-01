@@ -2,6 +2,7 @@
 import { getEntry, render } from 'astro:content';
 import { siteContent, bodyMarkup } from '../lib/render.js';
 import Story from '../components/story/Story.astro';
+import ArticleExperienceDocument from '../components/ArticleExperienceDocument.astro';
 import Tool from '../layouts/Tool.astro';
 import Document from '../layouts/Space.astro';
 import Game from '../layouts/Game.astro';
@@ -32,4 +33,4 @@ if (page.layout && !Layout && !Content) throw new Error(`Unknown layout ${page.l
     <Content />
     {page.project_page && <p><a href={page.project_page} data-companion-project>{page.lang === 'zh-CN' ? '打开项目' : 'Open the project'}</a></p>}
   </>}
-</Document> : Layout ? <Layout {page} {site} /> : <Fragment set:html={bodyMarkup(page, site)} />}
+</Document> : Layout ? <ArticleExperienceDocument {page}><Layout {page} {site} /></ArticleExperienceDocument> : <Fragment set:html={bodyMarkup(page, site)} />}

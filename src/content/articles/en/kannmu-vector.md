@@ -20,6 +20,8 @@ Start dragging from a blank part of the canvas and draw a selection box around b
 
 The two squares are the *operands*, the shapes used to calculate the outline. With the result selected, use **Operation** under **Boolean** on the right. **Intersect** keeps only the overlap in the middle. **Union** keeps the entire area covered by the two squares together. The squares stay the same size and in the same positions. Set **Operation** back to **Subtract** before moving on.
 
+<div data-article-experience></div>
+
 ## Move the top square
 
 With the Boolean shape still selected, click **Edit operands** on the right. Select the original top square and drag it down by about a quarter of its side length, keeping its horizontal position. This exposes the upper right corner of the lower square and turns the straight cut into a notch at the lower right. The outline changes as you drag. Press Esc to leave operand editing and return to the whole Boolean shape.

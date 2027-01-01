@@ -25,6 +25,8 @@ The matching row shows these sizes:
 
 The graph describes how the model turns inputs into outputs. The weights are numbers learned during training that the model uses in those calculations. In this version the graph refers to a separate file for the weights. Transformers.js loads that file along with the graph. The external weights alone take up nearly 30 MB, and the total is about 279 times the size of the graph. The bar chart shows 29.06 MiB for the same entry because it uses binary units: 1 MiB is 1,048,576 bytes.
 
+<div data-article-experience></div>
+
 ## Change the data type in the same repository
 
 The table follows the way Transformers.js v3.8.1 loads models. For each row, the task, data type and repository configuration determine which `.onnx` files are used. The total also includes their matching external weights and the configuration and tokenizer files needed for that load. The tokenizer, for example, turns the input sentences into IDs the model can use. The file sizes come from a pinned Hugging Face revision, shown in the **Commit** column, so later changes to the repository do not affect that row.

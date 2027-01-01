@@ -20,6 +20,8 @@ In the November 29, 2026 UTC snapshot, that row shows 12 under **Files** and 44,
 
 The table keeps the exact byte counts from Hugging Face file metadata. The chart compares just the Q4_K_M model weights and shows the sizes in GiB. To check a different quantization, change **Variant** and read the row in the table.
 
+<div data-article-experience></div>
+
 ## Get all the shards from one commit
 
 The planner groups numbered files that share a folder, a filename prefix and a declared shard count. The link in the **Repository** column opens the single file or the folder of shards at the commit used for the size calculation.

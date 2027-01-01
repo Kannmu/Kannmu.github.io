@@ -18,6 +18,8 @@ Each drop you apply adds paint to the moon and a drop to your balance. Buying eq
 
 The first coat covers 321,696 patches, with one drop per patch. After the first ten strokes, 321,536 patches remain. At 3 drops per second, the roller would take nearly 30 hours to cover the rest on its own. The roller’s paint also adds to your balance. At that rate, if you stop painting by hand and buy nothing else, it will earn the 80 drops for the first **Brush** upgrade in about 27 seconds.
 
+<div data-article-experience></div>
+
 ## How the brush and roller fill gaps
 
 Find a bare spot near the bottom right and tap the same spot a few times. You can see the paint spread out from where you tap. The brush starts with bare patches close to the tip. If it runs out of bare patches within reach, the extra paint goes to the advancing wet edge that starts at the top left.

@@ -5,7 +5,7 @@ const selector = 'a[href],button,summary,input,select,[role="button"],[role="tab
 // These workspaces already sonify gestures or use the microphone or audio output.
 const ownsAudio = /^\/(?:tools|games)\/(?:infinite-radio|infinite-jazz|tactile-field|kannmu-stash|spatial-soundfield|screen-recorder|umh-demo|umh-display|kannmu-world|kannmu-dial|kannmu-skylight)\//.test(location.pathname);
 function control(event) {
-  if (!event.isTrusted || document.hidden) return;
+  if (document.documentElement.hasAttribute('data-article-frame') || !event.isTrusted || document.hidden) return;
   const element = event.target?.closest?.(selector);
   if (!element || element.closest(':disabled,[aria-disabled="true"],[inert]')) return;
   if (ownsAudio && !element.closest('.site-header,.kt-header,.kt-footer,.tool-guide')) return;

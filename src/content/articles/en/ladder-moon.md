@@ -22,6 +22,8 @@ If you have nine chairs and haven’t bought a ladder yet, compare the two cards
 
 On the first climb with no comet active, a tap lifts you 0.5 metres plus the distance all your crews cover in 0.15 seconds. Once the cranes, high-rises and space lifts are working, a single tap takes you farther than the first 10 metres to the canopy. If the next landmark is close, a few taps can help you reach it. Both the permanent multiplier and the comet multiplier apply to the distance per tap and the automatic climb rate.
 
+<div data-article-experience></div>
+
 ## The space station and the progress bar
 
 Near Earth, even the first chair can lift the astronaut enough to see the change on screen. Higher up in the sky view, the same amount of screen space represents a longer distance. At the space station, 400 kilometres up, the tower already looks long even though you have covered only about one thousandth of the trip. The bar below the sky shows how much of the distance between two successive landmarks you have covered. While you’re still climbing, the number beside it is the next landmark’s altitude above Earth. Subtract your current altitude in the top left to find how far you still have to climb. After landing, the number beside the bar shows your climb time.

@@ -10,7 +10,7 @@ original_post: "/zh/2026/12/31/understill/"
 
 Understill is a game about walking through pool halls and the passages between them. It has no map, objectives, music, or win or fail state. Start at the first pool and clap to hear how the hall and a passage sound. Then try two routes: cross a passage and come back the same way, or walk around one square using four adjoining passages.
 
-![Understill catalog image showing the pool, the columns, and light from above](/img/articles/understill/catalog.webp)
+![Understill catalog image showing the pool, the columns, and light from above](../../../assets/catalog/understill.webp)
 
 ## Enter a passage and come back the same way
 

@@ -20,6 +20,8 @@ In the table below the chart, `1476-4687` also appears in Nature's column headin
 
 Set **Time range** to the option that covers all six years. The snapshot shown here runs from 2020 to 2025. In Nature's column, 2020 has 3,622 records and 2025 has 4,550, a difference of 928. Those figures count Crossref records that match the query in each publication year. To find out how many manuscripts the editors accepted, you would need a separate source.
 
+<div data-article-experience></div>
+
 ## How records are counted by year
 
 The tool uses the publication date in the Crossref record and counts years in UTC. If an article was published on 31 December 2025 (UTC) and its DOI record was deposited in March 2026, it still counts towards 2025 as long as that is its recorded publication year. Late deposits and corrections to publication dates can change the counts for earlier years.

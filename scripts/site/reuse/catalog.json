@@ -53,6 +53,37 @@
     ]
   },
   {
+    "id": "article-experience",
+    "kind": "component",
+    "summary": "在文章中按需打开官方双语工具或游戏，保留独立页面链接。",
+    "keywords": [
+      "文章",
+      "嵌入",
+      "体验",
+      "iframe",
+      "embed",
+      "resize"
+    ],
+    "source": [
+      "src/lib/article-experience.js",
+      "src/components/ArticleExperience.astro",
+      "src/components/ArticleExperienceDocument.astro",
+      "src/lib/article-experience-client.js",
+      "src/lib/article-experience-frame.css",
+      "src/lib/article-experience-frame.js",
+      "src/lib/article-body.js"
+    ],
+    "usage": "核对 docs/articles/inline-experiences.md 中的适用性，将官方项目加入允许列表，在两版正文各写一个独立的 <div data-article-experience></div>。沿用官方页面、点击加载、不代理权限；自然流式布局用 flow，依赖视口的画布用 viewport。",
+    "examples": [
+      "src/content/articles/en/calcflow.md",
+      "src/content/articles/zh/rmb-trip-fx.md"
+    ],
+    "tests": [
+      "tests/article-experience.test.mjs",
+      "tests/article-experience.smoke.mjs"
+    ]
+  },
+  {
     "id": "article-math",
     "kind": "build",
     "summary": "将 Markdown 和 MDX 中的公式静态生成 MathML，不下载运行时脚本或第三方字体。",

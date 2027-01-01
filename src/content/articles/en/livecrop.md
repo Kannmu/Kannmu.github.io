@@ -16,6 +16,8 @@ From the empty workspace, click **Try this photo** to load the sample. It shows 
 
 If you want the rocks in the foreground to lead the eye into the stream, choose a version that keeps those rocks in the frame. **Recommended** marks the tool’s highest ranked result. Which parts need to stay depends on what you want the photo to show.
 
+<div data-article-experience></div>
+
 ## Add your own photos and save a result
 
 Click **Choose photos** or drop files into the workspace. You can add JPEG, PNG and still WebP images. If you already have photos in the workspace, use **Add photos** to bring in more. Each photo gets up to three results. A result may crop the edges, rotate the photo to straighten it, or change its perspective. Straightening and perspective changes shift pixels across the image, so check straight lines and objects you recognise as well as the edges of the frame. If the photo shows a railing, for example, compare its width and upright lines in each preview to see where it looks most natural. When there are few suitable ways to frame a photo, LiveCrop may show just one result.

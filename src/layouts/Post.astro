@@ -5,6 +5,8 @@ import { formatDate } from '../lib/format.js';
 const { page, site, content } = Astro.props;
 const lang = page.lang ?? site.lang;
 const zh = lang === 'zh-CN';
+const hasSpeech = zh && Boolean(page.articleId);
+const detailsLabel = zh ? '文章信息' : 'Article details';
 const prefix = zh ? '/zh' : '';
 const archive = `${prefix}/archive/`;
 const minutes = Math.floor(content.replace(/<[^>]*>|[\r\n]/g, '').length / 620) + 1;
@@ -18,16 +20,22 @@ const toc = !page['no-catalog'];
     <h1 class="rd-title" id="rd-title" tabindex="-1">{page.title}</h1>
     {page.subtitle && <p class="rd-sub">{page.subtitle}</p>}
     {translation && (translation.note_summary || !page.translation_key) && <p class="rd-translation"><a class="sp-link" href={translation.url} lang="en" hreflang="en"><Icon name="globe" />{translation.note_summary ? 'English summary' : 'Read in English'}</a></p>}
-    {zh && page.articleId && <ArticleSpeech body="rd-body" {site} />}
-    <details class="reading-record"><summary class="panel-key panel-key--compact" title={zh ? '文章信息' : 'Article details'}><Icon name="calendar" /><span>{zh ? '文章信息' : 'Article details'}</span></summary>
-    <div class="rd-metabar">
-      <div class="rd-meta"><span class="sp-label"><Icon name="calendar" /><span>{zh ? '日期' : 'Date'}</span></span><b><time datetime={page.date.toISOString()}>{formatDate(page.date,'%Y.%m.%d')}</time></b></div>
-      <div class="rd-meta"><span class="sp-label"><Icon name="clock" /><span>{zh ? '阅读时间' : 'Read time'}</span></span><b>{minutes} <span>{zh ? '分钟' : 'min'}</span></b></div>
-      <div class="rd-meta"><span class="sp-label"><Icon name="user" /><span>{zh ? '作者' : 'Author'}</span></span><b><a href={`${prefix}/about/`}>{page.author ?? site.author.name}</a></b></div>
+    <div class:list={{ 'rd-head__controls': hasSpeech }}>
+      {hasSpeech && <ArticleSpeech body="rd-body" {site} metadata />}
+      <details class="reading-record">
+        <summary class:list={['panel-key', { 'panel-key--compact': !hasSpeech }]} title={detailsLabel}>
+          <Icon name="calendar" /><span>{detailsLabel}</span>
+          {hasSpeech && <span class="panel-caret" aria-hidden="true"><Icon name="chevron-down" /></span>}
+        </summary>
+        <div class="rd-metabar">
+          <div class="rd-meta"><span class="sp-label"><Icon name="calendar" /><span>{zh ? '日期' : 'Date'}</span></span><b><time datetime={page.date.toISOString()}>{formatDate(page.date,'%Y.%m.%d')}</time></b></div>
+          <div class="rd-meta"><span class="sp-label"><Icon name="clock" /><span>{zh ? '阅读时间' : 'Read time'}</span></span><b>{minutes} <span>{zh ? '分钟' : 'min'}</span></b></div>
+          <div class="rd-meta"><span class="sp-label"><Icon name="user" /><span>{zh ? '作者' : 'Author'}</span></span><b><a href={`${prefix}/about/`}>{page.author ?? site.author.name}</a></b></div>
+        </div>
+        {page.tags?.length > 0 && <div class="rd-tags"><span class="sp-label"><span>{zh ? '标签' : 'Tags'}</span></span>
+          {page.tags.map(tag => <a class="sp-chip" href={`${archive}?tag=${encodeURIComponent(tag)}`}>{tag}</a>)}</div>}
+      </details>
     </div>
-    {page.tags?.length > 0 && <div class="rd-tags"><span class="sp-label"><span>{zh ? '标签' : 'Tags'}</span></span>
-      {page.tags.map(tag => <a class="sp-chip" href={`${archive}?tag=${encodeURIComponent(tag)}`}>{tag}</a>)}</div>}
-    </details>
   </header>
   {toc && <details class="rd-mobile-toc" id="rd-toc-mobile" hidden><summary class="sp-label"><span>{zh ? '目录' : 'On this page'}</span></summary></details>}
   <article class="rd-article" id="rd-article"><div class="rd-prose" id="rd-body" set:html={content} /></article>
@@ -60,3 +68,41 @@ const toc = !page['no-catalog'];
 <div class="rd-prog" aria-hidden="true"><i></i></div>
 {toc && <aside class="rd-toc" id="rd-toc" data-empty="1" aria-labelledby="rd-toc-h"><div class="rd-toc__hd"><span class="sp-label" id="rd-toc-h"><span>{zh ? '目录' : 'On this page'}</span></span><span class="rd-toc__pct" id="rd-pct">0%</span></div>
   <ol class="rd-toc__list" id="rd-toc-list"></ol><a class="rd-toc__back" href="#rd-title" data-rd-top><Icon name="arrow-up-to-line" /><span>{zh ? '返回标题' : 'Back to title'}</span></a></aside>}
+
+<style>
+  .rd-head__controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: .5rem;
+    margin-block-start: 1rem;
+  }
+  .rd-head__controls :global(.panel-key) {
+    gap: .4rem;
+    padding-inline: .625rem;
+    border: 1px solid var(--border-control);
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-secondary);
+    font: 600 .875rem/1.25 var(--ui-sans);
+  }
+  .rd-head__controls :global(.panel-key:hover),
+  .rd-head__controls details[open] > summary {
+    background: var(--accent-soft);
+    color: var(--text-primary);
+  }
+  .rd-head__controls :global(.panel-key svg) { width: 1rem; height: 1rem; }
+  .rd-head__controls summary { white-space: nowrap; }
+  .rd-head__controls .panel-caret { display: flex; }
+  .rd-head__controls .panel-caret :global(svg) { width: .85rem; height: .85rem; }
+  .rd-head__controls .reading-record { flex: 1 0 min-content; max-inline-size: 100%; }
+  /* The expanded record fills the space below its own trigger without resizing the action row. */
+  .rd-head__controls :is(.rd-metabar, .rd-tags) { contain: inline-size; overflow-wrap: anywhere; }
+  .rd-head__controls .rd-metabar {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+    align-items: stretch;
+    margin-block-start: .75rem;
+  }
+  .rd-head__controls .rd-meta { padding: .625rem .5rem .625rem 0; border-inline-start: 0; }
+  .rd-head__controls .rd-tags { margin-block-start: .75rem; }
+</style>

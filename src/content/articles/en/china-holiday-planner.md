@@ -18,6 +18,8 @@ Open the planner, set **Holiday year** to 2027, and choose **3 days** under **Mo
 
 Each box below the dates represents one day. The first three are marked as leave, and the next nine are marked as holiday. If you want to check the dates with someone traveling with you, click **Copy plan link** on that card and send them the link to this break.
 
+<div data-article-experience></div>
+
 ## How the planner chooses the dates
 
 The planner starts with each official break and checks the dates on either side. It can add announced rest days and ordinary weekends without using any leave. Each workday it adds costs one day of leave, including weekends set aside for make-up work. The number you select under **Most days you can take off** sets the limit. The number at the top right of the card counts every day in the resulting break.

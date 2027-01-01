@@ -22,6 +22,8 @@ In the **Market prices** table, enter United Arab Emirates or `AE` in **Search c
 
 To compare markets, confirm the billing period, select **Monthly** or **Annual**, and keep the plan and channel the same. Prices on **Web** and iOS App Store may differ. If the billing period is unknown, the tool keeps the listed amount and does not multiply or divide it by 12.
 
+<div data-article-experience></div>
+
 ## Quotes and exchange rates used in the ranking
 
 To qualify for the ranking, the quote must have passed its latest check, and that check must have taken place within the past 3 days. An older quote may remain visible as **Last known** and stays out of the ranking. **Last checked** at the top shows the precise timestamp in UTC. Hover over the **Source** icon to see the date the tool last saw that quote, including on **Last known** rows. The tool formats that date in UTC.

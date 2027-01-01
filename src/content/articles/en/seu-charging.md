@@ -16,6 +16,8 @@ Suppose Shed A has two free sockets in Box 1 and two in Box 2. Shed B has three 
 
 On the page, choose a campus and wait for its status report to load. Under **Free sockets needed in one box**, select **3**. This updates the recommendation under **Best match**. To narrow the charging site list too, click **Matches**. The **All** view can still show sites without enough room in one box. If you get no matches, check the campus and clear any site or box number from the search field if you no longer need it.
 
+<div data-article-experience></div>
+
 ## Check the socket numbers
 
 Click **Show sockets** next to the recommendation to open that charging box. You can also choose a site in **Charging sites**, then select a box number under **Charging boxes**. Use the box number to find the equipment at the site. Once you are at the box, use the numbers listed under **Available sockets** to see which ones to check. The page counts only sockets reported as available. Sockets in use, sockets with faults, and those with an unknown status are left out.

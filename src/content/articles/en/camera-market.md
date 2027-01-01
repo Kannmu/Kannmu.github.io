@@ -22,6 +22,8 @@ The SoldComps.io snapshot dated November 13, 2026 covers 89 sales. The **Median 
 
 The **Index snapshot** date labels the record as a whole. Check the **Sales window** below the source to see which period the sample covers. If a quote falls well below the range, ask about the camera’s condition and what comes with it, then check whether the quote is from the same market. Also keep in mind that a buyer may negotiate the asking price and that inspection and shipping can affect the comparison.
 
+<div data-article-experience></div>
+
 ## Check a quote against a comparable sample
 
 To use a sold-price sample as a current benchmark, the tool requires a recent sample of at least 20 sales with no mix of variants or kits. If **Check a quoted price** shows a **Quoted item price** field, enter the price for the same model, in similar condition and with the same kit, before shipping and tax. The tool shows whether the price falls below, within, or above the typical range. This tells you where the quote sits in the sample. You still need to check the condition of the camera itself.

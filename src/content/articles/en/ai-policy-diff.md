@@ -18,6 +18,8 @@ Open **Original text diff** and look for `/v1/audio/speech` in the 6 added lines
 
 Open **Official source** and find the endpoint or model you use. Read the current wording and check any date that applies to it. Once you confirm the official date, you can set your own calendar reminder.
 
+<div data-article-experience></div>
+
 ## Where the dates come from
 
 An **Observed change** records when the tool saw the text change, in UTC. An **Official history** entry uses the date the provider gives for the newer version. For public system prompts, the history compares versions of the same prompt variant for the same model. This keeps differences between separate variants from being counted as edits to one prompt.

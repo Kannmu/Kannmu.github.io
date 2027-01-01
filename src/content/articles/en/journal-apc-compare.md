@@ -18,6 +18,8 @@ Click **Compare journal charges** to open the full list and enter `2357-8114` in
 
 **No APC** means the journal reports that it does not charge an article processing fee. A **Yes** under **Other fees** flags a separate charge to check. The DOAJ snapshot gives no amount or eligibility details for that charge. Click **Fee details** to open the journal's own page and check which fees apply to your manuscript. **APC price unknown** in other rows means the information is missing. Leave that amount blank in your budget until you can verify it.
 
+<div data-article-experience></div>
+
 ## Set a budget in one currency
 
 To compare journals that list a price, clear the ISSN from the first example and choose a **Quoted currency**. The results now show only journals with a quote in that currency, and you can fill in **Min APC** and **Max APC**. If you only have a spending limit, fill in **Max APC** and leave **Min APC** blank. To see the lower quotes first, open **Sort** and choose **APC: low to high**. The tool does not convert currencies. If you switch currencies, enter the budget amount again in the new currency.

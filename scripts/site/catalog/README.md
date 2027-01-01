@@ -1,13 +1,15 @@
 # 目录卡片封面：制作与验收
 
-适用于 Tool、Game、Gym 和归档文章。**复用制作方法，不复用同一张成品充数。** 先看[设计规范](../../../.agents/guides/design-and-content.md#工具游戏训练场和文章目录图例)，再从最接近的例子开始。首页、Dock、分类和操作按钮仍用各自的导航图形，不在这里制作。
+适用于 Tool、Game、Gym 和归档文章。**同一个项目共用一张封面；不同项目不拿同一张成品充数。** 先看[设计规范](../../../.agents/guides/design-and-content.md#工具游戏训练场和文章目录图例)，再从最接近的例子开始。首页、Dock、分类和操作按钮仍用各自的导航图形，不在这里制作。
 
 ## 新建一张卡片
 
 1. 用 `node scripts/site/reuse/reuse.mjs show catalog-art` 查模块。先问：缩至手机卡片大小后，一眼能看出什么结果、体验或操作？有真实内容就优先展示它，不默认画通用图标。
-2. 在[唯一映射表](../../../src/data/site/directory_illustrations.json)的 `tools`、`games`、`gyms` 或 `articles` 下按稳定 ID 登记一个值。文章取与中文稿文件名及 permalink 末段一致的小写 ID；中英文共用。值是 `名称.webp` 或不带扩展名的 SVG 键，名称用小写字母、数字和短横线。没有默认占位图。
+2. 项目文章中、英文稿的 `project_page` 分别指向对应的正式项目页面。只要项目已登记封面，文章目录就自动复用，不再登记 `articles` 条目。独立文章或未登记项目封面的文章，才在[唯一映射表](../../../src/data/site/directory_illustrations.json)的 `articles` 下登记一张；ID 取中文稿文件名及 permalink 末段的小写形式，中英文共用。项目封面在 `tools`、`games` 或 `gyms` 下按稳定 ID 登记。值是 `名称.webp` 或不带扩展名的 SVG 键，名称用小写字母、数字和短横线。没有默认占位图。
 3. 按下表实现，项目维护说明记录素材来源、裁切或取景条件和复现命令。改版时复核是否仍代表实际内容；替换或下架时删除不再使用的配方、素材和绘图定义。
 4. 只通过 [CatalogIllustration](../../../src/components/CatalogIllustration.astro) 与 [CatalogCard](../../../src/components/CatalogCard.astro) 展示。组件通过 `sizes` 让浏览器按展示宽度和像素密度选取 200px 小图、展架的 280px 中图或 400px 原图。目录仅为默认展开的前三张卡片传入 `eager`，其余按需加载。不要拷贝组件、写单卡 CSS、引入客户端绘图库、外链、动图、文字标注或额外按钮。
+
+正文需要引用已登记的 WebP 时，可以从 Markdown 用相对路径直接引用 `src/assets/catalog/` 里的原图，保留有意义的 `alt`，不在 `public/` 下复制一份。正文操作截图、解释性图示和专门的社交分享图不属于文章目录封面。
 
 | 内容 | 复用入口 | 现成例子 |
 | --- | --- | --- |
@@ -56,4 +58,4 @@ python -B scripts/site/preview/serve-site.py dist --port 0
 python -B scripts/site/shell/directory-smoke.py http://127.0.0.1:PORT
 ```
 
-`check:covers` 检查映射、重复与孤立资源、SVG 和图表、WebP 实际解码、体积及留白，离线运行本地配方并用测试帧验证画布构图；CI 不启动 GPU 取景、不改写成品。发布前在中英文、深浅主题、桌面、360px 和单张横卡检查视觉重量、留白、边缘和收藏遮挡。先与相邻卡片一起看，再看单张原图。
+`check:covers` 检查映射、双语项目链接与封面复用、重复与孤立资源、SVG 和图表、WebP 实际解码、体积及留白，离线运行本地配方并用测试帧验证画布构图；CI 不启动 GPU 取景、不改写成品。发布前在中英文、深浅主题、桌面、360px 和单张横卡检查视觉重量、留白、边缘和收藏遮挡。先与相邻卡片一起看，再看单张原图。

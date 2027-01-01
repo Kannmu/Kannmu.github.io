@@ -26,6 +26,8 @@ Both timestamps are in UTC. Subtract the May timestamp from the November timesta
 
 Replicate in the first column links to the npm package page. For the two sets of release records, look under **Method & sources**, where npm and PyPI are linked separately. Rows and values can change when the snapshot is updated. If you’re checking the example against a newer snapshot, note the update date shown on the page.
 
+<div data-article-experience></div>
+
 ## How each registry supplies a date
 
 The tool selects a version separately in each registry. On npm, it takes the highest stable SemVer still listed and not marked deprecated. SemVer is the version numbering scheme used for that selection. Once the tool has picked a version, it reads the publish time npm records for it.

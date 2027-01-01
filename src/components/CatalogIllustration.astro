@@ -1,8 +1,8 @@
 ---
 import { getImage } from 'astro:assets';
 import { catalogArtwork, workspacePreview } from '../lib/catalog-artwork.js';
-const { section, id, workspace = false, eager = false } = Astro.props;
-const { motif, image, markup } = catalogArtwork(section, id);
+const { section, id, projectPage, workspace = false, eager = false } = Astro.props;
+const { motif, image, markup } = catalogArtwork(section, id, projectPage);
 // Desktop showcase cards can be 215–272 CSS pixels wide. Avoid jumping
 // straight to 400px for a 1x viewport that just exceeds the small plate.
 const widths = section === 'articles' ? [200] : [200, 280];

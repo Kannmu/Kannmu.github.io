@@ -20,6 +20,8 @@ project_page: /tools/ai-modality-map/zh/
 
 ![模态地图的输出柱图与路由表筛选栏](/img/articles/ai-modality-map/screenshot.webp)
 
+<div data-article-experience></div>
+
 ## 从表格看还剩多少候选
 
 上方的柱图按整个快照统计每种输出。一条路由同时列出图像和文本时，两根柱子会各计一次。要看当前筛选留下了多少条路由，读表格上方的记录数即可。

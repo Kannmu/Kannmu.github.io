@@ -25,6 +25,8 @@ project_page: /tools/ai-sdk-release-gap/zh/
 
 点第一列的 Replicate 会打开 npm 包页面。要分别核对两端的发布记录，可以在「方法与出处」里找到 npm 和 PyPI 的数据来源。快照更新后，表里的行和数值都可能变化。复查时可以记下页面显示的更新日期，方便区分手上的数据和本例。
 
+<div data-article-experience></div>
+
 ## PyPI 为什么用最早的文件上传时间
 
 两个版本分别从各自的软件包仓库里选。npm 按语义化版本规则（SemVer），在仍列出且未标记弃用的稳定版中取版本号最高的一个。选好之后，直接用 npm 为这个版本记录的发布时间。

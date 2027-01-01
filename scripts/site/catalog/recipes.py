@@ -172,7 +172,6 @@ LOCAL = {
     "infinite-jazz": lambda: exhibit(load(PUBLIC / "tools/infinite-radio/piano.webp")),
     "infinite-radio": lambda: exhibit(load(PUBLIC / "tools/infinite-radio/drums.webp")),
     "specimen": lambda: plant(1070, 536),
-    "seed": lambda: plant(0, 1070),
     "porcelain": porcelain,
     "layout": layout,
     "reframe": reframe,

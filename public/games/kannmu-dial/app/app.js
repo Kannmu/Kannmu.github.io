@@ -51,7 +51,8 @@ export async function mount({root,lang,storage,report,icon,createCopyFeedback}) 
   const scenes=library(zh?await import('./assets/zh.mjs'):await import('./assets/en.mjs'));
   const doc=root.ownerDocument, view=doc.defaultView, $=s=>root.querySelector(s), id=k=>$('#kd-'+k);
   const key='presets:'+lang, settings=storage.get('settings',{});
-  const prefs={skin:Object.hasOwn(finishes,settings?.skin)?settings.skin:'chalk',sound:settings?.sound!==false,haptic:settings?.haptic!==false};
+  const embedded=doc.documentElement.hasAttribute('data-article-frame');
+  const prefs={skin:Object.hasOwn(finishes,settings?.skin)?settings.skin:'chalk',sound:!embedded&&settings?.sound!==false,haptic:!embedded&&settings?.haptic!==false};
   const saved=storage.get(key,[]);let presets=(Array.isArray(saved)?saved:[]).slice(0,24).map(valid).filter(Boolean);
   const btn=(k,en,cn,attrs='',variant='')=>`<button type="button" class="kt-button${variant?' '+variant:''}" id="kd-${k}" ${attrs}>${t(en,cn)}</button>`;
   const close=(focus='')=>`<form method="dialog"><button class="kt-button" ${focus}>${t('Close','关闭')}</button></form>`;
@@ -109,7 +110,7 @@ export async function mount({root,lang,storage,report,icon,createCopyFeedback}) 
   for(const [code,label] of Object.entries(tagNames)){const l=el('label'),i=el('input');i.type='checkbox';i.value=code;i.id='kd-tag-'+code;l.htmlFor=i.id;l.append(i,doc.createTextNode(label));id('tags').append(l);}
   for(const [k,ico] of [['draw','refresh-cw'],['editor','pen-line'],['settings','layout-grid'],['share','link'],['save','bookmark'],['mute','activity'],['remove','circle-minus'],['endweights','check']])id(k).prepend(icon(ico));
   function syncSound(){id('mute').setAttribute('aria-pressed',String(prefs.sound&&feedback.soundSupported));id('mute').disabled=!feedback.soundSupported;id('sound').checked=prefs.sound&&feedback.soundSupported;}
-  function saveSettings(){syncSound();storage.set('settings',prefs);}
+  function saveSettings(){syncSound();storage.set('settings',embedded?{...settings,skin:prefs.skin}:prefs);}
   syncSound();
   click('mute',()=>{prefs.sound=!prefs.sound;saveSettings();feedback.unlock();});
   click('settings',()=>id('settings-panel').showModal());
@@ -213,7 +214,7 @@ export async function mount({root,lang,storage,report,icon,createCopyFeedback}) 
   function persist(next){if(!storage.set(key,next)){text('store-msg',t('This browser could not save the wheel. Use Share current wheel in Settings to copy its link.','浏览器无法保存词盘。可以在「设置」里点「分享当前盘面」，把链接复制下来。'));return false;}presets=next;shelf();return true;}
   click('store',()=>{const title=clean(id('name').value);if(!title){text('store-msg',t('Name your wheel first.','请填写词盘名称。'));id('name').focus();return;}const next=[...presets],idx=next.findIndex(p=>p.title===title);if(idx<0&&next.length>=24){text('store-msg',t('Delete a saved wheel first (24 maximum).','最多保存 24 个词盘，请先删除一个。'));return;}const s={...snapshot(),title};if(idx<0)next.unshift(s);else next[idx]=s;if(persist(next))text('store-msg',`${t('Saved: ','已保存：')}${title}`);});
   on('shelf','click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.load!=null){tags=[];capacity=8;const loaded=valid(presets[+b.dataset.load]);capacity=loaded.items.length;reset(loaded);id('archive').close();id('settings-panel').close();report(t('Saved wheel loaded.','已载入词盘。'));}else if(b.dataset.delete!=null){const next=presets.filter((_,i)=>i!==+b.dataset.delete);if(persist(next)){text('store-msg',t('Saved wheel deleted.','已删除保存的词盘。'));id('name').focus();}}});
-  click('share',()=>{const u=new URL(location.href);u.hash=hashPack(snapshot());copy.copy(u.href);});
+  click('share',()=>{const u=new URL(location.href);u.searchParams.delete('article-embed');u.hash=hashPack(snapshot());copy.copy(u.href);});
   const importHash=()=>{const h=location.hash;if(!h.startsWith('#dial='))return false;const v=hashRead(h);if(v){tags=[];capacity=v.items.length;reset(v);report(t('Shared wheel loaded.','已载入分享的词盘。'));return true;}report(t('This wheel link could not be opened. Check that you copied the whole link.','无法打开这个词盘链接，请检查链接是否复制完整。'),'error');return false;};
   reset(fromScene(scenes[0],8));resize();importHash();window.addEventListener('hashchange',importHash);
 }

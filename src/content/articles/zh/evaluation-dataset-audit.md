@@ -17,6 +17,8 @@ project_page: /tools/evaluation-dataset-audit/zh/
 
 点表里「评测集」列的 BoolQ，可以打开 Hugging Face 的数据集卡片。卡片介绍的是整个数据集，共 15,942 条样本。12,697 是这份快照中查看器提供的两个拆分的合计。如果评测脚本只读取 `google/boolq` 的 `validation`，就按 3,270 条估算。
 
+<div data-article-experience></div>
+
 ## 一个数据集有多个配置时
 
 配置是同一数据集下可单独加载的版本或子集。BoolQ 在这份快照里只有一个配置，所以表中的 `validation: 3,270` 就是要查的验证集行数。如果两个配置各有一个叫 `validation` 的拆分，「各同名拆分的行数」会把两份加起来。如果只跑一个配置，这个合计可能比实际读取的样本多。
