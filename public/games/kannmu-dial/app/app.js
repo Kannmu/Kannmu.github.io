@@ -5,8 +5,8 @@ import { feedbackDevice } from './assets/feedback.mjs';
 import { createMotion } from './assets/motion.mjs';
 
 async function registerDial(scenes, doc) {
-  if (!('modelContext' in doc)) return;
-  const { pageOf, registerWebMCP, schema } = await import('../../shared/webmcp.mjs');
+  const { hasWebMCP, pageOf, registerWebMCP, schema } = await import('../../shared/webmcp.mjs');
+  if (!hasWebMCP(doc)) return;
   const shortLabel = { type: 'string', minLength: 1, maxLength: 64 };
   registerWebMCP({
   name: 'kannmu_dial_simulate_spin',

@@ -12,7 +12,7 @@ export default function renderStaticGamesShellsTactileFieldHtml({ app_en, app_zh
   ${renderHeadHtml({page,site})}
   <meta name="theme-color" content="#eae9e2">
   <link rel="stylesheet" crossorigin="anonymous" href="${String(app_en ?? '') + 'assets/index-DrgtB95D.css'}">
-  <script data-cfasync="false" type="module" crossorigin="anonymous" src="${String(app_en ?? '') + 'assets/index-Dof3LvMk.js'}"></script>
+  <script data-cfasync="false" type="module" crossorigin="anonymous" src="${String(app_en ?? '') + 'assets/index-61037910.js'}"></script>
   ${notes ? gameNotesStyle : ''}
 </head>
 <body>

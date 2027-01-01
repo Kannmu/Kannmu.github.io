@@ -24,7 +24,7 @@ export default function renderStaticToolsShellsTSimHtml({ app_en, app_zh, page, 
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
-    <script data-cfasync="false" type="module" crossorigin src="${String(app_en ?? '') + 'assets/index-C-Ckcgn3.js'}"></script>
+    <script data-cfasync="false" type="module" crossorigin src="${String(app_en ?? '') + 'assets/index-126cd25c.js'}"></script>
     <link rel="stylesheet" crossorigin href="${String(app_en ?? '') + 'assets/index-DIdLOsD1.css'}">
     ${renderGameGuideAssetsHtml({site})}
     <link rel="stylesheet" href="${String(app_en ?? '') + 'readability.css'}">

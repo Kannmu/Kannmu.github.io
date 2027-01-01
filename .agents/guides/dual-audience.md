@@ -18,9 +18,9 @@
 ## 3. 可操作层（客户端 WebMCP）
 
 - 任何包含确定性客户端逻辑（查找、筛选、计算、格式化、验证或转换）的工具，都应在提供人类界面的同时，通过 WebMCP 暴露其核心纯函数。
-- 使用功能检测 `if ('modelContext' in document)` 和 `document.modelContext.registerTool()`（绝不使用已弃用的 `navigator.modelContext`）。使用 `AbortController`（`signal`）管理动态生命周期。
-- 保持 `inputSchema` 与 `outputSchema` 为扁平、严格的 JSON Schema 对象。为返回数组设置上限（支持 `limit`/`offset` 或 top-N 参数），避免撑满 Agent 上下文。
-- 纯查询/计算工具必须无副作用；任何修改持久化状态、触发下载或调用外部付费 API 的工具，都必须设置 `consequentialHint: true` 并要求人类在 UI 中明确确认。
+- 通过[统一注册器](../../public/js/webmcp.mjs)暴露工具，优先使用 `window.toolManager`，不支持时回退 `document.modelContext`，不使用 `navigator.modelContext`。调用方不直接访问浏览器注册 API；需要检测时用 `hasWebMCP()`。独立构建的应用应将现有 UI 函数交给可选的站点适配器，不在应用 bundle 内按浏览器 API 名称设门槛。使用 `AbortController`（`signal`）管理动态生命周期。
+- 为 `inputSchema` 与 `outputSchema` 声明准确的 JSON Schema。省略 `outputSchema` 时，兼容层仅约束结果为对象（允许任意字段，不改变返回值），已知结构应显式声明。为返回数组设置上限（支持 `limit`/`offset` 或 top-N 参数），避免撑满 Agent 上下文。
+- 纯查询/计算工具必须无副作用，用 `registerWebMCP`。会修改状态的工具须明确标注其效果（如 `effectHint: 'consequential'`）；修改持久化状态、触发下载或调用外部付费 API 时仍须要求人类在 UI 中明确确认。
 
 ## 4. 可发现与许可层（协议与验证）
 

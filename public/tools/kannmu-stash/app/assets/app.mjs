@@ -728,5 +728,5 @@ export async function mount({ root, lang, downloadFile, storage, createCopyFeedb
       paintUndo(Math.max(...recent.map(item => item.deletedAt)) + undoMillis - Date.now());
     }
   });
-  if (document.modelContext) void import('./webmcp.mjs').then(module => module.registerStashTransforms()).catch(() => {});
+  void import('./webmcp.mjs').then(module => module.registerStashTransforms()).catch(() => {});
 }

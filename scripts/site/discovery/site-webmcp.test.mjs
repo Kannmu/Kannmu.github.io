@@ -65,22 +65,30 @@ function transition(page, name, persisted) {
   page.dispatchEvent(Object.assign(new Event(name), { persisted }));
 }
 
-test('loader uses only Document and does not import in unsupported browsers', async () => {
+test('loader waits on the selected WebMCP API and skips unsupported browsers', async () => {
   const { default: loader } = await import('../../../src/render/site-webmcp.js');
   const template = loader({ site: { url: config.canonical, tool_catalog_path: config.catalog, asset_versions: {site_webmcp_js:'test'} } });
   const script = template.match(/<script>([\s\S]+)<\/script>/)[1].replace('import(', 'loadModule(');
   const calls = [];
-  const ready = [];
-  const modern = { registerTool() {}, waitForToolsUntil: (promise) => ready.push(promise) };
+  const legacyReady = [], modernReady = [];
+  const legacy = { registerTool() {}, waitForToolsUntil: (promise) => legacyReady.push(promise) };
+  const modern = { registerTool() {}, waitForToolsUntil: (promise) => modernReady.push(promise) };
   const loadModule = async (url) => {
     calls.push(url);
     return { installWebMCP: (settings) => calls.push(settings.catalog) };
   };
-  runInNewContext(script, { document: {}, navigator: { modelContext: modern }, loadModule });
+  runInNewContext(script, { window: {}, document: {}, navigator: { modelContext: legacy }, loadModule });
   assert.deepEqual(calls, []);
-  runInNewContext(script, { document: { modelContext: modern }, loadModule });
-  await ready.shift();
-  assert.deepEqual(calls, ['/js/site-webmcp.js?v=test', config.catalog]);
+  runInNewContext(script, { window: { toolManager: {} }, document: { modelContext: legacy }, loadModule });
+  assert.equal(legacyReady.length, 1);
+  await legacyReady.shift();
+  for (const document of [{}, { modelContext: legacy }]) {
+    runInNewContext(script, { window: { toolManager: modern }, document, loadModule });
+    assert.equal(modernReady.length, 1);
+    assert.equal(legacyReady.length, 0);
+    await modernReady.shift();
+  }
+  assert.deepEqual(calls, Array.from({ length: 3 }, () => ['/js/site-webmcp.js?v=test', config.catalog]).flat());
 });
 
 test('catalog lookup is lazy, pins the fetch, and returns localized machine links', async () => {

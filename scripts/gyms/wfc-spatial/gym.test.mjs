@@ -58,13 +58,13 @@ test('state and empty JSONL traces are transportable; no DOM needed when sensors
   assert.deepEqual(received,['reset','step','load']);assert.throws(()=>api.observe(['depth']),/WebGL2/);
   assert.throws(()=>api.loadState({...snap,generatedChunks:[[0,0],[1,0]]}));
 });
-test('WebMCP operates the shared episode without exposing trainer state',()=>{
+test('WebMCP operates the shared episode without exposing trainer state',async()=>{
   const api=installAPI({config,webmcp:false}).api,tools=new Map(),unregister=registerGymTools(api,{modelContext:{registerTool(t,{signal}){tools.set(t.name,t);signal.addEventListener('abort',()=>tools.delete(t.name));}}});
   assert.deepEqual([...tools.keys()].sort(),['wfc_spatial_observe','wfc_spatial_reset','wfc_spatial_step']);
-  const call=(name,args)=>JSON.parse(tools.get('wfc_spatial_'+name).execute(args).structuredContent.result_json);
-  assert.equal(call('reset',{config_json:JSON.stringify(config)}).step_index,0);
-  const out=call('step',{action_json:'{"type":"ACT","yaw":23}'});assert.equal(out.observation.step_index,1);assert.ok(!('telemetry' in out));assert.ok(!('reward' in out));
-  assert.deepEqual(call('observe',{}),api.observe([]));assert.throws(()=>call('observe',{sensor:'pose_gt'}));
+  const call=async(name,args)=>JSON.parse((await tools.get('wfc_spatial_'+name).execute(args)).structuredContent.result_json);
+  assert.equal((await call('reset',{config_json:JSON.stringify(config)})).step_index,0);
+  const out=await call('step',{action_json:'{"type":"ACT","yaw":23}'});assert.equal(out.observation.step_index,1);assert.ok(!('telemetry' in out));assert.ok(!('reward' in out));
+  assert.deepEqual(await call('observe',{}),api.observe([]));await assert.rejects(call('observe',{sensor:'pose_gt'}));
   unregister();assert.equal(tools.size,0);
 });
 test('unbounded walk crosses a real seam and restores/validates the generated chunks',()=>{

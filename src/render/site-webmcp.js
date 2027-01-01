@@ -1,8 +1,10 @@
 export default function renderSiteWebmcpHtml({ site } = {}) {
   return `<script>
 (() => {
-  if (!('modelContext' in document) || typeof document.modelContext?.registerTool !== 'function') return;
-  const context = document.modelContext;
+  // Notify the browser before the lazy import begins; registration stays in webmcp.mjs.
+  const manager = window.toolManager;
+  const context = typeof manager?.registerTool === 'function' ? manager : document.modelContext;
+  if (typeof context?.registerTool !== 'function') return;
   const registration = import(${JSON.stringify(String('/js/site-webmcp.js' + '?v=') + String(site.asset_versions?.site_webmcp_js ?? '')) ?? ''})
     .then(({ installWebMCP }) => installWebMCP({
       root: ${JSON.stringify('/') ?? ''},

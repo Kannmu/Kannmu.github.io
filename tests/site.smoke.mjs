@@ -20,6 +20,19 @@ test('every registered Astro route emits a file at its public URL', () => {
   }
 });
 
+test('published game and tool bundles do not gate WebMCP on the legacy API', () => {
+  for (const route of ['/tools/calcflow/', '/tools/genplant/', '/tools/pholo/', '/tools/umh-display/',
+    '/games/kannmu-world/', '/games/t-sim/', '/games/tactile-field/']) {
+    const script = /src="([^"]+\/assets\/index-(?:mcp-)?[\w-]+\.js)"/;
+    const entry = text(`${route}index.html`).match(script)?.[1];
+    assert.ok(entry?.startsWith(route), route);
+    assert.equal(text(`${route}zh/index.html`).match(script)?.[1], entry);
+    const bundle = text(entry);
+    assert.match(bundle, /registerActions/, entry);
+    assert.doesNotMatch(bundle, /\b(?:modelContext|toolManager)\b/, entry);
+  }
+});
+
 test('story editions publish illustrations, accessible measurements and the reader module', () => {
   for (const route of ['/en/non-euclidean-dimension/', '/zh/2026/12/01/non-euclidean-dimension/']) {
     const page = text(`${route}index.html`);
