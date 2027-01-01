@@ -9,7 +9,7 @@ export function getDock(inline) {
   el.classList.add('kuro-player',inline?'kuro-inline':'kuro-dock');
   el.setAttribute('aria-label','Kuro');
   const label=(en,cn)=>`aria-label="${t(en,cn)}" title="${t(en,cn)}"`;
-  el.innerHTML=`<button class="kr-orb" type="button" ${label('Open Kuro','展开库洛')} hidden><img alt="" src="/js/kuro/poster.webp"><i></i></button>
+  el.innerHTML=`<button class="kr-orb" type="button" ${label('Open Kuro','展开 Kuro')} hidden><img alt="" src="/js/kuro/poster.webp"><i></i></button>
   <div class="kr-pane">
     <button type="button" class="kr-fold" ${label('Minimize','收起')} ${inline?'hidden':''}>−</button>
     <div class="kr-face"></div>

@@ -1,4 +1,4 @@
-# 让库洛说一句话 / Let Kuro Speak
+# 让 Kuro 说一句话 / Let Kuro Speak
 
 `/tools/kuro/`、`/tools/kuro/zh/` 共用 standalone-tool、`src/render/kuro.js`、`public/tools/kuro/`。登记见 `routes.json`、`tools.json`、`tool_guides.yml`、`tool_interfaces.yml`、`directory_illustrations.json`。本地 `llms.txt` 记录链接和隐私约定。封面取自提供的定稿头像，运行 `python -B scripts/site/catalog/covers.py --out src/assets/catalog kuro`。仅用户点击时合成或导出。分享链接只读 fragment，最多 200 个 UTF-16 码元。
 

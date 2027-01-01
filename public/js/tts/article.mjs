@@ -41,7 +41,7 @@ async function narrate(body, signal) {
   for(const sentence of splitText(articleText(body,points))) {
     const first=points[offset];
     offset+=sentence.replace(/[\s，]/gu,'').length;
-    if(!/\p{Script=Han}/u.test(sentence)) continue;
+    if(!/\p{Script=Han}|\bKuro\b/u.test(sentence)) continue;
     const last=points[offset-1];
     if(!first || !last) continue;
     const range=document.createRange();

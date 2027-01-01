@@ -1437,15 +1437,14 @@
     },
     {
       "id": "kuro",
-      "name": "让库洛说一句话",
+      "name": "让 Kuro 说一句话",
       "group": "generative",
       "subgroup": "video-capture",
       "category": "数字人",
       "mark": "KU",
-      "description": "输入中文、英文或日文，让库洛读出来。可以复制文字链接，或在浏览器里保存带声音的 WebM 视频。",
+      "description": "输入中文、英文或日文，让 Kuro 读出来。可以复制文字链接，或在浏览器里保存带声音的 WebM 视频。",
       "tags": [
         "Kuro",
-        "库洛",
         "语音",
         "数字人",
         "avatar",
@@ -1462,7 +1461,7 @@
         "category": "Talking avatar",
         "access": "Runs in your browser",
         "zh": {
-          "name": "让库洛说一句话"
+          "name": "让 Kuro 说一句话"
         }
       },
       "machine": {

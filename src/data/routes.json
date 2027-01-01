@@ -3834,8 +3834,8 @@
     "tool_id": "kuro",
     "tool_css": "/tools/kuro/style.css",
     "tool_js": "/tools/kuro/app.mjs",
-    "title": "让库洛说一句话",
-    "description": "输入中文、英文或日文，让库洛读出来。可以复制文字链接，或在浏览器里保存带声音的 WebM 视频。",
+    "title": "让 Kuro 说一句话",
+    "description": "输入中文、英文或日文，让 Kuro 读出来。可以复制文字链接，或在浏览器里保存带声音的 WebM 视频。",
     "view": "kuro"
   }
 }

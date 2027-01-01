@@ -10,7 +10,7 @@ export default function render({page,site}) {
       </div>
       <section class="kt-panel kuro-script" aria-labelledby="line-label">
         <div class="kuro-fields">
-          <label class="kt-label" id="line-label" for="line">${t('What should Kuro say?', '想让库洛说什么？')}</label>
+          <label class="kt-label" id="line-label" for="line">${t('What should Kuro say?', '想让 Kuro 说什么？')}</label>
           <select class="kt-field" id="voice" aria-label="${t('Spoken language','朗读语言')}">
             <option value="en">English</option><option value="zh" ${zh?'selected':''}>普通话</option><option value="ja">日本語</option>
           </select>

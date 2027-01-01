@@ -6,8 +6,8 @@ const line=$('line'), voice=$('voice'), status=$('report');
 const feedback=createCopyFeedback({status,field:$('manual')});
 const samples={
   en:['Hi, I’m Kuro. What are you working on today?','The last train has gone. The lights are still on.'],
-  zh:['你好，我是库洛。今天想聊点什么？','末班车已经开走了，站台上的灯还亮着。'],
-  ja:['こんにちは、くろです。','きょうは、いいてんきですね。'],
+  zh:['你好，我是 Kuro。今天想聊点什么？','末班车已经开走了，站台上的灯还亮着。'],
+  ja:['こんにちは、Kuroです。','きょうは、いいてんきですね。'],
 };
 const link=()=>{
   const url=new URL(location.pathname,location.origin);

@@ -1,19 +1,11 @@
-"""Run in an isolated TEMP directory after prepare.py, with kuro.webp staged here."""
+"""Run in an isolated TEMP directory after prepare.py, with kuro.webp and sheet.png staged here."""
 from pathlib import Path
 import base64, json, re, hashlib, threading, shutil, subprocess, http.server
 from playwright.sync_api import sync_playwright
 
-from PIL import Image, ImageDraw
-# Open-mouth second reference, aligned to the original 1600 square pixel grid.
-opened = Image.open('kuro.webp').convert('RGB')
-assert opened.size == (1600,1600)
-draw = ImageDraw.Draw(opened)
-for y,w,colour in [(950,67,'#928f98'),(960,101,'#2a3047'),(970,93,'#151931'),(980,83,'#1b213a'),(990,74,'#26253d'),(1000,64,'#494057'),(1010,54,'#25283d'),(1020,48,'#a09a9f'),(1030,37,'#c2bfc0')]:
-    draw.rectangle((795-w,y,795+w,y+9),colour)
-draw.rectangle((719,970,870,979),'#dad6cf')
-draw.rectangle((735,980,850,985),'#a7a7b4')
-draw.rectangle((750,1000,833,1009),'#846273')
-opened.save('opened.png')
+from expressions import apply_mouth, portrait, visemes
+# Learn from the original and a registered WIDE reference, not a different face.
+apply_mouth(portrait, visemes[3]).save('opened.png')
 here = Path(__file__).resolve().parent
 # Apply only to the disposable learning environment.
 shutil.copy(here/'atlas.ts','pocket/src/atlas.ts')

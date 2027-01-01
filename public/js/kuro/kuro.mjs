@@ -118,13 +118,13 @@ function resample(pcm,hz,target) {
 }
 function phrases(text,lang) {
   if(typeof text!=='string') return [text];
-  if(lang==='zh') return [...splitText(text)].filter(s=>/\p{Script=Han}/u.test(s));
+  if(lang==='zh') return [...splitText(text)].filter(s=>/\p{Script=Han}|\bKuro\b/u.test(s));
   return text.split(/(?<=[.!?。！？])\s*|\n/u).map(t=>t.trim()).filter(Boolean);
 }
 async function synthesize(part,lang,rate,signal) {
   if(typeof part!=='string') return {pcm:part.getChannelData(0),hz:part.sampleRate};
   if(lang!=='zh') return request({op:'voice',text:part,lang,rate});
-  const pcm=await window.kannmuTTS.synthesize(part.replaceAll(/kuro/ig,'库洛'),{rate,signal});
+  const pcm=await window.kannmuTTS.synthesize(part,{rate,signal});
   return {pcm,hz:24000};
 }
 async function plan(part,lang,rate,signal,film=false) {
@@ -210,7 +210,7 @@ function say(text,options={}) {
       return {status:played?'completed':'no_speech'};
     } catch {
       if(signal.aborted) return {status:'stopped'};
-      setState('error');emit('subtitle',typeof text==='string'?text:'',first);
+      setState('error');emit('subtitle',typeof text==='string'?text||parts[first]||'':'',first);
       return {status:'error'};
     } finally {
       options.signal?.removeEventListener('abort',cancel);

@@ -589,7 +589,7 @@ kuro:
     - Click Speak to listen. Change the speed below the portrait.
     - Select Save WebM to render the video or Copy link to share the text.
   zh-CN:
-    intro: 输入一句话，让库洛在浏览器里读出来。
+    intro: 输入一句话，让 Kuro 在浏览器里读出来。
     steps:
     - 选择语言，输入不超过 200 字的文字，或点「换个例句」。
     - 点「朗读」试听。在头像下方可以调整语速。

@@ -82,7 +82,7 @@ async function project(samples) {
     const result=moves && (await moves.run({heard:tensor(heard,[1,110,107]),cond:tensor(cond,[1,80,79]),
       kp:tensor(Float32Array.from(cfg.kp),[1,265])})).motion.data;
     for(let i=0;i<80 && i+start<count;i++) {
-      const [gap,round,bite]=lips[i];
+      const gap=lips[i][0];
       let motion=0;
       if(result) for(let k=0;k<18;k++) motion+=cfg.see[k]*result[i*265+202+3*lipKeys[Math.floor(k/3)]+k%3];
       rest??=motion;
@@ -90,14 +90,22 @@ async function project(samples) {
       const blend=k=>.5*lips[i][k]+.25*(lips[i-1]?.[k]??lips[i][k])+.25*(lips[i+1]?.[k]??lips[i][k]);
       const f=smooth((blend(2)-.35)/.3), shut=smooth((.014-gap)/.01)*(1-f);
       const voice=smooth((heard[(i+25)*107+106]+6)/2.5);
-      const opening=clamp(((result?1.05*gap+.4*(motion-rest):1.75*gap)*(1-shut)*(1-f)+.016*f)/.145);
-      const pose=[opening*voice,clamp((blend(1)-.17)/.32),clamp(.5+6*(motion-rest))];
+      const opening=clamp(((result?1.05*gap+.4*(motion-rest):1.75*gap)*(1-shut)*(1-f)+.032*f)/.16);
+      // Silence uses REST, voiced closures press the lips; a bite selects F/V.
+      const rounding=(1-voice)/3+voice*(1-f)*(1-shut)*clamp((blend(1)-.17)/.32);
+      const pose=[opening*voice,rounding,voice*clamp(7*(motion-rest))];
       const w=start===-25?1:clamp(i/10);
       for(let k=0;k<3;k++) {
         const p=(start+i)*3+k;
         frames[p]+=w*(pose[k]-frames[p]);
       }
     }
+  }
+  // Ease the tilt over a syllable and keep the shoulders almost still.
+  let tilt=0;
+  for(let i=2;i<frames.length;i+=3) {
+    tilt+=.12*(frames[i]*(cfg.tilt??0)*.24-tilt);
+    frames[i]=tilt*Math.min(1,(frames.length-i)/21);
   }
   return frames;
 }

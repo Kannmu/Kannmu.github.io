@@ -1,5 +1,10 @@
 // Preserve the protobuf graph verbatim except for large FP16 TensorProto raw_data fields.
 // Store the graph with holes, followed by groups of 128 signed weights and FP32 scales.
+// Node 22 does not have DataView.getFloat16 yet.
+function fp16(view,offset) {
+  const n=view.getUint16(offset,true), exp=(n>>>10)&31, frac=n&1023;
+  return (n&32768?-1:1)*(exp?(1024+frac)*2**(exp-25):frac*2**-24);
+}
 function* fields(bytes, [start, end]) {
   let p = start;
   function int() {
@@ -36,10 +41,10 @@ export function quantize(data) {
     for(let p=start;p<end;p+=256) {
       const n=Math.min(128,(end-p)/2), group=Buffer.alloc(n+4);
       let peak=0;
-      for(let j=0;j<n;j++) peak=Math.max(peak,Math.abs(view.getFloat16(p+j*2,true)));
+      for(let j=0;j<n;j++) peak=Math.max(peak,Math.abs(fp16(view,p+j*2)));
       const scale=peak/127 || 1;
       group.writeFloatLE(scale);
-      for(let j=0;j<n;j++) group.writeInt8(Math.round(view.getFloat16(p+j*2,true)/scale),4+j);
+      for(let j=0;j<n;j++) group.writeInt8(Math.round(fp16(view,p+j*2)/scale),4+j);
       parts.push(group);
     }
     bytes.fill(0,start,end);
