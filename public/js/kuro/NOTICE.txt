@@ -1,0 +1,7 @@
+Pocket Avatar
+Copyright 2026 Steve Darlow (https://darlow.me)
+
+This product includes software developed by Steve Darlow at darlow.me.
+
+It builds on the work of others, each under its own licence. Their names and
+notices are in THIRD_PARTY.md, which belongs to this notice.

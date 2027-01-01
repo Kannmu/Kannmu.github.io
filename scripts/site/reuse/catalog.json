@@ -1006,6 +1006,30 @@
     ]
   },
   {
+    "id": "kuro",
+    "kind": "browser",
+    "summary": "固定半身数字人、同源语音和逐帧影片。",
+    "keywords": [
+      "数字人",
+      "avatar",
+      "语音",
+      "lip sync"
+    ],
+    "source": [
+      "public/js/kuro/kuro.mjs",
+      "public/js/kuro/worker.mjs",
+      "public/js/kuro/draw.mjs"
+    ],
+    "usage": "按需引入 kuro.mjs，mount(el) 后在用户操作中 say(text, {lang}) 或 play(buffer)。",
+    "examples": [
+      "scripts/site/kuro/probe.py"
+    ],
+    "tests": [
+      "tests/kuro.test.mjs",
+      "scripts/site/kuro/probe.py"
+    ]
+  },
+  {
     "id": "layered-floor",
     "kind": "algorithm",
     "summary": "从分层高度网格采样可达楼面，在台阶与墙边连续滑移。",
@@ -1302,6 +1326,28 @@
       "scripts/tools/shared/local-studio-smoke.py",
       "scripts/games/kannmu-dial/kannmu-dial-smoke.py",
       "scripts/site/discovery/markdown-negotiation.test.mjs"
+    ]
+  },
+  {
+    "id": "offline-webm",
+    "kind": "browser",
+    "summary": "离线逐帧编码含音频的 WebM。",
+    "keywords": [
+      "WebM",
+      "video",
+      "视频",
+      "WebCodecs"
+    ],
+    "source": [
+      "public/js/offline-webm.mjs"
+    ],
+    "usage": "encodeWebM({mux,pcm,width,height,draw}) 使用 48 kHz 单声道和每秒 25 帧的画布。",
+    "examples": [
+      "public/js/kuro/kuro.mjs"
+    ],
+    "tests": [
+      "tests/kuro.test.mjs",
+      "scripts/site/kuro/probe.py"
     ]
   },
   {

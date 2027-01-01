@@ -169,6 +169,12 @@ export function createTTS(page = globalThis) {
 
   // Pausing the dedicated audio clock preserves the position within the current sentence.
   return Object.freeze({ available, speak, stop,
+    // One bounded phrase. The caller owns playback and the audio clock.
+    async synthesize(text, { rate = 1, signal } = {}) {
+      if (!available || !Number.isFinite(rate) || rate < .5 || rate > 2 ||
+          typeof text !== 'string' || [...text].length > MAX_CHUNK) throw new RangeError('Invalid speech chunk');
+      return request(text, rate, signal);
+    },
     async ready() {
       if (!available) throw new Error('Local speech is not supported');
       await request();
