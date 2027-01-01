@@ -455,3 +455,11 @@ h1 > :is(.workspace-cover, .catalog-illustration) {
 }
 h1 .catalog-illustration__accent { fill: var(--accent-primary); stroke: var(--accent-primary); }
 h1 .catalog-illustration__accent-stroke { stroke: var(--accent-primary); }
+
+/* Shared busy state. A plain line when the response has no known length. */
+:is(#search-results,[data-publist],.site-loading)[aria-busy="true"]::before {
+  content: ""; display: block; width: 3rem; height: 3rem; margin: .5rem auto;
+  background: url('/js/kuro/poster.webp') center / contain no-repeat;
+  border-bottom: 2px solid var(--signal);
+}
+.site-loading progress { display: block; height: 4px; width: 100%; accent-color: var(--signal); }
