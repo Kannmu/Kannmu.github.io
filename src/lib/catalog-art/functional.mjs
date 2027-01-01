@@ -27,6 +27,8 @@ export const functional = {
   'solar-arc': faint(p('M32 64Q80 -18 128 64M80 23v41M48 43v21')) + p('M28 64h104M44 72h72') +
     p('M32 64Q39 52 48 43M113 43Q121 52 128 64',ink) + dot(48,43,6),
   // Diagrams for companion articles, distinct from tool previews.
+  'moon-coats': faint(c(80,48,38)) + c(80,48,31) + solid(p('M50 41A31 31 0 0 1 109 37L53 64A31 31 0 0 1 50 41Z'),.26) +
+    c(64,39,5) + c(89,64,7) + c(74,70,2) + p('M55 56l50-24m-47 30 42-20',ink) + dot(109,28,5),
   'leave-bridge': faint(r(24,30,112,37,5)) + r(27,37,54,23,4,ink) + [0,1,2,3,4,5].map(i => r(31+i*17,41,12,15,2)).join('') + p('M31 63q0 8 8 8h82q8 0 8-8'),
   'july-heat-rain': p('M54 26v28a12 12 0 1 0 12 0V26a6 6 0 0 0-12 0zM60 37v28') + dot(60,66,5) + p('M83 47h38c8-1 6-12-1-12-1-13-20-15-25-3-7-2-14 3-12 15z',ink) + faint(p('m94 55-4 9m15-9-4 9m15-9-4 9')),
   'jade-disk-record': faint(r(82,22,47,51,4) + p('M94 33h25m-25 9h20m-20 9h25m-25 9h14')) + solid(p('M57 16a31 31 0 1 0 0 62 31 31 0 1 0 0-62zm0 20a11 11 0 1 1 0 22 11 11 0 1 1 0-22z'),.2) + c(57,47,31,ink) + c(57,47,11,ink),

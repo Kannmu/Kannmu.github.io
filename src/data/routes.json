@@ -542,6 +542,60 @@
     "image": "/games/infinite-castle/cover.webp",
     "view": "infinite-castle"
   },
+  "/games/paint-moon/": {
+    "layout": "standalone-game",
+    "title": "Paint the Moon",
+    "description": "Paint a crater at a time, launch drones and make paint rain. Finish the moon to collect new colours and patterns.",
+    "lang": "en",
+    "translation_key": "game-paint-moon",
+    "game_id": "paint-moon",
+    "incremental_game": true,
+    "game_entry": "app.mjs",
+    "game_versioned_imports": [
+      "/games/paint-moon/art.mjs", "/games/paint-moon/rules.mjs", "/games/paint-moon/surface.mjs",
+      "/games/shared/incremental/engine.mjs", "/games/shared/incremental/save.mjs", "/games/shared/incremental/ui.mjs",
+      "/games/shared/incremental/progress.mjs", "/games/shared/incremental/format.mjs",
+      "/games/shared/game-storage.mjs", "/games/shared/world-hash.mjs", "/js/browser-utils.mjs"
+    ],
+    "theme_color": "#0c1124",
+    "image": "/games/paint-moon/cover.webp",
+    "view": "paint-moon"
+  },
+  "/games/paint-moon/zh/": {
+    "layout": "standalone-game",
+    "title": "给月亮刷漆",
+    "description": "从一笔漆开始，放飞无人机，下起油漆雨。刷满整个月亮，收藏新颜色和图案。",
+    "lang": "zh-CN",
+    "translation_key": "game-paint-moon",
+    "game_id": "paint-moon",
+    "incremental_game": true,
+    "game_entry": "app.mjs",
+    "game_versioned_imports": [
+      "/games/paint-moon/art.mjs", "/games/paint-moon/rules.mjs", "/games/paint-moon/surface.mjs",
+      "/games/shared/incremental/engine.mjs", "/games/shared/incremental/save.mjs", "/games/shared/incremental/ui.mjs",
+      "/games/shared/incremental/progress.mjs", "/games/shared/incremental/format.mjs",
+      "/games/shared/game-storage.mjs", "/games/shared/world-hash.mjs", "/js/browser-utils.mjs"
+    ],
+    "theme_color": "#0c1124",
+    "image": "/games/paint-moon/cover.webp",
+    "view": "paint-moon"
+  },
+  "/games/paint-moon/guide/": {
+    "layout": "page",
+    "title": "Paint the Moon: field guide",
+    "description": "How to catch stars, automate painting, save your work and choose a new coat.",
+    "translation_key": "paint-moon-guide",
+    "lang": "en",
+    "view": "paint-moon-guide"
+  },
+  "/games/paint-moon/zh/guide/": {
+    "layout": "page",
+    "title": "给月亮刷漆：玩法指南",
+    "description": "怎样摘星、自动刷漆、备份存档，以及刷满后如何换色重刷。",
+    "translation_key": "paint-moon-guide",
+    "lang": "zh-CN",
+    "view": "paint-moon-guide"
+  },
   "/games/strata-courts/guide/": {
     "layout": "page",
     "title": "Strata Courts Field Guide",
