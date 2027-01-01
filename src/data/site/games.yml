@@ -32,6 +32,14 @@ groups:
   - id: decision-wheels
     name: 决策转盘
     en: Decision Wheels
+- id: incremental
+  name: 增量游戏
+  en: Incremental Games
+  icon: chart
+  subgroups:
+  - id: idle
+    name: 放置与自动化
+    en: Idle & Automation
 - id: word-games
   name: 词语游戏
   en: Word Games

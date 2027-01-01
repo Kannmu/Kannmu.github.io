@@ -1,6 +1,8 @@
+export const gameStorageKey = (id, key) => `kannmu-games:${id}:${key}`;
+
 // Local Game preferences use a separate namespace; migrate older Dial settings once.
 export function gameStorage(id) {
-  const keyFor = (key) => `kannmu-games:${id}:${key}`;
+  const keyFor = (key) => gameStorageKey(id, key);
   const oldKeyFor = (key) => `kannmu-tools:${id}:${key}`;
   return Object.freeze({
     get(key, fallback = null) {

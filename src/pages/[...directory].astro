@@ -2,18 +2,25 @@
 import Site from '../layouts/Site.astro';
 import { articleDirectory } from '../lib/article-directory.js';
 import Directory from '../components/Directory.astro';
+import IncrementalDirectory from '../components/IncrementalDirectory.astro';
 import { sections } from '../lib/catalog.js';
 import { routes,siteContent } from '../lib/render.js';
 export function getStaticPaths() {
-  return [...sections, 'archive'].flatMap(section => ['en','zh-CN'].map(lang => {
+  const indexes = [...sections, 'archive'].flatMap(section => ['en','zh-CN'].map(lang => {
     const directory = (lang === 'en' ? '' : 'zh/') + section;
     return {params:{directory},props:{section,url:`/${directory}/`}};
   }));
+  return [...indexes, ...['games/incremental', 'games/incremental/zh'].map(directory => ({
+    params: {directory}, props: {section: 'incremental', url: `/${directory}/`},
+  }))];
 }
 const {section,url}=Astro.props;
 const site=await siteContent();
 const page={...routes[url],url};
 ---
-<Site {page} {site}><Directory section={section === 'archive' ? 'articles' : section} lang={page.lang} model={section === 'archive' ? articleDirectory(site, page.lang) : undefined} />
-  <script is:inline data-cfasync="false" type="module" crossorigin="anonymous" src={`/js/catalog-directory.mjs?v=${site.asset_versions.catalog_directory_js}`}></script>
+<Site {page} {site}>
+  {section === 'incremental' ? <IncrementalDirectory lang={page.lang} /> : <>
+    <Directory section={section === 'archive' ? 'articles' : section} lang={page.lang} model={section === 'archive' ? articleDirectory(site, page.lang) : undefined} />
+    <script is:inline data-cfasync="false" type="module" crossorigin="anonymous" src={`/js/catalog-directory.mjs?v=${site.asset_versions.catalog_directory_js}`}></script>
+  </>}
 </Site>

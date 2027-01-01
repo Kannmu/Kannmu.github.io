@@ -676,10 +676,12 @@ def check_versioned_assets():
         '/tools/seu-charging/app.mjs': tuple(f'/tools/seu-charging/{lang}' for lang in ('', 'zh/', 'ru/', 'ar/')),
         '/tools/china-photo-light/app.mjs': ('/tools/china-photo-light/', '/tools/china-photo-light/zh/'),
         '/css/about-page.css': ('/about/', '/zh/about/'),
-        '/css/catalog-directory.css': ('/archive/', '/zh/archive/'),
+        '/css/catalog-directory.css': ('/archive/', '/zh/archive/', '/games/', '/zh/games/'),
+        '/games/shared/incremental/ui.css': ('/games/incremental/', '/games/incremental/zh/'),
         '/js/catalog-directory.mjs': ('/archive/', '/zh/archive/'),
     }
-    for route in ('/', '/tools/', '/about/', '/zh/about/', '/archive/', '/zh/portfolio/', '/games/', '/zh/games/'):
+    for route in ('/', '/tools/', '/about/', '/zh/about/', '/archive/', '/zh/portfolio/', '/games/', '/zh/games/',
+                  '/games/incremental/', '/games/incremental/zh/'):
         doc = document(ORIGIN + route)
         require(doc and doc.early_locale and doc.site_language_links == 1,
                 f'Missing pre-render language switch runtime on {route}')

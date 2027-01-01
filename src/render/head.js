@@ -11,6 +11,10 @@ import renderTheme from './site-theme.js';
 import renderVerification from './site-verification.js';
 import renderIcon from './ui-icon.js';
 
+const extraCssVersions = {
+  '/css/about-page.css': 'about_page_css',
+  '/games/shared/incremental/ui.css': 'incremental_ui_css',
+};
 const directoryModules = ['/js/catalog-directory.mjs', '/js/catalog-search.mjs', '/js/catalog-favorites.mjs'];
 // Constrain wide article content even before the shared typography sheet arrives.
 const readingFit = `<style id="reading-fit">
@@ -48,7 +52,7 @@ export default function renderHead(context, { reading = false } = {}) {
     portfolio && style('/assets/space/css/portfolio-viewer.css', 'portfolio_viewer_css'),
     article && readingFit,
     article && style('/assets/space/css/prose.css', 'prose_css'),
-    page.extra_css && style(page.extra_css, page.extra_css === '/css/about-page.css' ? 'about_page_css' : undefined),
+    page.extra_css && style(page.extra_css, extraCssVersions[page.extra_css]),
     reading && style('/css/reading.css', 'reading_css'),
     style('/css/readability.css', 'readability_css'),
     page.catalog_directory && renderModuleFingerprints(context, {

@@ -871,6 +871,34 @@
     ]
   },
   {
+    "id": "incremental-engine",
+    "kind": "browser",
+    "summary": "增量游戏循环、离线收益、可迁移本地存档、成就判定和大数格式化。",
+    "keywords": ["idle", "incremental", "tick", "offline", "save", "achievement", "放置", "离线", "存档", "大数"],
+    "source": [
+      "public/games/shared/incremental/engine.mjs",
+      "public/games/shared/incremental/format.mjs",
+      "public/games/shared/incremental/progress.mjs",
+      "public/games/shared/incremental/save.mjs"
+    ],
+    "usage": "createIncrementalGame 负责时钟、生命周期和持久化；游戏提供状态验证器和同步 advance/act reducer。玩家确认后才能导入覆盖或重置。formatNumber 接受 number/bigint，经济模型由游戏负责。",
+    "examples": ["docs/games/shared/incremental/README.md"],
+    "tests": ["tests/incremental.test.mjs"]
+  },
+  {
+    "id": "incremental-ui",
+    "kind": "component",
+    "summary": "与站点同主题的增量游戏资源条、升级卡片、进度条、重生和统计面板。",
+    "keywords": ["idle", "incremental", "resource", "progress", "prestige", "增量", "统计", "升级"],
+    "source": [
+      "public/games/shared/incremental/ui.css",
+      "public/games/shared/incremental/ui.mjs"
+    ],
+    "usage": "standalone-game 路由设 incremental_game: true，在 .incremental 内使用 inc-* 类；bindStats 用 dl，setProgress 用有标签的原生 progress，renderAchievements 用 ul。传入已本地化文案。",
+    "examples": ["src/components/IncrementalDirectory.astro", "docs/games/shared/incremental/README.md"],
+    "tests": ["tests/incremental.smoke.mjs", "scripts/site/release/check-site.py"]
+  },
+  {
     "id": "inline-script",
     "kind": "build",
     "summary": "构建期压缩须在首屏同步执行的经典脚本，保留原有执行位置。",

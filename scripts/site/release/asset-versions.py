@@ -139,6 +139,7 @@ ASSETS = {
     'journal_research_runtime': (
         'tools/oa-journal-finder/app.mjs', 'tools/journal-apc-compare/app.mjs',
         'tools/shared/journal-identity.mjs', 'tools/shared/research-pager.mjs'),
+    'incremental_ui_css': 'games/shared/incremental/ui.css',
     'catalog_directory_css': 'css/catalog-directory.css',
     'catalog_directory_js': (
         'js/catalog-directory.mjs', 'js/catalog-search.mjs', 'js/catalog-favorites.mjs'),

@@ -37,6 +37,7 @@ const schema = { '@context':'https://schema.org', '@type':'VideoGame', name:page
   <link rel="alternate" type="application/json" href={new URL(site.game_catalog_path,site.url)} title="Kannmu Games" />
   <Fragment set:html={icons(context)} />
   {runtime && page.game_versioned_imports && <Fragment set:html={importMap(context,{files:page.game_versioned_imports,fingerprint:runtime})} />}
+  {page.incremental_game && <link rel="stylesheet" href={`/games/shared/incremental/ui.css?v=${site.asset_versions.incremental_ui_css}`} />}
   <link rel="stylesheet" href={`${base}game.css${css ? `?v=${css}` : ''}`} />
   {!page.immersive && <><link rel="stylesheet" href={`/games/shared/game-guide.css?v=${site.asset_versions.game_guide_css ?? ''}`} />
   <Fragment set:html={siteChrome(context)} /><Fragment set:html={palette(context)} /></>}
