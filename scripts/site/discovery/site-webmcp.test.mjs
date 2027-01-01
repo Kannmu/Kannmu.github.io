@@ -65,7 +65,7 @@ function transition(page, name, persisted) {
   page.dispatchEvent(Object.assign(new Event(name), { persisted }));
 }
 
-test('loader waits on the selected WebMCP API and skips unsupported browsers', async () => {
+test('loader waits on the selected WebMCP API and skips unsupported browsers and article frames', async () => {
   const { default: loader } = await import('../../../src/render/site-webmcp.js');
   const template = loader({ site: { url: config.canonical, tool_catalog_path: config.catalog,
     asset_versions: { site_webmcp_js: 'test', tts_runtime: 'speech-test' } } });
@@ -78,18 +78,30 @@ test('loader waits on the selected WebMCP API and skips unsupported browsers', a
     calls.push(url);
     return { installWebMCP: (settings) => calls.push(settings.catalog, settings.ttsVersion) };
   };
-  runInNewContext(script, { window: {}, document: {}, navigator: { modelContext: legacy }, loadModule });
+  const root = (attributes = {}) => ({ hasAttribute: (name) => Object.hasOwn(attributes, name) });
+  const documentElement = root();
+  runInNewContext(script, { window: {}, document: { documentElement }, navigator: { modelContext: legacy }, loadModule });
   assert.deepEqual(calls, []);
-  runInNewContext(script, { window: { toolManager: {} }, document: { modelContext: legacy }, loadModule });
+  runInNewContext(script, { window: { toolManager: {} }, document: { documentElement, modelContext: legacy }, loadModule });
   assert.equal(legacyReady.length, 1);
   await legacyReady.shift();
-  for (const document of [{}, { modelContext: legacy }]) {
+  for (const document of [{ documentElement }, { documentElement, modelContext: legacy }]) {
     runInNewContext(script, { window: { toolManager: modern }, document, loadModule });
     assert.equal(modernReady.length, 1);
     assert.equal(legacyReady.length, 0);
     await modernReady.shift();
   }
   assert.deepEqual(calls, Array.from({ length: 3 }, () => ['/js/site-webmcp.js?v=test', config.catalog, 'speech-test']).flat());
+
+  calls.length = 0;
+  runInNewContext(script, {
+    window: { toolManager: modern },
+    document: { documentElement: root({ 'data-article-frame': '' }), modelContext: legacy },
+    loadModule,
+  });
+  assert.deepEqual(calls, []);
+  assert.deepEqual(modernReady, []);
+  assert.deepEqual(legacyReady, []);
 });
 
 test('catalog lookup is lazy, pins the fetch, and returns localized machine links', async () => {

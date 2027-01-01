@@ -1,6 +1,6 @@
 /* Registration starts after the page's first load, outside its rendering work. */
 (() => {
-  if (!('serviceWorker' in navigator)) return;
+  if (document.documentElement.hasAttribute('data-article-frame') || !('serviceWorker' in navigator)) return;
   const url = document.currentScript?.dataset.workerUrl || '/sw.js';
 
   function register() {

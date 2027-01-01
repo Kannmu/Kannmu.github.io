@@ -10,7 +10,7 @@ original_post: "/zh/2026/12/31/skyloom/"
 
 [Skyloom](/games/skyloom/) is a one-button flying game you can play in a browser. Hold to make the dragon rise and release to make it dive. A flight lasts 54.7 seconds and has 36 rings. Pass at least 20 of them by the end to see the sunrise. The first three rings make a useful example for how to aim, fill the charge meter, and earn double points. After the flight, you can listen to the run’s melody or save a picture of its path.
 
-![Skyloom’s catalog illustration shows a red dragon, mountains, a sun, and a distant tower](/img/articles/skyloom/catalog.webp)
+![Skyloom’s catalog illustration shows a red dragon, mountains, a sun, and a distant tower](../../../assets/catalog/skyloom.webp)
 
 ## Start with the first ring
 

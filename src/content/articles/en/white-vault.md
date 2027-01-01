@@ -8,7 +8,7 @@ project_page: "/games/white-vault/"
 original_post: "/zh/2026/12/31/white-vault/"
 ---
 
-![Rows of stone columns in a flooded hall, with daylight coming through the arch at the far end](/img/articles/white-vault/catalog.webp)
+![Rows of stone columns in a flooded hall, with daylight coming through the arch at the far end](../../../assets/catalog/white-vault.webp)
 
 Open [White Vault](/games/white-vault/) and start on a stone step outside the hall. Hold W to walk through the doorway. You cross dry stone, descend steps that disappear under the surface, and reach the bottom of the pool. You can use the same controls to walk back out. This article explains how foot height changes walking speed, how footsteps make ripples and sound, and how the game loads the next stretch of halls as you walk.
 

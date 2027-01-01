@@ -20,6 +20,8 @@ For other projects, first check whether **Weekly downloads** has a number. When 
 
 ![The December 14, 2026 scatter plot and LangBot details in Chinese, with 24,748 stars and 1,374 weekly downloads](/img/articles/ai-oss/screenshot.webp)
 
+<div data-article-experience></div>
+
 ## What the download count covers
 
 Each repository is linked to at most one verified npm or PyPI package. If a project publishes to both or distributes through other channels, the score still uses only the selected package. The npm count comes with the start and end dates of the reporting week. The weekly value the tool reads from PyPI Stats has no date fields. When comparing packages across the two registries, check the package source in **Project details** and see whether the download period is shown.

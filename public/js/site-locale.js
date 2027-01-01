@@ -1,6 +1,7 @@
 /* Shared by translated pages and tools that select a language with ?lang=. */
 (() => {
   'use strict';
+  if (document.documentElement.hasAttribute('data-article-frame')) return;
 
   const script = document.currentScript;
   const queryTool = script.hasAttribute('data-locale-query');

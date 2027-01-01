@@ -18,6 +18,8 @@ Type `BoolQ` in **Search table** below the chart and find the BoolQ row. **Viewe
 
 Click BoolQ in the **Benchmark** column to open the Hugging Face dataset card. The card describes the full dataset of 15,942 examples. The Viewer total of 12,697 covers the two splits it served in this snapshot. If your evaluation script reads only `validation` from `google/boolq`, budget for 3,270 examples.
 
+<div data-article-experience></div>
+
 ## Check the configuration when there is more than one
 
 A configuration is a version or subset of a dataset that you can load separately. BoolQ has one configuration in this snapshot, so `validation: 3,270` gives the count for that configuration. If two configurations each have a split called `validation`, **Rows by split name** adds the two counts together. A run that uses only one configuration can read fewer rows than the combined count.

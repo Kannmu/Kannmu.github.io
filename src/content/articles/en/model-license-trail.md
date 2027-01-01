@@ -22,6 +22,8 @@ Enter `HuggingFaceH4/zephyr-7b-beta` in **Search table** above the table. In the
 
 The license IDs differ, so the **Declaration change** column shows **Changed declaration**. Scroll across the table if the columns on the right are out of view. Even when both sets of weights are available without applying for access, check each repository’s terms for redistribution.
 
+<div data-article-experience></div>
+
 ## How the tool compares license IDs and custom names
 
 The tool reads license IDs from model card metadata and from repository tags on the Hugging Face Hub. When both places supply an ID for the same repository, the collector checks that they agree. If the ID on the model card changes and the Hub tag still carries the old one, the collector reports the mismatch.

@@ -22,6 +22,8 @@ The screenshot shows where the controls are. It shows the default settings befor
 
 The tool reads the text from each file and joins it in list order. With these settings, it puts nothing between the two pieces, so `blue` starts immediately after `red`. To see the effect of a line break, add one at the end of `a.txt`. Remove the old `a.txt` from the list, add the edited copy, and move it back to the top. With the same settings, the preview now shows `red` on the first line and `blue` on the second. Editors, scripts, and file splitting programs can all leave a file without a final line break. The preview shows what happens at the join.
 
+<div data-article-experience></div>
+
 ## Mark where each file starts
 
 If you need to leave the source files as they are, set **Separator** to **Blank line** to leave an empty line between the two pieces. For your own marker, select **Custom template** and enter something like <code>&#45;&#45;&#45;</code> in **Separator before each file**. The template also appears before the first file. Open **Preview merge** again to check where the markers appear.

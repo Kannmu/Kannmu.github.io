@@ -34,7 +34,7 @@ node scripts/games/paint-moon/browser.mjs "$ORIGIN"
 
 ## 原创素材与复现
 
-`luna.webp` 为程序绘制的虚构月面，噪声、撞击坑、放射纹及照明见 `scripts/games/paint-moon/terrain.py`，重绘另需 NumPy 和 SciPy。五件刷具为原创内联矢量图，导航和弹窗复用站点图标。`cover.webp` 截自游戏材质和 52% 自动涂层，无 HUD。目录图使用共享 `scene` 配方，文章使用 `moon-coats` SVG 示意图。无需重新生成素材即可构建。
+`luna.webp` 为程序绘制的虚构月面，噪声、撞击坑、放射纹及照明见 `scripts/games/paint-moon/terrain.py`，重绘另需 NumPy 和 SciPy。五件刷具为原创内联矢量图，导航和弹窗复用站点图标。`cover.webp` 截自游戏材质和 52% 自动涂层，无 HUD。目录图使用共享 `scene` 配方，配套文章通过 `project_page` 复用游戏目录图。无需重新生成素材即可构建。
 
 ```sh
 python -B scripts/games/paint-moon/terrain.py

@@ -16,6 +16,8 @@ Under **Metadata coverage by journal**, enter the journal’s ISSN, `0004-3702`,
 
 A ROR identifier is a string of letters and numbers that identifies a research organization. It lets you match records by ID even if the organization’s name is spelled differently or appears in another language. The tool looks for a structured ROR identifier in the authors’ `affiliation` data in each DOI record. For these 124 records, it found no affiliation ROR IDs that it could match directly. The organization’s name may still appear on the first page of the paper or as plain text in the Crossref record. Check those places separately if you need that information.
 
+<div data-article-experience></div>
+
 ## Read each percentage against the DOI count
 
 The denominator for each coverage column in this row is 124 DOIs. For **Author ORCID (%)**, a DOI counts if at least one author has an ORCID, which identifies the author. A paper with ten authors who have ORCIDs still counts once. **References (%)** checks whether the record’s `references-count` is greater than zero, and **License URL (%)** checks whether it has a license link. The tool reads these fields from Crossref without opening the PDFs. The same DOI can count in several columns, so the percentages do not add up to a total.

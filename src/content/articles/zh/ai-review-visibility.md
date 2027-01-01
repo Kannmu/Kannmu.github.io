@@ -19,6 +19,8 @@ project_page: /tools/ai-review-visibility/zh/
 
 「有 DOI 的论文数」是 0。这个数字只统计 DBLP 记录中明确填写的 DOI 字段，不能据此认定这些论文没有 DOI。
 
+<div data-article-experience></div>
+
 ## 样本怎么取，数字怎么核对
 
 工具覆盖 2023 和 2024 年的会议。对每个会议和年份，工具先取 DBLP 按搜索顺序返回的前 100 条，再核对会议、年份、DBLP 键的前缀（例如 `conf/iclr/`）和条目类型，只保留匹配的会议及研讨会论文。这是按搜索结果顺序取得的样本，未经随机抽样，统计值只适用于这批记录。

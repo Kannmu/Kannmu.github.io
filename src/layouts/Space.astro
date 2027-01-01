@@ -1,11 +1,14 @@
 ---
 import Site from './Site.astro';
 import Post from './Post.astro';
+import ArticleExperience from '../components/ArticleExperience.astro';
+import { articleExperience } from '../lib/article-experience.js';
 import { bodyMarkup } from '../lib/render.js';
 import { prepareArticleBody } from '../lib/article-body.js';
 const { page, site } = Astro.props;
 const html = Astro.slots.has('default') ? await Astro.slots.render('default') : bodyMarkup(page,site);
-const content = page.articleId && !page.scenes ? await prepareArticleBody(html, page.lang) : html;
+const experience = page.articleId && !page.scenes && articleExperience(page, site);
+const content = page.articleId && !page.scenes ? await prepareArticleBody(html, page.lang, experience) : html;
 ---
 <Site {page} {site}>
   {page.layout === 'page' ? <div class="rd-doc"><div class="rd-lane">
@@ -13,4 +16,5 @@ const content = page.articleId && !page.scenes ? await prepareArticleBody(html, 
       {page.subtitle && <p class="rd-sub">{page.subtitle}</p>}<div class="sp-rule rd-head__rule" aria-hidden="true"></div>
     </header><article class="rd-article" id="rd-article"><div class="rd-prose" id="rd-body" set:html={content} /></article>
   </div></div> : page.layout === 'post' ? <Post {page} {site} {content} /> : <Fragment set:html={content} />}
+  {experience && <ArticleExperience />}
 </Site>

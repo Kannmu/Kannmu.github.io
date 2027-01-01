@@ -9,7 +9,7 @@ project_page: "/games/understill/zh/"
 
 洄昼是一款在水庭和折廊之间步行的游戏。这里没有地图、任务提示或配乐，也没有胜负条件。下面从起始水庭出发，先用拍手听一听高厅和折廊的区别，再走两条路线：穿过一道廊后原路返回，以及沿四条相邻的廊绕一格。
 
-![洄昼的目录图：水池、柱子和天窗投下的光](/img/articles/understill/catalog.webp)
+![洄昼的目录图：水池、柱子和天窗投下的光](../../../assets/catalog/understill.webp)
 
 ## 走进折廊，再原路返回
 

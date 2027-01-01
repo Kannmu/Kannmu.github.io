@@ -18,6 +18,8 @@ Choose **Louver room** at the bottom left. Click **Studio controls**, the slider
 
 The screenshot shows the bands that the slats cast across the floor. The rightmost button at the bottom opens **Studio controls**, and the camera button at the top right saves the scene. The screenshot does not show the time used for this example.
 
+<div data-article-experience></div>
+
 ## Set the hour near 12:00 and turn the slats
 
 Set **Solar hour** near 12:00, then move only **Slat angle**. Turning the slats changes the opening that the light can pass through while the sun stays in place. Look at the width of the bright bands on the floor and how sharp their edges are. To keep the animation still during the comparison, click **Pause motion** at the bottom right, then use the sliders in **Studio controls**. You can write down the settings and use the same ones again the next day.

@@ -26,6 +26,8 @@ Suppose your first failed request was at `11:15 UTC`. That is before the report 
 
 ![Reporting window, median and table filters in the Chinese interface](/img/articles/ai-status-recovery/screenshot.webp)
 
+<div data-article-experience></div>
+
 ## Compare the original report with your logs
 
 Click the title in **Incident source** to open the provider’s original report. Read it alongside **Reported components** to see whether the report covers what you were using, such as the web app or the API. Check the region if the report names one. Then put your log timestamps in UTC and find the first failed request for the affected operation and when requests for that operation began succeeding again.

@@ -9,7 +9,7 @@ project_page: "/games/kannmu-world/zh/"
 
 在 Kannmu World 的白模水池边找到一个能看见倒影的角度后，可以用快照链接把这个视角发给别人。这里先在水池里选一个角度和太阳时，再到海岸存第二个链接，方便来回对照。
 
-![Kannmu World 的目录配图，画面中是云层和水面的反光](/img/articles/kannmu-world/catalog.webp)
+![Kannmu World 的目录配图，画面中是云层和水面的反光](../../../assets/catalog/coast.webp)
 
 ## 链接保存的内容
 

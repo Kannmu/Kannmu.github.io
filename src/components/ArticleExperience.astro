@@ -1,0 +1,49 @@
+<script>
+  import { mountArticleExperiences } from '../lib/article-experience-client.js';
+  mountArticleExperiences();
+</script>
+
+<style is:global>
+  .rd-prose .article-experience {
+    box-sizing: border-box;
+    margin: 1.6rem 0;
+    min-inline-size: 0;
+    container-type: inline-size;
+    border: 1px solid var(--border-hairline);
+    border-radius: 0.9rem;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    overflow: clip;
+  }
+  .rd-prose .article-experience__caption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    margin: 0;
+    padding: 0.6rem 0.85rem;
+    color: inherit;
+    text-align: start;
+    font: 0.92rem/1.35 system-ui, sans-serif;
+  }
+  @media (max-width: 600px) {
+    .rd-prose .article-experience { inline-size: calc(100% + 48px); margin-inline: -24px; }
+  }
+  .article-experience__note { flex: 0 0 100%; color: var(--text-secondary); font-size: 0.83rem; }
+  .article-experience__caption strong { overflow-wrap: anywhere; }
+  .article-experience__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.85rem; }
+  .rd-prose .article-experience__link { display: inline-flex; align-items: center; min-block-size: 44px; }
+  .rd-prose .article-experience [data-experience-toggle] { min-block-size: 44px; }
+  .article-experience [hidden] { display: none !important; }
+  .article-experience__status { padding: 0.65rem 0.85rem; font: 0.9rem/1.4 system-ui, sans-serif; }
+  .article-experience__slot { border-block-start: 1px solid var(--border-hairline); }
+  .rd-prose .article-experience__frame {
+    display: block;
+    margin: 0;
+    border: 0;
+    inline-size: 100%;
+    block-size: clamp(180px, var(--experience-height, 520px), min(56rem, max(22rem, 84svh)));
+  }
+  .article-experience[data-experience-profile="viewport"] { --experience-height: clamp(420px, 112cqi, 720px); }
+</style>

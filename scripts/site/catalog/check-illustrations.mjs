@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { parse } from 'yaml';
-import { drawingNames, directoryIllustration, registry } from '../../../src/lib/catalog-art/index.mjs';
+import { drawingNames, directoryIllustration, projectArtworkSource, registry } from '../../../src/lib/catalog-art/index.mjs';
 
 const root = new URL('../../../', import.meta.url);
 const readJson = path => JSON.parse(readFileSync(new URL(path, root), 'utf8'));
@@ -11,6 +11,36 @@ const catalogs = {
   games: readYaml('src/data/site/games.yml'),
   gyms: readYaml('src/data/site/gyms.yml'),
 };
+const routes = readJson('src/data/routes.json');
+function readArticles(lang) {
+  const folder = new URL(`src/content/articles/${lang}/`, root);
+  return readdirSync(folder).filter(name => /\.mdx?$/.test(name)).map(name => {
+    const markdown = readFileSync(new URL(name, folder), 'utf8');
+    const frontmatter = /^---\r?\n([\s\S]+?)\r?\n---(?:\r?\n|$)/.exec(markdown);
+    assert(frontmatter, `${lang}/${name}: missing frontmatter`);
+    const data = parse(frontmatter[1]);
+    if (data.project_page) {
+      const [, section, project] = data.project_page.split('/');
+      const idField = { tools: 'tool_id', games: 'game_id', gyms: 'gym_id' }[section];
+      assert(idField && routes[data.project_page]?.[idField] === project,
+        `${lang}/${name}: project_page must identify the canonical project route`);
+    }
+    return { ...data, id: name.replace(/\.mdx?$/, '').toLowerCase() };
+  });
+}
+const originals = readArticles('zh');
+const editions = readArticles('en').filter(article => article.original_post);
+const englishByOriginal = new Map(editions.map(article => [article.original_post, article]));
+assert.equal(englishByOriginal.size, editions.length, 'An archived original must not have competing English editions');
+const projectKey = page => page?.replace(/\/zh\/$/, '/');
+for (const article of originals) {
+  const { id, permalink, project_page } = article;
+  assert.equal(permalink.split('/').filter(Boolean).at(-1)?.toLowerCase(), id, `${permalink}: archive ID must match the source filename`);
+  const english = englishByOriginal.get(permalink);
+  if (english) {
+    assert.equal(projectKey(english.project_page), projectKey(project_page), `${permalink}: companion project differs across languages`);
+  }
+}
 // The YAML parser also rejects duplicate keys that a JSON import would silently replace.
 readYaml('src/data/site/directory_illustrations.json');
 const assets = new URL('src/assets/catalog/', root);
@@ -18,23 +48,29 @@ assert(!existsSync(new URL('public/img/catalog/', root)), 'Keep all catalog art 
 assert.deepEqual(new Set(Object.keys(registry)), new Set([...Object.keys(catalogs), 'articles']), 'Unknown directory');
 const ids = Object.create(null);
 const used = new Set(), previews = new Set(), drawings = new Set();
-let count = 0;
+let count = 0, shared = 0;
 for (const section of ['tools', 'games', 'gyms', 'articles']) {
-  const entries = section === 'articles'
-    ? readdirSync(new URL('src/content/articles/zh/', root)).filter(name => /\.mdx?$/.test(name))
-        .map(name => ({ id: name.replace(/\.mdx?$/, '').toLowerCase() }))
-    : catalogs[section][section];
+  const entries = section === 'articles' ? originals : catalogs[section][section];
   assert(Array.isArray(entries), `${section}: expected catalogue entries`);
   ids[section] = new Set(entries.map(item => item.id));
-  assert.deepEqual(new Set(Object.keys(registry[section] ?? {})), ids[section],
-    `${section}: every directory item must have exactly one visual; see scripts/site/catalog/README.md`);
+  assert.equal(ids[section].size, entries.length, `${section}: duplicate directory ID`);
+  assert.deepEqual(new Set(Object.keys(registry[section] ?? {})),
+    new Set(entries.filter(({ project_page }) => section !== 'articles' || !projectArtworkSource(project_page)).map(({ id }) => id)),
+    `${section}: register artwork only when the entry cannot reuse its project cover; see scripts/site/catalog/README.md`);
   const seen = section === 'articles' ? new Set() : used;
-  for (const { id } of entries) {
-    const { motif, markup, preview } = directoryIllustration(section, id);
+  for (const { id, project_page } of entries) {
     const key = `${section}/${id}`;
+    const illustration = directoryIllustration(section, id, project_page);
+    count++;
+    const project = section === 'articles' && projectArtworkSource(project_page);
+    if (project) {
+      assert.deepEqual(illustration, directoryIllustration(project.section, project.id), `${key}: use the project artwork unchanged`);
+      shared++;
+      continue;
+    }
+    const { motif, markup, preview } = illustration;
     assert(!seen.has(motif), `${key}: visually distinct entries must not share a drawing`);
     seen.add(motif);
-    count++;
     if (preview) {
       assert(!markup && !previews.has(preview), `${key}: provide one distinct preview`);
       previews.add(preview);
@@ -59,4 +95,4 @@ assert.deepEqual(drawings, new Set(drawingNames), 'No unused drawings');
 assert.deepEqual(previews, new Set(readdirSync(assets)), 'No unused preview assets');
 for (const id of ids.games) assert(!ids.tools.has(id), `Game ${id} must not also be registered as a Tool`);
 for (const game of catalogs.games.games) assert(!Object.hasOwn(game, 'tool_id'), `Game ${game.id} must own a game_id, never a Tool identity`);
-console.log(`Validated ${count} directory cards (${previews.size} local previews, ${drawings.size} distinct SVG drawings); Tool and Game IDs are disjoint.`);
+console.log(`Validated ${count} directory cards (${shared} reuse a project cover, ${previews.size} local previews, ${drawings.size} distinct SVG drawings); Tool and Game IDs are disjoint.`);

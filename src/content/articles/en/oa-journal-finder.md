@@ -20,6 +20,8 @@ If you are still looking for possible journals, use **Subject** and **Manuscript
 
 ![The Chinese landing page with the Search all journals button above the sample records](/img/articles/oa-journal-finder/screenshot.webp)
 
+<div data-article-experience></div>
+
 ## Read the article processing charge status
 
 APC stands for article processing charge. It is a fee usually paid by the author after an article is accepted. The directory uses three separate statuses:

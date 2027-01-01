@@ -54,7 +54,7 @@ const notesAfterMain = ['infinite-radio', 'infinite-jazz'].includes(page.tool_id
     <script is:inline data-cfasync="false" define:vars={{workerUrl:base+'sw.js'}}>
       window.addEventListener('load', async () => {
         const note=document.querySelector('[data-offline-ready]');
-        if (!note || !('serviceWorker' in navigator)) return;
+        if (document.documentElement.hasAttribute('data-article-frame') || !note || !('serviceWorker' in navigator)) return;
         try {
           const registration=await navigator.serviceWorker.register(workerUrl);
           const worker=registration.active || registration.installing || registration.waiting;

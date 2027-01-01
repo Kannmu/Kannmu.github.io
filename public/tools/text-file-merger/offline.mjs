@@ -2,7 +2,7 @@ const enable = document.getElementById('tfm-offline-enable');
 const status = document.getElementById('tfm-offline-status');
 const install = document.getElementById('tfm-offline-install');
 
-if (enable && status && window.isSecureContext && 'serviceWorker' in navigator) {
+if (!document.documentElement.hasAttribute('data-article-frame') && enable && status && window.isSecureContext && 'serviceWorker' in navigator) {
   bindOfflineControls();
 }
 

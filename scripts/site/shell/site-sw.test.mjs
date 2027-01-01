@@ -9,6 +9,7 @@ const registration = readFileSync(new URL('../../../public/js/sw-registration.js
 const documents = readFileSync(new URL('../../../public/js/offline-document.js', import.meta.url), 'utf8');
 const offlineType = 'application/vnd.kannmu.offline-html';
 const urlOf = (request) => typeof request === 'string' ? request : request.url;
+const root = (attributes = {}) => ({ hasAttribute: (name) => Object.hasOwn(attributes, name) });
 
 function request(path, extra = {}) {
   return { url: new URL(path, origin).href, method: 'GET', mode: 'navigate', headers: new Headers(), ...extra };
@@ -153,7 +154,7 @@ test('registration waits for load and idle time, revalidates the selected worker
   for (const [workerUrl, online] of [[undefined, true], ['/games/kannmu-dial/sw.js', true], ['/games/kannmu-dial/sw.js', false]]) {
     let load, idle, update;
     runInNewContext(registration, {
-      document: { readyState: 'interactive', currentScript: { dataset: { workerUrl } } },
+      document: { documentElement: root(), readyState: 'interactive', currentScript: { dataset: { workerUrl } } },
       window: {
         addEventListener(name, run, options) { assert.equal(name, 'load'); assert.ok(options.once); load = run; },
         requestIdleCallback(run) { idle = run; }
@@ -171,4 +172,17 @@ test('registration waits for load and idle time, revalidates the selected worker
       assert.equal(update, undefined);
     }
   }
+});
+
+test('article frames do not schedule service worker registration', () => {
+  const effects = [];
+  runInNewContext(registration, {
+    document: { documentElement: root({ 'data-article-frame': '' }), readyState: 'interactive' },
+    window: {
+      addEventListener: () => effects.push('load listener'),
+      requestIdleCallback: () => effects.push('idle callback'),
+    },
+    navigator: { onLine: true, serviceWorker: { register: () => effects.push('registration') } },
+  });
+  assert.deepEqual(effects, []);
 });

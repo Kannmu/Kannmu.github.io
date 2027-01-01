@@ -18,6 +18,8 @@ Open [Paper Status Lookup](/tools/paper-status-lookup/). Paste `10.1126/science.
 
 The screenshot shows the page before a search. The correction appears under **Recent examples by update type**. After you search, look under **Matching notices**. In the December 28, 2026 snapshot, this paper has two notices: a correction dated October 22, 2026 and an expression of concern dated June 11, 2026. Each row represents one notice and shows the date of that notice. Open both if you need to check whether they affect what you plan to cite.
 
+<div data-article-experience></div>
+
 ## Read the notice before citing the paper
 
 The **Paper** column on the left shows the original paper’s title, journal, and identifiers. The **Update notice** column on the right shows the notice type, date, and links. Follow the [correction’s DOI](https://doi.org/10.1126/science.aem1178) to read the notice. The **PubMed** link in the same row opens the PubMed record for that notice. To look up the paper again, use the original paper’s DOI or PMID. The search matches identifiers from the original paper, so entering the notice’s DOI will not bring up the paper it refers to.

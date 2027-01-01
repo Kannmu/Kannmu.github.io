@@ -20,6 +20,8 @@ For direct sunlight on a wall, you can start checking the wall at 21:10 to see i
 
 To check the Sun at a particular minute, move the **Sun position by time** slider below the timeline until its readout shows the time you want. At 22:30 it shows an altitude of −5.9° and a bearing of 310.7°. The morning results are below the slider, including the time and bearing of sunrise. Click **Copy link** to share the selected city and date so someone else can open the same results.
 
+<div data-article-experience></div>
+
 ## The angles used for golden hour and blue hour
 
 Here, altitude is the angle of the Sun’s center relative to a level horizon. It is 0° when the center is on the horizon and 90° when the Sun is directly overhead. The planner uses a fixed point for each city from GeoNames (in WGS84 coordinates) to calculate the geometric altitude of the Sun’s center. For sunrise and sunset it uses a threshold of −0.833°. With standard atmospheric refraction, the Sun’s upper edge appears roughly level with the horizon when its center is at that angle.

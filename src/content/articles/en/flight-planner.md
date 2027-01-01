@@ -20,6 +20,8 @@ Type Nanjing in **From** and New York in **To**. Choose the city from the sugges
 
 If you only want to check Nanjing Lukou to JFK, choose the airport suggestions for NKG and JFK, set **Nearby radius** to **Exact only**, and click **Find routes** again. The results now show a single pair. If you choose **Exact only** and leave both cities selected, all three exact pairs stay in the list.
 
+<div data-article-experience></div>
+
 ## Check nearby airports at either end
 
 **Nearby radius** applies to both ends of the trip. The planner measures from the city coordinates in its data when you choose a city, and from the airport when you choose an airport. It considers up to eight airports with scheduled service on each side, giving larger airports some preference. Pairs in the **Nearby airports** tab use an alternative at one end or both. The exact pairs stay in their own tab.

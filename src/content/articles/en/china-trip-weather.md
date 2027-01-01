@@ -21,6 +21,8 @@ Below the cards, **Cooler daytime** shows that Guiyang is 5.6°C cooler, the dif
 
 **Fewer wet days** also points to Guiyang. The gap is 0.9 days, so Guiyang averages less than one fewer wet day in July. The temperature difference is more useful if your main concern is walking in the heat. The wet-day count gives no dates to plan around.
 
+<div data-article-experience></div>
+
 ## How the daily highs and wet days are averaged
 
 The tool uses NASA POWER data for 2016 through 2025. Temperatures come from the MERRA-2 reanalysis, which combines observations with a weather model to estimate temperatures across a grid. Each city uses the cell containing its representative location. A cell spans 0.5° of latitude by 0.625° of longitude, and the readings are for air 2 meters above ground. To get Guiyang’s July **Daytime high**, for example, the calculation averages the daily maximum temperatures from all ten Julys. The same calculation uses the daily minimums for the overnight low. February 29 is included when averaging February temperatures, so leap years contribute an extra daily reading.

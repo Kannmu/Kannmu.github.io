@@ -17,6 +17,8 @@ project_page: /tools/ai-wheel-coverage/zh/
 
 标为 `any` 的通用 Wheel 会单独记在「通用标签」。某个平台没有专用 Wheel、但有通用 Wheel 时，平台格可以显示「仅有通用 Wheel」。例如，`requests` 是常见的纯 Python 包，可以用通用 Wheel；它不在这张表的跟踪范围内。柱图统计每个平台有多少软件包提供了对应的 Wheel。一个包有好几份同平台的文件也只算一个，通用 Wheel 不计入平台的包数。
 
+<div data-article-experience></div>
+
 ## 核对 bitsandbytes 的 ARM64 文件
 
 在「搜索表格」里输入 `bitsandbytes`。如果之前用过筛选，先点「重置」清空搜索并恢复到「全部」，再搜索。搜索和筛选只影响表格的行和条数，图表和快照指标保持原样。找到这一行后，先确认「版本」是 `0.51.0`，再看「Linux ARM64」，这一格显示「有平台 Wheel」。更新后的快照可能选中另一个版本；复查时可以看页面显示的更新日期。

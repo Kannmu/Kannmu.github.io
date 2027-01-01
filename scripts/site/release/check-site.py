@@ -622,7 +622,8 @@ def check_cloudflare_headers():
             for asset in folder.rglob("*"):
                 if asset.is_file():
                     relative = asset.relative_to(ROOT)
-                    pattern = r"^[\w-]+\.[\w-]{8,}\.webp$" if glob == "_astro" else r"-[A-Za-z0-9_-]{8}\.[a-z0-9]+$"
+                    # Astro fingerprints scoped component CSS just like generated WebP assets.
+                    pattern = r"^[\w-]+\.[\w-]{8,}\.(?:webp|css)$" if glob == "_astro" else r"-[A-Za-z0-9_-]{8}\.[a-z0-9]+$"
                     require(re.search(pattern, asset.name),
                             f"Unversioned file covered by immutable cache: {relative}")
                     if asset.suffix in {".js", ".mjs"}:

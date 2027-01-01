@@ -18,6 +18,8 @@ Open the project and click **Coding value** under **Compare models**. Set **Inpu
 
 The **Coding** score uses Arena’s Text Coding and WebDev leaderboards. The same model configuration, meaning the same model and reasoning effort, needs at least 100 votes on each board. The tool takes the configuration’s rank percentile, or its relative position, on each board and averages the two to get the coding score. **Writing** uses Arena’s creative writing rating, based on votes for answers such as stories or poems. If writing is your main task, click **Writing** to compare those ratings and check the cost in the same row. The models with similar scores on one ranking can be different from the ones with similar scores on the other.
 
+<div data-article-experience></div>
+
 ## Work out the cost for GPT-6.3 Astra (Max)
 
 In the December 30, 2026 pricing snapshot, the matched rate for GPT-6.3 Astra (Max) was $8 per million input tokens and $40 per million output tokens. Enter the configuration name in **Search models or makers**, then click the model name in the table to see its rates. With the default settings, 100 tasks use 1 million input tokens, which cost $8. The same 100 tasks produce 200,000 output tokens. At $40 per million, that also costs $8, giving a **Cost / 100 tasks** of $16. The output uses a fifth as many tokens as the input and costs five times as much per token, so the two charges are equal.

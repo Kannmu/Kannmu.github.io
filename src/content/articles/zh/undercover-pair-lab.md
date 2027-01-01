@@ -19,6 +19,8 @@ project_page: "/games/undercover-pair-lab/zh/"
 
 ![中文页面的模式切换和「玩一局」设置](/img/articles/undercover-pair-lab/screenshot.webp)
 
+<div data-article-experience></div>
+
 ## 查看线索和下载词包
 
 生成后的列表会显示每对词和它的难度。点开一行，可以看到两边都适用的线索，以及能区分这两个词的线索。主持人可以先过一遍，遇到桌上玩家可能不熟悉的词，就跳到下一对，也可以提前准备一条提示。

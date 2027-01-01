@@ -18,6 +18,8 @@ Under **Data and sources**, expand **Recent weekly readings** to see the latest 
 
 The sample contains 398 comments, with 3 matches in 25,153 words. Divide 3 by 25,153 and multiply by 10,000 to get about 1.19 matches per 10,000 words. Next, divide the unrounded rate by Hacker News’s 2022 baseline of about 0.365 matches per 10,000 words and multiply by 100. The result is 326.5. An index of 200 means twice the baseline rate, and 326.5 means 3.265 times the baseline rate. With only three matches that week, one more match would raise the index by about a third if the word count stayed the same.
 
+<div data-article-experience></div>
+
 ## The word list, samples and baseline
 
 Under **How it’s measured**, expand **Tracked words** to see the 21 word forms. The count ignores case and matches whole words. A word in a comment discussing AI writing counts like any other match. Hacker News comments and arXiv abstracts use the same matching rules. Each source has its own baseline, calculated from its pooled 2022 counts, so the forum and the abstracts can each be compared with their own earlier language.

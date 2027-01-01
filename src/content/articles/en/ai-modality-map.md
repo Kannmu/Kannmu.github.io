@@ -21,6 +21,8 @@ The screenshot below shows where to find the search box and the two dropdowns in
 
 ![The output chart and the filters above the model routes table](/img/articles/ai-modality-map/screenshot.webp)
 
+<div data-article-experience></div>
+
 ## Count the routes that match your filters
 
 The chart above the table counts each output type across the whole snapshot. A route that lists both image and text counts once in each bar. To see how many routes meet your current filters, read the row count above the table.

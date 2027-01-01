@@ -17,6 +17,8 @@ project_page: "/tools/reading-friction/zh/"
 
 回到「原稿」，把句子改成 `He likes the book that you wrote.`，再点「检查英文」。补上 `that` 后，读者一看到这个词，就能知道后面的 `you wrote` 是在说明哪本书。意思没变，工具仍可能标出这段从句。短句读起来很顺时，保留原来的写法也可以。
 
+<div data-article-experience></div>
+
 ## 查看已经有 which 的句子
 
 换成 `The map which the drivers reviewed was helpful.`，再检查一次。工具也会标出宾语关系从句，这次原句已经有 `which`，批注建议试试把从句里的动作单独写成一句。

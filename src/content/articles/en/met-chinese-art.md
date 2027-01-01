@@ -20,6 +20,8 @@ The object details are below the photo. The **Date** reads **mid-3rd millennium 
 
 The card also gives two numbers: **Accession no.** `17.118.43` and **Met ID** `49371`. Click **View on The Met** at the bottom of the card to check the museum’s record. Save the accession number `17.118.43` so you can find or cite this disk again without confusing it with another object of the same name.
 
+<div data-article-experience></div>
+
 ## Broaden the search if the object is missing
 
 Each object is assigned to one period group and one material group. If The Met lists several periods or materials, the gallery uses the first entry in each field. It keeps the specific date and the full material description on the card. A bronze vessel’s description can mention jade without putting it in the **Jade & stone** group. Likewise, an object associated with the Neolithic can be left out of the filtered results if its main period is listed differently.
