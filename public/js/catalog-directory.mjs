@@ -79,6 +79,17 @@ function enhanceDirectory(toolbox, toc) {
   const favoriteList = favoritePanel.querySelector('[data-favorite-list]');
   const favoriteCount = favoritePanel.querySelector('[data-favorite-count]');
   const section = toolbox.dataset.toolbox;
+  // A cross-document snapshot can stall the first animation frame of an incremental game.
+  if (section === 'games') {
+    const incremental = toolbox.querySelectorAll('[data-group="incremental"] .toolbox-open');
+    window.addEventListener('pageswap', ({ activation, viewTransition }) => {
+      if (viewTransition && [...incremental].some(link => link.href === activation?.entry.url)) {
+        // skipTransition rejects ready even when the navigation succeeds.
+        viewTransition.ready.catch(error => { if (error.name !== 'AbortError') throw error; });
+        viewTransition.skipTransition();
+      }
+    });
+  }
   const removeLabel = favoritePanel.dataset.removeLabel;
 
   function renderFavoriteList() {

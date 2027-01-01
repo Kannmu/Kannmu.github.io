@@ -141,6 +141,148 @@
       "/games/understill/sound.mjs"
     ]
   },
+  "/games/ladder-moon/": {
+    "layout": "standalone-game",
+    "game_id": "ladder-moon",
+    "incremental_game": true,
+    "translation_key": "game-ladder-moon",
+    "lang": "en",
+    "permalink": "/games/ladder-moon/",
+    "title": "Ladder to the Moon",
+    "description": "Climb 384,400 km in an idle game that begins with a chair. Build a space elevator, ride comets and return from the Moon for a faster ascent.",
+    "image": "/games/ladder-moon/cover.webp",
+    "no_ads": true,
+    "view": "ladder-moon",
+    "game_entry": "app.mjs",
+    "game_versioned_imports": [
+      "/games/ladder-moon/rules.mjs",
+      "/games/ladder-moon/scene.mjs",
+      "/games/shared/incremental/engine.mjs",
+      "/games/shared/incremental/save.mjs",
+      "/games/shared/incremental/progress.mjs",
+      "/games/shared/incremental/format.mjs",
+      "/games/shared/incremental/ui.mjs",
+      "/games/shared/game-storage.mjs",
+      "/js/browser-utils.mjs"
+    ]
+  },
+  "/games/ladder-moon/zh/": {
+    "layout": "standalone-game",
+    "game_id": "ladder-moon",
+    "incremental_game": true,
+    "translation_key": "game-ladder-moon",
+    "lang": "zh-CN",
+    "permalink": "/games/ladder-moon/zh/",
+    "title": "用梯子登月",
+    "description": "从一把椅子起步，一路搭到 384,400 公里外的月球。建太空电梯、搭乘彗星，登月后带着永久倍率返回地球。",
+    "image": "/games/ladder-moon/cover.webp",
+    "no_ads": true,
+    "view": "ladder-moon",
+    "game_entry": "app.mjs",
+    "game_versioned_imports": [
+      "/games/ladder-moon/rules.mjs",
+      "/games/ladder-moon/scene.mjs",
+      "/games/shared/incremental/engine.mjs",
+      "/games/shared/incremental/save.mjs",
+      "/games/shared/incremental/progress.mjs",
+      "/games/shared/incremental/format.mjs",
+      "/games/shared/incremental/ui.mjs",
+      "/games/shared/game-storage.mjs",
+      "/js/browser-utils.mjs"
+    ]
+  },
+  "/games/ladder-moon/guide/": {
+    "layout": "page",
+    "title": "Ladder to the Moon guide",
+    "lang": "en",
+    "description": "How to buy crews, charge a comet, save a climb and bring a multiplier back from the Moon.",
+    "translation_key": "ladder-moon-guide",
+    "view": "ladder-moon-guide"
+  },
+  "/games/ladder-moon/zh/guide/": {
+    "layout": "page",
+    "title": "用梯子登月玩法指南",
+    "lang": "zh-CN",
+    "description": "从第一把椅子到月桥，了解施工队、彗星加速、离线攀升、存档与返航倍率。",
+    "translation_key": "ladder-moon-guide",
+    "view": "ladder-moon-guide"
+  },
+  "/games/desert-forest/": {
+    "layout": "standalone-game",
+    "game_id": "desert-forest",
+    "translation_key": "game-desert-forest",
+    "lang": "en",
+    "permalink": "/games/desert-forest/",
+    "title": "Forest the Desert",
+    "description": "Plant a hundred million trees in a pixel desert. Build irrigation, send seed drones and carry heirlooms into a new landscape in this idle game.",
+    "image": "/games/desert-forest/oasis.webp",
+    "immersive": true,
+    "no_ads": true,
+    "incremental_game": true,
+    "view": "desert-forest",
+    "game_entry": "app.mjs",
+    "game_versioned_imports": [
+      "/games/desert-forest/forest.mjs",
+      "/games/desert-forest/landscape.mjs",
+      "/games/shared/incremental/engine.mjs",
+      "/games/shared/incremental/save.mjs",
+      "/games/shared/incremental/format.mjs",
+      "/games/shared/incremental/progress.mjs",
+      "/games/shared/incremental/ui.mjs",
+      "/games/shared/game-storage.mjs",
+      "/games/shared/world-hash.mjs",
+      "/js/site-sound.mjs",
+      "/js/ui-sound.mjs",
+      "/js/tactile-voices.mjs",
+      "/js/browser-utils.mjs"
+    ]
+  },
+  "/games/desert-forest/zh/": {
+    "layout": "standalone-game",
+    "game_id": "desert-forest",
+    "translation_key": "game-desert-forest",
+    "lang": "zh-CN",
+    "permalink": "/games/desert-forest/zh/",
+    "title": "把沙漠种满树",
+    "description": "在像素沙海种下一亿棵树。铺设水管、放飞播种无人机，把沙丘变成绿洲，再带上传家种去下一片荒漠。",
+    "image": "/games/desert-forest/oasis.webp",
+    "immersive": true,
+    "no_ads": true,
+    "incremental_game": true,
+    "view": "desert-forest",
+    "game_entry": "app.mjs",
+    "game_versioned_imports": [
+      "/games/desert-forest/forest.mjs",
+      "/games/desert-forest/landscape.mjs",
+      "/games/shared/incremental/engine.mjs",
+      "/games/shared/incremental/save.mjs",
+      "/games/shared/incremental/format.mjs",
+      "/games/shared/incremental/progress.mjs",
+      "/games/shared/incremental/ui.mjs",
+      "/games/shared/game-storage.mjs",
+      "/games/shared/world-hash.mjs",
+      "/js/site-sound.mjs",
+      "/js/ui-sound.mjs",
+      "/js/tactile-voices.mjs",
+      "/js/browser-utils.mjs"
+    ]
+  },
+  "/games/desert-forest/guide/": {
+    "layout": "page",
+    "title": "Forest the Desert: Field Guide",
+    "description": "How to plant trees, automate an oasis, save progress and choose an heirloom.",
+    "translation_key": "desert-forest-guide",
+    "lang": "en",
+    "view": "desert-forest-guide"
+  },
+  "/games/desert-forest/zh/guide/": {
+    "layout": "page",
+    "title": "把沙漠种满树：绿洲手记",
+    "description": "从第一棵树到自动灌溉，了解植树、存档和传家种的选择。",
+    "translation_key": "desert-forest-guide",
+    "lang": "zh-CN",
+    "view": "desert-forest-guide"
+  },
   "/games/skyloom/": {
     "layout": "standalone-game",
     "game_id": "skyloom",
@@ -523,6 +665,60 @@
     "game_entry": "app.js",
     "image": "/games/infinite-castle/cover.webp",
     "view": "infinite-castle"
+  },
+  "/games/paint-moon/": {
+    "layout": "standalone-game",
+    "title": "Paint the Moon",
+    "description": "Paint a crater at a time, launch drones and make paint rain. Finish the moon to collect new colours and patterns.",
+    "lang": "en",
+    "translation_key": "game-paint-moon",
+    "game_id": "paint-moon",
+    "incremental_game": true,
+    "game_entry": "app.mjs",
+    "game_versioned_imports": [
+      "/games/paint-moon/art.mjs", "/games/paint-moon/rules.mjs", "/games/paint-moon/surface.mjs",
+      "/games/shared/incremental/engine.mjs", "/games/shared/incremental/save.mjs", "/games/shared/incremental/ui.mjs",
+      "/games/shared/incremental/progress.mjs", "/games/shared/incremental/format.mjs",
+      "/games/shared/game-storage.mjs", "/games/shared/world-hash.mjs", "/js/browser-utils.mjs"
+    ],
+    "theme_color": "#0c1124",
+    "image": "/games/paint-moon/cover.webp",
+    "view": "paint-moon"
+  },
+  "/games/paint-moon/zh/": {
+    "layout": "standalone-game",
+    "title": "给月亮刷漆",
+    "description": "从一笔漆开始，放飞无人机，下起油漆雨。刷满整个月亮，收藏新颜色和图案。",
+    "lang": "zh-CN",
+    "translation_key": "game-paint-moon",
+    "game_id": "paint-moon",
+    "incremental_game": true,
+    "game_entry": "app.mjs",
+    "game_versioned_imports": [
+      "/games/paint-moon/art.mjs", "/games/paint-moon/rules.mjs", "/games/paint-moon/surface.mjs",
+      "/games/shared/incremental/engine.mjs", "/games/shared/incremental/save.mjs", "/games/shared/incremental/ui.mjs",
+      "/games/shared/incremental/progress.mjs", "/games/shared/incremental/format.mjs",
+      "/games/shared/game-storage.mjs", "/games/shared/world-hash.mjs", "/js/browser-utils.mjs"
+    ],
+    "theme_color": "#0c1124",
+    "image": "/games/paint-moon/cover.webp",
+    "view": "paint-moon"
+  },
+  "/games/paint-moon/guide/": {
+    "layout": "page",
+    "title": "Paint the Moon: field guide",
+    "description": "How to catch stars, automate painting, save your work and choose a new coat.",
+    "translation_key": "paint-moon-guide",
+    "lang": "en",
+    "view": "paint-moon-guide"
+  },
+  "/games/paint-moon/zh/guide/": {
+    "layout": "page",
+    "title": "给月亮刷漆：玩法指南",
+    "description": "怎样摘星、自动刷漆、备份存档，以及刷满后如何换色重刷。",
+    "translation_key": "paint-moon-guide",
+    "lang": "zh-CN",
+    "view": "paint-moon-guide"
   },
   "/games/strata-courts/guide/": {
     "layout": "page",

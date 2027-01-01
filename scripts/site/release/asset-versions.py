@@ -35,6 +35,16 @@ ASSETS = {
     'tidekeep_runtime': (
         'games/shared/navigation.js', 'games/shared/game-storage.mjs', 'games/shared/layered-floor.mjs',
         *(p.relative_to(DOCS).as_posix() for p in sorted((DOCS / 'games/tidekeep').glob('*')) if p.is_file())),
+    'ladder_moon_css': 'games/ladder-moon/game.css',
+    'ladder_moon_runtime': ('games/shared/game-storage.mjs', 'js/browser-utils.mjs',
+                            *(p.relative_to(DOCS).as_posix() for folder in ('shared/incremental', 'ladder-moon')
+                              for p in sorted((DOCS / 'games' / folder).glob('*.mjs')))),
+    'desert_forest_css': 'games/desert-forest/game.css',
+    'desert_forest_runtime': (
+        'js/site-sound.mjs', 'js/ui-sound.mjs', 'js/tactile-voices.mjs',
+        'games/shared/game-storage.mjs', 'games/shared/world-hash.mjs', 'js/browser-utils.mjs',
+        *(p.relative_to(DOCS).as_posix() for folder in ('shared/incremental', 'desert-forest')
+          for p in sorted((DOCS / 'games' / folder).glob('*.mjs')))),
     'skyloom_css': 'games/skyloom/game.css',
     'understill_css': 'games/understill/game.css',
     'understill_runtime': (
@@ -139,6 +149,7 @@ ASSETS = {
     'journal_research_runtime': (
         'tools/oa-journal-finder/app.mjs', 'tools/journal-apc-compare/app.mjs',
         'tools/shared/journal-identity.mjs', 'tools/shared/research-pager.mjs'),
+    'incremental_ui_css': 'games/shared/incremental/ui.css',
     'catalog_directory_css': 'css/catalog-directory.css',
     'catalog_directory_js': (
         'js/catalog-directory.mjs', 'js/catalog-search.mjs', 'js/catalog-favorites.mjs'),
@@ -151,6 +162,12 @@ ASSETS = {
         *(p.relative_to(DOCS).as_posix() for p in sorted((DOCS / 'gyms/wfc-spatial').rglob('*'), key=lambda p: p.as_posix())
           if p.suffix in {'.js', '.mjs', '.html', '.css'} and p.is_file()),
     ),
+    'paint_moon_css': 'games/paint-moon/game.css',
+    'paint_moon_runtime': (
+        'games/paint-moon/app.mjs', 'games/paint-moon/art.mjs', 'games/paint-moon/rules.mjs',
+        'games/paint-moon/surface.mjs', 'games/paint-moon/luna.webp', 'games/shared/world-hash.mjs',
+        'games/shared/game-storage.mjs', 'js/browser-utils.mjs',
+        *(f'games/shared/incremental/{name}.mjs' for name in ('engine', 'save', 'ui', 'format', 'progress'))),
     'strata_courts_css': 'games/strata-courts/game.css',
     'strata_courts_runtime': tuple((STRATA / name).relative_to(DOCS).as_posix() for name in (
         'app.min.js', 'district.worker.min.js')),

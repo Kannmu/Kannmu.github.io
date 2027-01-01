@@ -21,7 +21,7 @@ ORIGIN = "https://kannmu.com"
 CATALOG_URL = ORIGIN + "/tools/catalog.json"
 GAMES_CATALOG_URL = ORIGIN + "/games/catalog.json"
 GYMS_CATALOG_URL = ORIGIN + "/gyms/catalog.json"
-RETIRED_ROUTES = ("/lab/", "/zh/lab/", "/tools/umh-lab/", "/UMH/")
+RETIRED_ROUTES = ("/lab/", "/zh/lab/", "/tools/umh-lab/", "/UMH/", "/games/incremental/", "/games/incremental/zh/")
 SHARE_IMAGE = ORIGIN + "/img/share/toolbox.png"
 DATASET_HUBS = {"en": "/tools/datasets/", "zh-CN": "/zh/tools/datasets/"}
 AI_RADAR_IDS = (
@@ -676,8 +676,11 @@ def check_versioned_assets():
         '/tools/seu-charging/app.mjs': tuple(f'/tools/seu-charging/{lang}' for lang in ('', 'zh/', 'ru/', 'ar/')),
         '/tools/china-photo-light/app.mjs': ('/tools/china-photo-light/', '/tools/china-photo-light/zh/'),
         '/css/about-page.css': ('/about/', '/zh/about/'),
-        '/css/catalog-directory.css': ('/archive/', '/zh/archive/'),
-        '/js/catalog-directory.mjs': ('/archive/', '/zh/archive/'),
+        '/css/catalog-directory.css': ('/archive/', '/zh/archive/', '/games/', '/zh/games/'),
+        '/games/shared/incremental/ui.css': tuple(
+            urlsplit(url).path for game in json.loads(resource_text(GAMES_CATALOG_URL))['games']
+            if game['group'] == 'incremental' for url in game['localized_urls'].values()),
+        '/js/catalog-directory.mjs': ('/archive/', '/zh/archive/', '/games/', '/zh/games/'),
     }
     for route in ('/', '/tools/', '/about/', '/zh/about/', '/archive/', '/zh/portfolio/', '/games/', '/zh/games/'):
         doc = document(ORIGIN + route)

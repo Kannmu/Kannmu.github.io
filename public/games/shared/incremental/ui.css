@@ -1,0 +1,86 @@
+/* Incremental play area. Scope to .incremental; inherit the site's palette and type. */
+.incremental {
+  --inc-gap: .875rem;
+  --inc-pad: clamp(.875rem, 2.5vw, 1.25rem);
+  color: var(--text-primary);
+  color-scheme: inherit;
+}
+.incremental :where(.inc-resources, .inc-grid) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--inc-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.incremental :where(.inc-resources) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+.incremental :where(.inc-resource, .inc-card, .inc-prestige, .inc-panel) {
+  display: grid;
+  align-content: start;
+  gap: .55rem;
+  min-inline-size: 0;
+  padding: var(--inc-pad);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--key-radius);
+  background: var(--bg-surface);
+  overflow-wrap: anywhere;
+}
+.incremental :where(.inc-prestige) { border-inline-start: 3px solid var(--accent-primary); }
+.incremental :where(.inc-resource > *, .inc-card > *, .inc-prestige > *, .inc-panel > *) { margin: 0; }
+.incremental :where(.inc-heading) { display: flex; gap: .6rem; align-items: center; }
+.incremental :where(.inc-icon) {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: var(--key-radius);
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+}
+.incremental :where(.inc-icon svg) { inline-size: 1.15rem; block-size: 1.15rem; }
+.incremental :where(.inc-note, .inc-rate, .inc-achievements small) { color: var(--text-secondary); font-size: .875rem; }
+.incremental :where(.inc-value, .inc-rate, .inc-stats dd) { font-variant-numeric: tabular-nums; }
+.incremental :where(.inc-value) { font-size: 1.25rem; font-weight: 650; }
+.incremental :where(.inc-button) {
+  display: inline-flex;
+  gap: .5rem;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 44px;
+  padding: .45rem .85rem;
+  border: 1px solid var(--border-control);
+  border-radius: var(--key-radius);
+  background: var(--key-face);
+  box-shadow: var(--key-relief);
+  color: var(--text-primary);
+  font: inherit;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.incremental :where(.inc-button--primary) { border-color: var(--accent-primary); color: var(--accent-primary); }
+.incremental :where(.inc-button:not(:disabled):is(:hover, :active)) { background: var(--accent-soft); }
+.incremental :where(.inc-button:disabled) { color: var(--text-muted); box-shadow: none; cursor: default; }
+.incremental :where(:focus-visible) { outline: 2px solid var(--accent-primary); outline-offset: 3px; }
+.incremental :where(.inc-progress) {
+  display: block;
+  inline-size: 100%;
+  block-size: .65rem;
+  accent-color: var(--accent-primary);
+}
+.incremental :where(.inc-stats, .inc-achievements) { margin: 0; padding: 0; list-style: none; }
+.incremental :where(.inc-stats > div, .inc-achievements > li) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .3rem 1rem;
+  padding-block: .5rem;
+  border-block-end: 1px solid var(--border-hairline);
+  overflow-wrap: anywhere;
+}
+.incremental :where(.inc-stats dd) { margin: 0; font-weight: 600; }
+.incremental :where(.inc-achievements [data-unlocked='true'] small) { color: var(--accent-primary); }
+EOF

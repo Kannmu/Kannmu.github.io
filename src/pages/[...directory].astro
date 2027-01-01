@@ -14,6 +14,7 @@ const {section,url}=Astro.props;
 const site=await siteContent();
 const page={...routes[url],url};
 ---
-<Site {page} {site}><Directory section={section === 'archive' ? 'articles' : section} lang={page.lang} model={section === 'archive' ? articleDirectory(site, page.lang) : undefined} />
+<Site {page} {site}>
+  <Directory section={section === 'archive' ? 'articles' : section} lang={page.lang} model={section === 'archive' ? articleDirectory(site, page.lang) : undefined} />
   <script is:inline data-cfasync="false" type="module" crossorigin="anonymous" src={`/js/catalog-directory.mjs?v=${site.asset_versions.catalog_directory_js}`}></script>
 </Site>

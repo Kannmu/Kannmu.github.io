@@ -32,6 +32,14 @@ groups:
   - id: decision-wheels
     name: 决策转盘
     en: Decision Wheels
+- id: incremental
+  name: 增量游戏
+  en: Incremental Games
+  icon: chart
+  subgroups:
+  - id: idle
+    name: 放置与自动化
+    en: Idle & Automation
 - id: word-games
   name: 词语游戏
   en: Word Games
@@ -41,6 +49,20 @@ groups:
     name: 社交推理
     en: Social Deduction
 games:
+- id: ladder-moon
+  group: incremental
+  subgroup: idle
+  name: 用梯子登月
+  updated_at: '2027-01-01'
+  tags: [incremental, idle, Moon, ladder, 放置, 增量, 登月, 梯子]
+  copy:
+    name: Ladder to the Moon
+    description: Start with a chair. Stack ladders, grow a space elevator and climb 384,400 km to the Moon.
+    access: Tap, click or press Space on the sky.
+    zh:
+      name: 用梯子登月
+      description: 从一把椅子开始，搭梯子、建太空电梯，一路攀升到 384,400 公里外的月球。
+      access: 点按天空，或聚焦后按空格键。
 - id: skyrim-interiors
   group: exploration
   subgroup: sandbox
@@ -83,6 +105,20 @@ games:
       name: 洄昼
       description: 沿着水声穿过无尽浴场。连拐四个直角，可能会走进另一层白昼。
       access: 点击开声 · WASD 行走 · 空格拍手
+- id: desert-forest
+  group: incremental
+  subgroup: idle
+  name: 把沙漠种满树
+  updated_at: '2027-01-01'
+  tags: [idle, forest, oasis, pixel art, 放置, 植树, 绿洲, 像素]
+  copy:
+    name: Forest the Desert
+    description: Plant a hundred million trees, automate irrigation and carry an heirloom to the next desert.
+    access: Tap, click or press Space on the landscape. Progress saves locally.
+    zh:
+      name: 把沙漠种满树
+      description: 种下一亿棵树，让灌溉自动运转，带上传家种去下一片沙漠。
+      access: 轻点或点击沙地，也可选中沙地后按空格。进度保存在本机。
 - id: skyloom
   group: arcade
   subgroup: flight
@@ -150,6 +186,20 @@ games:
       name: 无限城
       description: 在灯火通明的无限城步行或飞行，探索一座向四面八方延伸的城。
       access: 打开浏览器即可游玩
+- id: paint-moon
+  group: incremental
+  subgroup: idle
+  name: 给月亮刷漆
+  updated_at: '2027-01-01'
+  tags: [incremental, idle, moon, painting, 增量, 放置, 月亮, 刷漆]
+  copy:
+    name: Paint the Moon
+    description: Turn a tiny brushstroke into a shower of paint. Collect eighteen lunar designs.
+    access: Tap, hold or drag on the moon, or focus it and press Space.
+    zh:
+      name: 给月亮刷漆
+      description: 从一笔漆到一场油漆雨，给整个月亮换色，收藏十八款月亮。
+      access: 点按、长按或拖动刷漆，也可选中月亮按空格。
 - id: strata-courts
   group: exploration
   subgroup: sandbox
