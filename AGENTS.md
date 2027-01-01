@@ -10,6 +10,8 @@
 
 始终维护一份最新实现，不要保留多版本以及版本号。
 
+改动任何页面文案（中文或英文）时，必须全仓检查 `scripts/` 下所有 smoke/test 脚本中的硬编码文案断言，逐条对照当前源码文案并同步更新；发布前确认 `site-discovery` 与 `deploy` 均通过。
+
 | 任务 | 按需阅读 |
 | --- | --- |
 | 新增或更新 Tool / Game / Gym / 文章目录卡片 | [卡片封面制作与验收](scripts/site/catalog/README.md)：先查 `catalog-art`，复用内容预览配方和组件，运行 `npm run check:covers` |
