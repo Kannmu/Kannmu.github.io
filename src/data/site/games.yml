@@ -186,6 +186,20 @@ games:
       name: 无限城
       description: 在灯火通明的无限城步行或飞行，探索一座向四面八方延伸的城。
       access: 打开浏览器即可游玩
+- id: paint-moon
+  group: incremental
+  subgroup: idle
+  name: 给月亮刷漆
+  updated_at: '2027-01-01'
+  tags: [incremental, idle, moon, painting, 增量, 放置, 月亮, 刷漆]
+  copy:
+    name: Paint the Moon
+    description: Turn a tiny brushstroke into a shower of paint. Collect eighteen lunar designs.
+    access: Tap, hold or drag on the moon, or focus it and press Space.
+    zh:
+      name: 给月亮刷漆
+      description: 从一笔漆到一场油漆雨，给整个月亮换色，收藏十八款月亮。
+      access: 点按、长按或拖动刷漆，也可选中月亮按空格。
 - id: strata-courts
   group: exploration
   subgroup: sandbox

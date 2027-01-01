@@ -162,6 +162,12 @@ ASSETS = {
         *(p.relative_to(DOCS).as_posix() for p in sorted((DOCS / 'gyms/wfc-spatial').rglob('*'), key=lambda p: p.as_posix())
           if p.suffix in {'.js', '.mjs', '.html', '.css'} and p.is_file()),
     ),
+    'paint_moon_css': 'games/paint-moon/game.css',
+    'paint_moon_runtime': (
+        'games/paint-moon/app.mjs', 'games/paint-moon/art.mjs', 'games/paint-moon/rules.mjs',
+        'games/paint-moon/surface.mjs', 'games/paint-moon/luna.webp', 'games/shared/world-hash.mjs',
+        'games/shared/game-storage.mjs', 'js/browser-utils.mjs',
+        *(f'games/shared/incremental/{name}.mjs' for name in ('engine', 'save', 'ui', 'format', 'progress'))),
     'strata_courts_css': 'games/strata-courts/game.css',
     'strata_courts_runtime': tuple((STRATA / name).relative_to(DOCS).as_posix() for name in (
         'app.min.js', 'district.worker.min.js')),
