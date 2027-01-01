@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+const portrait = readFileSync('public/js/kuro/poster.webp').toString('base64');
 function offlineIconHtml(name) {
   const paths = {
     home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
@@ -26,6 +28,7 @@ export default function renderSiteContentOfflineHtml({ page, site } = {}) {
   <style>
     body { margin: 0; color: CanvasText; background: Canvas; font: 1.125rem/1.6 system-ui, sans-serif; }
     main { max-width: 32rem; margin: 12vh auto; padding: 1.5rem; }
+    main > img { display:block; mask-image:linear-gradient(black 70%,transparent); }
     h1 { margin: 0 0 1rem; font-size: 2rem; line-height: 1.2; }
     nav { display: flex; gap: .5rem 1.5rem; flex-wrap: wrap; }
     a { display: inline-flex; gap: .4em; align-items: center; min-height: 44px; color: LinkText; text-underline-offset: .2em; }
@@ -33,6 +36,7 @@ export default function renderSiteContentOfflineHtml({ page, site } = {}) {
 </head>
 <body>
   <main>
+    <img width="168" height="168" alt="Kuro" src="data:image/webp;base64,${portrait}">
     <h1>${offline_zh ? `网络已断开` : `You’re offline`}</h1>
     <p>${offline_zh ? `试试打开最近访问的页面，或联网后刷新。` : `Try a recently visited page, or reload when you reconnect.`}</p>
     <nav aria-label="${offline_zh ? `继续浏览` : `Keep browsing`}">

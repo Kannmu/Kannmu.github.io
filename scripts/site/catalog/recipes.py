@@ -164,6 +164,7 @@ def dominoes(frame):
 # Keys are preview filenames without the extension; directory IDs live only in the registry.
 # fmt: off
 LOCAL = {
+    "kuro": lambda: exhibit(load(PUBLIC / "js/kuro/poster.webp"), size=(300, 260)),
     "ladder-moon": lambda: scene(load(PUBLIC / "games/ladder-moon/cover.webp")),
     "paint-moon": lambda: scene(load(PUBLIC / "games/paint-moon/cover.webp")),
     "skyrim-interiors": lambda: scene(load(PUBLIC / "games/skyrim-interiors/poster.webp"), (0, 0, 1280, 716)),

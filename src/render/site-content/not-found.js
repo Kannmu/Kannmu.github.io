@@ -1,3 +1,4 @@
+import presence from './kuro.js';
 import renderSiteContentIconHtml from './icon.js';
 export default function renderSiteContentNotFoundHtml({ page } = {}) {
   let error_prefix, error_zh;
@@ -11,6 +12,8 @@ export default function renderSiteContentNotFoundHtml({ page } = {}) {
   <div class="rd-err__inner">
     <div class="sp-numeral rd-err__num" aria-hidden="true"><span class="sp-ghost">404</span></div>
     <h1 class="rd-err__title" id="rd-err-title">${error_zh ? `页面不存在` : `Page not found`}</h1>
+    ${presence('error',error_zh)}
+    <script data-cfasync="false" type="module" src="/js/kuro/intro.mjs"></script>
     <div class="rd-err__acts">
       <a class="sp-btn sp-btn--solid" href="${String(error_prefix ?? '') + '/'}">
         <span>${renderSiteContentIconHtml(
@@ -35,14 +38,6 @@ export default function renderSiteContentNotFoundHtml({ page } = {}) {
             name: 'tools',
           },
         )} ${error_zh ? `在线工具` : `Tools`}</span>
-      </a>
-      <a class="sp-btn" href="${String(error_prefix ?? '') + '/about/'}">
-        <span>${renderSiteContentIconHtml(
-          {},
-          {
-            name: 'person',
-          },
-        )} ${error_zh ? `关于我` : `About`}</span>
       </a>
     </div>
   </div>

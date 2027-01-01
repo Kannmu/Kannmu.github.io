@@ -54,9 +54,13 @@ export async function createEngine(read = async url => {
   ]);
   return {
     synthesize(text, rate) {
-      const bytes = g2p.g2p_convert(writeText(g2p, text));
-      if (bytes <= 0) return null;
-      const pinyin = decode.decode(new Uint8Array(g2p.memory.buffer, g2p.g2p_out_ptr(), bytes));
+      // Pronunciation only. Zhima otherwise spells out the four letters of Kuro.
+      const pinyin = text.split(/(\bKuro\b)/u).map(part => {
+        if (part === 'Kuro') return 'ku1 luo5';
+        if (!part.trim()) return '';
+        const bytes = g2p.g2p_convert(writeText(g2p, part));
+        return bytes > 0 ? decode.decode(new Uint8Array(g2p.memory.buffer, g2p.g2p_out_ptr(), bytes)) : '';
+      }).filter(Boolean).join(' ');
       if (!/[a-z]+[1-5]/i.test(pinyin)) return null;
       if (!tts.tts_plan(writeText(tts, pinyin), rate) || !tts.tts_pitch()) throw new Error('Cannot plan sentence');
       const frames = tts.tts_render(1);

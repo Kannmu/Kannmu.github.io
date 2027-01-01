@@ -1,3 +1,4 @@
+import presence from './kuro.js';
 import profileControls from '../../lib/profile-controls.js?raw';
 import renderIcon from '../ui-icon.js';
 import { researchArt } from '../../lib/research-art.js';
@@ -46,6 +47,8 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
       </a>`;
   }
   output += `</div>
+    ${presence('about',about_zh)}
+    <script type="module" data-cfasync="false" src="/js/kuro/intro.mjs"></script>
   </div>
 </section>
 

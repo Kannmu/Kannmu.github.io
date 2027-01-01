@@ -1,4 +1,4 @@
-import {$,zh,t,msg,num,localize} from './i18n.js';
+import {$,zh,t,msg,num,localize,siteMount} from './i18n.js';
 import {controls} from './controls.js';
 import {inspector} from './inspector.js';
 
@@ -8,7 +8,13 @@ const seed=()=>String(crypto.getRandomValues(new Uint32Array(2)).reduce((a,v)=>(
 function start({installAPI}){
  const canvas=$('view'),{api,env}=installAPI();let frame=null,history=[],dirty=true,raf=0,drawerOpen=false,replay=false,broken=false,terminal=false;
  let startTime=0,endTime=0,walked=false,graphicsReason='',hudKey='',progressKey='',inspectorDue=0,lastDisplay=0,revision=0;
- let panel,human;
+ let panel,human,cue;
+ if(siteMount) import('../../../js/kuro/commentator.mjs').then(({commentator})=>{
+   cue=commentator($('welcome'),{
+     enter:t('Open Inspector for the map.','检查器里有地图。'),
+     finish:({steps,meters})=>t(`You took ${steps} steps and walked ${meters} metres.`,`本轮走了${steps}步，共${meters}米。`),
+   });
+ }).catch(()=>{});
  const touch=matchMedia('(pointer:coarse)').matches;
  const enabled=()=>!!frame&&!terminal&&!broken&&!drawerOpen&&!replay;
  const hideIntro=()=>{walked=true;$('welcome').hidden=true;$('hud').hidden=false;};
@@ -46,11 +52,12 @@ function start({installAPI}){
  function accept(type,result){
    if(!result?.observation)return;
    frame=result;revision++;
-   if(type==='reset')resetUI();
+   if(type==='reset'){resetUI();cue?.('enter');}
    if(type==='load'||type==='replay'){if(!replay)history=api.exportTrace().steps.slice(-160).map(s=>s.reward);syncConfig();walked=true;}
    if(type==='step'){history.push(result.reward);if(history.length>160)history.shift();hideIntro();}
    terminal=!!(result.terminated||result.truncated);
    if(terminal){if(!endTime)endTime=performance.now();human.clear(true);}else endTime=0;
+   if(terminal && type==='step' && !replay) cue?.('finish',{steps:result.telemetry.step_index??result.observation.step_index??0,meters:Math.round(result.telemetry.kinematics?.path_length_m??0)},$('ending'));
    syncHud();dirty=true;request();
  }
  human=controls({canvas,enabled,step:a=>{try{api.step(a,{observe:false,realtime:true})}catch(e){human.clear(true);showError(e.message)}},active:hideIntro,openInspector:()=>panel.open()});

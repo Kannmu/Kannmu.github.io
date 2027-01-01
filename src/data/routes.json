@@ -3799,5 +3799,43 @@
     "image": "/img/share/toolbox.png",
     "ads": true,
     "astro": true
+  },
+  "/tools/kuro/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "tool_css_version": "kuro_css",
+    "tool_js_version": "kuro_js",
+    "layout": "standalone-tool",
+    "lang": "en",
+    "ads": false,
+    "tool_id": "kuro",
+    "tool_css": "/tools/kuro/style.css",
+    "tool_js": "/tools/kuro/app.mjs",
+    "title": "Let Kuro Speak",
+    "description": "Have Kuro read a line in Mandarin, English or Japanese. Share the text by link or save a talking avatar video as WebM.",
+    "view": "kuro"
+  },
+  "/tools/kuro/zh/": {
+    "image": {
+      "path": "/img/share/toolbox.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Kannmu Tools"
+    },
+    "tool_css_version": "kuro_css",
+    "tool_js_version": "kuro_js",
+    "layout": "standalone-tool",
+    "lang": "zh-CN",
+    "ads": false,
+    "tool_id": "kuro",
+    "tool_css": "/tools/kuro/style.css",
+    "tool_js": "/tools/kuro/app.mjs",
+    "title": "让 Kuro 说一句话",
+    "description": "输入中文、英文或日文，让 Kuro 读出来。可以复制文字链接，或在浏览器里保存带声音的 WebM 视频。",
+    "view": "kuro"
   }
 }

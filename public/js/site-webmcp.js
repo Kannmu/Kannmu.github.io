@@ -148,6 +148,15 @@ export function installWebMCP({ root, canonical, catalog, ttsVersion = '' }, pag
         catch { return { status: 'error' }; }
       }
       signal.throwIfAborted();
+      if (page.kannmuTTS?.synthesize && page.document.body) {
+        try {
+          const { getDock } = await import('./kuro/dock.mjs');
+          signal.throwIfAborted();
+          return await new Promise((resolve, reject) => {
+            getDock().speak(text, { lang: 'zh', signal, started: resolve }).then(resolve, reject);
+          });
+        } catch { signal.throwIfAborted(); }
+      }
       return page.kannmuTTS?.speak(text, { signal }).started ?? { status: 'unsupported' };
     },
   }, { document: page.document })?.ready);

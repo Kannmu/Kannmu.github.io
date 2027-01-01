@@ -8,6 +8,15 @@ import { runToolWorker } from '../shared/worker-call.mjs';
 
 const el = key => document.getElementById(`rf-${key}`);
 const t = JSON.parse(el('copy').textContent), lang = document.documentElement.lang;
+let cue;
+import('../../js/kuro/commentator.mjs').then(({commentator})=>{
+  const cn=lang==='zh-CN';
+  cue=commentator(document.querySelector('.rf-head'),{
+    enter:cn?'贴入英文，查看标记的句子。':'Paste a draft to find hard-to-read sentences.',
+    finish:n=>cn?`检查完成，标出了${n}处。`:`Check complete. ${n} passages marked.`,
+    error:t.error,
+  });
+}).catch(()=>{});
 const rules = new Map(JSON.parse(el('rules').textContent).map(r => [r.id, r]));
 const findingSchema = schema({
   family: { type: 'string', maxLength: 40 },
@@ -61,6 +70,7 @@ const promptFeedback = createCopyFeedback({
 });
 
 function status(message = '', error = false) {
+  if (error && message===t.error) cue?.('error');
   el('status').textContent = message;
   el('status').toggleAttribute('data-error', error);
 }
@@ -129,6 +139,7 @@ function check() {
       if (selected !== -1) page = pageFor(data.findings[selected].start);
       el('badge').textContent = fmt.format(filtered.length); el('badge').hidden = false;
       view('review'); filters(); paint();
+      cue?.('finish',filtered.length);
       const message = !data.languages.length ? t.noProse : filtered.length ? sub(t.results, { n: fmt.format(filtered.length) }) : t.noMarks;
       status(message + (data.partial ? ` ${t.referenceError}` : ''), data.partial);
       el('review-tab').focus({ preventScroll: true });

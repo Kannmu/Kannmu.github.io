@@ -96,3 +96,27 @@ body[data-sp-page='error'] .rd-err__acts .sp-btn { min-width: 240px; }
 @media (max-width: 760px) {
   body[data-sp-page='error'] .rd-err__acts .sp-btn { width: 100%; min-width: 0; }
 }
+
+/* The missing-page guide sits beside the numeral, not inside a fourth link. */
+body[data-sp-page='error'] .rd-err__inner {
+  display:grid; grid-template-columns: auto minmax(0,1fr); align-items:center;
+  width:min(100%,46rem); margin:auto; gap:1.75rem 1rem;
+}
+body[data-sp-page='error'] .rd-err .sp-ghost { font-size:clamp(7rem,21vw,15rem); }
+.rd-err__title { grid-column:1; }
+.rd-err .kr-error { grid-column:2; grid-row:1/3; justify-self:center; --kr-size:clamp(10rem,21vw,15rem); }
+.kr-error, .kr-error .kr-call { flex-direction:column; gap:.3rem; text-align:center; }
+body[data-sp-page='error'] .rd-err__acts { grid-column:1/-1; border-top:1px solid var(--key-edge); padding-top:1.5rem; }
+body[data-sp-page='error'] .rd-err__acts .sp-btn {
+  min-width:0; width:auto; flex:1; justify-content:center; letter-spacing:0; font:500 .875rem/1.35 var(--ui-sans); text-transform:none; padding:.75rem .4rem; border-radius:var(--key-radius); color:var(--text-primary);
+  background:var(--key-face); box-shadow:var(--key-relief); border:1px solid var(--key-edge);
+}
+.rd-err .sp-btn span { display:flex; align-items:center; justify-content:center; gap:.42rem; }
+.rd-err .sp-btn::after { display:none; }
+body[data-sp-page='error'] .rd-err__acts .sp-btn:is(:hover,:focus-visible) { color:var(--accent-primary); background:var(--accent-soft); }
+@media (max-width:660px) {
+  body[data-sp-page='error'] .rd-err__inner { grid-template-columns:1fr; justify-items:center; gap:1.25rem; }
+  .rd-err .kr-error { grid-area:auto; }
+  body[data-sp-page='error'] .rd-err__acts { width:100%; gap:.5rem; }
+  .rd-err .sp-btn span { flex-direction:column; }
+}

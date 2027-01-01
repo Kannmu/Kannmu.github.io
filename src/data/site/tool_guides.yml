@@ -581,3 +581,16 @@ infinite-jazz:
     - 按「播放」。进度条显示模型加载（约 11.1 MB）和前四秒音乐的生成进度。乐器按需加载。点乐器看近景，再点一次回到乐队。
     - 点暂停键右侧的「音符瀑布」，最多可以提前看到接下来四秒。点轨道可以加宽它，点立方体可以回到「乐器舞台」。
     - 用左侧的笔形键「输入种子」可以从头重听，也可以点环形箭头「随机换台」。点「暂停」会保留播放进度，菜单里有站点导航。
+kuro:
+  en:
+    intro: Have Kuro read a short line in your browser.
+    steps:
+    - Choose a language and enter up to 200 characters, or select Try an example.
+    - Click Speak to listen. Change the speed below the portrait.
+    - Select Save WebM to render the video or Copy link to share the text. Video export requires WebCodecs and includes sound even when playback is muted.
+  zh-CN:
+    intro: 输入一句话，让 Kuro 在浏览器里读出来。
+    steps:
+    - 选择语言，输入不超过 200 字的文字，或点「换个例句」。
+    - 点「朗读」试听。在头像下方可以调整语速。
+    - 点「保存 WebM」生成视频，或点「复制链接」分享文字。导出需要浏览器支持 WebCodecs，即使播放静音，视频也有声音。

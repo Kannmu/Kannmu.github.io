@@ -1434,6 +1434,44 @@
         "summary": "A local model generates jazz in your browser. Reuse a seed to replay a session, or use the six-track note view to see up to four seconds of upcoming notes.",
         "context": "llms.txt"
       }
+    },
+    {
+      "id": "kuro",
+      "name": "让 Kuro 说一句话",
+      "group": "generative",
+      "subgroup": "video-capture",
+      "category": "数字人",
+      "mark": "KU",
+      "description": "输入中文、英文或日文，让 Kuro 读出来。可以复制文字链接，或在浏览器里保存带声音的 WebM 视频。",
+      "tags": [
+        "Kuro",
+        "语音",
+        "数字人",
+        "avatar",
+        "text to speech",
+        "WebM"
+      ],
+      "access": "浏览器本地运行",
+      "localized_urls": {
+        "zh-CN": "/tools/kuro/zh/"
+      },
+      "copy": {
+        "name": "Let Kuro Speak",
+        "description": "Have Kuro read a line in Mandarin, English or Japanese. Share the text by link or save a talking avatar video as WebM.",
+        "category": "Talking avatar",
+        "access": "Runs in your browser",
+        "zh": {
+          "name": "让 Kuro 说一句话"
+        }
+      },
+      "machine": {
+        "summary": "Read up to 200 characters locally in Mandarin, English or Japanese and render a 25 fps talking avatar WebM.",
+        "context": "llms.txt"
+      },
+      "update_paths": [
+        "public/js/kuro/",
+        "src/render/kuro.js"
+      ]
     }
   ],
   "unlisted": [
