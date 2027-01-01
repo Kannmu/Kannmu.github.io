@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { registerHooks } from 'node:module';
 import test from 'node:test';
 import { articleText } from '../public/js/tts/article.mjs';
 import { createEngine } from '../public/js/tts/engine.mjs';
@@ -62,6 +63,31 @@ test('offline WASM converts Mandarin to audible PCM and honors rate', async () =
   assert.ok(normal.length > 24_000 && normal.length < 4 * 24_000);
   assert.ok(rms > .02 && rms < .4);
   assert.ok(normal.length / fast.length > 1.25);
+});
+
+test('cold worker accepts the first sentence before the engine import and queues requests in order', async t => {
+  const replies = [], reads = [];
+  globalThis.self = { postMessage: (data, transfer) => replies.push({ data, transfer }) };
+  const hooks = registerHooks({
+    resolve(specifier, context, next) {
+      if (specifier === './engine.mjs?v=cold') assert.equal(typeof self.onmessage, 'function');
+      return next(specifier, context);
+    },
+  });
+  t.after(() => { hooks.deregister(); delete globalThis.self; });
+  t.mock.method(globalThis, 'fetch', async url => {
+    reads.push(url.search);
+    return new Response(await readFile(url));
+  });
+  await import('../public/js/tts/worker.mjs?v=cold');
+  assert.deepEqual(reads, []);
+  await Promise.all(['你好。', '世界。'].map((text, id) => self.onmessage({ data: { id, text, rate: 1 } })));
+  assert.deepEqual(reads, Array(4).fill('?v=cold'));
+  assert.deepEqual(replies.map(({ data }) => data.id), [0, 1]);
+  for (const { data, transfer } of replies) {
+    assert.ok(data.pcm.some(sample => Math.abs(sample) > .02));
+    assert.equal(transfer[0], data.pcm.buffer);
+  }
 });
 
 test('sentence splitting preserves boundaries and bounds Unicode chunks', () => {
