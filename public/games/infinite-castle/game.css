@@ -76,9 +76,9 @@ body {
   visibility: visible;
 }
 
-/* Returning to the title restores the notes. During play they would keep the
-   scroll offset of a tall title screen and put the touch HUD off screen. */
-#castle:is([data-session='playing'], [data-session='paused']) ~ section.project-notes {
+/* Restore the notes on the title. While playing or paused (including in a
+   short landscape viewport), they can preserve a scroll offset that hides the HUD. */
+#castle:is([data-session='playing'], [data-session='paused']) ~ section[data-project-notes='infinite-castle'] {
   display: none;
 }
 

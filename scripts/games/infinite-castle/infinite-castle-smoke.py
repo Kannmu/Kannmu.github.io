@@ -461,6 +461,7 @@ def check_controlled_session(page, root):
     page.evaluate('castleSmoke[1].ready()')
     session(page, 'playing')
     preview(page)
+    expect(page.locator('[data-project-notes="infinite-castle"]')).to_be_hidden()
     assert page.evaluate('castleSmoke.length === 2 && castleSmoke[1].players === 1')
     check_controls(page)
     check_view_controls(page)
@@ -474,6 +475,7 @@ def check_controlled_session(page, root):
     page.locator('#pause').click()
     page.locator('#return-title').click()
     session(page, 'title')
+    expect(page.locator('[data-project-notes="infinite-castle"]')).to_be_visible()
     assert page.evaluate('castleSmoke[1].stops > 0 && castleSmoke[1].pauses.includes(true)')
     assert page.evaluate('document.pointerLockElement === null && castleLockCalls === 0')
 
@@ -523,6 +525,7 @@ def check_mobile(page, root):
     preview(page)
     page.locator('#enter').tap()
     session(page, 'playing')
+    expect(page.locator('[data-project-notes="infinite-castle"]')).to_be_hidden()
     check_debug_open(page, True)
     check_panel_fit(page)
     expect(page.locator('#inspect-legend')).to_have_attribute('data-mode', 'clay')
@@ -680,19 +683,31 @@ def check_short_landscape(page, root):
         page.evaluate('castleSmoke[0].ready()')
         preview(page)
         title = page.locator('#title-screen')
+        notes = page.locator('[data-project-notes="infinite-castle"]')
+        companion = notes.locator('[data-companion-article]')
         assert title.bounding_box()['height'] > page.viewport_size['height'], language
+        expect(companion).to_be_visible()
+        companion.scroll_into_view_if_needed()
+        assert page.evaluate('scrollY > 0'), language
         page.locator('#enter').tap()
         session(page, 'playing')
         expect(title).to_be_hidden()
         assert page.evaluate('document.documentElement.scrollHeight === innerHeight && scrollY === 0'), language
+        expect(notes).to_be_hidden()
         jump = page.locator('#jump')
         expect(jump).to_be_in_viewport(ratio=1)
         jump.tap()
         pause_for_view(page, touch=True)
+        assert page.evaluate('document.documentElement.scrollHeight === innerHeight && scrollY === 0'), language
+        expect(notes).to_be_hidden()
         page.locator('#return-title').tap()
         session(page, 'title')
         expect(title).to_be_visible()
         assert title.bounding_box()['height'] > page.viewport_size['height'], language
+        expect(page.locator('#enter')).to_be_focused()
+        companion.focus()
+        expect(companion).to_be_focused()
+        expect(companion).to_be_in_viewport()
 
 
 def check_copy_unavailable(page, root):
