@@ -107,6 +107,16 @@
     ]
   },
   {
+    "id": "article-speech-control",
+    "kind": "component",
+    "summary": "中文文章的图标朗读/停止按钮，按正文 ID 提取可朗读内容。",
+    "keywords": ["朗读", "article", "narration", "speech"],
+    "source": ["src/components/ArticleSpeech.astro", "public/js/tts/article.mjs"],
+    "usage": "仅中文页面使用 <ArticleSpeech body=\"正文元素的 ID\" {site} />；可用 data-tts-skip 排除正文中的局部交互区。",
+    "examples": ["src/layouts/Post.astro", "src/components/story/Story.astro"],
+    "tests": ["tests/tts.test.mjs", "tests/site.smoke.mjs"]
+  },
+  {
     "id": "asset-fingerprints",
     "kind": "build",
     "summary": "页面入口的资源内容指纹刷新与 CI 校验。",
@@ -1994,6 +2004,16 @@
       "scripts/tools/infinite-radio/browser-smoke.py",
       "scripts/site/release/check-site.py"
     ]
+  },
+  {
+    "id": "tts",
+    "kind": "browser",
+    "summary": "用绿豆与芝麻在浏览器本地分句合成普通话；模型与 WASM 按需加载。",
+    "keywords": ["朗读", "文字转语音", "Mandarin", "speech", "text to speech", "WASM"],
+    "source": ["public/js/tts/tts.mjs", "public/js/tts/worker.mjs", "public/js/tts/engine.mjs"],
+    "usage": "用 type=module 引入 /js/tts/tts.mjs，交互时调用 window.kannmuTTS.speak(text, {rate, signal})；可 pause/resume/stop。授权状态及 API 见模块 README。",
+    "examples": ["public/js/tts/article.mjs", "public/js/site-webmcp.js"],
+    "tests": ["tests/tts.test.mjs", "tests/webmcp-compat.test.mjs"]
   },
   {
     "id": "ui-sound",

@@ -65,7 +65,7 @@ const adapters = [
   'games/kannmu-world', 'games/t-sim', 'games/tactile-field',
 ];
 const expected = [
-  'kannmu_find_tools', 'kannmu_search_articles', 'fixture_search',
+  'kannmu_find_tools', 'kannmu_search_articles', 'speak', 'fixture_search',
   'wfc_spatial_reset', 'wfc_spatial_step', 'wfc_spatial_observe',
   'calcflow_evaluate_expression', 'genplant_describe_plant', 'pholo_check_frame', 'pholo_fit_frame_gap',
   'umh_display_bead_mass', 'kannmu_world_celestial_position', 't_sim_calculate_fees', 'tactile_field_describe_seed',
@@ -96,6 +96,20 @@ test('legacy-only, ToolManager-only and dual API pages register the same tool ma
     const manifest = [...tools.values()].map(({ execute, signal, ...metadata }) => metadata);
     if (reference) assert.deepEqual(manifest, reference);
     else reference = manifest;
+    const speak = tools.get('speak');
+    assert.equal(speak.effect, 'consequential');
+    const calls = [];
+    page.kannmuTTS = { speak(text, { signal }) {
+      calls.push({ text, signal });
+      return { started: Promise.resolve({ status: text === '请朗读' ? 'playing' : 'blocked' }) };
+    } };
+    for (const input of [{ text: '' }, { text: 'English' }, { text: '汉'.repeat(301) }, { text: '你好', extra: true }]) {
+      await assert.rejects(speak.execute(input), TypeError);
+    }
+    assert.equal(calls.length, 0);
+    assert.deepEqual(await speak.execute({ text: '请朗读' }), { status: 'playing' });
+    assert.deepEqual(await speak.execute({ text: '测试失败状态' }), { status: 'blocked' });
+    assert.deepEqual(calls.map(({ text }) => text), ['请朗读', '测试失败状态']);
     assert.equal(tools.get('wfc_spatial_reset').effect, 'consequential');
     assert.equal(tools.get('wfc_spatial_step').effect, 'consequential');
     assert.equal(tools.get('wfc_spatial_observe').effect, 'none');
@@ -105,6 +119,7 @@ test('legacy-only, ToolManager-only and dual API pages register the same tool ma
     assert.deepEqual(observed.content, [{ type: 'text', text: observed.result_json }]);
     dispose();
     page.dispatchEvent(new Event('pagehide'));
+    assert.ok(calls.every(({ signal }) => signal.aborted));
     assert.equal(tools.size, 0);
   }
 });

@@ -1,5 +1,6 @@
 ---
 import Icon from '../components/Icon.astro';
+import ArticleSpeech from '../components/ArticleSpeech.astro';
 import { formatDate } from '../lib/format.js';
 const { page, site, content } = Astro.props;
 const lang = page.lang ?? site.lang;
@@ -17,6 +18,7 @@ const toc = !page['no-catalog'];
     <h1 class="rd-title" id="rd-title" tabindex="-1">{page.title}</h1>
     {page.subtitle && <p class="rd-sub">{page.subtitle}</p>}
     {translation && (translation.note_summary || !page.translation_key) && <p class="rd-translation"><a class="sp-link" href={translation.url} lang="en" hreflang="en"><Icon name="globe" />{translation.note_summary ? 'English summary' : 'Read in English'}</a></p>}
+    {zh && page.articleId && <ArticleSpeech body="rd-body" {site} />}
     <details class="reading-record"><summary class="panel-key panel-key--compact" title={zh ? '文章信息' : 'Article details'}><Icon name="calendar" /><span>{zh ? '文章信息' : 'Article details'}</span></summary>
     <div class="rd-metabar">
       <div class="rd-meta"><span class="sp-label"><Icon name="calendar" /><span>{zh ? '日期' : 'Date'}</span></span><b><time datetime={page.date.toISOString()}>{formatDate(page.date,'%Y.%m.%d')}</time></b></div>

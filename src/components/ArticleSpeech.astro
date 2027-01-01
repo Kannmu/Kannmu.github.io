@@ -1,0 +1,19 @@
+---
+import Icon from './Icon.astro';
+import { versioned } from '../lib/asset-url.js';
+const { body, site } = Astro.props;
+const label = '朗读正文';
+---
+<div class="article-speech" data-article-speech hidden>
+  <button type="button" class="panel-key panel-key--compact" aria-controls={body} aria-label={label} title={label}>
+    <span class="speech-icon" data-tts-play aria-hidden="true"><Icon name="play" /></span>
+    <span class="speech-icon" data-tts-stop aria-hidden="true" hidden><Icon name="square" /></span>
+  </button>
+  <small data-tts-status role="status"></small>
+</div>
+<script is:inline data-cfasync="false" type="module" src={versioned('/js/tts/article.mjs', site.asset_versions.tts_runtime)}></script>
+<style>
+  .article-speech:not([hidden]) { display: inline-flex; align-items: center; gap: .65rem; margin-block-start: .75rem; vertical-align: middle; }
+  .article-speech .panel-key > .speech-icon:not([hidden]) { position: static; clip-path: none; width: auto; height: auto; display: flex; }
+  @media print { .article-speech:not([hidden]) { display: none; } }
+</style>

@@ -1,6 +1,7 @@
 ---
 import Icon from '../Icon.astro';
-const { page } = Astro.props;
+import ArticleSpeech from '../ArticleSpeech.astro';
+const { page, site } = Astro.props;
 const zh = page.lang === 'zh-CN', prefix = zh ? '/zh' : '';
 const artwork = `/assets/stories/${page.translation_key}/`;
 const scenes = Object.entries(page.scenes);
@@ -23,6 +24,7 @@ const day = page.date.toISOString().slice(0,10);
         <time datetime={day}>{day}</time>
       </p>
       <a class="story-start" href={"#" + scenes[0][0]}>{zh ? '开始阅读' : 'Read the story'}<Icon name="arrow-left" /></a>
+      {zh && <ArticleSpeech body="story-text" {site} />}
     </div>
   </header>
 

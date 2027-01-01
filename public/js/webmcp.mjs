@@ -132,11 +132,11 @@ export function bindWebMCP({ name, description, inputSchema, outputSchema = defa
   return { ready: register(), dispose };
 }
 
-// Site tools use a validated, bounded, read-only JSON contract by default.
+// Site tools use a validated, bounded JSON contract and default to read-only.
 export function registerWebMCP(tool, options) {
   const { inputSchema, outputSchema = defaultOutput } = tool;
   return bindWebMCP({
-    ...tool, outputSchema, effectHint: 'none',
+    ...tool, outputSchema,
     async execute(input, { signal }) {
       validate(input, inputSchema, 'input');
       const output = await tool.execute(input, { signal });

@@ -9,7 +9,8 @@ export default function renderSiteWebmcpHtml({ site } = {}) {
     .then(({ installWebMCP }) => installWebMCP({
       root: ${JSON.stringify('/') ?? ''},
       canonical: ${JSON.stringify(site.url ?? null) ?? ''},
-      catalog: ${JSON.stringify(site.tool_catalog_path ?? null) ?? ''}
+      catalog: ${JSON.stringify(site.tool_catalog_path ?? null) ?? ''},
+      ttsVersion: ${JSON.stringify(site.asset_versions?.tts_runtime ?? '')}
     }))
     .catch(() => {});
   try { context.waitForToolsUntil?.(registration); } catch { /* Optional during the trial. */ }

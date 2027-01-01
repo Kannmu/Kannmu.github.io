@@ -23,7 +23,7 @@ function browser({ lang = 'en', query = '' } = {}) {
       assert.equal(this, context);
       assert.ok(options.signal instanceof AbortSignal);
       assert.equal(options.exposedTo, undefined);
-      assert.equal(tool.annotations.readOnlyHint, true);
+      assert.equal(tool.annotations.readOnlyHint, tool.name !== 'speak');
       assert.equal(tool.inputSchema.additionalProperties, false);
       assert.equal(tool.outputSchema.additionalProperties, false);
       assert.equal(tools.has(tool.name), false);
@@ -67,7 +67,8 @@ function transition(page, name, persisted) {
 
 test('loader waits on the selected WebMCP API and skips unsupported browsers', async () => {
   const { default: loader } = await import('../../../src/render/site-webmcp.js');
-  const template = loader({ site: { url: config.canonical, tool_catalog_path: config.catalog, asset_versions: {site_webmcp_js:'test'} } });
+  const template = loader({ site: { url: config.canonical, tool_catalog_path: config.catalog,
+    asset_versions: { site_webmcp_js: 'test', tts_runtime: 'speech-test' } } });
   const script = template.match(/<script>([\s\S]+)<\/script>/)[1].replace('import(', 'loadModule(');
   const calls = [];
   const legacyReady = [], modernReady = [];
@@ -75,7 +76,7 @@ test('loader waits on the selected WebMCP API and skips unsupported browsers', a
   const modern = { registerTool() {}, waitForToolsUntil: (promise) => modernReady.push(promise) };
   const loadModule = async (url) => {
     calls.push(url);
-    return { installWebMCP: (settings) => calls.push(settings.catalog) };
+    return { installWebMCP: (settings) => calls.push(settings.catalog, settings.ttsVersion) };
   };
   runInNewContext(script, { window: {}, document: {}, navigator: { modelContext: legacy }, loadModule });
   assert.deepEqual(calls, []);
@@ -88,14 +89,14 @@ test('loader waits on the selected WebMCP API and skips unsupported browsers', a
     assert.equal(legacyReady.length, 0);
     await modernReady.shift();
   }
-  assert.deepEqual(calls, Array.from({ length: 3 }, () => ['/js/site-webmcp.js?v=test', config.catalog]).flat());
+  assert.deepEqual(calls, Array.from({ length: 3 }, () => ['/js/site-webmcp.js?v=test', config.catalog, 'speech-test']).flat());
 });
 
 test('catalog lookup is lazy, pins the fetch, and returns localized machine links', async () => {
   const { page, tools, requests, indexes } = browser({ query: '?lang=zh-CN' });
   indexes.set(base + toolPath, catalogIndex);
   await installWebMCP(config, page);
-  assert.deepEqual([...tools.keys()], [findTools, searchArticles]);
+  assert.deepEqual([...tools.keys()], [findTools, searchArticles, 'speak']);
   assert.deepEqual(requests, []);
   const execute = tools.get(findTools).execute;
   const zh = await execute({ query: '算式' });
@@ -172,7 +173,7 @@ test('caller cancellation, pagehide and bfcache restoration use the registration
   caller.abort();
   await assert.rejects(cancelled, { name: 'AbortError' });
   assert.equal(lastSignal.aborted, true);
-  assert.equal(tools.size, 2);
+  assert.equal(tools.size, 3);
   const old = tools.get(findTools);
   const hidden = old.execute({ query: 'CalcFlow' });
   transition(page, 'pagehide', true);
@@ -180,7 +181,7 @@ test('caller cancellation, pagehide and bfcache restoration use the registration
   assert.equal(tools.size, 0);
   transition(page, 'pageshow', true);
   transition(page, 'pageshow', true);
-  assert.equal(tools.size, 2);
+  assert.equal(tools.size, 3);
   assert.notEqual(tools.get(findTools), old);
   transition(page, 'pagehide', false);
   assert.equal(tools.size, 0);

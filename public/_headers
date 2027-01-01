@@ -33,6 +33,9 @@ https://kannmu-github-io.pages.dev/*
   Cache-Control: public, max-age=0, must-revalidate
   CDN-Cache-Control: public, max-age=900
 
+/js/tts/*
+  Cache-Control: public, max-age=0, must-revalidate
+
 /css/*
   Cache-Control: public, max-age=0, must-revalidate
   CDN-Cache-Control: public, max-age=900
