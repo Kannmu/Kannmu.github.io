@@ -12,7 +12,7 @@ A colleague pinged me last week asking whether OpenAI had just updated its depre
 
 ## Two dates live in the same record
 
-API providers edit their documentation constantly — deprecations, model retirements, system prompt tweaks, all on public pages. ai-policy-diff periodically fetches a selected set of those pages, normalizes the text, and compares each successful snapshot against the previous one. A plus marks an added line, a minus marks a removed line.
+API providers edit their documentation constantly: deprecations, model retirements, system prompt tweaks, all on public pages. ai-policy-diff periodically fetches a selected set of those pages, normalizes the text, and compares each successful snapshot against the previous one. A plus marks an added line, a minus marks a removed line.
 
 There are two kinds of dates here. The observed date is the UTC moment when the tracker saw the text change. The version date is what the publisher wrote down, such as historical prompt entries that carry the provider's own dated version. The first answers "when did I find out"; the second answers "when does the provider say this took effect." Mixing them up is an easy way to misread a record, so I keep them separate and point readers back to the official source for what applies now.
 
@@ -22,7 +22,7 @@ Whole-page diffs are noisy, so the tool gives you two ways in: search changes fo
 
 Take that deprecations capture: six added lines, zero removed. That means the page gained content and lost nothing; it is not a rewrite of the existing table. If your endpoint shows up in those six lines, follow through to the official page and read its shutdown date. If it doesn't, the entry has nothing to do with you and no action is needed.
 
-Prompt comparisons deserve extra care. Historical entries use the publisher's version date and compare only the same prompt variant for the same model. Otherwise you would see differences between two variants sitting side by side and mistake them for a change to one prompt — an apparent edit that never happened.
+Prompt comparisons deserve extra care. Historical entries use the publisher's version date and compare only the same prompt variant for the same model. Otherwise you would see differences between two variants sitting side by side and mistake them for a change to one prompt, an apparent edit that never happened.
 
 ## Deliberate trade-offs
 
@@ -36,7 +36,7 @@ Prompt comparisons deserve extra care. Historical entries use the publisher's ve
 
 ## Where it stops
 
-If what you want is "remind me N days before the shutdown," you'll have to schedule that yourself once you have the official date; the tool's job is to put the change and the official date in front of you. If you want to confirm your account is affected, send a real request or check the provider's status page — this is not a liveness probe.
+If what you want is "remind me N days before the shutdown," you'll have to schedule that yourself once you have the official date; the tool's job is to put the change and the official date in front of you. If you want to confirm your account is affected, send a real request or check the provider's status page; this is not a liveness probe.
 
 In practice I use it two ways: a periodic skim, and a quick search when something looks off. When a new line appears, ask first which kind of date you're looking at, then open the source to find the rows that affect you.
 

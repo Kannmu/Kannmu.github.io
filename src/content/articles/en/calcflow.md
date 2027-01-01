@@ -24,7 +24,7 @@ Below each row there is a **Uses** label that lists which results the formula de
 
 The data model is thin. Every calculation is just a name and one formula. As you type, CalcFlow scans the formula for names that match existing rows and builds a dependency graph, then refreshes rows in topological order. The vertical order of rows is layout only; move Each above Total and the numbers stay correct. Renaming a row rewrites references to it in other formulas, and deleting a row shows an undo notice.
 
-Evaluation runs in two layers. The common operators — add, subtract, multiply, divide, power, remainder, square root, log, sine and cosine — go through the built-in parser, which also accepts `×`, `÷` and full-width parentheses. When a formula uses functions like `abs`, `round` or `max`, CalcFlow hands the expression to math.js. Any row can expand **Formula preview** to see its expression typeset by KaTeX, which makes misplaced parentheses easy to spot.
+Evaluation runs in two layers. The common operators (add, subtract, multiply, divide, power, remainder, square root, log, sine and cosine) go through the built-in parser, which also accepts `×`, `÷` and full-width parentheses. When a formula uses functions like `abs`, `round` or `max`, CalcFlow hands the expression to math.js. Any row can expand **Formula preview** to see its expression typeset by KaTeX, which makes misplaced parentheses easy to spot.
 
 ![Evaluation order across the dependency graph: inputs flow into Total, then into Each. Self-references and cycles are rejected and leave their results blank](/img/articles/calcflow/dependency-order.svg)
 
@@ -32,12 +32,12 @@ The structure also sets a hard boundary. Write `A = A + 1`, or let A refer to B 
 
 ## Numbers, not units, and what the sheet can't know
 
-The bill example only works because delivery is treated as fixed. If a restaurant charged per person for delivery, the same sheet would be wrong. You'd fold the pricing rule into the formula instead — for example, give delivery a per-person rate and rewrite Total as `(Price + Fee) * People`, or add a separate line for the variable charge.
+The bill example only works because delivery is treated as fixed. If a restaurant charged per person for delivery, the same sheet would be wrong. You'd fold the pricing rule into the formula instead, for example, give delivery a per-person rate and rewrite Total as `(Price + Fee) * People`, or add a separate line for the variable charge.
 
 Another thing to keep in mind: CalcFlow evaluates numbers, not units. Yuan, cents and percentages can be mixed in one expression and it will add them without complaint. Convert quantities first and use parentheses when two operations could be read either way. The built-in examples follow the same rule: **Savings growth** stores the rate as 0.0525 rather than 5.25%, and **Mix two waves** expresses the angle as `pi / 4`.
 
 The workspace is saved in the current browser, with a status line confirming **Saved in this browser**, so it keeps working offline. To move it or back it up, **Download workspace** exports a JSON file and **Open workspace** reads it back. There is a 2 MB file limit and a cap of 200 calculations per workspace. Beyond Split a bill, the Examples menu holds Circle area, Savings growth and Mix two waves, and **Formula guide** at the bottom lists the everyday syntax with results.
 
-CalcFlow is not trying to become a general spreadsheet: no ranges, no conditionals, no date functions, no unit conversion. There is one machine-facing hook, though — in a browser with WebMCP support, an agent can call `calcflow_evaluate_expression` to evaluate a standalone arithmetic expression, without reading or editing your workspace. If I keep working on it, unit annotations and clearer dependency highlighting are the two places I'd start; today both rely on whoever writes the sheet.
+CalcFlow is not trying to become a general spreadsheet: no ranges, no conditionals, no date functions, no unit conversion. There is one machine-facing hook, though: in a browser with WebMCP support, an agent can call `calcflow_evaluate_expression` to evaluate a standalone arithmetic expression, without reading or editing your workspace. If I keep working on it, unit annotations and clearer dependency highlighting are the two places I'd start; today both rely on whoever writes the sheet.
 
 Source is on [GitHub at Kannmu/CalcFlow](https://github.com/Kannmu/CalcFlow).

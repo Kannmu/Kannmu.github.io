@@ -7,7 +7,7 @@ translation_key: ai-sdk-release-gap-article
 project_page: /tools/ai-sdk-release-gap/zh/
 ---
 
-同时维护一个 Node 服务和一个 Python 作业，两边都调 Replicate 的 API，升级时最容易冒出的念头是：npm 的包比 PyPI 新那么多，Python 这边是不是落后了？AI SDK Release Gap 就是为回答这个问题做的——但它只回答到「版本差了多久」，不回答「功能谁先上」。
+同时维护一个 Node 服务和一个 Python 作业，两边都调 Replicate 的 API，升级时最容易冒出的念头是：npm 的包比 PyPI 新那么多，Python 这边是不是落后了？AI SDK Release Gap 就是为回答这个问题做的，但它只回答到「版本差了多久」，不回答「功能谁先上」。
 
 ![ai-sdk-release-gap 运行画面](/img/articles/ai-sdk-release-gap/screenshot.webp)
 

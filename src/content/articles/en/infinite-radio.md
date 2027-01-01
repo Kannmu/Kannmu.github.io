@@ -20,9 +20,9 @@ One common mix-up: **Pause** then play resumes where you stopped. It does not re
 
 ## How a performance gets computed
 
-The model is Continuo: about 25.9 million parameters, eight layers, width 512. One trunk inference does exactly one thing — predict the next note. Out comes an event: seconds since the first note, voice, MIDI pitch, velocity, duration. The seven voices are drums, upright bass, jazz guitar, grand piano, electric piano, cello, alto sax. The seed picks the lineup, key and section shape, which then drift with performance time. No waveform is generated; only play events, and a sample player turns them into sound.
+The model is Continuo: about 25.9 million parameters, eight layers, width 512. One trunk inference does exactly one thing: predict the next note. Out comes an event: seconds since the first note, voice, MIDI pitch, velocity, duration. The seven voices are drums, upright bass, jazz guitar, grand piano, electric piano, cello, alto sax. The seed picks the lineup, key and section shape, which then drift with performance time. No waveform is generated; only play events, and a sample player turns them into sound.
 
-Inference runs in the browser. The model plus its dedicated WebAssembly SIMD kernel are roughly 26 MB. A Worker fetches both in parallel, verifies sizes and hashes, compiles the kernel, and writes the weights into resident WASM memory. Nothing is requested from a remote server mid-performance. That is also why the first station takes a moment: the startup bar counts real bytes read — the model and kernel weigh 80%, the first four seconds of music 15%, and the last 5% covers recordings, images and the audio context.
+Inference runs in the browser. The model plus its dedicated WebAssembly SIMD kernel are roughly 26 MB. A Worker fetches both in parallel, verifies sizes and hashes, compiles the kernel, and writes the weights into resident WASM memory. Nothing is requested from a remote server mid-performance. That is also why the first station takes a moment: the startup bar counts real bytes read: the model and kernel weigh 80%, the first four seconds of music 15%, and the last 5% covers recordings, images and the audio context.
 
 Sound is a separate problem. 568 MP3 clips are split into 60 slices by voice and root note, around 192 KiB each, fetched only when a voice first needs that pitch range; decoded PCM keeps the latest 48 MiB. The player pulls 12 notes per batch, buffers at least four musical seconds, then preschedules them against the Web Audio clock with independent note-off.
 
@@ -34,7 +34,7 @@ Switching views does not open a new performance stream or reload the model. It r
 
 ## When it stalls, and what happens
 
-If inference falls behind playback, the tool waits: fills one four-second window, then resumes. No padding, no sneaky reseed. You should not hear a performance patched up to keep going. Station changes are a different path — they reset phase and cache in place and reuse the loaded weights and kernel, which is why clicking through stations is much faster than the first load.
+If inference falls behind playback, the tool waits: fills one four-second window, then resumes. No padding, no sneaky reseed. You should not hear a performance patched up to keep going. Station changes are a different path: they reset phase and cache in place and reuse the loaded weights and kernel, which is why clicking through stations is much faster than the first load.
 
 The waterfall helps when you are trying to name an opening: a bar landing is the moment a note sounds, so you can compare the first few seconds against it instead of describing "that chord" from memory.
 

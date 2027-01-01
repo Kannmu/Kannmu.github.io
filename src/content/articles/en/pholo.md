@@ -4,6 +4,7 @@ lang: en
 date: 2026-12-31
 permalink: /en/pholo/
 translation_key: pholo-article
+original_post: /zh/2026/12/31/pholo/
 project_page: /tools/pholo/
 ---
 
@@ -35,6 +36,6 @@ Keep two things separate: **pixel size decides how large the composition is, not
 
 ## When it fits
 
-The good cases are specific. Someone with a cheap phone and a few snapshots needs both photos shown whole — a family picture for relatives, a product shot beside a portrait on one card. The bad cases are just as specific: strict grids that must align, posters that must be filled edge to edge.
+The good cases are specific. Someone with a cheap phone and a few snapshots needs both photos shown whole: a family picture for relatives, a product shot beside a portrait on one card. The bad cases are just as specific: strict grids that must align, posters that must be filled edge to edge.
 
-What I'd want next is less guesswork around the gap itself: a default layout derived from the actual ratios of the two photos, so the choice between "less empty space" and "nothing cropped" is quicker to make. Until then it is three steps — add photos, choose a layout, adjust the frame — and treat the empty space as part of the composition rather than a defect.
+What I'd want next is less guesswork around the gap itself: a default layout derived from the actual ratios of the two photos, so the choice between "less empty space" and "nothing cropped" is quicker to make. Until then it is three steps (add photos, choose a layout, adjust the frame) and treat the empty space as part of the composition rather than a defect.

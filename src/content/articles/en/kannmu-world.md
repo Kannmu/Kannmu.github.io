@@ -14,13 +14,13 @@ I spent a while in Kannmu World nudging the sun until a rock at the edge of the 
 
 ## What actually travels in the link
 
-The link does not carry an image. It carries the scene settings and the camera at the moment you copied it — which terrain preset, where solar time was set, how high the camera was and which way it pointed. When someone opens it, their browser takes those numbers and draws the scene on the spot.
+The link does not carry an image. It carries the scene settings and the camera at the moment you copied it: which terrain preset, where solar time was set, how high the camera was and which way it pointed. When someone opens it, their browser takes those numbers and draws the scene on the spot.
 
 The catch is that their browser needs WebGPU. Some mobile browsers leave it off by default, or make it awkward to turn on, and those visitors just get a dead link. I went this way anyway because the water is computed live: swell, foam and the sheen on wet sand are generated every frame. Storing a picture would freeze one of those frames, which is not really sharing the water.
 
 ## A pass through it, from white pool to coast
 
-Press **H** to open the panel and switch the terrain to the white pool. That preset has no textures — walls and floor are plain boxes — which makes the shape of the water easy to read. Space or **E** lifts the camera, **Q** or **C** lowers it. Walk along an edge and find an angle where you can see the reflection. If the pointer is captured, press Esc to release it before clicking the panel.
+Press **H** to open the panel and switch the terrain to the white pool. That preset has no textures (walls and floor are plain boxes), which makes the shape of the water easy to read. Space or **E** lifts the camera, **Q** or **C** lowers it. Walk along an edge and find an angle where you can see the reflection. If the pointer is captured, press Esc to release it before clicking the panel.
 
 Now drag **Solar time** from midday toward evening. The lit side slides across to the far wall and the water shifts from grey-green to something warmer. When the framing looks right, open **More** and hit **Copy snapshot link**.
 
@@ -34,6 +34,6 @@ Sound follows the scene. The coast has a steady surf; in the storm preset thunde
 
 ## Where it stops being useful
 
-A snapshot link is good for a still viewpoint, not for a stretch of time. Solar time is a value you fixed; whoever opens the link sees that moment and has to move the slider if they want another. Performance is a real gate too — I have no frame numbers for integrated graphics or mobile GPUs yet, and I would not claim them.
+A snapshot link is good for a still viewpoint, not for a stretch of time. Solar time is a value you fixed; whoever opens the link sees that moment and has to move the slider if they want another. Performance is a real gate too; I have no frame numbers for integrated graphics or mobile GPUs yet, and I would not claim them.
 
 What I want next is a link that can carry more than one state, so two solar times on the same stretch of water can be opened and compared. That is later. For now you pick an angle, copy the link, and send it.

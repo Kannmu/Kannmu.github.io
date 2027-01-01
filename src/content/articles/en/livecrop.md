@@ -26,7 +26,7 @@ Then there are two exit points. **Save image** exports the chosen result for the
 
 ## How it works, and the trade
 
-Searching for candidate compositions happens on a downscaled copy. Shrinking a large photo makes the scoring fast, and the thumbnail is detailed enough to judge framing. On export, the chosen transform is applied to the original: it takes four corners on the source image and maps them to the corners of an output rectangle. That's why a result can include perspective change as well as cropping — the four points don't have to form a rectangle.
+Searching for candidate compositions happens on a downscaled copy. Shrinking a large photo makes the scoring fast, and the thumbnail is detailed enough to judge framing. On export, the chosen transform is applied to the original: it takes four corners on the source image and maps them to the corners of an output rectangle. That's why a result can include perspective change as well as cropping: the four points don't have to form a rectangle.
 
 Because scoring runs on a small copy, a score is an approximation of framing quality; edge detail can get lost in the thumbnail, which is why the preview is there to be inspected before you commit. Export works at full resolution without scaling down, at the cost of a longer wait per photo.
 

@@ -34,6 +34,6 @@ The particles drawn alongside use a damped spring tracker. They hint at where th
 
 Use it to build intuition and screen ideas. Change the aperture, edit phases, mask a few dead elements and see how the field responds. After editing on-board nodes or dragging a path, check whether you need a hot switch and re-run. The simulation needs no hardware and sends no commands, so trying things is free.
 
-What it cannot do is tell you whether a bead will hover steadily, whether it really holds a 1.5–2 mm foam ball, or whether frames get dropped during a hot switch. Those need a controlled bench test. The page tells you roughly what pressure pattern a phase configuration produces, not how the machine performs.
+What it cannot do is tell you whether a bead will hover steadily, whether it really holds a 1.5 to 2 mm foam ball, or whether frames get dropped during a hot switch. Those need a controlled bench test. The page tells you roughly what pressure pattern a phase configuration produces, not how the machine performs.
 
 A reasonable next step: settle the relationship between main lobe and sidelobes in simulation, then load the same parameters on real hardware and compare. If you keep one thing from this, keep this: every view is normalised to itself, so comparing colours across views means nothing.

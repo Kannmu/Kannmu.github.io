@@ -14,13 +14,13 @@ I come back from a shoot with four hundred frames from a burst and maybe forty w
 
 Open the page and use **Add photos**, or drop a folder onto the box. Folder picking brings in nested photos too, where the browser supports it. Nothing leaves the machine: files go into an in-memory pool in the tab and stay there. Each photo is scored on its own and the card drops into the gallery in descending order as soon as its number is ready, so you are reading results while the queue is still moving. Pending and unreadable files sit below the ranked list.
 
-A page shows up to 30 items, and thumbnails are decoded only for the page you are on, then kept while the card stays there. A wide burst is easier to handle as a rectangle: drag it with the mouse across the current page, layer Ctrl, Cmd or Shift on top, and the selection carries over pages. With something selected you can do two things — remove the selection from this session, or export a CSV of what has finished.
+A page shows up to 30 items, and thumbnails are decoded only for the page you are on, then kept while the card stays there. A wide burst is easier to handle as a rectangle: drag it with the mouse across the current page, layer Ctrl, Cmd or Shift on top, and the selection carries over pages. With something selected you can do two things: remove the selection from this session, or export a CSV of what has finished.
 
 ![Kannmu Culling screenshot](/img/articles/kannmu-culling/screenshot.webp)
 
 ## What the model actually sees
 
-The model runs in the browser: a single-threaded CPU/WASM ONNX graph shipped with the site. Its filename carries the weight fingerprint, and the loader verifies exact byte length and SHA-256 before the session opens. The graph takes one `uint8[N,192,192,3]` tensor and returns one float, mapped monotonically onto a 0–100 range. Sorting uses the unrounded number, so two cards both showing 87 are still ordered relative to each other.
+The model runs in the browser: a single-threaded CPU/WASM ONNX graph shipped with the site. Its filename carries the weight fingerprint, and the loader verifies exact byte length and SHA-256 before the session opens. The graph takes one `uint8[N,192,192,3]` tensor and returns one float, mapped monotonically onto a 0-100 range. Sorting uses the unrounded number, so two cards both showing 87 are still ordered relative to each other.
 
 Before the tensor is built, the pipeline applies EXIF orientation, composites transparency on white, and fits the entire frame proportionally into a 192 × 192 square, padding the rest with a neutral grey. No crop, no stretch, no filenames or EXIF fields sent to the model. For a wide group shot that keeps everyone at the edges in frame, which I wanted; the price is that a single face may have very few pixels left in it.
 
@@ -38,4 +38,4 @@ Photos that never get a number appear in the skipped list. The limits are 32 MiB
 
 Two things are deliberately absent. One is a face-crop pass fed in alongside the full frame, which would shift the score from "whole-frame appeal" toward "portrait usability". The other is grouping near duplicates inside the page with a perceptual hash, so a burst collapses into clusters instead of a flat ranking. Neither exists yet; I would rather keep the sort-and-discard step solid first.
 
-The same scoring code is also exposed as a WebMCP action, `kannmu_culling_rank`, taking up to 12 base64 images and given no access to your selection, your filesystem or external URLs. Native tool discovery is optional — the ordinary picker works either way.
+The same scoring code is also exposed as a WebMCP action, `kannmu_culling_rank`, taking up to 12 base64 images and given no access to your selection, your filesystem or external URLs. Native tool discovery is optional; the ordinary picker works either way.

@@ -16,13 +16,13 @@ The zenmux-balance page puts three views side by side: rolling quotas, usage ana
 
 ## Credit, rolling quota, and plan limits answer different questions
 
-Open **Overview** and find **Rolling 5-hour quota** and **Rolling 7-day quota**. These answer "how many more calls can I make in the next few hours" — read **Flows left** and the reset time shown on each card.
+Open **Overview** and find **Rolling 5-hour quota** and **Rolling 7-day quota**. These answer "how many more calls can I make in the next few hours", read **Flows left** and the reset time shown on each card.
 
 A rolling window does not clear at a fixed hour. Old usage drops out gradually as time moves forward, which is why the five-hour and seven-day numbers can disagree sharply: a burst from seven hours ago has already slid out of the short window but still counts against the week. It also explains why waiting a little sometimes changes nothing.
 
 Keep the other two cards separate. The pay-as-you-go balance is a separate dollar figure. The monthly subscription card lists plan limits, not what remains of this month. For deciding whether a batch can start, the number that matters is the remaining count on the rolling cards.
 
-One caveat: those cards only render when ZenMux returns the window data. If they are missing, the API did not supply those fields — the page is not dropping them. In that case you cannot infer Flow counts from the dollar balance.
+One caveat: those cards only render when ZenMux returns the window data. If they are missing, the API did not supply those fields; the page is not dropping them. In that case you cannot infer Flow counts from the dollar balance.
 
 ## Who is spending, read two ways
 
@@ -30,7 +30,7 @@ Once a batch is throttled, I want to know which step ate the quota. Switch to **
 
 ## One slow call, looked up by ID
 
-If you have narrowed things to a single request and have its ID, **Request lookup** beats reading charts. It takes the ordinary ZenMux API key, not the management key — the management key is for Overview and Analytics. Enter the **Request ID** and press **Look up**. A returned record includes total generation time and time to first byte, both in milliseconds, plus the usage ZenMux recorded for that call. Small time to first byte with a large total usually means a long streamed generation; large values on both point at upstream queueing or the network.
+If you have narrowed things to a single request and have its ID, **Request lookup** beats reading charts. It takes the ordinary ZenMux API key, not the management key; the management key is for Overview and Analytics. Enter the **Request ID** and press **Look up**. A returned record includes total generation time and time to first byte, both in milliseconds, plus the usage ZenMux recorded for that call. Small time to first byte with a large total usually means a long streamed generation; large values on both point at upstream queueing or the network.
 
 Both keys you enter are saved in this browser so you do not retype them. On a shared or borrowed machine, clear the site's stored data before you leave.
 

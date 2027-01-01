@@ -22,13 +22,13 @@ Take `HuggingFaceH4/zephyr-7b-beta` from the November 29, 2026 snapshot. Open th
 - the direct base it declares, `mistralai/Mistral-7B-v0.1`;
 - the base repo's own license ID, `apache-2.0`.
 
-Because the IDs differ, the row is flagged as a declared change. The same row also tells you both repositories were ungated at capture time — you could pull the weights without applying for access, so nothing in the download flow would ever point out the label difference.
+Because the IDs differ, the row is flagged as a declared change. The same row also tells you both repositories were ungated at capture time: you could pull the weights without applying for access, so nothing in the download flow would ever point out the label difference.
 
 Open the "Method and sources" section and each row carries links pinned to a specific commit. I kept that deliberately. Model cards and Hub tags get edited, license pages get amended, and only a link to a commit answers the question of which version you read.
 
 ## How the labels are read
 
-License data tends to live in two places: metadata inside the model card, and the tag field on the Hub repository. The tool reads both and, when both have a value, checks that they agree with each other. That check is easy to skip, and it catches real drift — a repo's card updated to one license while the Hub tag still shows the old one. The badge on the page and the prose in the card aren't the same evidence.
+License data tends to live in two places: metadata inside the model card, and the tag field on the Hub repository. The tool reads both and, when both have a value, checks that they agree with each other. That check is easy to skip, and it catches real drift: a repo's card updated to one license while the Hub tag still shows the old one. The badge on the page and the prose in the card aren't the same evidence.
 
 Then it compares the custom name. A lot of repos report the ID `other`, and what actually distinguishes them is the custom name that follows it. Two rows both saying `other` are not the same license. So the rule is: different IDs count as a change, and so does the same ID `other` with different custom names.
 
@@ -36,7 +36,7 @@ One boundary up front: the tool compares labels and names, not legal text. Two d
 
 ## Why only one level of base
 
-Training lineages can get long: a base gets fine-tuned into a chat model, the chat model gets aligned, the aligned model becomes distillation data. The tool doesn't walk that chain. It takes only the single direct base relationship declared in the model card or Hub tags. The reason is practical — the public declaration usually stops at that one edge, and going further means training docs, papers, or an author's word, with wildly uneven reliability. Recording one checkable edge beats drawing a vague tree.
+Training lineages can get long: a base gets fine-tuned into a chat model, the chat model gets aligned, the aligned model becomes distillation data. The tool doesn't walk that chain. It takes only the single direct base relationship declared in the model card or Hub tags. The reason is practical: the public declaration usually stops at that one edge, and going further means training docs, papers, or an author's word, with wildly uneven reliability. Recording one checkable edge beats drawing a vague tree.
 
 The limit that follows is explicit: the Zephyr row confirms "it says it was fine-tuned from Mistral-7B-v0.1," not the full set of training steps, and the tool says nothing about what data either model was trained on. Auditing further up the lineage means tracing each layer by hand.
 

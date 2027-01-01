@@ -20,7 +20,7 @@ That makes it less like a demo where you press once and watch, and more like a p
 
 ## The tiles get back up on their own
 
-After everything settles, the board doesn't just stay flat. The fallen pieces rest for a moment, then rise one by one from the inside out, as if someone were setting them upright. This recovery isn't an instant reset — it has an order.
+After everything settles, the board doesn't just stay flat. The fallen pieces rest for a moment, then rise one by one from the inside out, as if someone were setting them upright. This recovery isn't an instant reset: it has an order.
 
 If you reach in and touch a tile that hasn't finished standing up, you knock it back down and interrupt the rise. I think this detail says more about the design than the multiple starting points do. It assumes you'll keep fiddling after a run ends, rather than expecting the board to be tidied before you're allowed to play again. The rhythm of the tiles standing up is part of the toy.
 
@@ -28,7 +28,7 @@ You can also play with a keyboard: Tab onto the board, pick a target with the ar
 
 ## Recovery depends on the object
 
-Tactile Field holds more than one toy, and each recovers according to its own mechanics. Dominoes stand back up one at a time. A spring relaxes slowly to rest. A marble rolls back to where it started. Tilt the aqueduct and then level it, and the beads stay where they are — they don't teleport home. Some parts have two stable poses or a detent, so once you push them over they just stay in the new position.
+Tactile Field holds more than one toy, and each recovers according to its own mechanics. Dominoes stand back up one at a time. A spring relaxes slowly to rest. A marble rolls back to where it started. Tilt the aqueduct and then level it, and the beads stay where they are; they don't teleport home. Some parts have two stable poses or a detent, so once you push them over they just stay in the new position.
 
 That difference isn't arbitrary; it follows each structure. If every toy used the same "return to start" reset, interacting with them would collapse into watching an animation, and your choices would stop mattering. Tactile Field leaves each mechanism with its own kind of memory.
 
@@ -36,6 +36,6 @@ That difference isn't arbitrary; it follows each structure. If every toy used th
 
 Press **Next** to get another toy, **Remix** to get a variation of the same kind. Every generated layout has a short code like `#V-0000W` in the URL. Send that link to someone and they open the same starting toy, with the same look and sound settings.
 
-What the link doesn't store is what you did. Whatever state you left the board in, they won't see it — they start from the beginning. To get back to the opening of a layout, reopen the link or pick it from Saved; you don't have to set the tiles up by hand. Older codes still open too: each one maps deterministically onto a current toy. The look may differ from back then, but the starting point comes back.
+What the link doesn't store is what you did. Whatever state you left the board in, they won't see it; they start from the beginning. To get back to the opening of a layout, reopen the link or pick it from Saved; you don't have to set the tiles up by hand. Older codes still open too: each one maps deterministically onto a current toy. The look may differ from back then, but the starting point comes back.
 
 For a toy that invites you to keep reaching in, that split feels right. The link hands over the setup; the run is yours.

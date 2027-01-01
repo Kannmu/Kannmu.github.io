@@ -8,7 +8,7 @@ original_post: /zh/2026/12/31/ai-sdk-release-gap/
 project_page: /tools/ai-sdk-release-gap/
 ---
 
-You keep a Node service and a Python batch job that both call Replicate. When you upgrade one of them, the first thing you notice is that the npm package looks much fresher than the PyPI one, and the natural reaction is to assume the Python side is falling behind. AI SDK Release Gap exists to answer that impression — and it stops short of the question people actually want answered, which is which side shipped a given feature first.
+You keep a Node service and a Python batch job that both call Replicate. When you upgrade one of them, the first thing you notice is that the npm package looks much fresher than the PyPI one, and the natural reaction is to assume the Python side is falling behind. AI SDK Release Gap exists to answer that impression, and it stops short of the question people actually want answered, which is which side shipped a given feature first.
 
 ![ai-sdk-release-gap screenshot](/img/articles/ai-sdk-release-gap/screenshot.webp)
 
@@ -25,7 +25,7 @@ Nothing here compares version numbers. The two schemes were never aligned, so 1.
 
 ## Where the two dates come from
 
-Both registries pick a version first, then read a timestamp out of their own metadata — but the rules are not symmetrical.
+Both registries pick a version first, then read a timestamp out of their own metadata, but the rules are not symmetrical.
 
 For npm, the tool takes the highest stable SemVer that is still listed and not deprecated, and uses the publish time recorded for that version. For PyPI, it takes the highest final or post-release that still has a non-yanked wheel or source archive, and uses the **earliest** surviving upload of that version.
 

@@ -18,7 +18,7 @@ Open **Rain & fire cabin**, put on headphones, and don't touch anything yet. Two
 
 With both sounds playing, it's hard to tell which one changed. Hit **Solo** on the rain and pull it across the listener on its own. As it travels left to right, level and tone change smoothly instead of snapping like two separate speakers.
 
-Now try the second move: keep it on the left and push it outward. You'll hear more than a change in direction—the direct sound also gets quieter and duller. Close up, rain sounds like it's right at your ear; further away it thins out, loses brightness, and picks up a bit of room. That contrast is the main fork in this tool. Direction and distance are two separate things, and the first time people drag a dot they tend to blend them together.
+Now try the second move: keep it on the left and push it outward. You'll hear more than a change in direction: the direct sound also gets quieter and duller. Close up, rain sounds like it's right at your ear; further away it thins out, loses brightness, and picks up a bit of room. That contrast is the main fork in this tool. Direction and distance are two separate things, and the first time people drag a dot they tend to blend them together.
 
 Once that clicks, turn Solo off and listen to where the rain sits against the fire. The two sources compete for position: line them up on the same spot and the mix turns muddy; spread them to opposite sides and each one gets room.
 
@@ -36,6 +36,6 @@ Two choices here are deliberate. First, recordings you import from your own devi
 
 ## Where it fits
 
-This is a hands-on demo rather than a mixing workstation. It's useful for getting a feel for how direction works—why the same rain reads differently from another spot, why distance and room aren't something volume alone can fake. The built-in scenes already cover most experiments you'd want. To go further, import your own recordings and place familiar sounds where they really sit: a desk fan on the left, the fridge back and to the right. Then close your eyes and see whether your brain buys it.
+This is a hands-on demo rather than a mixing workstation. It's useful for getting a feel for how direction works: why the same rain reads differently from another spot, why distance and room aren't something volume alone can fake. The built-in scenes already cover most experiments you'd want. To go further, import your own recordings and place familiar sounds where they really sit: a desk fan on the left, the fridge back and to the right. Then close your eyes and see whether your brain buys it.
 
 Offline caching comes along for free. Recordings download the first time they actually play, and after that a reload with the network cut still restores the mix, including on the other language's page. Next time you open it, your arrangement is still there.

@@ -16,7 +16,7 @@ Open **Search all journals** and paste the print or online ISSN into **Title or 
 
 The tables on the landing page are only samples from the snapshot, shown so you can see how fields are laid out. Anything you actually need to look up goes through the search box.
 
-If you don't have an ISSN yet, you can narrow by **Subject** and **Manuscript language**. Subject is DOAJ's broad bucket, and manuscript language is what the directory recorded. I tried the reverse order once — Medicine plus English, with no number — and ended up scrolling through dozens of results without any way to tell which one my advisor meant. Better to pin the identity first, then browse.
+If you don't have an ISSN yet, you can narrow by **Subject** and **Manuscript language**. Subject is DOAJ's broad bucket, and manuscript language is what the directory recorded. I tried the reverse order once (Medicine plus English, with no number) and ended up scrolling through dozens of results without any way to tell which one my advisor meant. Better to pin the identity first, then browse.
 
 ![oa-journal-finder screenshot](/img/articles/oa-journal-finder/screenshot.webp)
 
@@ -24,10 +24,10 @@ If you don't have an ISSN yet, you can narrow by **Subject** and **Manuscript la
 
 APC means article processing charge, the money the author pays after acceptance. Two statuses in the tool get misread constantly:
 
-- **No APC** is a status reported in the directory — the journal states it doesn't charge one.
+- **No APC** is a status reported in the directory: the journal states it doesn't charge one.
 - **APC price unknown** means the snapshot holds no figure. It does not mean free.
 
-Both are directory records, not our verification. For a real budget, follow the **Journal site** link and read the current fee page. The label Medicine or Science is even coarser: it tells you nothing about whether the journal takes your particular manuscript type. Case reports, replication studies, and negative results get very different welcome from one title to the next, and a subject tag can't speak to that. Same for manuscript language — whether the directory means abstract or full text is worth confirming with the journal itself.
+Both are directory records, not our verification. For a real budget, follow the **Journal site** link and read the current fee page. The label Medicine or Science is even coarser: it tells you nothing about whether the journal takes your particular manuscript type. Case reports, replication studies, and negative results get very different welcome from one title to the next, and a subject tag can't speak to that. Same for manuscript language: whether the directory means abstract or full text is worth confirming with the journal itself.
 
 ## Where to go after the match
 

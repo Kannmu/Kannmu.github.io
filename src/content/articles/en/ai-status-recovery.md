@@ -25,7 +25,7 @@ Subtract the first from the second and divide by 60 seconds per minute, and the 
 
 ![ai-status-recovery running](/img/articles/ai-status-recovery/screenshot.webp)
 
-That is why I look at the component tags and click through to the original report first. Which component was named — the web app, the API, a specific region? Then I take the timestamp of my first failed request and the last one that recovered, and compare all three. Only when the clocks line up can I say I hit the same incident.
+That is why I look at the component tags and click through to the original report first. Which component was named: the web app, the API, a specific region? Then I take the timestamp of my first failed request and the last one that recovered, and compare all three. Only when the clocks line up can I say I hit the same incident.
 
 ## Where the median comes from
 

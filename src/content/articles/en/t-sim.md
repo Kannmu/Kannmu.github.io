@@ -8,7 +8,7 @@ project_page: "/games/t-sim/"
 original_post: "/zh/2026/12/31/t-sim/"
 ---
 
-You close a round with a profit, and the review says **Base position restored: No**. The first time that happened to me I assumed the arithmetic was broken. Then I counted the fills again — I had sold 200 shares and bought back 100. The simulator was right; I hadn’t been. T-Sim exists to put that kind of overlooked bookkeeping in front of you, in a replay you can pause.
+You close a round with a profit, and the review says **Base position restored: No**. The first time that happened to me I assumed the arithmetic was broken. Then I counted the fills again: I had sold 200 shares and bought back 100. The simulator was right; I hadn’t been. T-Sim exists to put that kind of overlooked bookkeeping in front of you, in a replay you can pause.
 
 ## What the screen actually tracks
 
@@ -18,7 +18,7 @@ Those two numbers are shown separately because the default mental model is “I 
 
 ## One round, step by step
 
-Open **Endless practice** and the first thing worth doing is pausing the replay, so the pace is yours. Sell an amount within **Available to sell** — say 200 shares — and read the confirmed fill quantity rather than the order you typed. An order-size preset is a way to enter a trade quickly; it is not a measurement of what closed.
+Open **Endless practice** and the first thing worth doing is pausing the replay, so the pace is yours. Sell an amount within **Available to sell** (say 200 shares) and read the confirmed fill quantity rather than the order you typed. An order-size preset is a way to enter a trade quickly; it is not a measurement of what closed.
 
 ![t-sim running](/img/articles/t-sim/screenshot.webp)
 
@@ -28,7 +28,7 @@ Advance with **Step** so the price moves one tick at a time and stop wherever yo
 
 Before you hit **Close and review**, compare **Current position** with your starting position yourself. The review then tells you whether the base position was restored and what the trades cost in fees; the return after fees is a third, separate figure.
 
-A concrete case: open with 1,000 shares, sell 200, then if the price drops buy back only 100. There was a spread between the sale and the purchase, so the trade made money — but you finish at 900 shares and **Base position restored** reads No. Buy back the full 200 and you’re at 1,000, restored; the shares bought that day still can’t be sold that day, and the review doesn’t flag it, but the consequence shows up as a smaller pool you can sell from in the next round.
+A concrete case: open with 1,000 shares, sell 200, then if the price drops buy back only 100. There was a spread between the sale and the purchase, so the trade made money, but you finish at 900 shares and **Base position restored** reads No. Buy back the full 200 and you’re at 1,000, restored; the shares bought that day still can’t be sold that day, and the review doesn’t flag it, but the consequence shows up as a smaller pool you can sell from in the next round.
 
 Each figure answers a different question. The spread says whether the round paid off, fees say what it cost, and base-position restoration says whether you can run the same session again with the same ammunition. Watching only the first can make a slightly profitable round that shrank your base look like a success.
 

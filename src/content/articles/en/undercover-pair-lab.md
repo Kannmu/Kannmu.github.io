@@ -14,7 +14,7 @@ Last week I was the one who had to prep words for a team outing. Twelve people a
 
 There are two entry points: **Build a deck** and **Play a round**. The first is for a host preparing material; the second is how players actually get their words.
 
-In Build a deck, pick a topic, a difficulty and a number of rounds. Those three decide which pairs get filtered out of the word pool and how many are drawn. Then enter a seed like `table7` — the more it looks like a scribble you could jot on a slip of paper, the better. Hit generate and the page gives you the deck.
+In Build a deck, pick a topic, a difficulty and a number of rounds. Those three decide which pairs get filtered out of the word pool and how many are drawn. Then enter a seed like `table7`; the more it looks like a scribble you could jot on a slip of paper, the better. Hit generate and the page gives you the deck.
 
 The seed alone will not bring the same deck back. The app filters the current pool first, then shuffles the eligible pairs with the seed, then takes the first however many rounds you asked for. Change the topic, adjust the difficulty, or move to a newer pool version, and the same `table7` lands on a different set. To reproduce a deck you have to record the topic, difficulty, rounds, seed and pool version together. I write those lines in the corner of the whiteboard; it holds up better than a screenshot.
 
@@ -22,7 +22,7 @@ The seed alone will not bring the same deck back. The app filters the current po
 
 ## What the host sees, what players see
 
-Once the deck exists, each pair shows only a summary line. Expand it and you get the host clues for that pair — how to steer the description, where the two words diverge. That is enough to decide whether to swap a pair out or prepare a nudge before play starts.
+Once the deck exists, each pair shows only a summary line. Expand it and you get the host clues for that pair: how to steer the description, where the two words diverge. That is enough to decide whether to swap a pair out or prepare a nudge before play starts.
 
 There are two ways to take the deck offline:
 
@@ -45,4 +45,4 @@ My habit: check the current version before the event and write it on that same s
 
 ## Where it stops
 
-This tool builds decks and deals words. It doesn't count votes, decide a winner or track what anyone said, and it won't pace your game — if a table finds a pair too obscure, the host flips to the next one. Being able to rebuild a deck matters more than the generation itself: rerun a group with a different seed, or hand the same config to the next table, and the results line up so the discussion has a common ground.
+This tool builds decks and deals words. It doesn't count votes, decide a winner or track what anyone said, and it won't pace your game: if a table finds a pair too obscure, the host flips to the next one. Being able to rebuild a deck matters more than the generation itself: rerun a group with a different seed, or hand the same config to the next table, and the results line up so the discussion has a common ground.

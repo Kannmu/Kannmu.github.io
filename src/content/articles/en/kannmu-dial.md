@@ -36,6 +36,6 @@ The layout is stored in the browser, so it is still there next time. A Service W
 
 **Where it fits, and what's next**
 
-It suits situations where the options are known, the weights are lopsided, and you need an answer on the spot: what to drink today, who fetches the parcel, how to order a few tasks by urgency. It is not a fair drawing tool — that needs a real random source, not a reproducible physical animation.
+It suits situations where the options are known, the weights are lopsided, and you need an answer on the spot: what to drink today, who fetches the parcel, how to order a few tasks by urgency. It is not a fair drawing tool; that needs a real random source, not a reproducible physical animation.
 
 Next I want a short history of recent results, so "am I always landing on the same slice?" can be checked rather than guessed. The other direction is integer ratio input for weights, so setting a proportion on a phone doesn't take a dozen taps on plus and minus. Neither is hard; both have to stay out of the way of a two-minute spin.

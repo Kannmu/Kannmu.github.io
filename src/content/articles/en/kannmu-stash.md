@@ -14,7 +14,7 @@ Before sending a screenshot, there is usually a step where you trim an edge off 
 
 Drag a screenshot into the stash and a new entry shows up in the list. Open it and the image editor is right there. Draw a mark on top, box out an area to blur, or grab the crop handles and pull the frame past a sidebar that shouldn't be in the shot.
 
-When you're done, there are two toggles in the corner: **Current** and **Original**. Original is the image exactly as it arrived, down to the pixel. Current is what you cropped and marked. The toggle isn't an undo button; it just switches which version you're looking at, and both are stored with the item, so they survive closing the tab. Undo is the genuinely temporary thing here — it only lives for as long as the item's detail view is open.
+When you're done, there are two toggles in the corner: **Current** and **Original**. Original is the image exactly as it arrived, down to the pixel. Current is what you cropped and marked. The toggle isn't an undo button; it just switches which version you're looking at, and both are stored with the item, so they survive closing the tab. Undo is the genuinely temporary thing here: it only lives for as long as the item's detail view is open.
 
 If this image is going out, download it from **Current**, open the downloaded file in your image viewer, and confirm with your own eyes that the edge really is gone. Don't send the ZIP by mistake: backups carry the full original, and cropping or masking only touches the Current version. That asymmetry is deliberate. Stash would rather keep an extra copy than quietly destroy the source material.
 
@@ -22,7 +22,7 @@ If this image is going out, download it from **Current**, open the downloaded fi
 
 ## Re-pasting lands on the old entry
 
-Stash identifies things by their bytes. Drag the same screenshot in twice, or paste the same block of text again, and it won't create a second row. It hashes the input with SHA-256 and takes you to the entry that already exists. Saving the same screenshot from four different chat windows still leaves one entry in the list. Blank entries you create by hand go the other way — each gets its own ID and never collides with anything else.
+Stash identifies things by their bytes. Drag the same screenshot in twice, or paste the same block of text again, and it won't create a second row. It hashes the input with SHA-256 and takes you to the entry that already exists. Saving the same screenshot from four different chat windows still leaves one entry in the list. Blank entries you create by hand go the other way: each gets its own ID and never collides with anything else.
 
 Once things are in, the list renders in pages of 36, so a few thousand thumbnails don't all get laid out at once. One search box covers text inside the original, text in edited content, table cells, filenames, and notes. Files are stored as raw bytes in the browser's IndexedDB, with limits of 4 MiB for a text entry, 64 MiB for a file, and 256 MiB for a backup archive. Editable images have their own ceiling: 32 MiB, an 8192-pixel long edge, and 24 megapixels total. Past those, an image still saves as a plain file, you just can't edit it in the browser. SVG is capped separately at 2 MiB.
 

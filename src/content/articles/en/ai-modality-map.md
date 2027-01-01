@@ -41,7 +41,7 @@ The `flux` route above lists neither. Pay attention to the wording here: "not li
 
 ## The map won't send the request for you
 
-A few steps before integration are still yours. The catalog carries a context limit and an expiry date for each route, and both are worth a glance — expiry especially, since a route that works today can be gone next month.
+A few steps before integration are still yours. The catalog carries a context limit and an expiry date for each route, and both are worth a glance, expiry especially, since a route that works today can be gone next month.
 
 Then send one small real request in the exact format you plan to ship, and check that the response matches what your parsing code expects. The map doesn't fire inference requests. It just turns static declarations from the catalog into something you can filter. The gap between declaration and behavior is closed by one actual call.
 

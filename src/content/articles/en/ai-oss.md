@@ -16,7 +16,7 @@ The star-to-download gap score exists for that question. It puts stars next to w
 
 Using the December 14, 2026 snapshot, LangBot has 24,748 GitHub stars and its linked PyPI package records 1,374 weekly downloads. The math is plain: stars divided by stars plus weekly downloads, times 100, rounded to one decimal. 24,748 ÷ (24,748 + 1,374) ≈ 94.7.
 
-That sits at the top of the scale. The tool labels ranges: 25 and below counts as a hidden gem, 75 and above is star-heavy. A 94.7 clearly falls in the second bucket — stars outnumber a week of downloads by more than ten to one.
+That sits at the top of the scale. The tool labels ranges: 25 and below counts as a hidden gem, 75 and above is star-heavy. A 94.7 clearly falls in the second bucket: stars outnumber a week of downloads by more than ten to one.
 
 The score says nothing about whether a project is good. It describes the size ratio of two counts. A mature tool might have everyone bookmark it and never need to download it again; a library that shipped last week hasn't had time to collect stars. Both cases can score against intuition. So treat a high number as a lead, not a verdict.
 
@@ -42,10 +42,10 @@ Second, the numerator and denominator sit on different time scales. Stars accumu
 
 Third, npm and PyPI are not measured the same way. npm reports a weekly window with explicit start and end dates; the weekly value from PyPI Stats arrives without dates in the response the tool reads. Keep that in mind when comparing across ecosystems.
 
-Two kinds of noise never go away. Installs from a source checkout don't show up in package downloads at all, and a single person installing repeatedly — or CI pulling the package on every build — inflates the download side. The count approximates install events, not people.
+Two kinds of noise never go away. Installs from a source checkout don't show up in package downloads at all, and a single person installing repeatedly (or CI pulling the package on every build) inflates the download side. The count approximates install events, not people.
 
 ## Where it stops
 
 Repositories don't arrive from nowhere. The list comes from GitHub Trending, AI topic searches, and a standing watchlist, which means it skews toward projects that are recently active and tagged with AI. It is not a survey of open source at large.
 
-If you want a score that replaces manual investigation, this isn't it. What it can do is surface the two awkward cases: plenty of stars and little use, or obscure and steadily downloaded. The rest of the checking is on you — read the open issues, skim the release notes, look at the date of the last commit. The score points; you decide.
+If you want a score that replaces manual investigation, this isn't it. What it can do is surface the two awkward cases: plenty of stars and little use, or obscure and steadily downloaded. The rest of the checking is on you: read the open issues, skim the release notes, look at the date of the last commit. The score points; you decide.

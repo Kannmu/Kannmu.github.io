@@ -18,7 +18,7 @@ Simulator mode drops both the network and the device layer and leaves only the i
 
 ## Drag the dot, then move height on its own
 
-Drag the dot from the middle of the touchpad toward the right. In the readings, the sideways value changes, the other planar value stays put, and **Z 高度** keeps what it had. The pad is a top-down view — looking straight down — so it has room for X and Y only and does not draw the third axis at all.
+Drag the dot from the middle of the touchpad toward the right. In the readings, the sideways value changes, the other planar value stays put, and **Z 高度** keeps what it had. The pad is a top-down view (looking straight down), so it has room for X and Y only and does not draw the third axis at all.
 
 Next, change **Z 高度** alone. The number changes and the dot does not move. I assumed something had broken the first time, or that the dot should rise off the pad; it took a moment to see that these are simply two different controls. The planar position of the focus lives on the pad, the height lives in its own field. Each input minds its own business.
 
@@ -26,7 +26,7 @@ Splitting them looks awkward but makes checking easier. If I want to see the eff
 
 ## The dot is a requested position, not a measurement
 
-This is where confusion tends to start. The dot on the pad is not a sensor reading. It is the position you are asking the device to focus at — a command, not a measurement result. A dot that sweeps across the pad with tidy numbers next to it only means the request looks well formed. It does not mean a real array produced a sound field at that spot.
+This is where confusion tends to start. The dot on the pad is not a sensor reading. It is the position you are asking the device to focus at, a command, not a measurement result. A dot that sweeps across the pad with tidy numbers next to it only means the request looks well formed. It does not mean a real array produced a sound field at that spot.
 
 The same picture also taught me what it cannot answer. It tells you where the focus is set, but nothing about how wide an area around it you would feel. Focal position is "where is the centre"; effective extent is "how big is the region". Two questions. No layer of the screen draws the second one; that only comes from the hardware, measured in the actual medium.
 
@@ -36,4 +36,4 @@ Because the screen only ever shows the command, simulator mode is good for build
 
 If the goal is just understanding which axis does what, simulator mode is enough: drag on the plane, change the height, watch the readings. Three steps, no hardware setup required.
 
-To verify behaviour, fill in the preconditions — a browser with Web Serial support, an HTTPS or localhost origin, a controller plugged in. At that point the dot on screen is the starting point of a test, not its result.
+To verify behaviour, fill in the preconditions: a browser with Web Serial support, an HTTPS or localhost origin, a controller plugged in. At that point the dot on screen is the starting point of a test, not its result.

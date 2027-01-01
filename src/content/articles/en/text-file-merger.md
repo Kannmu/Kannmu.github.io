@@ -22,7 +22,7 @@ The reason is plain: merging is a byte concatenation in list order. `a.txt` has 
 
 Once you know the problem lives at the seam, the choices are clear. If each file should occupy its own line, the honest fix is at the source: add a newline at the end of `a.txt`. Then it comes out right no matter which tool merges it later. If the source is inconvenient to touch, the merger has options that do the job for you.
 
-To make it obvious where each file starts, turn on **File-name heading**. In TXT mode the file name gets a plain line all to itself, with no heading syntax — and that line itself separates the bodies. **Separator** is a different thing: it inserts a custom string of your choosing between each pair of files, a blank line or `---` perhaps. The tool never picks one for you.
+To make it obvious where each file starts, turn on **File-name heading**. In TXT mode the file name gets a plain line all to itself, with no heading syntax, and that line itself separates the bodies. **Separator** is a different thing: it inserts a custom string of your choosing between each pair of files, a blank line or <code>&#45;&#45;&#45;</code> perhaps. The tool never picks one for you.
 
 One detail worth remembering: when both **Separator** and **File-name heading** are set to **None**, not a single character appears between bodies. What the seam looks like therefore depends on whether the previous file ended in a newline on its own. Treat those two settings as switches you combine, not as a safety net that always separates things, and check the preview.
 
@@ -30,8 +30,8 @@ One detail worth remembering: when both **Separator** and **File-name heading** 
 
 Sometimes the files being merged are code you want a human to read, like a `main.py` bundled into a Markdown document. Pick **Markdown** as the format and switch on **Fence source code automatically**. The preview then shows a language-tagged code block, so the reader doesn't have to guess the language. Choose TXT and this option hides itself, since a fence inside plain text means nothing.
 
-Order matters too. The bodies are concatenated in the order shown in the list, so rearranging the files changes which two pieces meet at a boundary. Before copying or downloading, scan the joins in the preview — especially how the first file and the last file end.
+Order matters too. The bodies are concatenated in the order shown in the list, so rearranging the files changes which two pieces meet at a boundary. Before copying or downloading, scan the joins in the preview, especially how the first file and the last file end.
 
 ## Limits and what's next
 
-Merging runs locally; nothing is uploaded, and the preview is exactly what you will export. The tool does one job — stitched text under rules you set — and it will not guess formats, add newlines for you, or rewrite your source files. That predictability is the point. Next time two pieces fuse together, don't suspect the tool. Look at the last character of the previous file, then check whether both **Separator** and **File-name heading** are off. The merger only concatenates; the shape of the seam is yours to declare.
+Merging runs locally; nothing is uploaded, and the preview is exactly what you will export. The tool does one job (stitched text under rules you set), and it will not guess formats, add newlines for you, or rewrite your source files. That predictability is the point. Next time two pieces fuse together, don't suspect the tool. Look at the last character of the previous file, then check whether both **Separator** and **File-name heading** are off. The merger only concatenates; the shape of the seam is yours to declare.

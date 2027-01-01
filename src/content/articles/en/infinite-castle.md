@@ -28,7 +28,7 @@ The important choice here is what to compare. The audit checks occupied cross-se
 
 ## Sampling a report when you need numbers
 
-Press `G` for the debug panel, or add `?debug=1` to a link. Aim at a surface and press `O`, or click **Sample crosshair**. You get the seed, entry, camera, current view, the GPU hit topology and the render path; the panel also lists one WFC solve per chunk, the shared face contracts and any assertions on loaded neighbours. Sampling never changes the world — it just copies a snapshot.
+Press `G` for the debug panel, or add `?debug=1` to a link. Aim at a surface and press `O`, or click **Sample crosshair**. You get the seed, entry, camera, current view, the GPU hit topology and the render path; the panel also lists one WFC solve per chunk, the shared face contracts and any assertions on loaded neighbours. Sampling never changes the world; it just copies a snapshot.
 
 Collision is read from the same analytic solid the GPU hits, so a suspicion like “I can see it but I fall through it” can be settled against numbers. The distance atlas, by contrast, is filtered and may include disabled fixtures; don’t use it as a passability test. And an unloaded page is not an assembled void. Worth repeating to yourself during a debugging session.
 

@@ -34,7 +34,7 @@ Two details are worth spelling out so the range is not misread:
 
 ## Where the number stops being useful
 
-Three jobs suit it well: sketching a whole trip budget before departure, gut-checking whether a price abroad is reasonable, and folding foreign receipts back into yuan after you get home. It is the wrong tool for auditing what your card actually charged — that lives on the statement, along with the settlement rate and any conversion fee.
+Three jobs suit it well: sketching a whole trip budget before departure, gut-checking whether a price abroad is reasonable, and folding foreign receipts back into yuan after you get home. It is the wrong tool for auditing what your card actually charged; that lives on the statement, along with the settlement rate and any conversion fee.
 
 For a rough mental anchor, the single-day rate is enough. If you are comparing several options, say booking a hotel for next spring, jot down the daily output and look at how wide the range runs, then decide whether to convert some cash early to hedge the swing.
 
