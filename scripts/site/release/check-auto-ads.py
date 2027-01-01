@@ -16,6 +16,8 @@ AD_FREE = {
     'games/tidekeep/index.html', 'games/tidekeep/zh/index.html',
     'games/understill/index.html', 'games/understill/zh/index.html',
     'games/still-tide/index.html', 'games/still-tide/zh/index.html',
+    'games/ladder-moon/index.html', 'games/ladder-moon/zh/index.html',
+    'games/desert-forest/index.html', 'games/desert-forest/zh/index.html',
     'games/skyloom/index.html', 'games/skyloom/zh/index.html',
     'games/white-vault/index.html', 'games/white-vault/zh/index.html',
     '404.html', 'zh/404.html', 'offline.html', 'zh/offline.html',
