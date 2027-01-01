@@ -91,6 +91,20 @@ games:
       name: 洄昼
       description: 沿着水声穿过无尽浴场。连拐四个直角，可能会走进另一层白昼。
       access: 点击开声 · WASD 行走 · 空格拍手
+- id: desert-forest
+  group: incremental
+  subgroup: idle
+  name: 把沙漠种满树
+  updated_at: '2027-01-01'
+  tags: [idle, forest, oasis, pixel art, 放置, 植树, 绿洲, 像素]
+  copy:
+    name: Forest the Desert
+    description: Plant a hundred million trees, automate irrigation and carry an heirloom to the next desert.
+    access: Tap, click or press Space on the landscape. Progress saves locally.
+    zh:
+      name: 把沙漠种满树
+      description: 种下一亿棵树，让灌溉自动运转，带上传家种去下一片沙漠。
+      access: 轻点或点击沙地，也可选中沙地后按空格。进度保存在本机。
 - id: skyloom
   group: arcade
   subgroup: flight

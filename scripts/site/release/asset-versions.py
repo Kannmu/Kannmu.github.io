@@ -35,6 +35,12 @@ ASSETS = {
     'tidekeep_runtime': (
         'games/shared/navigation.js', 'games/shared/game-storage.mjs', 'games/shared/layered-floor.mjs',
         *(p.relative_to(DOCS).as_posix() for p in sorted((DOCS / 'games/tidekeep').glob('*')) if p.is_file())),
+    'desert_forest_css': 'games/desert-forest/game.css',
+    'desert_forest_runtime': (
+        'js/site-sound.mjs', 'js/ui-sound.mjs', 'js/tactile-voices.mjs',
+        'games/shared/game-storage.mjs', 'games/shared/world-hash.mjs', 'js/browser-utils.mjs',
+        *(p.relative_to(DOCS).as_posix() for folder in ('shared/incremental', 'desert-forest')
+          for p in sorted((DOCS / 'games' / folder).glob('*.mjs')))),
     'skyloom_css': 'games/skyloom/game.css',
     'understill_css': 'games/understill/game.css',
     'understill_runtime': (
