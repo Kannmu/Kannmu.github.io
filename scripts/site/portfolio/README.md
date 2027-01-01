@@ -1,8 +1,6 @@
 # 摄影图库：导入、预览、发布
 
-站点保留[仓库中的清单快照](../../../src/data/site/portfolio_photos.json)作为无 JavaScript 回退；浏览器每次打开 `/portfolio/` 或 `/zh/portfolio/` 时，会从独立 Pages 项目的 `/catalog.json` 读取当前公开相册。更新媒体部署后刷新主站即可，不需要改 Git 或重建主站。相册 JSON、模板和维护代码在 Git；新增原图、私有状态与审阅材料不进 Git，也不放进上传目录。图片路径由 WebP 文件字节的 SHA-256 生成。
-
-Cloudflare Pages Free 每个站点最多 **20,000 个文件**，单文件最多 **25 MiB**；[官方 Pages 限额](https://developers.cloudflare.com/pages/platform/limits/)没有列出额外的每站点 GB 总空间上限。相片各占大图和缩略图两个文件，因此按当前布局约可放 9,999 张（还要给清单和 `_headers` 留文件名额；重复哈希图共享同一文件）。本图库 282 张的 563 个 WebP 共约 143 MB，最大文件约 1.42 MiB。图片 URL 带内容 SHA-256，因此使用一年 `immutable` 缓存；目录清单保持 `no-cache`，删改照片后能立即发现新目录。此预估是文件数上限，不是承诺的存储容量。
+浏览器打开 `/portfolio/` 或 `/zh/portfolio/` 时，会从 `https://photos.kannmu.com/catalog.json` 读取公开相册。清单读不到或 JavaScript 未启用时，站点用[仓库中的清单快照](../../../src/data/site/portfolio_photos.json)。日常更新 R2 后，浏览器下次打开相册就会读取新清单；要更新静态回退，仍需更新仓库快照并发布主站。原图、私有状态和审阅材料不进 Git，也不进公开上传目录。
 
 ## 导入下一批
 
@@ -31,32 +29,24 @@ python -B scripts/site/portfolio/portfolio-thumbnails.py `
 python -B -m unittest discover -s scripts/site/portfolio -p 'test_*.py'
 ```
 
-## 发布顺序
+## 发布到 R2
 
-1. **先确认允许公开这批衍生图**。只上传 `$media\public` 到独立的 Free Cloudflare Pages **Direct Upload** 项目。根目录只能有生成的 `_headers`、公开 `catalog.json` 和 `photos`；后者只能包含清单列出的 WebP。核对 Free 上限（20,000 个文件，每个 25 MiB）。不要传 `$media`、原图或 `private`，不要绑定 GitHub 或开通 R2。
-2. 已确认项目名及权限后，首次创建用 `wrangler pages project create kannmu-photography --production-branch main`，上传用 `wrangler pages deploy "$media\public" --project-name kannmu-photography --branch main`。在上传目录外运行 Wrangler；认证交给 CLI，不把凭据写进仓库。
-3. 核实 `catalog.json` 返回最新完整清单和 `Access-Control-Allow-Origin: *`；确认代表性大图与缩略图返回 200 `image/webp`、与文件名 SHA-256 相同，并按 `_headers` 返回一天缓存。检查坏路径返回 404。**媒体未就绪时不要发布主站变更。**
-4. 只有首次接入或更改主站模板时才运行生产 Astro 构建、[站点检查](../release/check-site.py)、[站点外壳](../shell/site-chrome-smoke.py)和[加载回归](../shell/site-performance-smoke.py)，再按[站点发布流程](../../../.agents/guides/git-workflow.md)更新主站。后续日常加图/删图只需完整部署媒体目录，主站访客下一次打开相册时会拉取新清单。
-5. 用户在放大查看时可复制稳定编号；请用“删除相册编号”并附上复制的 `photo-…` 或 `bg-…` 编号。若只按缩略图序号/描述提出，则先回问确认，不凭外观猜测。删除时把编号加入私有审核状态的 `exclude` 列表并重跑导入器，再部署整个 `public` 目录。重新发布后，主站实时清单与静态回退会在对应发布更新后排除照片。
-6. 不要承诺删除即时清除所有已下载副本：媒体文件的浏览器缓存时长由当前 `_headers` 决定（现在线上部署为一天；启用一年策略后为一年）；旧的 Pages 部署版本仍可能由先前部署 URL 访问，用户设备也可能留有已保存照片。需要撤回公开内容时检查并单独处理旧部署和 CDN 缓存。
+1. **先确认允许公开这批衍生图**。将 `$media\public` 中的 `catalog.json` 和清单列出的 `photos/<sha256>.webp` 同步到 `kannmu-photos-public`。保留相对于 `public` 的对象键，不加 `public/` 前缀。先上传图片，确认就绪后再更新清单。导入器生成的 `_headers` 是旧 Pages 用的，不上传到 R2。不要上传 `$media` 整个目录、原图、`private` 或审阅材料。
+2. 上传时给图片设 `Content-Type: image/webp` 和 `Cache-Control: public, max-age=31536000, immutable`；给清单设 `Content-Type: application/json` 和 `Cache-Control: no-cache`。图片名是文件字节的 SHA-256；图片内容变了就用新名字，不覆盖同名图片来更新内容。公开桶的 CORS 允许 `https://kannmu.com` 和 `https://www.kannmu.com` 发出 GET、HEAD。
+3. 用 `https://photos.kannmu.com` 验证：清单返回 200，内容和本地一致，类型和缓存头符合上一步。分别带两个允许的 `Origin` 请求清单，确认响应返回对应的 `Access-Control-Allow-Origin`。抽查大图和缩略图，确认返回 200、类型和缓存头正确、SHA-256 与文件名一致。确认不存在的对象返回 404。
+4. 首次切换媒体域名或更改主站模板时，先做 Astro 生产构建，运行[站点检查](../release/check-site.py)、[站点外壳](../shell/site-chrome-smoke.py)和[加载回归](../shell/site-performance-smoke.py)（需 Playwright 和 PyYAML）。**媒体未就绪时不发布主站变更。** 旧 Pages 项目 `kannmu-photography` 暂留作回退，不再用于日常发布。
 
-### 只更新现有照片的缓存头
+### 删除照片
 
-现有照片已用 SHA-256 文件名，更新缓存策略不需要重编码图片。用保存的私有状态回放一次即可生成新 `_headers`；省略 `--input-dir`，不会重新处理原图：
+在大图查看器中复制 `photo-…` 或 `bg-…` 编号；只有缩略图位置或文字描述时，先确认编号。把编号加入私有审核状态的 `exclude` 列表并重跑导入器。更新 R2 清单，再删除这张照片不再被其他条目引用的大图和缩略图对象；也要更新仓库的静态回退清单。
 
-```powershell
-$media = Read-Host '图库本地工作目录（仓库外）'
-$review = Join-Path $env:TEMP ('kannmu-photo-cache-' + (Get-Date -Format yyyyMMdd-HHmmss))
-python -B scripts/site/portfolio/portfolio-thumbnails.py `
-  --output-dir "$media\public\photos" `
-  --manifest "$media\portfolio_photos.json" `
-  --state "$media\private\portfolio-import-state.json" `
-  --review-dir $review
-```
+删除对象不会同时清掉 CDN 和浏览器缓存。撤回公开内容时，清除对应图片 URL 的 CDN 缓存，并检查旧 Pages 项目及其历史部署是否仍能访问这些图片。浏览器已缓存的图片可能保留一年，已下载的副本无法收回。
 
-核对输出后，按上面的 Direct Upload 命令重新部署整个 `$media\public`。部署前线上图片仍使用旧的一天缓存头；部署后新响应会使用一年 `immutable`，而 `catalog.json` 仍为 `no-cache`。
+离线预览时，在临时项目副本的 `src/data/site.yml` 中把 `photography_media_origin` 设为 `""` 后构建。把 `$media\public` 中的 `catalog.json` 和 `photos` 复制到该副本的构建输出根目录，再用[本地服务器](../preview/serve-site.py)启动。
 
-离线预览时用第二个 Astro 配置把 `photography_media_origin` 设为 `""`，在生成站点根目录复制 `public/catalog.json` 和 `public/photos`（只在临时预览目录），再用[本地服务器](../preview/serve-site.py)启动。
+## 原图留存
+
+原图用 [Windows 上传脚本](upload-originals.ps1)传到私有桶 `kannmu-photos-originals`，不传到公开桶，也不为私有桶绑定域名。先用 `-DryRun` 核对文件，再去掉它上传。请使用已登录的 `cf` CLI；脚本不保存凭据。
 
 ## 图库拼图
 
@@ -68,6 +58,6 @@ python -B scripts/site/portfolio/portfolio-thumbnails.py `
 
 两种语言共用 [模板](../../../src/render/site-content/portfolio.js)、[图库和大图查看器](../../../public/js/site-portfolio.mjs) 与 [展馆](../../../public/portfolio/gallery/)。浏览器只请求一次在线清单。顺序、图片链接和替代文字来自通过校验的图库，清单不可用时复用静态页面数据。图库年份筛选只影响下方网格。展馆始终可以选择整个相册的作品。
 
-- 日常增删照片只需更新独立媒体站。改变开馆默认作品时，在 [hanging.json](../../../public/portfolio/gallery/hanging.json) 调整展位的 `photo`，保持 `ratio`，再更新资源指纹。访客用左右键或大图查看器的挂画按钮换图只对本次浏览生效。
+- 日常增删照片按上面的 R2 流程操作。改变开馆默认作品时，在 [hanging.json](../../../public/portfolio/gallery/hanging.json) 调整展位的 `photo`，保持 `ratio`，再更新资源指纹。访客用左右键或大图查看器的挂画按钮换图只对本次浏览生效。
 - Cycles 烘焙的表面、受光、高光和投影数据不包含摄影作品。模型、材质或灯光变化时，从 `KANNMU_LOCAL_ROOT/site/portfolio/gallery` 运行本地烘焙并输出至任务工作树的 `public/portfolio/gallery`。仅提交浏览器需要的资产。无 WebGL 2 时保留空框海报、年份筛选和大图查看器，无脚本时依然可以通过普通链接看图。
 - 运行 `python -B scripts/site/release/asset-versions.py --write` 后构建网站。用 `python -B scripts/site/portfolio/gallery-smoke.py http://127.0.0.1:4188 --channel msedge` 检查双语展馆、独立清单、旋转、八个展位、阅览桌、网格上墙和无 WebGL 回退。

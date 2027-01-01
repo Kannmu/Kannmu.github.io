@@ -12,7 +12,7 @@ tool_catalog_path: /tools/catalog.json
 game_catalog_path: /games/catalog.json
 game_icon_path: /games/shared/game-icons.svg
 gym_catalog_path: /gyms/catalog.json
-photography_media_origin: https://kannmu-photography.pages.dev
+photography_media_origin: https://photos.kannmu.com
 tool_icon_path: /tools/shared/icons.svg?v=7
 asset_versions:
   skyrim_interiors_css: '52574044c2ab'

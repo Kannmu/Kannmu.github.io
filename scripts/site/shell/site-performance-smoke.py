@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 from urllib.parse import parse_qs, urlsplit
 
+import yaml
 from playwright.sync_api import expect, sync_playwright
 
 
@@ -245,9 +246,8 @@ def directory_assets(browser, base):
 
 def gallery_asset_boundaries(browser, base):
     def asset_key(url):
-        name = urlsplit(url).path.rsplit('/', 1)[-1]
-        # A fallback and an external URL may serve the same content-addressed bytes.
-        return name if re.fullmatch(r'[0-9a-f]{64}\.webp', name) else url
+        match = re.fullmatch(r'/photos/([0-9a-f]{64}\.webp)', urlsplit(url).path)
+        return match[1] if match else url
 
     def check_webp(response, url):
         assert response, f'No image response for {url}'
@@ -255,19 +255,23 @@ def gallery_asset_boundaries(browser, base):
         assert response.ok and content_type == 'image/webp', (url, response.status, content_type)
 
     origin = urlsplit(base)[:2]
-    media_origin = ('https', 'kannmu-photography.pages.dev')
-    # Model a remote addition against the exact build snapshot, not an independently
-    # deployed catalog. Image requests below still verify real CDN WebP responses.
-    snapshot = json.loads((Path(__file__).resolve().parents[3] / 'src/data/site/portfolio_photos.json').read_text(encoding='utf-8'))
+    repo = Path(__file__).resolve().parents[3]
+    config = yaml.safe_load((repo / 'src/data/site.yml').read_text(encoding='utf-8'))
+    media_base = config['photography_media_origin'].rstrip('/')
+    media_origin = urlsplit(media_base)[:2]
+    catalog_url = f'{media_base}/catalog.json'
+    # Model a remote addition against the exact build snapshot. In the default
+    # smoke run, image requests still verify real CDN WebP responses.
+    snapshot = json.loads((repo / 'src/data/site/portfolio_photos.json').read_text(encoding='utf-8'))
     updated = [*snapshot, {**snapshot[0], 'id': 'live-test-addition'}]
 
     def route_gallery(route):
         request = route.request
-        photo = request.resource_type == 'image' and asset_key(request.url) != request.url
-        media_catalog = urlsplit(request.url)[:2] == media_origin and urlsplit(request.url).path == '/catalog.json'
-        if media_catalog:
+        request_origin = urlsplit(request.url)[:2]
+        photo = request_origin == media_origin and request.resource_type == 'image' and asset_key(request.url) != request.url
+        if request.url == catalog_url:
             route.fulfill(json=updated, headers={'Access-Control-Allow-Origin': '*'})
-        elif urlsplit(request.url)[:2] == origin or photo:
+        elif request.method == 'GET' and (request_origin == origin or photo):
             route.continue_()
         else:
             route.abort()
@@ -291,7 +295,7 @@ def gallery_asset_boundaries(browser, base):
         page.on('request', lambda request: requested.add(request.url))
         page.on('response', lambda response: responses.update({response.url: response}))
         url = base + locale + '/portfolio/'
-        with page.expect_response(lambda item: item.url == 'https://kannmu-photography.pages.dev/catalog.json') as catalog_response:
+        with page.expect_response(lambda item: item.url == catalog_url) as catalog_response:
             response = page.goto(url, wait_until='domcontentloaded')
         assert response and response.ok, url
         catalog = catalog_response.value.json()
@@ -327,8 +331,8 @@ def gallery_asset_boundaries(browser, base):
             assert tile['width'] > 0 and tile['height'] > 0, (url, tile)
         assert len(grid) == len(catalog)
         paths = {tile[key] for tile in grid for key in ('src', 'full')}
-        invalid = sorted(path for path in paths if not urlsplit(path).path.endswith('.webp'))
-        assert not invalid, f'Non-WebP gallery URLs in {url}: {invalid[:5]}'
+        invalid = sorted(path for path in paths if urlsplit(path)[:2] != media_origin or asset_key(path) == path)
+        assert not invalid, f'Unexpected gallery URLs in {url}: {invalid[:5]}'
 
         display = {tile['src'] for tile in grid}
         full_only = {tile['full'] for tile in grid} - display
