@@ -53,7 +53,6 @@ jobs:
           python scripts/tools/ai-model-scout/refresh.py
 
       - name: Validate and push the snapshot if changed
-        id: snapshot
         if: inputs.rebuild_only != true
         run: |
           snapshot=src/data/site/ai_model_scout.json
@@ -75,11 +74,10 @@ jobs:
             -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
             commit -m 'chore(data): refresh AI model ranking snapshot' -- "$snapshot"
           git push origin "HEAD:refs/heads/$DEFAULT_BRANCH"
-          echo 'changed=true' >> "$GITHUB_OUTPUT"
 
+      # Every successful dispatch requests a build, including rebuild-only or unchanged data.
       # A push authenticated with GITHUB_TOKEN does not start a Pages build.
       - name: Request a Pages rebuild
-        if: steps.snapshot.outputs.changed == 'true' || github.event_name == 'workflow_dispatch' || github.run_attempt > 1
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run site-discovery.yml --ref "$DEFAULT_BRANCH"

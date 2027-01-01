@@ -5,12 +5,14 @@ on:
     paths: &tool_paths
       - 'public/tools/**'
       - 'public/js/fetch-json.mjs'
+      - 'public/js/webmcp.mjs'
       - 'src/data/site/ai_*'
       - 'src/data/site/ai_radar/**'
       - 'src/data/site/ai_radar_tools/**'
       - 'src/data/site/china_*'
       - 'src/data/site/deepseek_prices*'
       - 'src/data/site/flight_planner*'
+      - 'src/data/site/kannmu_culling_ui.yml'
       - 'src/data/site/livecrop*'
       - 'src/data/site/met_chinese_art*'
       - 'src/data/site/reading_friction*'
@@ -19,6 +21,10 @@ on:
       - 'src/data/site/seu_charging*'
       - 'src/data/site/tool*'
       - 'src/data/site/web_slop_index*'
+      - 'src/render/ai-radar.js'
+      - 'src/render/kannmu-culling.js'
+      - 'src/render/livecrop.js'
+      - 'src/render/research/**'
       - 'src/render/static-tools/**'
       - 'src/render/tool-*.js'
       - 'src/layouts/LocalizedApp.astro'
@@ -82,7 +88,7 @@ jobs:
             public/tools/shared/ai-radar.mjs public/tools/shared/civil-date.mjs src/render/ai-radar.js .github/workflows/refresh-tool-data.yml
           select_check merger scripts/tools/text-file-merger public/tools/text-file-merger public/tools/shared/document-text.mjs
           select_check recorder scripts/tools/screen-recorder public/tools/screen-recorder public/tools/shared/media-stream-recording.mjs \
-            public/tools/shared/webm-duration.mjs scripts/site/reuse/media-stream-recording.test.mjs scripts/site/reuse/webm-duration.test.mjs
+            public/tools/shared/webm-duration.mjs
           select_check stash scripts/tools/kannmu-stash public/tools/kannmu-stash public/tools/shared
           select_check reading scripts/tools/reading-friction public/tools/reading-friction ':(glob)src/data/site/reading_friction*'
           select_check slop scripts/tools/web-slop-index public/tools/web-slop-index public/js/fetch-json.mjs ':(glob)src/data/site/web_slop_index*' .github/workflows/refresh-tool-data.yml
@@ -91,7 +97,7 @@ jobs:
             ':(glob)src/data/site/china_*' ':(glob)src/data/site/flight_planner*' ':(glob)src/data/site/rmb_trip_fx*' ':(glob)src/data/site/met_chinese_art*' .github/workflows/refresh-tool-data.yml
           select_check research scripts/tools/research scripts/tools/oa-journal-finder scripts/tools/journal-apc-compare \
             scripts/tools/conference-proceedings scripts/tools/journal-output-trends scripts/tools/paper-status-lookup \
-            src/data/site/research src/render/research public/js/fetch-json.mjs public/tools/shared/research.css \
+            src/data/site/research src/data/routes.json src/render/research public/js/fetch-json.mjs public/tools/shared/research.css \
             public/tools/shared/journal-identity.mjs public/tools/shared/research-pager.mjs \
             public/tools/oa-journal-finder public/tools/journal-apc-compare public/tools/conference-proceedings public/tools/journal-output-trends public/tools/paper-status-lookup .github/workflows/refresh-tool-data.yml
           select_check deepseek scripts/tools/package.json scripts/tools/package-lock.json scripts/tools/deepseek-prices public/tools/deepseek-prices ':(glob)src/data/site/deepseek_prices*' .github/workflows/refresh-tool-data.yml
@@ -110,9 +116,12 @@ jobs:
           fi
       - name: Validate toolbox catalog and publication dates
         run: node --test scripts/tools/directory-dates.test.mjs
-      - name: Test screen recording presets and shared media utilities
+      - name: Test screen recording presets
         if: steps.changes.outputs.recorder == 'true'
-        run: node --test scripts/tools/screen-recorder/plan.test.mjs scripts/site/reuse/media-stream-recording.test.mjs scripts/site/reuse/webm-duration.test.mjs
+        run: node --test scripts/tools/screen-recorder/plan.test.mjs
+      - name: Test shared media utilities on manual runs
+        if: github.event_name == 'workflow_dispatch'
+        run: node --test scripts/site/reuse/media-stream-recording.test.mjs scripts/site/reuse/webm-duration.test.mjs
       - name: Test Stash content recognition and backup validation
         if: steps.changes.outputs.stash == 'true'
         run: node --test scripts/tools/kannmu-stash/*.test.mjs

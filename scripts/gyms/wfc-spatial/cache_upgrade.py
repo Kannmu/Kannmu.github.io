@@ -249,7 +249,7 @@ def exercise(browser, server, modules, version):
         page.goto(server.origin + ZH, wait_until='domcontentloaded')
         problem = page.locator('#problem')
         expect(problem).to_be_visible(timeout=TIMEOUT)
-        expect(problem).to_have_text('无法打开此环境。 ' + ERROR)
+        expect(problem).to_have_text('无法开始本轮任务。 ' + ERROR)
         origin = server.origin_requests('unmapped')
         assert ZH in origin and APP in origin and API in requests, 'Expected a new Chinese HTML and Studio with an unversioned API import'
         assert not (warm & origin), f'Old modules contacted the origin instead of reusing HTTP cache: {warm & origin}'

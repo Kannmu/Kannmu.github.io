@@ -3,11 +3,28 @@ on:
   push:
     paths:
       - 'public/gyms/wfc-spatial/**'
+      - 'public/js/browser-utils.mjs'
+      - 'public/js/webmcp.mjs'
       - 'src/components/gym/**'
       - 'src/layouts/Gym.astro'
-      - 'scripts/gyms/**'
+      - 'src/pages/**'
+      - 'src/lib/**'
+      - 'src/data/routes.json'
+      - 'src/data/site.yml'
+      - 'src/render/ads.js'
+      - 'src/render/module-fingerprints.js'
+      - 'scripts/gyms/wfc-spatial/**'
+      - 'scripts/site/preview/serve-site.py'
+      - 'astro.config.mjs'
+      - 'package*.json'
+      - '.node-version'
       - '.github/workflows/wfc-reproducibility.yml'
+      - '!scripts/gyms/wfc-spatial/cache_upgrade.py'
   workflow_dispatch:
+concurrency:
+  # Each push checks the complete matrix; manual runs remain independent.
+  group: wfc-reproducibility-${{ github.event_name == 'push' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 permissions:
   contents: read
 jobs:

@@ -21,7 +21,6 @@ on:
       - 'scripts/tools/shared/file-intake-smoke.py'
       - 'scripts/tools/shared/fetch-json-smoke.py'
       - 'scripts/tools/shared/civil-date-smoke.py'
-      - 'scripts/games/undercover-pair-lab/**'
       - 'scripts/tools/research/check.py'
       - 'scripts/tools/research/journal-tools-smoke.py'
       - '.agents/guides/reuse-library.md'
@@ -89,6 +88,7 @@ jobs:
             ':(exclude,glob)public/tools/**/*.json' ':(exclude,glob)public/tools/**/*.csv' \
             ':(exclude,glob)public/tools/**/*.json.gz' ':(exclude,glob)public/tools/**/llms.txt'
           select_check gym_cache public/gyms/wfc-spatial ':(glob)public/gyms/wfc-spatial.*.html' src/layouts/Gym.astro src/render/module-fingerprints.js \
+            src/components/gym public/js/browser-utils.mjs public/js/webmcp.mjs \
             scripts/site/release/asset-versions.py scripts/gyms/wfc-spatial/cache_upgrade.py public/tools/shared/runtime.js src/data/site.yml .github/workflows/site-discovery.yml
           select_check reuse_browser scripts/site/shell/guide-smoke.py scripts/tools/shared/tool-feedback-smoke.py \
             src/render/static-tools/shells src/render/tool-guide-assets.js src/render/tool-guide.js \
@@ -193,14 +193,16 @@ jobs:
           if [[ "$CASTLE_BROWSER" == true ]]; then
             python -B scripts/games/infinite-castle/infinite-castle-smoke.py "$origin" --channel chromium
           fi
-          if [[ "$REUSE_BROWSER" == true && "$FULL_BROWSER" != true ]]; then
-            python -B scripts/site/shell/guide-smoke.py "$origin" --legacy-assets-only
-            python -B scripts/tools/shared/tool-feedback-smoke.py "$origin" --channel chromium
-          fi
           if [[ "$FULL_BROWSER" == true ]]; then
             python -B scripts/site/shell/guide-smoke.py "$origin"
             python -B scripts/games/undercover-pair-lab/undercover-pair-lab-smoke.py "$origin"
+          elif [[ "$REUSE_BROWSER" == true ]]; then
+            python -B scripts/site/shell/guide-smoke.py "$origin" --legacy-assets-only
+          fi
+          if [[ "$REUSE_BROWSER" == true || "$FULL_BROWSER" == true ]]; then
             python -B scripts/tools/shared/tool-feedback-smoke.py "$origin" --channel chromium
+          fi
+          if [[ "$FULL_BROWSER" == true ]]; then
             python -B scripts/tools/pholo/pholo-import-smoke.py "$origin"
             python -B scripts/tools/pholo/pholo-picker-smoke.py "$origin"
             python -B scripts/tools/pholo/pholo-photo-save-smoke.py "$origin"

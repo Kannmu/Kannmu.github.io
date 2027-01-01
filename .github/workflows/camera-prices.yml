@@ -30,7 +30,6 @@ jobs:
           XIANYU_CAMERA_FEED_TOKEN: ${{ secrets.XIANYU_CAMERA_FEED_TOKEN }}
         run: python scripts/tools/camera-prices/update.py
       - name: Commit changed aggregates
-        id: commit
         run: |
           data=src/data/site/camera_market.json
           if git diff --quiet -- "$data" && git ls-files --error-unmatch "$data" >/dev/null 2>&1; then
@@ -43,16 +42,15 @@ jobs:
           git commit -m 'chore(data): refresh used camera prices'
           for attempt in 1 2 3; do
             if git push; then
-              echo 'changed=true' >> "$GITHUB_OUTPUT"
               exit 0
             fi
             git pull --rebase
             sleep "$attempt"
           done
           exit 1
-      # As in sync-academic.yml, GITHUB_TOKEN pushes alone don't rebuild branch-based Pages.
+      # Every successful dispatch requests a build, even when the data did not change.
+      # GITHUB_TOKEN pushes do not start a Pages build.
       - name: Request a GitHub Pages rebuild
-        if: steps.commit.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run site-discovery.yml --ref "${{ github.event.repository.default_branch }}"
