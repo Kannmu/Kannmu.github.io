@@ -19,6 +19,8 @@ asset_versions:
   skyrim_interiors_runtime: '8a45fdcb889e'
   tidekeep_css: 'd8ee38b9b411'
   tidekeep_runtime: 'ef69d3665ec4'
+  ladder_moon_css: 'b6f69c9d63bb'
+  ladder_moon_runtime: '4d2429ce621b'
   skyloom_css: 'a59e60796ab6'
   understill_css: '85b70e0547dc'
   understill_runtime: 'b88ce6c2f70a'

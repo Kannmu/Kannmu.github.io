@@ -141,6 +141,72 @@
       "/games/understill/sound.mjs"
     ]
   },
+  "/games/ladder-moon/": {
+    "layout": "standalone-game",
+    "game_id": "ladder-moon",
+    "incremental_game": true,
+    "translation_key": "game-ladder-moon",
+    "lang": "en",
+    "permalink": "/games/ladder-moon/",
+    "title": "Ladder to the Moon",
+    "description": "Climb 384,400 km in an idle game that begins with a chair. Build a space elevator, ride comets and return from the Moon for a faster ascent.",
+    "image": "/games/ladder-moon/cover.webp",
+    "no_ads": true,
+    "view": "ladder-moon",
+    "game_entry": "app.mjs",
+    "game_versioned_imports": [
+      "/games/ladder-moon/rules.mjs",
+      "/games/ladder-moon/scene.mjs",
+      "/games/shared/incremental/engine.mjs",
+      "/games/shared/incremental/save.mjs",
+      "/games/shared/incremental/progress.mjs",
+      "/games/shared/incremental/format.mjs",
+      "/games/shared/incremental/ui.mjs",
+      "/games/shared/game-storage.mjs",
+      "/js/browser-utils.mjs"
+    ]
+  },
+  "/games/ladder-moon/zh/": {
+    "layout": "standalone-game",
+    "game_id": "ladder-moon",
+    "incremental_game": true,
+    "translation_key": "game-ladder-moon",
+    "lang": "zh-CN",
+    "permalink": "/games/ladder-moon/zh/",
+    "title": "用梯子登月",
+    "description": "从一把椅子起步，一路搭到 384,400 公里外的月球。建太空电梯、搭乘彗星，登月后带着永久倍率返回地球。",
+    "image": "/games/ladder-moon/cover.webp",
+    "no_ads": true,
+    "view": "ladder-moon",
+    "game_entry": "app.mjs",
+    "game_versioned_imports": [
+      "/games/ladder-moon/rules.mjs",
+      "/games/ladder-moon/scene.mjs",
+      "/games/shared/incremental/engine.mjs",
+      "/games/shared/incremental/save.mjs",
+      "/games/shared/incremental/progress.mjs",
+      "/games/shared/incremental/format.mjs",
+      "/games/shared/incremental/ui.mjs",
+      "/games/shared/game-storage.mjs",
+      "/js/browser-utils.mjs"
+    ]
+  },
+  "/games/ladder-moon/guide/": {
+    "layout": "page",
+    "title": "Ladder to the Moon guide",
+    "lang": "en",
+    "description": "How to buy crews, charge a comet, save a climb and bring a multiplier back from the Moon.",
+    "translation_key": "ladder-moon-guide",
+    "view": "ladder-moon-guide"
+  },
+  "/games/ladder-moon/zh/guide/": {
+    "layout": "page",
+    "title": "用梯子登月玩法指南",
+    "lang": "zh-CN",
+    "description": "从第一把椅子到月桥，了解施工队、彗星加速、离线攀升、存档与返航倍率。",
+    "translation_key": "ladder-moon-guide",
+    "view": "ladder-moon-guide"
+  },
   "/games/skyloom/": {
     "layout": "standalone-game",
     "game_id": "skyloom",

@@ -1,6 +1,10 @@
 import { ink, fill, p, r, c, dot, solid, faint } from './svg.mjs';
 
 export const functional = {
+  'moon-rungs': faint(p('M16 79Q65 58 110 83M32 29h10M37 24v10M133 53h8M137 49v8')) +
+    c(106, 25, 16, ink) + solid(c(110, 30, 4) + c(99, 22, 2), .3) +
+    p('M44 79L86 22M62 84L101 41M50 71L68 77M56 63L75 70M62 55L82 62M68 47L89 54M74 39L95 47M80 31L89 35') +
+    p('M85 22L74 26M86 22L86 33', ink),
   // Functional samples: editing handles, the listener and three sources, and the sun's path.
   'phased-array': `<g stroke="none">
     <path fill="#151712" opacity=".15" d="m21 66 70-21 53 22-71 23z"/>

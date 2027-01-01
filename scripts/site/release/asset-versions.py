@@ -35,6 +35,10 @@ ASSETS = {
     'tidekeep_runtime': (
         'games/shared/navigation.js', 'games/shared/game-storage.mjs', 'games/shared/layered-floor.mjs',
         *(p.relative_to(DOCS).as_posix() for p in sorted((DOCS / 'games/tidekeep').glob('*')) if p.is_file())),
+    'ladder_moon_css': 'games/ladder-moon/game.css',
+    'ladder_moon_runtime': ('games/shared/game-storage.mjs', 'js/browser-utils.mjs',
+                            *(p.relative_to(DOCS).as_posix() for folder in ('shared/incremental', 'ladder-moon')
+                              for p in sorted((DOCS / 'games' / folder).glob('*.mjs')))),
     'skyloom_css': 'games/skyloom/game.css',
     'understill_css': 'games/understill/game.css',
     'understill_runtime': (
