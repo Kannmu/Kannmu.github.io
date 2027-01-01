@@ -67,7 +67,7 @@ ASSETS = {
     'site_search_js': 'js/site-search.js',
     'site_prefetch_js': 'js/site-prefetch.js',
     'site_sound_js': ('js/site-sound.mjs', 'js/ui-sound.mjs', 'js/tactile-voices.mjs'),
-    'site_webmcp_js': 'js/site-webmcp.js',
+    'site_webmcp_js': ('js/site-webmcp.js', 'js/webmcp.mjs'),
     'fetch_json_js': FETCH_JSON,
     'site_locale_js': 'js/site-locale.js',
     'academic_sync_js': 'js/academic-sync.js',
@@ -99,7 +99,7 @@ ASSETS = {
         '../src/layouts/Tool.astro', '../src/render/site-locale.js', '../src/render/text-file-merger.js',
         '../src/render/pages/tools/text-file-merger/sw.js', *OFFLINE_SHELL, 'js/offline-document.js',
         'tools/shared/document-text.mjs', 'tools/shared/document-word-output.mjs', 'js/browser-utils.mjs',
-        'tools/shared/local-pipeline.mjs',
+        'tools/shared/local-pipeline.mjs', 'js/webmcp.mjs',
         *(p.relative_to(DOCS).as_posix() for p in sorted((DOCS / 'tools/text-file-merger').iterdir())
           if p.suffix in {'.mjs', '.css', '.webmanifest'}),
     ),
@@ -144,7 +144,7 @@ ASSETS = {
     # The import map, localized DOM and stylesheet must switch together on a deploy.
     'wfc_spatial_runtime': (
         '../src/layouts/Gym.astro', '../src/render/module-fingerprints.js', '../src/lib/asset-url.js', '../src/components/gym/Studio.astro', '../src/components/gym/Runner.astro',
-        'js/browser-utils.mjs',
+        'js/browser-utils.mjs', 'js/webmcp.mjs',
         *(p.relative_to(DOCS).as_posix() for p in sorted((DOCS / 'gyms/wfc-spatial').rglob('*'), key=lambda p: p.as_posix())
           if p.suffix in {'.js', '.mjs', '.html', '.css'} and p.is_file()),
     ),

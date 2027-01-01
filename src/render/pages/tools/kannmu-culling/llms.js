@@ -27,7 +27,7 @@ ${renderToolQueryContextTxt(
 
 ## Browser action: \`kannmu_culling_rank\`
 
-Call through \`document.modelContext\` on either language page in a WebMCP-capable browser. This is not a remote MCP endpoint. Inputs \`photos\` (1–12 entries), optional \`offset\` (0–12, default 0), and optional \`limit\` (1–12, default 10). Each entry has a unique ASCII \`id\` (1–80 letters, digits, dots, underscores or hyphens) and \`imageBase64\` (raw padded standard base64, not a data URL). Up to 256 KiB of decoded data per entry and 1,048,576 base64 characters overall. Resize photo copies to fit the agent limit when necessary.
+Call through WebMCP on either language page (\`window.toolManager\`, with \`document.modelContext\` as a fallback). This is not a remote MCP endpoint. Inputs \`photos\` (1–12 entries), optional \`offset\` (0–12, default 0), and optional \`limit\` (1–12, default 10). Each entry has a unique ASCII \`id\` (1–80 letters, digits, dots, underscores or hyphens) and \`imageBase64\` (raw padded standard base64, not a data URL). Up to 256 KiB of decoded data per entry and 1,048,576 base64 characters overall. Resize photo copies to fit the agent limit when necessary.
 
 Supported images: JPEG, PNG and still WebP, up to 50 million pixels and 16,384 pixels on either edge. The manual picker accepts up to 32 MiB per photo and does not have the 12-image WebMCP request limit. Native folder selection includes relative paths and subfolders when the browser supports the picker. JPEG files at least 8× the scoring edge use the browser's scaled JPEG decode when available; other files fall back to a complete decode. The scoring image is 192×192; the original file is always kept for preview.
 

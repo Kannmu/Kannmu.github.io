@@ -237,6 +237,7 @@ test('retired pages and assets return 410 before the Pages asset cache is consul
 
 test('the loader only imports the module when the browser exposes WebMCP', async () => {
   const template = await readFile(new URL('../../../src/render/site-webmcp.js', import.meta.url), 'utf8');
+  assert.match(template, /window\.toolManager/);
   assert.match(template, /document\.modelContext/);
   assert.doesNotMatch(template, /navigator\.modelContext/);
   assert.match(template, /registerTool/);

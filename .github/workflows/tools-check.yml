@@ -74,7 +74,7 @@ jobs:
           select_check livecrop scripts/tools/livecrop public/tools/livecrop src/render/livecrop.js \
             public/tools/shared/composition-features.mjs public/tools/shared/file-intake.mjs public/tools/shared/sha256.mjs public/tools/shared/zip-store.mjs ':(glob)src/data/site/livecrop*'
           select_check culling scripts/tools/kannmu-culling public/tools/kannmu-culling src/render/kannmu-culling.js \
-            src/data/site/kannmu_culling_ui.yml public/tools/shared/local-photo.mjs public/tools/shared/webmcp.mjs \
+            src/data/site/kannmu_culling_ui.yml public/tools/shared/local-photo.mjs public/tools/shared/webmcp.mjs public/js/webmcp.mjs \
             ':(glob)public/tools/shared/marquee-selection.*' public/tools/shared/csv-export.mjs public/tools/shared/file-intake.mjs public/tools/shared/sha256.mjs
           select_check oss scripts/tools/ai-oss public/tools/ai-oss public/js/fetch-json.mjs public/tools/shared/csv-export.mjs ':(glob)src/data/site/ai_oss*' .github/workflows/refresh-tool-data.yml
           select_check charging scripts/tools/seu-charging public/tools/seu-charging public/tools/shared/copy-feedback.mjs ':(glob)src/data/site/seu_charging*'

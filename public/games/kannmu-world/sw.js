@@ -1,8 +1,8 @@
 // The build substitutes a content fingerprint and the complete generated bundle list.
 // A failed update leaves the last fully installed world usable offline.
 const PREFIX = 'kannmu-world-';
-const CACHE = PREFIX + '86f1e35a4c8632';
-const ASSETS = ["assets/audio.worklet-CHD2WwOi.js","assets/first-light-worker-C3ZSok5z.js","assets/index-CHh9hHzf.js","assets/index-D6D7kqhu.css"];
+const CACHE = PREFIX + '671da6074740ee';
+const ASSETS = ["assets/audio.worklet-CHD2WwOi.js","assets/first-light-worker-C3ZSok5z.js","assets/index-d372e369.js","assets/index-D6D7kqhu.css"];
 const SITE = true;
 if (SITE) importScripts('/js/offline-document.js');
 
@@ -21,7 +21,7 @@ self.addEventListener('install', event => event.waitUntil((async () => {
       const chrome = new Set([
         '/js/ui-sound.mjs', '/js/tactile-voices.mjs', '/js/article-search.mjs',
         '/js/catalog-search.mjs', '/js/webmcp.mjs', '/tools/shared/dialog-events.mjs',
-        '/js/fetch-json.mjs', '/search.json',
+        '/js/fetch-json.mjs', '/search.json', './webmcp.mjs', '../shared/webmcp.mjs',
       ].map(absolute));
       for (const base of pages) {
         const page = await matchPage(cache, base);

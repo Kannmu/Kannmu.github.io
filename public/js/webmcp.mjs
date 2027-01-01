@@ -55,13 +55,28 @@ export function pageOf(rows, { limit = 10, offset = 0 } = {}) {
   };
 }
 
-export function hasWebMCP(doc = globalThis.document) {
-  return !!doc && 'modelContext' in doc && typeof doc.modelContext?.registerTool === 'function';
+function registrationAPI(doc) {
+  const modern = doc?.defaultView?.toolManager;
+  if (typeof modern?.registerTool === 'function') return { context: modern, modern: true };
+  const legacy = doc?.modelContext;
+  if (typeof legacy?.registerTool === 'function') return { context: legacy, modern: false };
 }
 
-export function registerWebMCP(tool, { signal, document: doc = globalThis.document } = {}) {
-  if (!hasWebMCP(doc) || signal?.aborted) return;
-  const context = doc.modelContext;
+export function hasWebMCP(doc = globalThis.document) {
+  return !!registrationAPI(doc);
+}
+
+// Require an object by default without guessing its fields or changing the result.
+// Prefer a specific schema whenever the result shape is known.
+const defaultOutput = Object.freeze({ type: 'object', additionalProperties: true });
+
+// Transport/lifecycle only. Callers with custom validation or response envelopes
+// (such as the Gym's sensor images) can keep their existing execution contract.
+export function bindWebMCP({ name, description, inputSchema, outputSchema = defaultOutput, execute: run,
+  effectHint = 'none' }, { signal, document: doc = globalThis.document, onError } = {}) {
+  const api = registrationAPI(doc);
+  if (!api || signal?.aborted) return;
+  const { context, modern } = api;
   const view = doc.defaultView;
   const listeners = new AbortController();
   let active;
@@ -85,27 +100,29 @@ export function registerWebMCP(tool, { signal, document: doc = globalThis.docume
         ? AbortSignal.any([controller.signal, options.signal])
         : controller.signal;
       callSignal.throwIfAborted();
-      validate(input, tool.inputSchema, 'input');
-      const output = await tool.execute(input, { signal: callSignal });
+      const output = await run(input, { signal: callSignal });
       callSignal.throwIfAborted();
-      validate(output, tool.outputSchema, 'output');
-      if (new TextEncoder().encode(JSON.stringify(output)).length > 24_000) {
-        throw new RangeError('Tool response is too large. Request a smaller page or narrower input.');
-      }
       return output;
     }
-    // Registration is optional for the page and may reject if browser access is restricted.
-    const failed = () => { if (active === controller) hide(); };
+    const metadata = { description, inputSchema, outputSchema };
+    // Registration is optional. Do not retry on the legacy API after a rejection:
+    // in dual-API browsers it may share the same registry or access restrictions.
+    const failed = (error) => {
+      if (active !== controller) return;
+      hide();
+      onError?.(error);
+    };
     try {
-      return Promise.resolve(context.registerTool({
-        name: tool.name, description: tool.description,
-        inputSchema: tool.inputSchema, outputSchema: tool.outputSchema,
-        // Only publish read-only functions through this helper.
-        annotations: { readOnlyHint: true, untrustedContentHint: true },
-        execute,
-      }, { signal: controller.signal })).catch(failed);
-    } catch {
-      failed();
+      const result = modern
+        ? context.registerTool({ name, execute, signal: controller.signal, naturalLanguageProperties: {
+          ...metadata, annotations: { effectHint, outputTrustHint: 'untrusted' },
+        } })
+        : context.registerTool({ name, ...metadata, execute,
+          annotations: { readOnlyHint: effectHint === 'none', untrustedContentHint: true },
+        }, { signal: controller.signal });
+      return Promise.resolve(result).catch(failed);
+    } catch (error) {
+      failed(error);
     }
   }
 
@@ -113,4 +130,22 @@ export function registerWebMCP(tool, { signal, document: doc = globalThis.docume
   view?.addEventListener('pageshow', (event) => { if (event.persisted) register(); }, { signal: listeners.signal });
   signal?.addEventListener('abort', dispose, { once: true, signal: listeners.signal });
   return { ready: register(), dispose };
+}
+
+// Site tools use a validated, bounded, read-only JSON contract by default.
+export function registerWebMCP(tool, options) {
+  const { inputSchema, outputSchema = defaultOutput } = tool;
+  return bindWebMCP({
+    ...tool, outputSchema, effectHint: 'none',
+    async execute(input, { signal }) {
+      validate(input, inputSchema, 'input');
+      const output = await tool.execute(input, { signal });
+      signal.throwIfAborted();
+      validate(output, outputSchema, 'output');
+      if (new TextEncoder().encode(JSON.stringify(output)).length > 24_000) {
+        throw new RangeError('Tool response is too large. Request a smaller page or narrower input.');
+      }
+      return output;
+    },
+  }, options);
 }

@@ -2109,6 +2109,7 @@
     "keywords": [
       "agent",
       "modelContext",
+      "toolManager",
       "MCP",
       "WebMCP",
       "机器接口",
@@ -2121,11 +2122,13 @@
       "public/tools/shared/webmcp.mjs",
       "public/games/shared/webmcp.mjs"
     ],
-    "usage": "复用 schema、pageOf、registerWebMCP(tool, { signal })；让人类界面与 Agent 调用同一纯函数，未提供模型 API 时页面照常使用。",
+    "usage": "复用 schema、pageOf、registerWebMCP(tool, { signal })；优先 ToolManager，回退 Document ModelContext。已有独立校验或需声明状态变更的工具可用 bindWebMCP。未提供 WebMCP 时页面照常使用。",
     "examples": [
-      "public/js/data-query.mjs"
+      "public/js/data-query.mjs",
+      "public/gyms/wfc-spatial/gym/api.js"
     ],
     "tests": [
+      "tests/webmcp-compat.test.mjs",
       "scripts/site/discovery/site-webmcp.test.mjs",
       "scripts/site/discovery/data-webmcp.test.mjs"
     ]
