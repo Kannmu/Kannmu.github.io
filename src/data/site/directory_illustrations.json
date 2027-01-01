@@ -51,6 +51,7 @@
     "skyrim-interiors": "skyrim-interiors.webp",
     "tidekeep": "tidekeep.webp",
     "understill": "understill.webp",
+    "ladder-moon": "ladder-moon.webp",
     "skyloom": "skyloom.webp",
     "still-tide": "still-tide.webp",
     "white-vault": "white-vault.webp",
@@ -67,6 +68,7 @@
   },
   "articles": {
     "understill": "basin-loop",
+    "ladder-moon": "moon-rungs",
     "skyloom": "gold-ring-flight",
     "still-tide": "echo-under-arch",
     "white-vault": "wading-tread",

@@ -49,6 +49,20 @@ groups:
     name: 社交推理
     en: Social Deduction
 games:
+- id: ladder-moon
+  group: incremental
+  subgroup: idle
+  name: 用梯子登月
+  updated_at: '2027-01-01'
+  tags: [incremental, idle, Moon, ladder, 放置, 增量, 登月, 梯子]
+  copy:
+    name: Ladder to the Moon
+    description: Start with a chair. Stack ladders, grow a space elevator and climb 384,400 km to the Moon.
+    access: Tap, click or press Space on the sky.
+    zh:
+      name: 用梯子登月
+      description: 从一把椅子开始，搭梯子、建太空电梯，一路攀升到 384,400 公里外的月球。
+      access: 点按天空，或聚焦后按空格键。
 - id: skyrim-interiors
   group: exploration
   subgroup: sandbox
