@@ -451,11 +451,12 @@ html[data-lang="en"] .lang-only-zh {
 
 .kr-mast {
   --portrait: clamp(8rem,20svh,11rem);
-  grid-column: 1/-1; display: grid; align-items: end; border-bottom: 1px solid var(--key-edge);
+  grid-column: 1/-1; display: grid; grid-template-columns:minmax(0,1fr); align-items: end; border-bottom: 1px solid var(--key-edge);
 }
+.kr-mast .kr-call { flex:none; }
 .kr-mast > * { grid-area: 1/1; }
 .kr-mast .signature { width: min(14rem,100% - var(--portrait) - .75rem); }
-.kr-mast .kr-home { --kr-size: var(--portrait); flex-direction: row-reverse; justify-self: end; max-width: 100%; }
+.kr-mast .kr-home { min-width:0; --kr-size: var(--portrait); flex-direction: row-reverse; justify-self: end; max-width: 100%; }
 @media (min-width: 600px) {
   .kr-mast .kr-home { max-width: calc(100% - 13rem); }
 }

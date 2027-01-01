@@ -1,3 +1,4 @@
+import presence from './kuro.js';
 import panelKey from '../panel-key.js';
 import renderCatalogEntryHtml from '../catalog-entry.js';
 import renderToolPathHtml from '../tool-path.js';
@@ -35,6 +36,7 @@ export default function renderSiteContentDatasetsHtml({ page, site } = {}) {
         },
       )}${zh ? `公开数据下载` : `Public Datasets`}</h1>
     </div>
+    ${presence('datasets',zh)}
     <dl class="toolbox-summary"><div><dt>${zh ? `数据集` : `Datasets`}</dt><dd>${sizeOf(datasets) ?? ''}</dd></div></dl>
   </header>
   <nav class="toolbox-bar" aria-label="${zh ? `数据目录` : `Dataset navigation`}">

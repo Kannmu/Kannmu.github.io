@@ -31,3 +31,32 @@ test('Kuro uses one spelling in all sample languages, catalog and speech',async(
   assert.equal(item.name,'让 Kuro 说一句话');
   assert.equal(item.copy.zh.name,item.name);
 });
+
+test('Kuro selects named female voices and resets Japanese inflection when switching back',async()=>{
+  const {default:load}=await import('@echogarden/espeak-ng-emscripten');
+  const {synthVoice}=await import('../public/js/kuro/speech.mjs');
+  const engine=await load();
+  const voice=new engine.eSpeakNGWorker();
+  // Measure periodicity in real voiced frames. Checking the name alone missed
+  // eSpeak silently selecting the default voice for a non-empty language field.
+  function pitch(lang) {
+    const line=lang==='ja'?'こんにちは、Kuroです。きょうは、いいてんきですね。':'Welcome back. I am Kuro. Try a game or explore the tools.';
+    const {pcm,hz}=synthVoice(voice,lang,line,1);
+    const estimates=[];
+    for(let i=0;i+1024<=pcm.length;i+=768) {
+      let best=0,lag=0,power=0;
+      for(let j=i;j<i+1024;j++) power+=pcm[j]*pcm[j];
+      if(power<.1) continue;
+      for(let n=68;n<292;n++) {
+        let corr=0;
+        for(let j=i+n;j<i+1024;j++) corr+=pcm[j]*pcm[j-n];
+        if(corr>best) {best=corr;lag=n;}
+      }
+      if(best>.32*power) estimates.push(hz/lag);
+    }
+    assert.ok(estimates.length>15);
+    return estimates.sort((a,b)=>a-b)[estimates.length>>1];
+  }
+  const en=pitch('en'), ja=pitch('ja'), again=pitch('en');
+  assert.ok(en>175 && en<250 && ja>205 && ja<260 && Math.abs(again-en)<10,JSON.stringify({en,ja,again}));
+});

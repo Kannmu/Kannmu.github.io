@@ -48,7 +48,6 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
   }
   output += `</div>
     ${presence('about',about_zh)}
-    <script type="module" data-cfasync="false" src="/js/kuro/intro.mjs"></script>
   </div>
 </section>
 

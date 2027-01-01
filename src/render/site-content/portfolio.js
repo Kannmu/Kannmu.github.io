@@ -1,3 +1,4 @@
+import presence from './kuro.js';
 import renderDialogCloseHtml from '../dialog-close.js';
 import renderUiIconHtml from '../ui-icon.js';
 import { escapeHtml } from '../../lib/format.js';
@@ -26,6 +27,7 @@ export default function renderSiteContentPortfolioHtml({ page, site }) {
   <section class="pf-room" aria-labelledby="pf-title" data-pf-room>
     <header class="pf-mast">
       <h1 id="pf-title">${t('Photography','摄影')}</h1>
+      ${presence('portfolio',zh)}
       <div class="pf-views">
         <div class="kt-keybank" data-room-controls role="group" aria-label="${t('Views','视角')}">
           ${view('home','box',t('Exhibition','全馆'))}

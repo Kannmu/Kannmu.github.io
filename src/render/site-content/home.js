@@ -19,5 +19,5 @@ export default function home({page}) {
         <span>${zh ? cn : en}</span>
       </a>`).join('\n')}
     </div>
-  </div><script type="module" data-cfasync="false" src="/js/kuro/intro.mjs"></script>`;
+  </div>`;
 }

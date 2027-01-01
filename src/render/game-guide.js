@@ -1,3 +1,4 @@
+import presence from './site-content/kuro.js';
 import renderGameIconHtml from './game-icon.js';
 import { entriesOf, escapeHtml } from '../lib/format.js';
 
@@ -12,6 +13,7 @@ export default function renderGameGuideHtml({page,site}={},props={}) {
   return `<details class="game-guide" data-game-guide="${escapeHtml(id)}">
   <summary aria-label="${escapeHtml(title)}" title="${escapeHtml(title)}">${renderGameIconHtml({site},{name:'book-open'})}</summary>
   <div class="game-guide-body">
+    ${page.layout==='page'?'':presence('help',lang==='zh-CN')}
     <p>${escapeHtml(content.intro)}</p>
     ${steps.length ? `<ol>${steps.map(step=>`<li>${escapeHtml(step)}</li>`).join('')}</ol>` : ''}
   </div>

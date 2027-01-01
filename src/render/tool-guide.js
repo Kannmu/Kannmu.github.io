@@ -1,3 +1,4 @@
+import presence from './site-content/kuro.js';
 import renderUiIconHtml from './ui-icon.js';
 import { entriesOf, escapeHtml, fallback } from '../lib/format.js';
 export default function renderToolGuideHtml({ page, site } = {}, props = {}) {
@@ -43,6 +44,7 @@ export default function renderToolGuideHtml({ page, site } = {}, props = {}) {
   </summary>
   <div class="tool-guide-body"${props.anchor ? ` id="${escapeHtml(props.anchor)}" tabindex="-1"` : ''}>
     `;
+    if(!['kuro','reading-friction','umh-demo'].includes(guide_id)) output+=presence('help',guide_lang==='zh-CN');
     const items2 = entriesOf(guide_languages);
     for (const lang of items2) {
       output += `<div lang="${lang ?? ''}" data-guide-lang="${lang ?? ''}">

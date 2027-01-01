@@ -68,12 +68,17 @@ export async function assets() {
   put('dict',bytes,'English and Japanese speech data');
   put('mux',await readFile('node_modules/webm-muxer/build/webm-muxer.mjs'),'WebM export only','mjs');
   const weights=await model;
+  let motionBytes;
   if(weights) {
     const {bytes,runs,size}=quantize(weights);
+    motionBytes=Uint8Array.from(bytes);
     put('moves',bytes,'Pocket Avatar motion, symmetric int8');
     cfg.quant={runs,size};
   }
-  put('config',JSON.stringify({...cfg,...JSON.parse(await local('condition.json'))}),'Kuro conditions and projection');
+  const config=Buffer.from(JSON.stringify({...cfg,...JSON.parse(await local('condition.json'))}));
+  put('config',config,'Kuro conditions and projection');
+  const {bakeGuides}=await import('./guides.mjs');
+  await bakeGuides(put,mouth,config,motionBytes);
   for(const [name,file] of Object.entries({'GPL':es+'COPYING','Callable':nano+'NOTICE','WebM': 'node_modules/webm-muxer/LICENSE'})) files.set(name+'.txt',await readFile(file));
   files.set('manifest.json',Buffer.from(JSON.stringify(manifest,null,2)));
   return files;
@@ -83,7 +88,13 @@ export default function kuroAssets() {
     async 'astro:build:done'({dir}) {
       const root=join(fileURLToPath(dir),'js/kuro');
       await mkdir(join(root,'assets'),{recursive:true});
-      for(const [path,bytes] of await assets()) await writeFile(join(root,path),bytes);
+      const files=await assets();
+      for(const [path,bytes] of files) await writeFile(join(root,path),bytes);
+      // One response for the player and its immutable asset index, even on a
+      // new document. Keep manifest.json available for inspection and dev.
+      const index=JSON.parse(files.get('manifest.json'));
+      const player=await readFile('public/js/kuro/kuro.mjs','utf8');
+      await writeFile(join(root,'kuro.mjs'),`${player}\nmanifest=Promise.resolve(${JSON.stringify(index)});\n`);
     },
     'astro:server:setup'({server}) {
       let loading;

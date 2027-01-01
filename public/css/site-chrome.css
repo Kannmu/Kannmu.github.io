@@ -515,3 +515,59 @@ h1 .catalog-illustration__accent-stroke { stroke: var(--accent-primary); }
   .kr-presence.kr-tip { --kr-size:clamp(6.6rem,30vw,7.5rem); }
   .kr-tip .kr-call { gap:.6rem; }
 }
+/* The same shoulder-height slot in a masthead, reading lane or open guide. */
+.kr-presence.kr-guide, .kr-presence.kr-reader {
+  --kr-size:clamp(6.75rem,10vw,8.25rem); min-width:0; gap:.65rem;
+  font:400 .875rem/1.4 var(--ui-sans,system-ui); text-align:start;
+}
+.kr-presence:is(.kr-guide,.kr-reader) .kr-call { flex:none; }
+/* Keep the portrait still as the short caption comes and goes. */
+.kr-presence.kr-guide {
+  display:grid; grid-template-columns:var(--kr-size) minmax(0,1fr);
+  width:min(21rem,100%); flex:0 1 21rem; justify-self:center;
+}
+.kr-guide .kr-words { max-height:4.2em; }
+.kr-guide .kr-credit { line-height:1.35; }
+.toolbox-heading .kr-guide { margin-inline:auto; }
+@media(min-width:64rem) {
+  .toolbox.showcase:has(.kr-guide) {
+    grid-template: 'identity kuro actions toolbar sidebar' auto 'results results results results results' auto /
+       auto minmax(16rem,1fr) auto min(24vw,22rem) auto;
+  }
+  .showcase .toolbox-heading:has(.kr-guide) { display:contents; }
+  .showcase .toolbox-identity { grid-area:identity; }
+  .showcase .kr-guide { grid-area:kuro; }
+  .showcase .toolbox-directory-actions { grid-area:actions; }
+}
+@media(max-width:63.99rem) {
+  .showcase .toolbox-heading:has(.kr-guide),.pf-room .pf-mast:has(.kr-guide) { flex-wrap:wrap; }
+  .showcase .toolbox-heading .kr-guide,.pf-mast .kr-guide { order:3; flex-basis:100%; margin:auto; }
+}
+@media(max-width:47.5rem) {
+  .toolbox-heading:has(.kr-guide) { flex-wrap:wrap; }
+  .toolbox-heading .kr-guide { order:3; flex-basis:100%; }
+  .pf-mast .kr-guide { grid-column:1/-1; }
+}
+/* Quick start already has the caption. Keep its text and steps in place. */
+.kr-presence.kr-help {
+  display:flex; flex-direction:column; gap:0; float:inline-start; width:var(--kr-size);
+  min-height:calc(var(--kr-size) + 3.75rem); margin:0 .8rem .35rem 0;
+}
+.kr-help .kr-actions { justify-content:center; }
+.kr-help .kr-pane { text-align:center; }
+.kr-help .kr-words { display:none; }
+:is(.game-guide-body,.tool-guide-body):has(.kr-help) { display:flow-root; }
+:is(.game-guide-body,.tool-guide-body):has(.kr-help) ol { clear:both; }
+p[data-kr-line] { display:flow-root; }
+[data-kr-line] { background:color-mix(in srgb,var(--signal) 10%,transparent); }
+.kr-reader.kr-presence { min-height:var(--kr-size); }
+.kr-reader.kr-presence[data-live]:not([data-preview]) { position:sticky; top:0; }
+@media (min-width:1241px) and (min-height:580px) {
+  .kr-reader.kr-presence,.kr-reader.kr-presence[data-live]:not([data-preview]) {
+    position:fixed; top:48%; translate:0 -50%; left:max(16px,50vw - 688px); width:216px;
+    display:grid; justify-items:center; --kr-size:min(12rem,25svh);
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .kr-presence .kr-projection { transition:rotate .38s ease; transform-origin:50% 90%; rotate:var(--kr-turn,0deg); }
+}

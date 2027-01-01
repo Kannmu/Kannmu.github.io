@@ -1,6 +1,10 @@
 # Kuro：固定半身像
 
-`src/render/site-content/kuro.js` 只画一次海报，`intro.mjs` 在点击后才引入 `dock.mjs`。讲解页调用 `commentator(anchor, lines)`，返回的函数接收事件名、参数和可选的新宿主。文章以正文 Range 驱动字幕与跟读。使用宿主现有留白，不引入对话框。名字始终是 Kuro；普通话读音只在合成器内部处理。维护工具页见 `docs/tools/kuro/README.md`。
+共用 `src/render/site-content/kuro.js` 的 `presence(place, zh)`，每页只放一处。首页和目录在标题区，文章用 `reader`，折叠帮助用 `help`。`public/js/kuro/presence.mjs` 共享头像和自动播放条件，`intro.mjs` 只在需要说话时引入 `dock.mjs`。固定开场白在 `public/js/kuro/guides.mjs` 维护；构建时把每种语言的短音频和口型合并成一个文件。停留 750 毫秒或键盘聚焦后，只朗读指定的卡片、标题或步骤，不读取表单。自动讲解遵守静音、省流和页面可见性；浏览器拒绝有声播放时只展示口型和文字，不排队补播。用户分享的工具页仍需主动播放。
+
+`assets.mjs` 在同源 Cache Storage 中按指纹复用图集、语音字典、预制片段和模型，读取时核对长度和 SHA-256；不可用时退回浏览器 HTTP 缓存。持久缓存中没有用户输入和现场合成的音频。跨文档不保留工作线程、解码后的模型或 GPU 会话。`speech.mjs` 共用英日女声选择和口型推理，按名称指定 `en-us+f3` / `ja+f3`，每次切换重设音高和语调。
+
+讲解页调用 `commentator(anchor, lines)`，返回的函数接收事件名、参数和可选的新宿主。文章以正文 Range 驱动字幕与跟读。使用宿主现有留白，不引入对话框。名字始终是 Kuro；普通话读音只在合成器内部处理。维护工具页见 `docs/tools/kuro/README.md`。
 
 ## 构建和换图
 
@@ -34,33 +38,33 @@ Windows 本地回环、冷浏览器，普通话「你好，我是 Kuro。我们�
 |Edge WebGPU|698|710|55.9|775|
 |Chromium Canvas|668|678|60.0|588|
 
-三次样片均为 92 帧，每帧间隔 40 ms。真实工具页分别用新浏览器上下文从点击至播放结束测得中文 10,805,824 B，英、日各 11,943,870 B（不含点击前页面）。下面是独立 Chrome 模块探针，包含静态海报、响应头及 Worker，不含导出专用 mux。响应头和换行会随服务器、平台变化。总计 **10,804,430 B**。
+三次样片均为 92 帧，每帧间隔 40 ms。真实工具页分别用新浏览器上下文从点击至播放结束测得中文 10,805,824 B，英、日各 11,943,870 B（不含点击前页面）。下面是更新导览后的独立 Chrome 模块探针，包含静态海报、响应头及 Worker，不含导出专用 mux。响应头和换行会随服务器、平台变化。总计 **10,815,137 B**。
 
 |资源|响应字节|
 |---|---:|
-|`js/kuro/assets/moves-7c9b233bda783c60.bin`|4283049|
-|`js/kuro/assets/wasm-c3c9024ba5d62ee0.bin`|3827577|
-|`js/kuro/assets/mouth-b3a31c87f217b859.bin`|2225412|
-|`js/kuro/assets/atlas-b821f61d27f0de6f.webp`|171342|
-|`js/tts/lvdou-89kb.lvd`|89366|
-|`tools/kannmu-culling/runtime/ort/ort.wasm.min.mjs`|53926|
-|`tools/kannmu-culling/runtime/ort/ort-wasm-simd-threaded.mjs`|24992|
-|`js/kuro/assets/engine-0364796fa3b49a11.mjs`|21482|
-|`js/tts/lvdou.wasm`|16309|
-|`js/tts/g2p.wasm`|13262|
-|`js/kuro/kuro.mjs`|12933|
-|`js/kuro/poster.webp`|12153|
-|`js/tts/g2p.zg2u`|10521|
+|`js/kuro/kuro.mjs`|23843|
 |`js/tts/tts.mjs`|7403|
-|`js/kuro/assets/config-e47f334b97bcc39e.bin`|7318|
-|`js/kuro/worker.mjs`|6519|
-|`js/kuro/draw.mjs`|5488|
 |`tools/shared/runtime.js`|3593|
-|`js/tts/engine.mjs`|3264|
-|`js/kuro/manifest.json`|2086|
+|`js/kuro/assets.mjs`|1935|
+|`js/kuro/speech.mjs`|5606|
+|`js/kuro/draw.mjs`|5488|
 |`tools/shared/verified-bytes.mjs`|1907|
-|`tools/shared/onnx-wasm.mjs`|1291|
-|`js/fetch-json.mjs`|1131|
-|`js/tts/worker.mjs`|943|
 |`js/browser-utils.mjs`|754|
 |`tools/shared/sha256.mjs`|409|
+|`js/kuro/poster.webp`|12153|
+|`js/tts/worker.mjs`|943|
+|`js/kuro/worker.mjs`|1920|
+|`tools/shared/onnx-wasm.mjs`|1291|
+|`js/tts/engine.mjs`|3336|
+|`js/kuro/assets/atlas-b821f61d27f0de6f.webp`|171342|
+|`js/tts/lvdou.wasm`|16309|
+|`js/tts/lvdou-89kb.lvd`|89366|
+|`js/tts/g2p.wasm`|13262|
+|`js/tts/g2p.zg2u`|10521|
+|`tools/kannmu-culling/runtime/ort/ort.wasm.min.mjs`|53926|
+|`js/kuro/assets/engine-0364796fa3b49a11.mjs`|21482|
+|`js/kuro/assets/config-e47f334b97bcc39e.bin`|7318|
+|`js/kuro/assets/wasm-c3c9024ba5d62ee0.bin`|3827577|
+|`js/kuro/assets/mouth-b3a31c87f217b859.bin`|2225412|
+|`js/kuro/assets/moves-7c9b233bda783c60.bin`|4283049|
+|`tools/kannmu-culling/runtime/ort/ort-wasm-simd-threaded.mjs`|24992|

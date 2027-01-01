@@ -1,7 +1,8 @@
-import { fetchJson } from '../fetch-json.mjs';
 import { splitText } from '../tts/tts.mjs';
 import { toolStorage } from '../../tools/shared/runtime.js';
 import { paint, poseAt, cpu, gpu } from './draw.mjs';
+import { asset, unpack } from './assets.mjs';
+import { resample } from './speech.mjs';
 
 const url=name=>new URL(name,import.meta.url);
 const prefs=toolStorage('kuro');
@@ -22,9 +23,12 @@ async function allowDownload(authorize,signal) {
   if(!authorize || !await authorize(signal) || signal.aborted) return false;
   return consent=true;
 }
-let manifest, worker, seq=0, progress=0, ready, staticOnly=false;
+let portrait, manifest, gpuTried=false, worker, seq=0, progress=0, ready, staticOnly=false;
 const awaiting=new Map();
-const metadata=()=>manifest??=fetchJson(url('manifest.json')).catch(e=>{manifest=null;throw e;});
+// A production build appends the matching index to this module. Dev keeps the
+// same JSON endpoint so that Vite can serve unmodified source while editing.
+const metadata=()=>manifest??=import('../fetch-json.mjs').then(({fetchJson})=>
+  fetchJson(url('manifest.json'))).catch(e=>{manifest=null;throw e;});
 function resetWorker() {
   worker?.terminate();worker=null;ready=null;progress=0;
   for(const request of awaiting.values()) request.reject(Error('Worker unavailable'));
@@ -32,7 +36,8 @@ function resetWorker() {
 }
 async function request(data) {
   const catalog=await metadata();
-  if(!worker) {
+  const first=!worker;
+  if(first) {
     const instance=worker=new Worker(url('worker.mjs'),{type:'module'});
     const total=['wasm','mouth','moves','config'].reduce((s,k)=>s+(catalog[k]?.bytes||0),0);
     instance.onmessage=({data:{id,out,error,bytes,name}})=>{
@@ -47,7 +52,7 @@ async function request(data) {
   try {
     return await new Promise((resolve,reject)=>{
       awaiting.set(id,{resolve,reject});
-      worker.postMessage({...data,id,manifest:catalog},data.samples?[data.samples.buffer]:[]);
+      worker.postMessage({...data,id,manifest:first?catalog:undefined},data.samples?[data.samples.buffer]:[]);
     });
   } finally {clearTimeout(timer);awaiting.delete(id);}
 }
@@ -68,7 +73,7 @@ function tick(now) {
   if(!renderer || document.hidden || !host?.isConnected) return;
   // Retain the renderer between phrases, but never render a hidden reader or an idle page.
   if(!current && (state==='idle'||state==='error')) return;
-  const seconds=current?(context.currentTime-current.start):0;
+  const seconds=current?(current.silent?now/1000:context.currentTime)-current.start:0;
   const pose=poseAt(current?.frames,seconds,now/1000,reduce.matches);
   try {
     if(!host.closest('[hidden]')) {
@@ -86,16 +91,23 @@ function tick(now) {
 }
 function wake() {cancelAnimationFrame(raf);last=0;slow=0;if(renderer&&!document.hidden) raf=requestAnimationFrame(tick);}
 document.addEventListener('visibilitychange',wake);
-async function init() {
-  const catalog=await metadata();
-  [poster,atlas]=await Promise.all([image('poster.webp'),image(catalog.atlas.url),request({op:'load'})]);
+async function pictures() {
+  const {atlas:entry}=await metadata();
+  const src=URL.createObjectURL(new Blob([await asset(entry,'atlas')],{type:'image/webp'}));
+  try { [poster,atlas]=await Promise.all([image('poster.webp'),image(src)]); }
+  finally { URL.revokeObjectURL(src); }
 }
-async function prepare() {
+const images=()=>portrait??=pictures().catch(e=>{portrait=null;throw e;});
+const init=()=>Promise.all([images(),request({op:'load'})]);
+async function prepare(quick=false) {
   if(staticOnly) return;
   try {
-    await (ready??=init());
-    if(!host || renderer) return;
-    useCPU();wake();
+    await (quick?images():(ready??=init()));
+    if(!host) return;
+    if(!renderer) {useCPU();wake();}
+    // A brief greeting should not acquire a GPU device on every navigation.
+    if(quick || gpuTried) return;
+    gpuTried=true;
     const el=canvas(), base=renderer;
     gpu(el,poster,atlas,()=>{if(renderer && !staticOnly) {useCPU();wake();}}).then(next=>{
       if(!next) return;
@@ -107,19 +119,10 @@ async function prepare() {
 function mount(el,{clear=true}={}) {
   mounts.add(el);
   el.style.background=clear?'transparent':'white';
-  if(!host?.isConnected) {host=el;renderer?.dispose();renderer=null;}
+  if(!host?.isConnected) {host=el;renderer?.dispose();renderer=null;gpuTried=false;}
   if(!el.childElementCount) el.append(Object.assign(new Image(),{src:url('poster.webp'),alt:'Kuro'}));
-  if(ready) return prepare();
+  if(portrait) return prepare(true);
   return Promise.resolve();
-}
-function resample(pcm,hz,target) {
-  if(hz===target) return pcm.slice();
-  const ratio=hz/target, out=new Float32Array(Math.ceil(pcm.length/ratio));
-  for(let i=0;i<out.length;i++) {
-    const f=i*ratio, j=Math.floor(f);
-    out[i]=pcm[j]+((pcm[j+1]??pcm[j])-pcm[j])*(f-j);
-  }
-  return out;
 }
 function phrases(text,lang) {
   if(typeof text!=='string') return [text];
@@ -142,6 +145,35 @@ async function plan(part,lang,rate,signal,film=false) {
     try {frames=await request({op:'plan',samples:resample(pcm,hz,16000)});}
     catch(e) {if(film) throw e;fallback();}
   }
+  return {pcm,hz,frames};
+}
+// Baked public greetings do not start the inference worker. A new heading or
+// a card only needs local TTS; use its short-time energy for a lightweight cue.
+async function preview(text,lang,key,signal) {
+  const load=prepare(true);
+  if(key) {
+    const entry=(await metadata().catch(()=>({})))[`${key}-${lang}`];
+    if(entry?.purpose===text) {
+      const bytes=await unpack(entry,key).catch(()=>null);
+      if(bytes) {
+        const count=new DataView(bytes.buffer).getUint32(0,true);
+        const frames=new Float32Array(bytes.buffer,4,count);
+        const pcm=Float32Array.from(new Int16Array(bytes.buffer,4+count*4),n=>n/32767);
+        await load;
+        return {pcm,hz:16000,frames};
+      }
+    }
+  }
+  const {pcm,hz}=await synthesize(text,lang,1,signal);
+  const frames=new Float32Array(3*Math.ceil(pcm.length*25/hz));
+  for(let i=0;i<frames.length/3;i++) {
+    const first=Math.floor(i*hz/25), end=Math.min(pcm.length,Math.floor((i+1)*hz/25));
+    let power=0;
+    for(let j=first;j<end;j++) power+=pcm[j]**2;
+    frames[i*3]=Math.min(.85,5*Math.sqrt(power/(end-first)));
+    frames[i*3+1]=1/3;
+  }
+  await load;
   return {pcm,hz,frames};
 }
 let context,gain,active,tail=Promise.resolve(),generation=0,state='idle';
@@ -167,17 +199,25 @@ function configure(patch) {
   if(gain) gain.gain.value=settings.muted?0:1;
   emit('settings',{...settings});
 }
-async function unlock() {
+async function unlock(automatic=false) {
   if(!context || context.state==='closed') {
     try {if(navigator.audioSession) navigator.audioSession.type='playback';} catch { /* iOS policy */ }
     context=new (window.AudioContext||window.webkitAudioContext)();
     gain=context.createGain();gain.connect(context.destination);gain.gain.value=settings.muted?0:1;
   }
   if(context.state==='running') return true;
-  await Promise.race([context.resume(),new Promise(r=>setTimeout(r,1500))]);
+  await Promise.race([context.resume(),new Promise(r=>setTimeout(r,automatic?120:1500))]);
   return context.state==='running';
 }
-function output({pcm,hz,frames},signal) {
+function output({pcm,hz,frames},signal,silent=false) {
+  // Autoplay policy: do not queue audio to burst out on a later gesture.
+  if(silent) {
+    current={frames,start:performance.now()/1000,silent:true};wake();
+    return new Promise(resolve=>{
+      const timer=setTimeout(resolve,pcm.length*1000/hz);
+      signal.addEventListener('abort',()=>{clearTimeout(timer);resolve();},{once:true});
+    });
+  }
   const node=context.createBufferSource();
   node.buffer=context.createBuffer(1,pcm.length,hz);node.buffer.copyToChannel(pcm,0);node.connect(gain);
   const started=context.currentTime;
@@ -198,23 +238,24 @@ function say(text,options={}) {
     const cancel=()=>{if(active===controller)stop();};
     options.signal?.addEventListener('abort',cancel,{once:true});
     const lang=options.lang||'zh';
-    const parts=options.parts||phrases(text,lang);
+    const parts=options.preview?[text]:options.parts||phrases(text,lang);
     const first=options.start||0;
     let played=false;
     try {
-      if(!await allowDownload(options.authorize,signal) || signal.aborted) return {status:'stopped'};
+      if(!await allowDownload(options.automatic?null:options.authorize,signal) || signal.aborted) return {status:'stopped'};
       setState('loading');
-      if(!await unlock()) return {status:'blocked'};
+      const silent=!await unlock(options.automatic).catch(()=>false);
+      if(silent && !options.automatic) return {status:'blocked'};
       signal.throwIfAborted();
       const next=i=>i<parts.length?plan(parts[i],lang,options.rate??settings.rate,signal).catch(error=>({error})):null;
-      let upcoming=next(first);
+      let upcoming=options.preview?preview(text,lang,options.clip,signal):next(first);
       for(let i=first;i<parts.length;i++) {
         const piece=await upcoming;
         signal.throwIfAborted();
         if(piece?.error) throw piece.error;
         upcoming=next(i+1);
         if(!piece) continue;
-        const done=output(piece,signal);
+        const done=output(piece,signal,silent);
         if(!played) options.started?.({status:'playing'});
         played=true;
         if(state!=='paused') setState('speaking');
@@ -268,13 +309,13 @@ function show(visible) {
 }
 function destroy() {
   stop();renderer?.dispose();renderer=null;cancelAnimationFrame(raf);resetWorker();
-  for(const el of mounts) el.replaceChildren();mounts.clear();host=surface=poster=atlas=null;
+  for(const el of mounts) el.replaceChildren();mounts.clear();host=surface=poster=atlas=portrait=null;
   context?.close().catch(()=>{});context=null;staticOnly=false;
 }
 window.addEventListener('pagehide',stop);
 export const kuro=window.kannmuKuro=Object.freeze({mount,say,play:say,stop,idle:stop,on,configure,film,destroy,
   appear:()=>show(true),disappear:()=>show(false),preload:async()=>{if(!constrained())await prepare();},
-  get settings(){return {...settings};},get state(){return state;},get renderer(){return renderer?.kind||'poster';},
+  get silent(){return !!current?.silent;},get settings(){return {...settings};},get state(){return state;},get renderer(){return renderer?.kind||'poster';},
   async pause(){if(state==='speaking'){await context.suspend();if(active)setState('paused');}},
   async resume(){if(state==='paused' && await unlock() && active)setState('speaking');},
 });

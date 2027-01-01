@@ -1018,13 +1018,20 @@
     "source": [
       "public/js/kuro/kuro.mjs",
       "public/js/kuro/worker.mjs",
+      "public/js/kuro/speech.mjs",
+      "public/js/kuro/assets.mjs",
+      "public/js/kuro/guides.mjs",
+      "public/js/kuro/intro.mjs",
+      "public/js/kuro/presence.mjs",
+      "src/render/site-content/kuro.js",
       "public/js/kuro/draw.mjs",
       "public/js/kuro/dock.mjs",
       "public/js/kuro/commentator.mjs",
       "public/js/kuro/player.css"
     ],
-    "usage": "按需引入 kuro.mjs，mount(el) 后在用户操作中 say(text, {lang}) 或 play(buffer)。",
+    "usage": "页面标题或帮助区只放一个 presence(place, zh)，自带介绍、悬停和焦点导览。完整朗读和导出使用同一 kuro.mjs：mount(el) 后在用户操作中 say(text, {lang}) 或 play(buffer)。",
     "examples": [
+      "src/components/Directory.astro",
       "scripts/site/kuro/probe.py"
     ],
     "tests": [

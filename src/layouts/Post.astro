@@ -1,4 +1,5 @@
 ---
+import presence from '../render/site-content/kuro.js';
 import Icon from '../components/Icon.astro';
 import ArticleSpeech from '../components/ArticleSpeech.astro';
 import { formatDate } from '../lib/format.js';
@@ -38,6 +39,7 @@ const toc = !page['no-catalog'];
     </div>
   </header>
   {toc && <details class="rd-mobile-toc" id="rd-toc-mobile" hidden><summary class="sp-label"><span>{zh ? '目录' : 'On this page'}</span></summary></details>}
+  <Fragment set:html={presence('reader',zh)} />
   <article class="rd-article" id="rd-article"><div class="rd-prose" id="rd-body" set:html={content} /></article>
   {comments?.enabled && <section class="rd-comments" aria-labelledby="rd-comments-h">
     <div class="rd-comments__hd"><h2 class="sp-h3" id="rd-comments-h"><span>{zh ? '讨论' : 'Discussion'}</span></h2></div>

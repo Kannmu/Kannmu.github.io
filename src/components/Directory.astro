@@ -1,4 +1,5 @@
 ---
+import presence from '../render/site-content/kuro.js';
 import Icon from './Icon.astro';
 import Card from './CatalogCard.astro';
 import stationArt from '../render/station-art.js';
@@ -29,6 +30,7 @@ const leading = new Set(shelves.flatMap(group => group.children.flatMap(child =>
       <h1>{ui.title}</h1>
       {showcase && <span class="toolbox-size" aria-hidden="true">{entries.length}</span>}
     </div>
+    <Fragment set:html={presence(section,zh)} />
     <div class="toolbox-directory-actions">
       <details class="toolbox-favorites" data-directory-favorites data-count-label={common.favorites_count} data-remove-label={common.favorite_remove}>
         <summary class="toolbox-filter" title={common.favorites}><Icon inline name="bookmark" /><span class="sr-only">{common.favorites}</span></summary>

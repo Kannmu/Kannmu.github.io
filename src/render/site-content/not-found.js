@@ -13,7 +13,6 @@ export default function renderSiteContentNotFoundHtml({ page } = {}) {
     <div class="sp-numeral rd-err__num" aria-hidden="true"><span class="sp-ghost">404</span></div>
     <h1 class="rd-err__title" id="rd-err-title">${error_zh ? `页面不存在` : `Page not found`}</h1>
     ${presence('error',error_zh)}
-    <script data-cfasync="false" type="module" src="/js/kuro/intro.mjs"></script>
     <div class="rd-err__acts">
       <a class="sp-btn sp-btn--solid" href="${String(error_prefix ?? '') + '/'}">
         <span>${renderSiteContentIconHtml(
