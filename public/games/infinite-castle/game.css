@@ -76,6 +76,12 @@ body {
   visibility: visible;
 }
 
+/* Returning to the title restores the notes. During play they would keep the
+   scroll offset of a tall title screen and put the touch HUD off screen. */
+#castle:is([data-session='playing'], [data-session='paused']) ~ section.project-notes {
+  display: none;
+}
+
 #castle:is([data-session='playing'], [data-session='paused']) #title-screen {
   /* The scrollable title must not size the canvas and HUD during play. */
   position: absolute;
