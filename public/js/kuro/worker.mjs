@@ -140,4 +140,3 @@ self.onmessage=({data})=>{
     }
   });
 };
-

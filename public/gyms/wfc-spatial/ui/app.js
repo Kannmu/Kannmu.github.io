@@ -11,7 +11,7 @@ function start({installAPI}){
  let panel,human,cue;
  if(siteMount) import('../../../js/kuro/commentator.mjs').then(({commentator})=>{
    cue=commentator($('welcome'),{
-     enter:t('Follow the first goal. Open Inspector to see the map.','按第一个目标前进。打开检查器可以看地图。'),
+     enter:t('Open Inspector for the map.','检查器里有地图。'),
      finish:({steps,meters})=>t(`You took ${steps} steps and walked ${meters} metres.`,`本轮走了${steps}步，共${meters}米。`),
    });
  }).catch(()=>{});

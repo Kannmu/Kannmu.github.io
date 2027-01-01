@@ -1029,7 +1029,8 @@
     ],
     "tests": [
       "tests/kuro.test.mjs",
-      "scripts/site/kuro/probe.py"
+      "scripts/site/kuro/probe.py",
+      "scripts/site/kuro/smoke.py"
     ]
   },
   {
@@ -1350,7 +1351,8 @@
     ],
     "tests": [
       "tests/kuro.test.mjs",
-      "scripts/site/kuro/probe.py"
+      "scripts/site/kuro/probe.py",
+      "scripts/site/kuro/smoke.py"
     ]
   },
   {

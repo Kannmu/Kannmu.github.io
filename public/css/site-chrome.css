@@ -458,13 +458,60 @@ h1 .catalog-illustration__accent-stroke { stroke: var(--accent-primary); }
 
 /* Shared busy state. A plain line when the response has no known length. */
 :is(#search-results,[data-publist],.site-loading)[aria-busy="true"]::before {
-  content: ""; display: block; width: 3rem; height: 3rem; margin: .5rem auto;
+  content: ""; display: block; width: 8rem; height: 8rem; margin: .5rem auto;
   background: url('/js/kuro/poster.webp') center / contain no-repeat;
   border-bottom: 2px solid var(--signal);
 }
 .site-loading progress { display: block; height: 4px; width: 100%; accent-color: var(--signal); }
 
-button.kr-tip {display:inline-flex;align-items:center;gap:.45rem;margin:.35rem 0;max-width:100%;color:var(--text-primary);cursor:pointer;background:transparent;pointer-events:auto;font: .8125rem/1.45 var(--ui-sans,system-ui);border:0;padding:.1rem;text-align:start}
-button.kr-tip img {flex:none;align-self:end;object-fit:contain;background:var(--bg-subtle);border-radius:50%}
-button.kr-tip span {border:1px solid var(--border-hairline);border-radius:.85rem .85rem .85rem .1rem;background:var(--bg-surface);padding:.4rem .65rem}
-button.kr-tip:focus-visible {outline:2px solid var(--accent-primary);outline-offset:2px}
+/* The projection shares the page baseline. No separate window or avatar badge. */
+.kr-presence, .kr-dock { --kr-size: 9rem; --kr-light: #5da7d9; color: var(--text-primary); font: .9rem/1.5 var(--ui-sans,system-ui); }
+.kr-presence { position: relative; display: flex; align-items: center; gap: 1rem; pointer-events: auto; }
+.kr-presence .kr-call {
+  min-width: 0; display: flex; align-items: center; gap: 1rem; color: inherit; background: none; border: 0;
+  box-shadow: none; padding: 0; margin: 0; cursor: pointer; font: inherit; text-align: start; border-radius: 0;
+}
+.kr-presence .kr-call:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 3px; }
+.kr-projection { position: relative; display: block; flex: none; width: var(--kr-size); aspect-ratio: 1; isolation: isolate; }
+.kr-projection::before {
+  content: ''; position: absolute; inset: 5% -9% 0; z-index: -1;
+  background: radial-gradient(ellipse at 50% 69%, color-mix(in srgb,var(--kr-light) 38%, transparent), transparent 68%);
+  opacity: .63;
+}
+.kr-face { display: block; position: relative; width: 100%; aspect-ratio: 1; transform-origin: center bottom;
+  mask-image: linear-gradient(black 72%, #000c 88%, #0001 100%); }
+.kr-face :is(img,canvas) { width: 100%; height: auto; display: block; object-fit: contain; }
+.kr-projection::after {
+  content: ''; position: absolute; inset: 71% 0 0; pointer-events: none;
+  background: repeating-linear-gradient(transparent 0 3px, var(--kr-light) 3px 4px);
+  mask-image: radial-gradient(ellipse at bottom, #0009, transparent 70%);
+}
+.kr-wave { position: absolute; left: 3%; bottom: 17%; height: 14px; width: 2px; background: currentColor; color: var(--accent-primary); }
+.kr-wave::before, .kr-wave::after { content: ''; position: absolute; width: 100%; height: 55%; top: 21%; background: currentColor; left: -5px; }
+.kr-wave::after { left: 5px; height: 75%; top: 12%; }
+:is([data-state=speaking],.kr-call:is(:hover,:focus-visible)) .kr-projection::before { opacity: 1; }
+.kr-presence[data-live] .kr-note { display: none; }
+@media (prefers-reduced-motion:no-preference) {
+  .kr-projection::before { transition: opacity .32s; }
+  .kr-face:has(>img) { animation: kr-breath 3.4s ease-in-out infinite alternate; }
+  .kr-face:has(>img)::after { content: ''; position: absolute; inset: 38.75% 32.5% 54.375%; background: url('/js/kuro/blink.webp') center/100% 100%; animation: kr-blink 5.7s infinite; }
+  [data-state=speaking] .kr-wave, [data-state=speaking] .kr-wave::before, [data-state=speaking] .kr-wave::after { animation: kr-pulse .38s ease-in-out infinite alternate; }
+  [data-state=speaking] .kr-wave::before { animation-delay: -.2s; }
+  [data-state=speaking] .kr-wave::after { animation-delay: -.35s; }
+  @keyframes kr-pulse { to { transform: scaleY(.42); } }
+  @keyframes kr-breath { to { transform: scaleY(1.013); } }
+  @keyframes kr-blink { 0%,58%,62%,100% { opacity: 0; } 59%,61% { opacity: 1; } }
+}
+@media print { .kr-presence:not(.kuro-stage), .kr-dock { display:none!important; } }
+.kr-presence.kr-tip { --kr-size:7.5rem; gap:.75rem; font-size:.84rem; text-align:start; max-width:100%; width:fit-content; }
+.kr-tip .kr-note { max-width:32ch; }
+.kr-tip label { font-size:.75rem; color:var(--text-secondary); white-space:nowrap; cursor:pointer; }
+.kr-tip input { vertical-align:middle; accent-color:var(--accent-primary); }
+.kr-tip label:not([hidden]) { position:absolute; bottom:.1rem; left:calc(var(--kr-size) + 1rem); }
+.kr-tip:has(label:not([hidden])) :is(.kr-pane,.kr-note) { padding-bottom:1.55rem; }
+.kr-tip .kr-projection { pointer-events:none; }
+#intro .kr-tip, .welcome .kr-tip, .ending .kr-tip { margin:auto; }
+@media (max-width:760px) {
+  .kr-presence.kr-tip { --kr-size:clamp(6.6rem,30vw,7.5rem); }
+  .kr-tip .kr-call { gap:.6rem; }
+}

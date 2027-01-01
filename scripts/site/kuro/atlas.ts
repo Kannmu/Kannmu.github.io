@@ -36,4 +36,3 @@ export async function bake(cached) {
   }
   return {frames, kp:[...want.kp_cond.data], cond:[...want.aud_cond.data.slice(0,79)]};
 }
-

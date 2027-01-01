@@ -58,7 +58,8 @@ async function narrate(body, signal) {
     follow.hidden=true;
     if(!target) return;
     const rect=target.getBoundingClientRect();
-    if(rect.top<90 || rect.bottom>innerHeight*.55) window.scrollBy({top:rect.top-innerHeight*.28,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+    const inset=getComputedStyle(dock.el).position==='sticky'?dock.el.offsetHeight+20:90;
+    if(rect.top<inset || rect.bottom>innerHeight*.73) window.scrollBy({top:rect.top-Math.max(inset,innerHeight*.3),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
   }
   follow.onclick=track;
   const release=e=>{if(!dock.el.contains(e.target)) follow.hidden=false;};
@@ -76,10 +77,10 @@ async function narrate(body, signal) {
     let result;
     do {
       const start=next;next=null;
-      result=await kuro.say('',{parts,start,signal});
+      result=await kuro.say('',{parts,start,signal,authorize:dock.authorize});
     } while(next!==null && !signal.aborted);
     if(result.status==='completed') {
-      dock.words.textContent='读完了。';
+      dock.finish();dock.words.textContent='读完了。';
       const back=document.createElement('a');back.href='/zh/archive/';back.textContent='返回文章目录';dock.extra.append(back);
     }
     return result;

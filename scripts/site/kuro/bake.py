@@ -59,5 +59,3 @@ data['see'] = json.loads(re.search(r'SEE = np.array\((.*?), np.float32',mouth)[1
 worker = Path('pocket/src/photo/mouth.worker.ts').read_text(encoding='utf8')
 data['teeth'] = json.loads(re.search(r'const TEETH = (.*?);',worker,re.S)[1].replace(',\n]',']'))
 Path('condition.json').write_text(json.dumps(data))
-
-

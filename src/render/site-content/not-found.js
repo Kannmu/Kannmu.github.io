@@ -1,3 +1,4 @@
+import presence from './kuro.js';
 import renderSiteContentIconHtml from './icon.js';
 export default function renderSiteContentNotFoundHtml({ page } = {}) {
   let error_prefix, error_zh;
@@ -11,16 +12,8 @@ export default function renderSiteContentNotFoundHtml({ page } = {}) {
   <div class="rd-err__inner">
     <div class="sp-numeral rd-err__num" aria-hidden="true"><span class="sp-ghost">404</span></div>
     <h1 class="rd-err__title" id="rd-err-title">${error_zh ? `页面不存在` : `Page not found`}</h1>
-    <button type="button" class="sp-btn" data-kuro-404>
-      <span><img src="/js/kuro/poster.webp" width="48" height="48" alt="Kuro"> ${error_zh ? '这里什么都没有。' : 'There’s nothing here.'} ▷</span>
-    </button>
-    <script data-cfasync="false" type="module">
-      const button=document.querySelector('[data-kuro-404]');
-      button.onclick=async()=>{
-        try {const {getDock}=await import('/js/kuro/dock.mjs');getDock().speak(button.textContent.replace('▷','').trim());}
-        catch {button.disabled=true;}
-      };
-    </script>
+    ${presence('error',error_zh)}
+    <script data-cfasync="false" type="module" src="/js/kuro/intro.mjs"></script>
     <div class="rd-err__acts">
       <a class="sp-btn sp-btn--solid" href="${String(error_prefix ?? '') + '/'}">
         <span>${renderSiteContentIconHtml(

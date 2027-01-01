@@ -13,11 +13,8 @@ export default function renderReadingFrictionHtml({ page, site } = {}) {
   output += `<header class="rf-head">
   <div><p class="rf-subject"><svg aria-hidden="true"><use href="${icons ?? ''}#pen-line"></use></svg>${c?.subject ?? ''}</p><h1>${c?.title ?? ''}</h1></div>
   <span class="rf-local"><i aria-hidden="true"></i>${c?.local ?? ''}</span>
+  ${renderToolGuideHtml({page, site})}
 </header>
-${renderToolGuideHtml({
-  page,
-  site,
-})}
 <div class="rf-workspace" id="rf-workspace">
   <section class="rf-sheet" aria-label="${c?.input ?? ''}">
     <div class="rf-toolbar">

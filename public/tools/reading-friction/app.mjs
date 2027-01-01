@@ -11,8 +11,8 @@ const t = JSON.parse(el('copy').textContent), lang = document.documentElement.la
 let cue;
 import('../../js/kuro/commentator.mjs').then(({commentator})=>{
   const cn=lang==='zh-CN';
-  cue=commentator(document.querySelector('.rf-head > div'),{
-    enter:cn?'粘贴英文，点「检查英文」，再选择标记的句子。':'Paste a draft, click Check English text, then select a highlight.',
+  cue=commentator(document.querySelector('.rf-head'),{
+    enter:cn?'贴入英文，查看标记的句子。':'Paste a draft to find hard-to-read sentences.',
     finish:n=>cn?`检查完成，标出了${n}处。`:`Check complete. ${n} passages marked.`,
     error:t.error,
   });

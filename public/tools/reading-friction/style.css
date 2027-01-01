@@ -2,7 +2,16 @@
 .kt-reading-friction { --rf-serif: Georgia, 'Noto Serif CJK SC', 'Songti SC', SimSun, serif; }
 .rf-head, .rf-toolbar, .rf-file-line, .rf-bottom, .rf-count, .rf-page, .rf-note-bar, .rf-steps, .rf-guide-head { display: flex; align-items: center; gap: .65rem; }
 .rf-head, .rf-toolbar, .rf-bottom, .rf-note-bar, .rf-guide-head { justify-content: space-between; }
-.rf-head { margin: 0 0 1.3rem; }
+.rf-head { margin: 0 0 1.3rem; flex-wrap: wrap; }
+.rf-head .kr-tip { margin-left: auto; }
+.rf-head .tool-guide[open] { flex-basis: 100%; max-inline-size: 100%; }
+.rf-head .tool-guide-body { max-inline-size: 54ch; }
+@media (max-width: 760px) {
+  .rf-head > div:first-child { width: 100%; }
+  .rf-head .kr-tip { margin-left: 0; flex-basis: 100%; }
+  .rf-head h1 .workspace-cover { display: none; }
+  .rf-head h1:lang(zh) { font-size: min(7.7vw,1.85rem); }
+}
 .rf-head h1 { font: 650 2.4rem/1.15 var(--rf-serif); margin: .25rem 0 0; }
 .rf-subject, .rf-local { display: inline-flex; align-items: center; gap: .48rem; font-size: .82rem; color: var(--kt-muted); margin: 0; }
 .rf-subject svg { color: var(--kt-accent); }

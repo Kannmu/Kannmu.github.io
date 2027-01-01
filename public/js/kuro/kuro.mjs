@@ -16,9 +16,11 @@ const emit=(type,...detail)=>listeners.dispatchEvent(new CustomEvent(type,{detai
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const constrained=()=>navigator.connection?.saveData || /2g/.test(navigator.connection?.effectiveType);
 let consent;
-export function allowDownload() {
+// Don't prompt on load or open a browser dialog. The host supplies an inline choice.
+async function allowDownload(authorize,signal) {
   if(!constrained() || consent) return true;
-  return consent=confirm(document.documentElement.lang.startsWith('zh')?'首次需下载约 12 MB，缓存后可复用。继续吗？':'Download about 12 MB once? Your browser can reuse the cached files.');
+  if(!authorize || !await authorize(signal) || signal.aborted) return false;
+  return consent=true;
 }
 let manifest, worker, seq=0, progress=0, ready, staticOnly=false;
 const awaiting=new Map();
@@ -50,7 +52,7 @@ async function request(data) {
   } finally {clearTimeout(timer);awaiting.delete(id);}
 }
 const image=async path=>{const img=new Image();img.src=url(path);await img.decode();return img;};
-let host, renderer, poster, atlas, raf, current, last, slow=0;
+let host, renderer, surface, poster, atlas, raf, current, last, slow=0;
 const canvas=()=>Object.assign(document.createElement('canvas'),{width:640,height:640});
 const mounts=new Set();
 function fallback() {
@@ -60,14 +62,17 @@ function fallback() {
 }
 function useCPU() {
   renderer?.dispose();
-  const el=canvas();renderer=cpu(el,poster,atlas);host.replaceChildren(el);emit('renderer',renderer.kind);
+  const el=canvas();renderer=cpu(el,poster,atlas);surface=el;emit('renderer',renderer.kind);
 }
 function tick(now) {
   if(!renderer || document.hidden || !host?.isConnected) return;
+  // Retain the renderer between phrases, but never render a hidden reader or an idle page.
+  if(!current && (state==='idle'||state==='error')) return;
   const seconds=current?(context.currentTime-current.start):0;
   const pose=poseAt(current?.frames,seconds,now/1000,reduce.matches);
   try {
     if(!host.closest('[hidden]')) {
+      if(surface.parentNode!==host) host.replaceChildren(surface);
       renderer.draw(pose);
       for(const el of mounts) if(el!==host && el.isConnected && !el.closest('[hidden]')) {
         if(!el.querySelector('canvas')) el.replaceChildren(canvas());
@@ -95,7 +100,7 @@ async function prepare() {
     gpu(el,poster,atlas,()=>{if(renderer && !staticOnly) {useCPU();wake();}}).then(next=>{
       if(!next) return;
       if(renderer!==base) return next.dispose();
-      renderer=next;host.replaceChildren(el);emit('renderer',next.kind);wake();
+      renderer=next;surface=el;emit('renderer',next.kind);wake();
     }).catch(()=>{});
   } catch {fallback();}
 }
@@ -140,7 +145,14 @@ async function plan(part,lang,rate,signal,film=false) {
   return {pcm,hz,frames};
 }
 let context,gain,active,tail=Promise.resolve(),generation=0,state='idle';
-function setState(next) {state=next;emit('state',state);}
+function setState(next) {
+  state=next;
+  if(next==='idle' || next==='error') {
+    cancelAnimationFrame(raf);
+    for(const el of mounts) if(el.querySelector('canvas')) el.replaceChildren(Object.assign(new Image(),{src:url('poster.webp'),alt:'Kuro'}));
+  }
+  emit('state',state);
+}
 function stop() {
   generation++;active?.abort();active=null;current=null;
   if(context?.state==='suspended') context.resume().catch(()=>{});
@@ -169,7 +181,7 @@ function output({pcm,hz,frames},signal) {
   const node=context.createBufferSource();
   node.buffer=context.createBuffer(1,pcm.length,hz);node.buffer.copyToChannel(pcm,0);node.connect(gain);
   const started=context.currentTime;
-  current={frames,start:started};
+  current={frames,start:started};wake();
   const end=new Promise(resolve=>{
     const stopNow=()=>{node.stop();resolve();};
     signal.addEventListener('abort',stopNow,{once:true});
@@ -181,7 +193,7 @@ function say(text,options={}) {
   if(!options.queue) {stop();window.kannmuTTS?.stop();}
   const id=generation;
   const run=async()=>{
-    if(id!==generation || options.signal?.aborted || !allowDownload()) return {status:'stopped'};
+    if(id!==generation || options.signal?.aborted) return {status:'stopped'};
     const controller=active=new AbortController(), signal=controller.signal;
     const cancel=()=>{if(active===controller)stop();};
     options.signal?.addEventListener('abort',cancel,{once:true});
@@ -190,8 +202,10 @@ function say(text,options={}) {
     const first=options.start||0;
     let played=false;
     try {
+      if(!await allowDownload(options.authorize,signal) || signal.aborted) return {status:'stopped'};
       setState('loading');
       if(!await unlock()) return {status:'blocked'};
+      signal.throwIfAborted();
       const next=i=>i<parts.length?plan(parts[i],lang,options.rate??settings.rate,signal).catch(error=>({error})):null;
       let upcoming=next(first);
       for(let i=first;i<parts.length;i++) {
@@ -219,8 +233,9 @@ function say(text,options={}) {
   };
   return tail=options.queue?tail.then(run):run();
 }
-async function film(text,{lang='zh',rate=settings.rate,signal=new AbortController().signal,progress}={}) {
-  if(!allowDownload() || !text.trim() || [...text].length>200) throw Error('Invalid film');
+async function film(text,{lang='zh',rate=settings.rate,signal=new AbortController().signal,progress,authorize}={}) {
+  if(!text.trim() || [...text].length>200) throw Error('Invalid film');
+  if(!await allowDownload(authorize,signal)) throw new DOMException('Cancelled','AbortError');
   const parts=[];
   let length=0;
   for(const part of phrases(text,lang)) {
@@ -253,7 +268,7 @@ function show(visible) {
 }
 function destroy() {
   stop();renderer?.dispose();renderer=null;cancelAnimationFrame(raf);resetWorker();
-  for(const el of mounts) el.replaceChildren();mounts.clear();host=poster=atlas=null;
+  for(const el of mounts) el.replaceChildren();mounts.clear();host=surface=poster=atlas=null;
   context?.close().catch(()=>{});context=null;staticOnly=false;
 }
 window.addEventListener('pagehide',stop);

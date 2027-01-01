@@ -43,8 +43,19 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
       window.begin=performance.now();const {kuro}=await import('/js/kuro/kuro.mjs');
       await kuro.mount(document.querySelector('#face'));
       window.sample='你好，我是 Kuro。我们一起来听一段文章。';
-      window.frames=[];kuro.on('state',s=>{if(s==='speaking'&&!window.opened){window.opened=performance.now();
-      function tick(now){frames.push(performance.now());if(kuro.state==='speaking')requestAnimationFrame(tick)}requestAnimationFrame(tick)}});
+      // Count submitted portrait frames, not display refresh callbacks.
+      window.drawTimes=[];
+      kuro.on('state',s=>{if(s==='speaking') window.opened??=performance.now();});
+      const count=()=>{if(kuro.state==='speaking') drawTimes.push(performance.now());};
+      const cpu=CanvasRenderingContext2D.prototype, clear=cpu.clearRect;
+      cpu.clearRect=function(...args){
+        clear.apply(this,args);
+        if(this.canvas.parentElement?.id==='face') count();
+      };
+      if(window.GPUQueue){
+        const submit=GPUQueue.prototype.submit;
+        GPUQueue.prototype.submit=function(...args){submit.apply(this,args);count();};
+      }
       window.outcome=await kuro.say(sample);
     }}''')
     page.click('button')
@@ -54,9 +65,9 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
         rss=max(rss,working_set())
         peak=max(peak,next(v['value'] for v in cdp.send('Performance.getMetrics')['metrics'] if v['name']=='JSHeapUsedSize'))
         page.wait_for_timeout(100)
-    assert page.evaluate("outcome.status==='completed' && kannmuKuro.renderer!=='poster'")
+    assert page.evaluate("drawTimes.length>1 && outcome.status==='completed' && kannmuKuro.renderer!=='poster'")
     print('Browser RSS (shared pages may overlap):',baseline,'peak:',rss)
-    print(page.evaluate('''()=>({renderer:kannmuKuro.renderer,first:frames[0]-begin,opened:opened-begin,fps:(frames.length-1)*1000/(frames.at(-1)-frames[0]),outcome})'''))
+    print(page.evaluate('''()=>({renderer:kannmuKuro.renderer,first:drawTimes[0]-begin,opened:opened-begin,fps:(drawTimes.length-1)*1000/(drawTimes.at(-1)-drawTimes[0]),outcome})'''))
     print('Peak page JS heap only:',peak)
     total=0
     for url,n in sizes:
@@ -64,7 +75,9 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
         assert url.startswith(args.url.rstrip('/')+'/')
         total+=n
     print('Total:',total)
-    assert total<20000000 and any('wasm-' in url for url,n in sizes)
+    assert total<=20000000
+    for key in ('wasm','moves','mouth','atlas','config'):
+        assert sum('/assets/'+key+'-' in url for url,n in sizes)==1, key
     video=page.evaluate('''async()=>{const blob=await kannmuKuro.film(sample);return new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(blob)})}''')
     path=args.output or Path(temp)/'probe.webm'
     path.write_bytes(base64.b64decode(video.split(',')[1]))
@@ -72,4 +85,3 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
     assert len(pts)>50 and all(f['pts']==40*i for i,f in enumerate(pts))
     print(len(pts),'consecutive frames')
     browser.close()
-

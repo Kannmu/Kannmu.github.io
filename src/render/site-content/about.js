@@ -1,3 +1,4 @@
+import presence from './kuro.js';
 import profileControls from '../../lib/profile-controls.js?raw';
 import renderIcon from '../ui-icon.js';
 import { researchArt } from '../../lib/research-art.js';
@@ -30,8 +31,6 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
         ${escapeHtml(P.role[about_lang])}<br>
         ${escapeHtml(P.affiliation[about_lang])}${about_zh ? '，导师：' : '. Advisor: '}<a href="${escapeHtml(P.advisor.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(P.advisor[about_lang])}</a>
       </p>
-      <button type="button" data-kuro-intro="about"><span><img width="48" height="48" alt="" src="/js/kuro/poster.webp"></span>${about_zh?'听 Kuro 自我介绍':'Meet Kuro'} ▷</button>
-      <script type="module" data-cfasync="false" src="/js/kuro/intro.mjs"></script>
     </div>
     <figure class="about-portrait">
       <picture>
@@ -48,6 +47,8 @@ export default function renderSiteContentAboutHtml({ page, site } = {}) {
       </a>`;
   }
   output += `</div>
+    ${presence('about',about_zh)}
+    <script type="module" data-cfasync="false" src="/js/kuro/intro.mjs"></script>
   </div>
 </section>
 

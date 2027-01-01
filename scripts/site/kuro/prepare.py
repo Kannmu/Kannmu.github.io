@@ -46,4 +46,3 @@ def get(job):
 
 with concurrent.futures.ThreadPoolExecutor(8) as pool:
     if not all(list(pool.map(get,jobs))): raise SystemExit(1)
-

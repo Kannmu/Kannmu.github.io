@@ -1,14 +1,18 @@
 .kt-kuro .kt-main {max-width:64rem}
+.kt-kuro h1 :is(.workspace-cover,.catalog-illustration) {display:none}
+.kt-kuro .kt-title {display:flex;align-items:center;justify-content:space-between;gap:.5rem}
 .kuro-work {display:grid;grid-template-columns:minmax(18rem,4fr) minmax(0,5fr);gap:1.25rem;margin-block:1.5rem}
-.kuro-stage {display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:radial-gradient(ellipse at 50% 40%,var(--bg-surface),var(--accent-soft));overflow:hidden}
-.kuro-stage>img,.kuro-stage .kr-face {width:min(100%,19rem);height:auto;aspect-ratio:1;object-fit:contain}
-.kuro-stage .kr-pane {width:100%}
-.kuro-stage small {color:var(--text-secondary);padding-top:.6rem}
+.kr-presence.kuro-stage {--kr-size:min(100%,21rem);flex-direction:column;justify-content:center;text-align:center;gap:.6rem}
+.kuro-stage small {color:var(--text-secondary);font-size:.72rem}
 .kuro-stage a {color:inherit}
 .kuro-script {padding:clamp(1rem,3vw,2rem)}
 .kuro-fields,.kuro-controls {display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;margin-block:.5rem;justify-content:space-between}
 .kuro-fields select {width:auto}
-.kuro-fields label {margin:0}
+.kuro-fields output {margin-left:auto}
+.kuro-fields #example {background:none;border:0;box-shadow:none;padding-inline:.35rem;color:var(--accent-primary)}
+.kuro-fields #example:hover {text-decoration:underline;text-underline-offset:.2em}
+.kuro-stage .kr-pane {width:100%}
+.kuro-stage .kr-words {max-height:3em}
 .kuro-fields output,.kuro-script p {color:var(--kt-muted);font-size:.875rem;line-height:1.6}
 .kuro-script textarea {font-size:1.1rem;line-height:1.65}
 .kuro-controls {margin-top:1.5rem;justify-content:start}
@@ -16,4 +20,34 @@
 .kuro-script [role=status]:empty {display:none}
 .kuro-script [role=status] {color:var(--text-primary)}
 .kuro-script :focus-visible {outline:2px solid var(--accent-primary);outline-offset:3px}
-@media(max-width:740px){.kuro-work{grid-template-columns:1fr;gap:.75rem}.kuro-stage>img,.kuro-stage .kr-face{width:min(42vw,10rem)}.kuro-stage{padding:.65rem}.kuro-script textarea{height:7rem}.kuro-controls button{padding-inline:.5rem}}
+@media(max-width:740px){
+  .kuro-work {grid-template-columns:minmax(0,1fr);gap:.75rem;margin-block:.6rem 1rem}
+  .kr-presence.kuro-stage {--kr-size:clamp(9rem,24svh,13rem);gap:.25rem}
+  .kuro-script textarea {height:clamp(5rem,13svh,7rem)}
+  .kuro-script {padding:.8rem}
+  .kuro-fields:first-child {margin-top:0;gap:.3rem}
+  .kuro-fields :is(select,#example,output) {font-size:clamp(.75rem,3.8vw,1rem)}
+  .kuro-fields select {padding-inline:.4rem}
+  .kuro-script p {font-size:.77rem;margin:.75rem 0 0}
+  .kuro-controls {margin-top:.75rem}
+  .kuro-controls button {padding-inline:.4rem;font-size:.9rem}
+  .kuro-script :is(button,select,textarea) {scroll-margin-bottom:calc(var(--site-dock-clearance,4rem) + 1rem)}
+  .kt-kuro .kt-title h1 {font-size:clamp(1.35rem,7.3vw,2rem)}
+}
+@media(max-width:740px) and (max-height:750px){
+  .kt-kuro .kt-main {padding-top:1rem}
+  .kr-presence.kuro-stage {--kr-size:9.75rem}
+  .kuro-stage .kr-pane {font-size:.82rem}
+  .kuro-controls button {font-size:.83rem}
+  .kt-kuro .kuro-stage {min-height:15.5rem}
+  .kt-kuro .kuro-stage:not([data-live]) {--kr-size:12rem}
+}
+@media(max-width:740px) and (max-height:630px) {
+  .kt-kuro .kuro-stage {min-height:12.75rem;--kr-size:8rem}
+  .kt-kuro .kuro-stage:not([data-live]) {--kr-size:10.75rem}
+  .kt-kuro .kuro-stage .kr-words {max-height:1.5em}
+  .kuro-script {padding:.6rem}
+  .kuro-script textarea {height:4rem;padding:.45rem;line-height:1.45;font-size:1rem}
+  .kuro-controls {margin-block:.45rem 0}
+  .kuro-script p {margin-top:.5rem}
+}

@@ -15,7 +15,8 @@ const link=()=>{
 };
 function update() {
   feedback.reset();$('count').textContent=`${line.value.length} / 200`;
-  $('speak').disabled=$('link').disabled=$('film').disabled=!line.value.trim();
+  $('speak').disabled=$('link').disabled=!line.value.trim();
+  $('film').disabled=!exportJob && !line.value.trim();
   syncToolLanguageLinks(link());
 }
 let example=0;
@@ -42,6 +43,8 @@ $('speak').onclick=async()=>{
   feedback.reset();
   try {
     await player();
+    // On short screens the keyboard or a scroll to the buttons can crop the portrait.
+    if($('kuro-stage').getBoundingClientRect().top<0) $('kuro-stage').scrollIntoView({block:'start'});
     const result=await dock.speak(line.value.trim(),{lang:voice.value});
     if(['no_speech','error'].includes(result.status)) status.textContent=t('Check the language and text, then try again.','请检查所选语言和文字，再试一次。');
   } catch {status.textContent=t('Could not load the player. Try again.','播放器加载失败，请重试。');}
@@ -54,10 +57,10 @@ $('film').onclick=async()=>{
   button.textContent=t('Cancel','取消');feedback.reset();status.textContent=t('Preparing video…','正在准备视频…');
   try {
     const kuro=await player();kuro.stop();
-    const file=await kuro.film(line.value.trim(),{lang:voice.value,signal,progress:(i,n)=>{status.textContent=t(`Frame ${i} of ${n}`,`正在绘制第 ${i} 帧，共 ${n} 帧`);}});
+    const file=await kuro.film(line.value.trim(),{lang:voice.value,signal,authorize:dock.authorize,progress:(i,n)=>{status.textContent=t(`Frame ${i} of ${n}`,`正在绘制第 ${i} 帧，共 ${n} 帧`);}});
     signal.throwIfAborted();downloadFile(file,'Kuro.webm');status.textContent=t('Video ready.','视频已生成。');
-  } catch {
-    status.textContent=signal.aborted?'':t('Could not save video. Try a recent version of Chrome or Edge.','未能保存视频，请用新版 Chrome 或 Edge 重试。');
-  } finally {exportJob=null;button.textContent=label;}
+  } catch(error) {
+    status.textContent=signal.aborted||error.name==='AbortError'?'':t('Could not save video. Try a recent version of Chrome or Edge.','未能保存视频，请用新版 Chrome 或 Edge 重试。');
+  } finally {exportJob=null;button.disabled=!line.value.trim();button.textContent=label;if(dock && window.kannmuKuro.state==='idle') window.kannmuKuro.stop();}
 };
 window.addEventListener('hashchange',load);load();
