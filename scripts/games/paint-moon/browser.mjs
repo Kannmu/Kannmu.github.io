@@ -151,7 +151,7 @@ try {
   await page.goto(base + 'zh/');
   await ready();
   await page.waitForSelector('#problem:visible');
-  assert.match(await content('#problem'), /本地存储不可用/);
+  assert.match(await content('#problem'), /浏览器无法保存进度/);
   await page.locator('#moon').click();
   assert.deepEqual(failures, []);
   console.log('Browser: bilingual, keyboard, touch, dock, saves, offline, palette, conflicts and denied storage passed.');

@@ -81,7 +81,7 @@ try {
   assert.match(await readFile(await dl.path(), 'utf8'), /file the team reviewed/);
   await submit(page, 'We applied an external force. Detection sensitivity stayed high.');
   assert.equal(await page.locator('#rf-preview mark').count(), 0);
-  assert.match(await page.locator('#rf-status').textContent(), /No matching patterns/);
+  assert.match(await page.locator('#rf-status').textContent(), /None of the patterns checked were found in this draft/);
   await page.locator('#rf-clear').click();
   assert.equal(await page.locator('#rf-input').inputValue(), '');
   assert.ok(await page.locator('#rf-run').isDisabled()); assert.ok(await page.locator('#rf-review-tab').isDisabled());
@@ -135,7 +135,7 @@ try {
   assert.equal(await zh.locator('#rf-filters button:enabled').count(), 7);
   const zhHint = zh.locator('#rf-copy-hint');
   assert.ok(await zhHint.isVisible());
-  assert.match(await zhHint.textContent(), /粘贴到 AI 或 Agent 的对话中/);
+  assert.match(await zhHint.textContent(), /粘贴到与 AI 或 Agent 的对话里/);
   await zh.locator('[data-filter="dependency"]').click();
   assert.match(await zh.locator('#rf-why').textContent(), /中间隔着/);
   await shot(zh, 'chinese-mobile');

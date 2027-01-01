@@ -74,7 +74,13 @@ def check(browser, base, slug, lang):
     assert not snapshot_requests, snapshot_requests
 
     launch.press('Enter')
-    expect(status).to_have_text(re.compile('Try again|请重试'))
+    retry_message = {
+        (True, 'en'): 'Could not load the full directory. Click Search all journals to try again.',
+        (True, 'zh-CN'): '完整目录未能加载。请再点一次「搜索全部期刊」。',
+        (False, 'en'): 'The full snapshot did not load. Try again.',
+        (False, 'zh-CN'): '完整费用数据未能加载，请重试。',
+    }[finder, lang]
+    expect(status).to_have_text(re.compile(rf'^{re.escape(retry_message)}$'))
     expect(preview).to_be_visible()
     expect(launch).to_be_enabled()
     launch.press('Enter')
@@ -122,7 +128,9 @@ def check(browser, base, slug, lang):
         root.locator('[name="max"]').fill('159')
         expect(current).to_have_count(0)
         root.locator('[name="min"]').fill('161')
-        expect(status).to_have_text(re.compile('nonnegative range|最低金额不高于最高金额'))
+        expect(status).to_have_text(
+            '请填写大于或等于 0 的金额。「最低 APC」不能高于「最高 APC」。' if zh
+            else 'Enter amounts of zero or more. Min APC must be at or below Max APC.')
         root.locator('[name="min"]').fill('')
         root.locator('[name="max"]').fill('')
         expect(current).to_have_count(1)

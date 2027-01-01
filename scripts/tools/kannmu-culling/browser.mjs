@@ -460,7 +460,7 @@ try {
   checked.retry = true;
   const { page: noJs } = await context({ javaScriptEnabled: false });
   await noJs.goto(origin + root);
-  await noJs.getByText(/The browser gives each readable photo/).waitFor();
+  await noJs.locator('noscript [data-tool-fallback]').getByText('each readable photo gets a score from 0 to 100').waitFor();
   assert.ok(!await noJs.locator('[data-cull-pick]').isVisible());
   checked.noJS = true;
   if (process.env.CULLING_PERF_DIR) {

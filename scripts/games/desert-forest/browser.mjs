@@ -116,13 +116,13 @@ try {
   await sibling.click('#menu'); answer(sibling,true); await sibling.click('#reset');
   await p.bringToFront(); await p.mouse.click(420,300,{clickCount:10});
   await p.locator('.inc-card').first().click();
-  assert.match(await p.innerText('#warning'),/another tab/);
+  assert.match(await p.innerText('#warning'),/Another tab updated the save/);
   assert.equal((await snapshot(p)).trees,0);
   await p.context().close();
   const blocked=await pageFor(360);
   await blocked.addInitScript(()=>{ Storage.prototype.setItem=()=>{throw new DOMException('Denied','QuotaExceededError');}; });
   await blocked.goto(route); await blocked.click('#land');
-  assert.match(await blocked.innerText('#warning'),/Storage unavailable/);
+  assert.match(await blocked.innerText('#warning'),/This browser could not save your progress/);
   await blocked.click('#menu'); answer(blocked,true); await blocked.click('#reset');
   assert.equal(await blocked.innerText('#count'),'1');
   assert.deepEqual(errors,[]);
