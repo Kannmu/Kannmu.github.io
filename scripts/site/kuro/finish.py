@@ -55,3 +55,5 @@ for step in range(5):
     atlas.paste(pair,(224*(step%4),512+44*(step//4)))
 atlas.save(Path(__file__).with_name('tiles.webp'),quality=93,method=6)
 shutil.copyfile('condition.json',Path(__file__).with_name('condition.json'))
+
+Image.open(Path(__file__).with_name('tiles.webp')).crop((0,556,224,600)).save(out/'blink.webp')
