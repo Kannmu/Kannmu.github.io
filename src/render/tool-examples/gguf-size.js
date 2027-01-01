@@ -11,12 +11,12 @@ export default function renderToolExamplesGgufSizeHtml({ page } = {}, props = {}
     ${
       page.lang === 'zh-CN'
         ? `
-    <h2 id="gguf-example-title">Qwen2.5-72B 的 Q4_K_M 要下载多大？</h2>
-    <p><a href="${escapeHtml(example?.url)}">Qwen2.5-72B-Instruct Q4_K_M</a> 的完整权重为 <strong>${gib ?? ''} GiB，共 ${example?.cells?.files ?? ''} 个分片</strong>。</p>
+    <h2 id="gguf-example-title">Qwen2.5-72B-Instruct 的 Q4_K_M 分片</h2>
+    <p><a href="${escapeHtml(example?.url)}">Qwen2.5-72B-Instruct Q4_K_M</a> 的完整权重由 <strong>${example?.cells?.files ?? ''} 个分片</strong>组成，合计约 <strong>${gib ?? ''} GiB</strong>。打开链接，可以在统计时使用的提交里找到整组文件。</p>
     `
         : `
-    <h2 id="gguf-example-title">How big is the Qwen2.5-72B Q4_K_M download?</h2>
-    <p><a href="${escapeHtml(example?.url)}">Qwen2.5-72B-Instruct Q4_K_M</a> takes <strong>${gib ?? ''} GiB across ${example?.cells?.files ?? ''} shards</strong> for the complete weights.</p>
+    <h2 id="gguf-example-title">Q4_K_M shards for Qwen2.5-72B-Instruct</h2>
+    <p>The full set of weights for <a href="${escapeHtml(example?.url)}">Qwen2.5-72B-Instruct Q4_K_M</a> has <strong>${example?.cells?.files ?? ''} shards</strong> and takes about <strong>${gib ?? ''} GiB</strong> on disk. Follow the link to find all the files at the commit used for the calculation.</p>
     `
     }
   </section>`;

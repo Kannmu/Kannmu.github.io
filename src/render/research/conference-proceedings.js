@@ -64,7 +64,7 @@ export default function renderResearchConferenceProceedingsHtml({ page, site } =
   <h2 id="proceedings-results-title" class="kt-visually-hidden">${zh ? `论文集索引` : `Proceedings index`}</h2>
   <div class="research-table-wrap" role="region" aria-labelledby="proceedings-results-title" tabindex="0">
     <table class="research-table" aria-describedby="proceedings-method">
-      <caption class="research-fine" data-preview-caption>${zh ? `近期卷样本 · 每个研究方向一卷` : `Recent examples · One volume per research area`}</caption>
+      <caption class="research-fine" data-preview-caption>${zh ? `近期样本，每个研究方向列出一卷` : `Recent examples, one volume per research area`}</caption>
       <thead>
         <tr><th scope="col">${series_label ?? ''} / ${year_label ?? ''}</th><th scope="col">${volume_label ?? ''}</th><th scope="col">${zh ? `收录条目` : `Indexed records`}</th></tr>
       </thead>
@@ -100,9 +100,8 @@ export default function renderResearchConferenceProceedingsHtml({ page, site } =
   <p class="research-fine" id="proceedings-method">
     ${
       zh
-        ? `DBLP 按论文集的出版年归档。条目数是 DBLP 目录中属于这卷的记录数。同一次会议可有多卷，例如附卷或研讨会卷。
-    `
-        : `DBLP lists volumes by publication year. The record count is the number of DBLP contents entries assigned to that volume. A conference can publish several volumes in one year, including companion and workshop volumes.`
+        ? `DBLP 按卷的出版年归档。「收录条目」统计的是 DBLP 归到这一卷、并列在这一卷目录中的记录。同一年里的主卷、附卷和研讨会卷可以分开收录。`
+        : `DBLP lists each volume by its year of publication. The Indexed records column counts entries that DBLP links to the volume and lists in its table of contents. Main, companion, and workshop volumes can have separate records in the same year.`
     }
   </p>
   <details class="research-fine">

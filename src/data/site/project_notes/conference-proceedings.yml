@@ -1,12 +1,12 @@
 en: |
-  ## Find the volume before looking for a paper
+  ## Find a volume and open its contents
 
-  Search by conference name or abbreviation, or narrow by **Series** and **Publication year**. A row is a DBLP volume, not an entire conference edition. Look for a companion or workshop volume if the main volume’s **Contents** does not list the paper.
+  Type a conference name or abbreviation in **Search**, then narrow the list with **Series** and **Publication year**. Each row is a separate volume. Match the volume title to your citation and open **Contents** to look for the paper in DBLP. If you only know the series, **Series index** opens the DBLP list of volumes by year.
 
-  **Indexed records** counts entries associated with that volume in DBLP, not accepted papers. **Series index** is useful when you know the conference but aren’t sure which publication year to search.
+  **Indexed records** counts entries that DBLP links to this volume and lists in its table of contents. A companion or workshop volume can appear on a separate row. Use the organizer’s statistics for research paper acceptance counts or rates.
 zh-CN: |
-  ## 一个年份可能有好几卷
+  ## 找到论文集并打开目录
 
-  在「搜索」填会议简称，或用「会议系列」和「出版年」缩小范围。表中一行是一卷，不是一届会议；点「目录」可以看 DBLP 的卷内条目。主卷找不到时，看看同系列是否还有附卷或研讨会卷。
+  在「搜索」里输入会议名或简称，再用「会议系列」和「出版年」缩小范围。表中一行对应一卷。按引文中的卷名找到对应行，点「目录」到 DBLP 查论文。如果只记得会议名，可以从「历届目录」查看 DBLP 按年份列出的各卷。
 
-  「收录条目」数的是 DBLP 归到这卷的记录，不是会议接收论文数。记得会名但拿不准论文集哪一年出版，可以从「历届目录」找。
+  「收录条目」统计的是 DBLP 归到这一卷、并列在这一卷目录中的记录。附卷或研讨会卷可以单独列在另一行。要查研究论文录用数或录用率，请看主办方公布的统计。

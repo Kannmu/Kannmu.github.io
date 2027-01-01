@@ -1,12 +1,12 @@
 en: |
-  ## Move the sun without waiting for the clock
+  ## Compare light in the louver room
 
-  In **Studio controls**, choose **Hand-set sun** to scrub through **Solar hour**. Keep the room fixed and watch where the light falls. **Local daylight** instead uses your device’s date and time with the latitude and longitude in the studio.
+  In **Studio controls**, choose **Hand-set sun** and move **Solar hour** while leaving **Slat angle** unchanged. Look at where the light falls on the floor. To see the effect of turning the slats, leave the time fixed and move **Slat angle**. **Local daylight** uses your device’s date and time with the latitude and longitude in the studio.
 
-  **Save 4K print** makes a PNG of the current scene. You can still save an illustration if the browser can’t run live 3D.
+  Click **Save 4K print** to download the scene as a PNG. If the browser cannot draw live 3D, the same button saves the static illustration as a 4K PNG.
 zh-CN: |
-  ## 拨动太阳，看看光落在哪里
+  ## 比较百叶侧窗的光影
 
-  打开「工作室设置」，选「手动拨日」，拖动「太阳时」。房间不换，就能看同一面墙上扫过的光。「本地日光」则按设备的日期、时间和设置里的经纬度计算。
+  在「工作室设置」里选「手动拨日」，保持「百叶角度」不动，拖动「太阳时」看地面上的光落在哪里。要比较叶片开合的效果，可以保持时间不动，只调「百叶角度」。「本地日光」则使用设备的日期、时间和设置里的经纬度。
 
-  想留住眼前这一帧，点「保存 4K 画面」可导出 PNG。浏览器跑不了实时三维时，仍能保存静态插画。
+  点「保存 4K 画面」可以把眼下的场景下载为 PNG。如果浏览器无法绘制实时三维，同一个按钮可以把静态插画保存为 4K PNG。

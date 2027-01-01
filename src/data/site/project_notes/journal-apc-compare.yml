@@ -1,12 +1,12 @@
 en: |
-  ## Compare charges in one currency
+  ## Filter APCs in one currency
 
-  Open **Compare journal charges** and choose a **Quoted currency** to unlock budget filters and price sorting. The tool does not convert currencies. When a journal reports several APC amounts in that currency, the comparison uses the highest one.
+  Click **Compare journal charges**, then choose a **Quoted currency**. You can now set **Min APC** or **Max APC**, or sort by price. The tool does not convert currencies. If a journal has several quotes in the selected currency, the budget filter and the sort both use the highest one.
 
-  **No APC** and **APC price unknown** are different DOAJ records. Neither tells you whether a separate fee applies. Check **Other fees** and open the fee or waiver details before budgeting.
+  **No APC** means the journal reports that it does not charge an article processing fee. **APC price unknown** means the information is missing. In either case, check **Other fees** separately. If a row has a **Fee details** or **Waiver details** link, follow it to check the journal's terms for your manuscript.
 zh-CN: |
-  ## 预算上限要和报价币种一起选
+  ## 在同一币种下筛选文章处理费
 
-  点「筛选期刊费用」，先选「报价币种」，才能设 APC 金额上下限或按价格排序。页面不换汇；同一本刊在这个币种登记了多个金额时，用其中最高的一项来比较。APC 是文章处理费，不等于投稿要付的全部费用。
+  点「筛选期刊费用」，先选一种「报价币种」。选好后就可以填「最低 APC」和「最高 APC」，也可以按价格排序。页面不换算汇率。一本期刊如果在所选币种下有多个报价，筛选和排序都用最高的一项。
 
-  「无 APC」和「APC 金额未知」不是一回事。把候选刊的「其他费用」和「减免政策」也看一眼，再打开期刊条款核对你的稿件适用哪一档。
+  「无 APC」表示期刊声明不收文章处理费。「APC 金额未知」表示缺少费用信息。这两种情况都要另外看「其他费用」。如果该行有「费用详情」或「减免详情」，可以点进去查期刊对你的稿件适用的条款。

@@ -114,46 +114,46 @@ export function writeQueryState(search, state) {
 const copy = {
   en: {
     count: (n, total, format) => n === total ? `${format(n)} ${n === 1 ? 'row' : 'rows'}` : `${format(n)} of ${format(total)} rows`,
-    noMatch: 'No rows match your search or filters.',
+    noMatch: 'No rows match. Try changing your search or filters.',
     sortBy: (label) => `Sort by ${label}`,
   },
   'zh-CN': {
-    count: (n, total, format) => n === total ? `${format(n)} 条记录` : `${format(total)} 条记录中的 ${format(n)} 条`,
-    noMatch: '没有符合搜索或筛选条件的记录。',
+    count: (n, total, format) => n === total ? `${format(n)} 条记录` : `显示 ${format(n)} 条记录，共 ${format(total)} 条`,
+    noMatch: '没有符合条件的记录。可以试着换个搜索词或调整筛选条件。',
     sortBy: (label) => `按${label}排序`,
   },
 };
 
 const radarTopics = {
-  'model-license-trail': 'published Hugging Face model licenses, base models and access gates',
-  'gguf-size-planner': 'published GGUF quantization sets, download sizes and shard counts',
-  'browser-onnx-payload': 'browser ONNX download sizes by model and dtype',
-  'ai-modality-map': 'OpenRouter model modalities, context lengths and features',
-  'ai-status-recovery': 'dated provider incidents and reported recovery times',
-  'ai-sdk-release-gap': 'stable Python and JavaScript SDK releases and timing gaps',
-  'ai-wheel-coverage': 'published Python wheel platform, architecture and ABI coverage',
-  'evaluation-dataset-audit': 'benchmark dataset licenses, gates and indexed split counts',
-  'ai-review-visibility': 'DBLP conference publication links and DOI coverage',
-  'ai-doi-metadata': 'Crossref DOI metadata coverage for selected AI journals',
+  'model-license-trail': 'Hugging Face models and their linked base models, including declared licenses and access requirements',
+  'gguf-size-planner': 'GGUF quantization variants, with total download sizes and shard counts',
+  'browser-onnx-payload': 'ONNX download sizes for browser use, by model and data type (dtype)',
+  'ai-modality-map': 'OpenRouter models, with supported input and output types (modalities), context lengths, and listed features',
+  'ai-status-recovery': 'service provider incidents, with dates and reported recovery times',
+  'ai-sdk-release-gap': 'stable Python and JavaScript SDK releases, with release dates and the gap in days',
+  'ai-wheel-coverage': 'published Python wheels, with platform, architecture, and ABI tags',
+  'evaluation-dataset-audit': 'benchmark datasets, with declared licenses, access requirements, and indexed row counts by split',
+  'ai-review-visibility': 'DBLP links to conference papers and counts of papers with a DOI',
+  'ai-doi-metadata': 'how often Crossref DOI records include ORCID, ROR, license links, and references for selected AI journals',
 };
 
 export function registerRadarQuery({ id, rows, columns, facets, options, locale, updatedAt }) {
   if (!Object.hasOwn(radarTopics, id) || !hasWebMCP()) return;
   const params = {
-    query: textParam(limit, 'Terms to find in the table; all terms must match.'),
+    query: textParam(limit, 'Enter search terms to find in the table. A row must match every term.'),
     sort: choice(columns.map(({ key }) => key), 'Table column to sort by.'),
-    direction: choice(directions, 'Sort direction (default asc).'),
+    direction: choice(directions, 'Use asc for ascending order (the default) or desc for descending order.'),
   };
   for (const { key } of facets) {
     const values = [...options.get(key).keys()];
     if (!values.length) continue;
     params[key] = values.length <= 30
-      ? choice(values, `Exact ${key} filter.`)
-      : textParam(160, `Exact ${key} filter (use a raw value from the table).`);
+      ? choice(values, `Filter by an exact value for ${key}.`)
+      : textParam(160, `Filter by an exact value for ${key}. Use a raw table value.`);
   }
   snapshotQuery({
     name: `kannmu_${id.replaceAll('-', '_')}_search`,
-    description: `Search and sort the current public snapshot of ${radarTopics[id]}.`,
+    description: `Search and sort the current public table. It shows ${radarTopics[id]}.`,
     params,
     fields: { id: 150, sourceUrl: 240, ...Object.fromEntries(columns.map(({ key, type }) => [key, type === 'number' ? 'number' : 150])) },
     metadata: { updatedAt: 32 }, context: () => ({ updatedAt }),

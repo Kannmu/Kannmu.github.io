@@ -1,8 +1,12 @@
 en: |
-  ## What the dot on the touchpad shows
+  ## Set X, Y, and Z in the simulator
 
-  The touchpad moves the requested focus sideways; **Z 高度** changes its height separately. In **进入演示模式** (Simulator), the page shows what you asked it to do without a controller. The dot is a position setting, not a sensor reading.
+  Click **进入演示模式** (enter simulator mode), then open **单点定位** (Single point focus) under **超声触觉** (Ultrasonic haptics). Drag on the **触觉板** (touchpad) to change X and Y, and use **Z 高度** (Z height) to set the height separately. The dot shows the position you set. The simulator runs in the browser without a controller and does not measure a sound field.
+
+  To connect a controller, open the page over HTTPS or from localhost in a browser that supports Web Serial. Click **连接 UMH 控制器** (connect UMH controller) and choose its port in the browser prompt.
 zh-CN: |
-  ## 触觉板上的点是什么
+  ## 在演示模式里设置 X、Y 和 Z
 
-  在「触觉板」上拖动，只改焦点的平面位置；高度单独由「Z 高度」设置。「进入演示模式」后，不接控制器也能看这几个值怎么变。屏幕上的点表示指定的位置，不是传感器测出来的。
+  点「进入演示模式」，再到「超声触觉」里打开「单点定位」。在「触觉板」上拖动可以改 X 和 Y，高度用「Z 高度」单独设置。触觉板上的圆点显示你设定的位置。演示模式在浏览器里运行，不需要控制器，也不会测量实际声场。
+
+  要连接控制器，请用支持 Web Serial 的浏览器从 HTTPS 或 localhost 打开页面。点「连接 UMH 控制器」，再在浏览器弹窗里选对应的串口。

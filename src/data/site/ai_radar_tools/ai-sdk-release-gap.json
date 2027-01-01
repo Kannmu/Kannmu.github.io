@@ -17,11 +17,11 @@
   "related": ["ai-wheel-coverage", "ai-status-recovery"],
   "en": {
     "title": "AI SDK Release Gap",
-    "description": "Compare the latest stable JavaScript and Python SDK releases for the same providers, with UTC dates and the leading side.",
+    "description": "For each provider, compare the release times (UTC) of its latest stable JavaScript and Python SDKs. The table shows which one came out later and how many days apart they were.",
     "eyebrow": "AI SDKs",
     "table_title": "Stable JavaScript and Python releases",
-    "chart_title": "Absolute release gap by provider (days)",
-    "method": "For each provider, use the highest stable SemVer still listed and not deprecated on npm, and the highest final or post-release with a non-yanked wheel or source archive on PyPI. Use npm’s version publish time and PyPI’s first non-yanked file upload in UTC. The later timestamp leads; the gap is measured in 24-hour days. These are independent SDK release schedules, with separate versions and features.",
+    "chart_title": "Days between releases by provider",
+    "method": "For each provider, use the highest stable npm version under SemVer that is still listed and has no deprecation notice. On PyPI, use the highest final or post-release with at least one wheel or source archive that has not been yanked. Compare the npm version publish time with the earliest upload of an eligible PyPI file for that version. Both times are in UTC, and each day of difference is 24 hours. The two SDKs follow separate schedules and may add features at different times.",
     "columns": {
       "provider": "Provider",
       "js_package": "npm package",
@@ -35,8 +35,8 @@
     },
     "metrics": {
       "projects": "SDK pairs",
-      "js_leading": "JavaScript leads",
-      "python_leading": "Python leads",
+      "js_leading": "JavaScript published later",
+      "python_leading": "Python published later",
       "median_gap_days": "Median gap (days)"
     },
     "values": {
@@ -47,11 +47,11 @@
   },
   "zh": {
     "title": "AI SDK 双端发布差",
-    "description": "按厂商对照 JavaScript 与 Python SDK 的最新稳定版，查看 UTC 发布时间和哪一端领先。",
+    "description": "对照同一家服务商的 JavaScript 和 Python SDK 最新稳定版。表中列出 UTC 发布时间、哪一端发得更晚，以及两次发布相差几天。",
     "eyebrow": "AI SDK",
     "table_title": "JavaScript 与 Python 稳定版对照",
-    "chart_title": "各厂商发布相差天数（绝对值）",
-    "method": "每家厂商选 npm 仍在列、未标记弃用的最高稳定 SemVer，以及 PyPI 至少有一个未撤回 Wheel 或源码包的最高正式版或后续修订版。JavaScript 用 npm 的版本发布时间，Python 用 PyPI 最早一份未撤回文件的上传时间，统一采用 UTC。较晚发布的一端领先，相差天数按每 24 小时计算。两端各自维护版本与功能。",
+    "chart_title": "各厂商两次发布相差的天数",
+    "method": "每家厂商在 npm 上选仍在列且未标记弃用的最高稳定 SemVer 版本。在 PyPI 上选最高的正式版或后续修订版，条件是至少还有一个未撤回的 wheel 或源码包。JavaScript 用 npm 的版本发布时间，Python 用该版本最早一份符合条件的 PyPI 文件的上传时间。两个时间都用 UTC，每相差 24 小时算一天。两个 SDK 各有自己的发布计划，也可能在不同时间加入同一项功能。",
     "columns": {
       "provider": "厂商",
       "js_package": "npm 包名",
@@ -65,8 +65,8 @@
     },
     "metrics": {
       "projects": "SDK 对数",
-      "js_leading": "JavaScript 领先",
-      "python_leading": "Python 领先",
+      "js_leading": "JavaScript 发布较晚",
+      "python_leading": "Python 发布较晚",
       "median_gap_days": "相差天数中位数"
     },
     "values": {

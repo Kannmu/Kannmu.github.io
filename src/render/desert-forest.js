@@ -24,7 +24,7 @@ export default function render(context) {
   const t = (en, cn) => zh ? cn : en;
   const icon = name => uiIcon(context, { name, inline: true });
   const key = (id, name, label) => `<button class="key" id="${id}" title="${label}" aria-label="${label}">${icon(name)}</button>`;
-  const title = t('Tap the sand to plant a tree. Each tree earns a seed. Spend seeds on irrigation to fill the desert.', '轻点沙地种树。一棵树收一粒种子，花种子升级灌溉，把沙漠种满树。');
+  const title = t('Tap or click the sand to plant a tree. With the sand focused, press Space to plant in the centre. Each tree gives you a seed. Spend 12 seeds on a pipe to start growing trees automatically.', '轻点或点击沙地可以种树。用 Tab 选中沙地后，按空格会把树种在中央。每长成一棵树就收一粒种子。花 12 粒种子买一根水管，就能自动种树。');
   const games = t('/games/', '/zh/games/');
   return `${palette(context)}${localeAssets(context)}
   <main id="game" class="incremental">
@@ -55,7 +55,7 @@ export default function render(context) {
       <div class="row tabs">${[['chart',t('Stats','统计')],['sparkles',t('Awards','成就')],['hard-drive',t('Save','存档')]].map(([glyph,label],i)=>`<button class="inc-button" aria-controls="page${i}">${icon(glyph)}${label}</button>`).join('')}</div>
       <section id="page0"><h3 id="terrain"></h3><progress class="inc-progress" aria-label="${t('Tree target','植树目标')}"></progress><dl class="inc-stats"></dl></section>
       <section id="page1" hidden><ul class="inc-achievements"></ul></section>
-      <section id="page2" hidden><p>${t('Autosaves in this browser. Export a file before switching devices.', '进度自动保存在本浏览器。换设备前请导出文件。')}</p>
+      <section id="page2" hidden><p>${t('The game saves your progress in this browser. Before switching devices, use Export to save a file you can import on the new device.', '进度会自动保存在当前浏览器。换设备前请点「导出」，再到新设备导入这个文件。')}</p>
         <div class="row"><button id="export" class="inc-button">${icon('download')}${t('Export','导出')}</button>
         <button id="import" class="inc-button">${icon('arrow-up-to-line')}${t('Import','导入')}</button><input id="file" type="file" accept=".json,application/json" hidden>
         <button id="reset" class="inc-button">${icon('trash')}${t('Reset','重置')}</button></div>
@@ -63,11 +63,11 @@ export default function render(context) {
       <footer class="row"><a href="${games}">${icon('gamepad-2')}${t('All games','全部游戏')}</a></footer>
     </dialog>
     <dialog id="crossing" class="inc-prestige" aria-labelledby="destination">
-      <h2 id="destination"></h2><p>${t('Leave the forest, seeds and tools behind. Keep awards, lifetime totals and heirlooms.', '告别这片森林、种子和工具。保留成就、历史统计和传家种。')}</p>
-      <p id="inherit">${t('Permanent ×1.12 growth. Choose an extra bonus:', '永久生长倍率 ×1.12，再选一项加成：')}</p>
+      <h2 id="destination"></h2><p>${t('You’ll start the next desert without the trees, seeds, sun drops or tools from this one. Your awards, lifetime totals and heirlooms carry over.', '前往下一片沙漠会清空本轮的树、种子、阳光露珠和工具。成就、累计统计和传家种会保留。')}</p>
+      <p id="inherit">${t('The heirloom multiplies growth by 1.12 from now on. Choose a bonus for automatic growth or hand planting:', '获得传家种后，生长倍率会永久乘以 1.12。再选一项自动种植或手种加成：')}</p>
       <div class="row"><button class="inc-button inc-button--primary" id="root"></button><button class="inc-button inc-button--primary" id="leaf">${t('Tap +19%','手种 +19%')}</button></div>
       <button class="inc-button" id="stay">${t('Stay here', '留在这里')}</button>
     </dialog>
-    <noscript><p>${page.title} — ${title}</p><a href="${page.permalink}guide/">${t('Guide','玩法指南')}</a> / <a href="${games}">${t('All games','全部游戏')}</a></noscript>
+    <noscript><p>${title}</p><p>${t('Enable JavaScript to play. The field guide is available without it.', '开启 JavaScript 后就能游玩。玩法指南无需开启也能阅读。')}</p><a href="${page.permalink}guide/">${t('Guide','玩法指南')}</a> / <a href="${games}">${t('All games','全部游戏')}</a></noscript>
   </main>${controlsRuntime}`;
 }

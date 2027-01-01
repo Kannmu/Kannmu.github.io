@@ -18,8 +18,8 @@ export default function renderPagesToolsSpatialSoundfieldSamplesCreditsHtml({ pa
 <body>
 <main>
   <h1>Recording credits <span lang="zh-Hans">录音来源</span></h1>
-  <p>Only the files below are recordings. The five noise colors, binaural beats, musical layers and other unlisted textures or events are synthesized in your browser. A source may combine a recording with generated sounds.</p>
-  <p lang="zh-Hans">只有以下文件是录音。五色噪声、双耳节拍、乐音，以及未列出的其他底声和事件由浏览器合成。同一个声源可将实录与合成声混合。</p>
+  <p>This page lists the recordings used in Spatial Soundfield. The browser generates the five types of noise, binaural beats, musical layers and any other sounds that aren't listed here. Some sources play a recording along with generated sounds.</p>
+  <p lang="zh-Hans">这里列出空间声场里用到的录音。五种噪声、双耳节拍、乐音和未列出的其他声音由浏览器合成。有些声源会把合成声和录音一起播放。</p>
   <p>The following recordings are <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0 Universal</a>. Excerpts were filtered, level-adjusted and encoded as Opus. Both café recordings retain their original stereo channels; the other excerpts in this list are mono.</p>
   <p lang="zh-Hans">下列录音采用 CC0 1.0。本站截取片段、滤波、调整音量并转为 Opus。两段咖啡馆录音保留原始立体声，列表内其余片段为单声道。</p>
   <ul>

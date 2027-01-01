@@ -22,10 +22,10 @@
   "en": {
     "title": "Model License Trail",
     "eyebrow": "Model lineage",
-    "description": "Compare declared licenses and access settings along Hugging Face base-model links.",
+    "description": "See which base model each selected Hugging Face model links to, and compare the license and download access listed for both repositories.",
     "table_title": "Base and derived model declarations",
     "chart_title": "Matching and changed license declarations",
-    "method": "Each row covers one direct base-model link in a selected set of Hugging Face repositories. Hub tags and card metadata identify the base, relationship, license identifier and custom name. The chart compares those identifiers and names. License groups describe the declared entries; Hub gating is a separate access setting observed at refresh. Sources pin model revisions and list available license files or card links.",
+    "method": "Each row shows a direct link between a model and its base in the selected Hugging Face repositories. The model cards and Hub tags identify the base, the relationship, the license IDs and any custom license names. The chart counts a change when either the ID or the name differs. The access columns show whether the Hub required approval at the time of the snapshot. The sources link to specific commits and list available license files or model cards.",
     "columns": {
       "derived_repo": "Derived repository", "base_repo": "Base repository",
       "derived_license": "Derived license ID", "derived_license_name": "Derived custom name",
@@ -47,10 +47,10 @@
   "zh": {
     "title": "模型许可溯源",
     "eyebrow": "模型谱系",
-    "description": "沿 Hugging Face 基座关系比较仓库声明的许可与访问条件。",
+    "description": "查看选定的 Hugging Face 模型各自关联了哪个基座模型，再对照两个仓库的许可证声明和下载条件。",
     "table_title": "基座与衍生模型声明",
     "chart_title": "相同与不同的许可声明",
-    "method": "每行是 Hugging Face 精选仓库中的一层直接基座关系。基座、关系类型、许可标识和自定义名称取自模型卡及 Hub 标签。图表对比许可标识和名称；许可分组与刷新时观察到的 Hub 门控是两个独立维度。来源链接固定到提交，并列出可查的许可文件或模型卡链接。",
+    "method": "每行列出一个选定的 Hugging Face 模型与其直接基座的关系。基座、关系类型、许可标识和自定义许可名称取自模型卡和 Hub 标签。许可标识或名称有一项不同，图表就计为一次声明变化。访问状态单独列出，按采集时 Hub 上的设置判断是否需要审批。出处列出了对应的提交，以及可查的许可文件或模型卡链接。",
     "columns": {
       "derived_repo": "衍生仓库", "base_repo": "基座仓库",
       "derived_license": "衍生许可标识", "derived_license_name": "衍生自定义名称",

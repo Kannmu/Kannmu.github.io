@@ -11,8 +11,8 @@ en:
   difficulty: Difficulty
   rounds: Rounds
   seed: Seed (optional)
-  seed_help: Reuse the same seed and settings to get the same deck.
-  seed_format: Use up to 48 letters, digits, hyphens or underscores.
+  seed_help: To make the same deck again, keep the word pool version, topic, difficulty, round count and seed the same. Leave the seed blank to get a random one.
+  seed_format: Use up to 48 characters. You can use English letters, digits, hyphens and underscores.
   new_seed: Pick a random seed
   start: Deal words
   build: Build deck
@@ -22,7 +22,7 @@ en:
   medium: Medium
   hard: Hard
   ready: Ready to deal
-  ready_message: Use one device. Pass it to each player in turn.
+  ready_message: Pass one device around so each player can read their word in private.
   empty_deck: Your deck
   download_json: Download JSON
   download_csv: Download CSV
@@ -30,13 +30,13 @@ en:
   paper: SPS-DC paper (PDF)
   sample: Starter deck (JSON)
   game_integration: Use in your game
-  integration_text: CSV has one row per round. JSON also includes host clues in both languages. Choose one language for all players in a round.
-  needs_js: Enable JavaScript to deal words and build decks. The starter deck is ready to download below.
+  integration_text: The CSV lists both words in both languages, one row per round. The JSON also includes host clues. Keep the files with the host and use one language throughout each round.
+  needs_js: Enable JavaScript to deal words or build a deck. You can download the starter deck below without JavaScript.
   runtime:
     load_error: Could not load the word pool.
     retry: Try again
-    capacity: Up to {n} non-repeating rounds
-    no_capacity: No pairs in this selection.
+    capacity: You can play up to {n} rounds without using any word twice.
+    no_capacity: No pairs match these settings. Try a different topic or difficulty.
     built: Deck ready. {n} rounds.
     host_clues: Host clues
     shared: Clues for both words
@@ -79,8 +79,8 @@ zh-CN:
   difficulty: 难度
   rounds: 轮数
   seed: 种子（可选）
-  seed_help: 种子与设置相同，就能再次生成同一份词包。
-  seed_format: 最多 48 位，可用英文字母、数字、连字符或下划线。
+  seed_help: 要重做同一份词包，请保留同一版词库，并使用相同的主题、难度、轮数和种子。留空会自动填入一个随机种子。
+  seed_format: 最多输入 48 个字符，可以用英文字母、数字、连字符和下划线。
   new_seed: 换一个随机种子
   start: 开始发词
   build: 生成词包
@@ -90,7 +90,7 @@ zh-CN:
   medium: 中等
   hard: 困难
   ready: 准备发词
-  ready_message: 共用一部手机，轮流传给下一位玩家。
+  ready_message: 轮流传手机，每位玩家单独看自己的词。
   empty_deck: 词包预览
   download_json: 下载 JSON
   download_csv: 下载 CSV
@@ -98,13 +98,13 @@ zh-CN:
   paper: SPS-DC 论文（PDF）
   sample: 示例词包（JSON）
   game_integration: 接入自己的游戏
-  integration_text: CSV 每行是一轮；JSON 还包括中英双语主持人线索。同一轮所有玩家使用同一种语言。
-  needs_js: 启用 JavaScript 即可发词和组词包。下方的示例词包可以直接下载。
+  integration_text: CSV 每行列出一轮的两个词，包含中英两种语言。JSON 还附有主持人线索。文件由主持人保管，同一轮用同一种语言。
+  needs_js: 发词和组词包需要启用 JavaScript。即使未启用，也可以下载下方的示例词包。
   runtime:
     load_error: 词库加载失败。
     retry: 重试
-    capacity: 最多可组 {n} 轮，不重复用词
-    no_capacity: 当前条件下没有词对。
+    capacity: 每个词只用一次时，最多可组 {n} 轮。
+    no_capacity: 当前条件下没有词对，请换一个主题或难度。
     built: 已生成 {n} 轮词包。
     host_clues: 主持人线索
     shared: 两个词都能用的线索

@@ -1,5 +1,5 @@
 ---
-title: "The ONNX graph is 109 KB. Where are the other 30 MB?"
+title: "Browser ONNX downloads: MiniLM L6 file sizes"
 lang: en
 date: 2026-12-31
 permalink: /en/browser-onnx-payload/
@@ -8,31 +8,31 @@ original_post: /zh/2026/12/31/browser-onnx-payload/
 project_page: /tools/browser-onnx-payload/
 ---
 
-The first time I opened the file list for `onnx-community/all-MiniLM-L6-v2-ONNX`, I read the `.onnx` entry and relaxed. For the `q4f16` profile the graph is 109,149 bytes. A hundred kilobyte model is nothing; it can go on any page without a second thought.
+If you plan to run a sentence similarity model in a browser, you can look up which model files the browser will need. This article uses the `q4f16` version of `onnx-community/all-MiniLM-L6-v2-ONNX`. Its ONNX graph is about 109 KB. With the separate weights and the other files it needs, the model download is about 30.47 MB.
 
-Then I ran it through Transformers.js, opened the network tab, and saw a number from a different universe.
+## Look up the `q4f16` file sizes
 
-## Walking through the lookup
+Open Browser ONNX Payload and find the filters below the bar chart. Set **Hub task** to **Sentence similarity**, choose `onnx-community/all-MiniLM-L6-v2-ONNX` under **Repository**, and set **Data type** to `q4f16`. The screenshot shows where to find the filters in the Chinese interface before any are applied.
 
-In the tool I set three fields: Hugging Face task to sentence similarity, repository to `onnx-community/all-MiniLM-L6-v2-ONNX`, data type to `q4f16`. The row comes back with four numbers:
+![The Chinese Browser ONNX Payload page, with the table filters below the bar chart](/img/articles/browser-onnx-payload/screenshot.webp)
 
-- graph: 109,149 bytes
-- matching external weights: 29,826,048 bytes
-- configuration and tokenizer: 536,065 bytes
-- total model files: 30,471,262 bytes, roughly 30.47 MB in decimal units
+The matching row shows these sizes:
 
-![browser-onnx-payload in action](/img/articles/browser-onnx-payload/screenshot.webp)
+* **Graph bytes**: 109,149 bytes.
+* **External weight bytes**: 29,826,048 bytes.
+* **Config and tokenizer bytes**: 536,065 bytes.
+* **Payload bytes**: 30,471,262 bytes, or about 30.47 MB in decimal units.
 
-That is nearly three hundred times more. The gap is the loading path. A `q4f16` graph is small because it isn't self-contained: the actual parameters live in a separate external weights file, and the runtime picks it up through a reference inside the graph. If you budget from the `.onnx` row alone, you leave the biggest file out of the manifest.
+The graph describes how the model turns inputs into outputs. The weights are numbers learned during training that the model uses in those calculations. In this version the graph refers to a separate file for the weights. Transformers.js loads that file along with the graph. The external weights alone take up nearly 30 MB, and the total is about 279 times the size of the graph. The bar chart shows 29.06 MiB for the same entry because it uses binary units: 1 MiB is 1,048,576 bytes.
 
-## Why a directory listing is not enough
+## Change the data type in the same repository
 
-The tool doesn't count files in a repository and sum their sizes. It follows the Transformers.js v3.8.1 loader: task and data type determine which graph will be selected, that graph points to its matching external weights, and the path also pulls in the config and tokenizer it needs. Every file size comes from a pinned Hugging Face commit, so rows stay comparable even after the upstream repository moves.
+The table follows the way Transformers.js v3.8.1 loads models. For each row, the task, data type and repository configuration determine which `.onnx` files are used. The total also includes their matching external weights and the configuration and tokenizer files needed for that load. The tokenizer, for example, turns the input sentences into IDs the model can use. The file sizes come from a pinned Hugging Face revision, shown in the **Commit** column, so later changes to the repository do not affect that row.
 
-That matters most when you compare data types inside one repository. Weight filenames, whether weights are stored externally at all, and which config file gets used can all change with the data type or loading path. Two entries from the same repo can mean very different first downloads. A manifest that only lists `.onnx` files will mislead you on both.
+Keep **Hub task** and **Repository** as they are and change **Data type** from `q4f16` to `fp16`. At the same commit, the `fp16` graph is 96,443 bytes, its external weights take up 45,087,744 bytes, and the model files total 45,720,252 bytes. In other repositories or loading paths, weight filenames, the use of external weights, and the configuration files needed can all vary. When budgeting a download, check the revision and use the **Payload bytes** column.
 
-## What the 30.47 MB leaves out
+## Check the requests from your application
 
-The total covers only files in the model repository. To make the page work, the browser also downloads your own application code and a WASM runtime, and those requests are not in the number. The table also says nothing about load time or memory use, which depend on the network, cache state, and how the browser maps the weights into memory.
+The 30.47 MB covers the model repository files used in this example. Count the application's JavaScript and the WASM runtime separately in your first load budget. The table does not measure load time or memory use. Load time depends on the network and cache, and memory use also depends on how the browser loads the weights.
 
-So I treat it as a pre-ship checklist, not a performance forecast. Pick the task, repository, and data type, then check whether the total fits your first-load asset budget. Before shipping, clear the browser cache and do one cold load, and compare what the network panel actually requests with the table. That cold run is the experience a first-time visitor gets.
+Before deploying, clear the browser cache and open the Network panel in the developer tools. Then load the application and run a sentence similarity calculation. Check the requests for the graph, external weights, configuration and tokenizer, then look at the application scripts and WASM separately. When comparing with the table, first check that the application uses the same repository revision and data type. The transfer sizes in the Network panel and the file sizes in the table are different measurements.

@@ -1,5 +1,5 @@
 ---
-title: "How to find the same station again in Infinite Radio"
+title: "Infinite Radio: replaying an opening from its seed"
 lang: "en"
 date: "2026-12-31"
 permalink: "/en/infinite-radio/"
@@ -8,40 +8,34 @@ project_page: "/tools/infinite-radio/"
 original_post: "/zh/2026/12/31/infinite-radio/"
 ---
 
-You hit **Random station** a few times, and one opening sticks with you. How do you get back to it? Not through the browser history, and not through the URL. Infinite Radio has no account and no song library; each performance is computed on the spot. So "hear it again" has to become a different gesture.
+Infinite Radio generates notes in your browser and plays them using instrument recordings. **Random station** starts a performance with a new seed. If you want to hear an opening again, save the seed for that performance. The steps below use one station change to show how to get back to the opening. The rest of the article explains how the model, player, and two views work together.
 
-## The seed is a key, not a song title
+## Save the seed and play from the start
 
-The page hashes the seed text by Unicode code points into numbers and feeds them through `mixUint32` as the decoder's random source. It is not a recording lookup and not a prompt. Same seed, same exported model, same device and browser runtime: you get the same opening back. On another machine, or after a model update, that no longer holds.
+Click **Play** in the center of the start screen, shown in the screenshot at the end of the article. Once the first performance starts, look at the left side of the bottom bar. The circular arrow is **Random station**, and the pencil is **Enter seed**. Click **Enter seed** to see the current seed in the text field. Copy it somewhere you can find it again, then close the dialog. Click **Random station** to hear a new performance. Open **Enter seed** again, replace the text in the field with the seed you saved, and click **Play from the start**. With the same exported model, device, and browser runtime, the opening is generated again from the same note events.
 
-So the only way to keep an opening is to save the seed up front. Tap the pencil key, **Enter seed**; the field shows the seed the current station is running on. Copy it. Next time, paste it in and press **Play from the start** in the same setup, and you hear those first seconds again. The page will not keep it for you. It goes into neither the URL nor localStorage, and a reload wipes it. That is a deliberate trade: if it runs locally and never uploads your seed, it should not quietly leave a listening log on your machine either.
+If you only want to stop for a while, click **Pause**. **Play** then carries on from where you stopped. The seed stays out of the URL and `localStorage`, so the page loses it on reload. Infinite Radio has no account or song library to look through, and it never sends the seed to a server. You can still enter the seed on another device or after a model update, though the performance may change.
 
-One common mix-up: **Pause** then play resumes where you stopped. It does not rewind. To reach the opening you need the seed.
+## How the model picks the next note
 
-## How a performance gets computed
+A seed is a piece of text that sets the starting state for random choices. The program hashes the text by Unicode code point and uses `mixUint32` to drive the decoder’s random source. The program uses the numbers to generate music without reading the text as a prompt or looking up a recording. The seed shapes the lineup, key, and sections, which change gradually as the performance goes on.
 
-The model is Continuo: about 25.9 million parameters, eight layers, width 512. One trunk inference does exactly one thing: predict the next note. Out comes an event: seconds since the first note, voice, MIDI pitch, velocity, duration. The seven voices are drums, upright bass, jazz guitar, grand piano, electric piano, cello, alto sax. The seed picks the lineup, key and section shape, which then drift with performance time. No waveform is generated; only play events, and a sample player turns them into sound.
+The Continuo model has about 25.9 million parameters, eight layers, and a width of 512. Each run of the main model predicts one note. It produces an event with the time since the first note in seconds, the voice, MIDI pitch, velocity, and duration. The seven voices, in order, are drums, double bass, jazz guitar, grand piano, electric piano, cello, and alto saxophone. The sample player uses those events to play recordings at the specified time and pitch.
 
-Inference runs in the browser. The model plus its dedicated WebAssembly SIMD kernel are roughly 26 MB. A Worker fetches both in parallel, verifies sizes and hashes, compiles the kernel, and writes the weights into resident WASM memory. Nothing is requested from a remote server mid-performance. That is also why the first station takes a moment: the startup bar counts real bytes read: the model and kernel weigh 80%, the first four seconds of music 15%, and the last 5% covers recordings, images and the audio context.
+## What the player loads before the first note
 
-Sound is a separate problem. 568 MP3 clips are split into 60 slices by voice and root note, around 192 KiB each, fetched only when a voice first needs that pitch range; decoded PCM keeps the latest 48 MiB. The player pulls 12 notes per batch, buffers at least four musical seconds, then preschedules them against the Web Audio clock with independent note-off.
+The model and its dedicated WebAssembly SIMD kernel are about 26.2 MB before transfer compression. A browser Worker fetches both in parallel, and checks the sizes and hashes. If the kernel arrives first, the Worker can compile it while the model is still downloading. It keeps the model weights in WebAssembly memory for later use. The browser can still fetch recordings and artwork as needed during playback. All model inference runs on your device.
 
-## Two views, one performance
+On the first play, bytes read from the model and kernel count for 80% of the progress bar. Generating the first four seconds of music counts for 15%. Getting the recordings, artwork, and audio context ready accounts for the last 5%. The sound bank contains 568 MP3 clips packed into 60 parts by instrument voice and root note. Clips for the same root note stay together, and each part contains one instrument voice. Once a part reaches 192 KiB, packing starts a new part at the next root note. When a voice first needs a pitch range, the browser fetches that part and keeps up to 48 MiB of recently used decoded audio (PCM).
 
-The view key toggles between **Instrument stage** and **Note waterfall**. The stage shows only the voices this stream has used so far and rearranges when the lineup changes. The waterfall draws notes that already have a scheduled time, up to four seconds ahead. It does not perform or pad in fake notes; if the stream is short, cells stay empty.
+The player pulls 12 notes per batch, collects at least four seconds of music, and uses the Web Audio clock to schedule notes ahead of time. Each note can release independently. If the model falls behind, the player waits until it has another four seconds buffered, then resumes with the same seed and leaves the music unchanged. The ring around the play button shows progress during buffering or a station change. Changing station resets the generator’s phase and performance cache while reusing the downloaded weights and kernel, so it takes less time than the first load.
 
-Switching views does not open a new performance stream or reload the model. It routes the same timestamped events to a different renderer. Tap a track to widen that voice, tap again or press Esc to restore it.
+## Compare the opening in Note waterfall
 
-## When it stalls, and what happens
+Before entering the saved seed again, click **Note waterfall** to the right of the play button. Then use **Play from the start** and watch which bars land together in the first few seconds. The waterfall shows up to four seconds ahead and draws only notes that already have a playback time. If the next notes have yet to be scheduled, that space stays empty. A bar turns orange as it reaches the keys or drum pads and the note sounds. Click a lane to widen it, then click it again or press `Esc` to restore its width.
 
-If inference falls behind playback, the tool waits: fills one four-second window, then resumes. No padding, no sneaky reseed. You should not hear a performance patched up to keep going. Station changes are a different path: they reset phase and cache in place and reuse the loaded weights and kernel, which is why clicking through stations is much faster than the first load.
+Click **Instrument stage**, the cube icon, to go back to the band. The stage shows the instruments needed for this performance and rearranges them as new parts are ready. Both views use the same events and playback times, so switching leaves the station and model running.
 
-The waterfall helps when you are trying to name an opening: a bar landing is the moment a note sounds, so you can compare the first few seconds against it instead of describing "that chord" from memory.
+Open the page over HTTPS or on localhost in a browser with Web Crypto, module Workers, WebAssembly SIMD, and Web Audio. If playback fails to start, check your connection and audio permissions, then click **Play** to try again. The model covers the seven voices listed above. The saxophone fingering on the stage is approximate. Pitches outside a miniature keyboard’s range fold by octaves on screen and keep their original pitch in the audio. The seed reproduces the performance events with the same model export and runtime. It does not guarantee identical audio samples.
 
-## Limits
-
-It needs HTTPS or localhost, Web Crypto, module Workers, WASM SIMD and Web Audio; older browsers simply do not open it. The model covers seven instruments, the sax is an approximate fingering, and out-of-range keys fold in the display rather than extending the keyboard. Seed reproduction also only guarantees the same play events for the same export and runtime, not a sample-identical waveform.
-
-If you want to carry an opening away, write the seed line down somewhere. All the tool can give you is the same key for the same door.
-
-![infinite-radio in use](/img/articles/infinite-radio/screenshot.webp)
+![The Infinite Radio start screen in Chinese, with a central Play button and the initial download size below it](/img/articles/infinite-radio/screenshot.webp)

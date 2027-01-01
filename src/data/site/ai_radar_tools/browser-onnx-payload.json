@@ -20,10 +20,10 @@
   "en": {
     "title": "Browser ONNX Payload",
     "eyebrow": "Web model downloads",
-    "description": "Compare ONNX weights, external data, and runtime metadata in Transformers.js repositories.",
+    "description": "Compare the sizes of the model files that Transformers.js needs to download to run an ONNX model in the browser, including any separate weight files.",
     "table_title": "Transformers.js model-file payloads",
     "chart_title": "Smallest profiled payload per repository (MiB)",
-    "method": "Each row covers one data type and loading path in Transformers.js v3.8.1. The total sums model repository files from pinned Hugging Face metadata: the ONNX graphs, matching external weight chunks, model and tokenizer JSON, and any generation or preprocessing config used by that path.",
+    "method": "Each row covers one data type and one way of loading the model in Transformers.js v3.8.1. To get the total, add the sizes of the ONNX graphs, any separate weight files, the model and tokenizer JSON files, and the generation or preprocessing settings used for that setup. The sizes come from the file records at a specific Hugging Face commit.",
     "columns": {
       "repo": "Repository", "task": "Hub task", "dtype": "Data type",
       "payload_bytes": "Payload bytes", "graph_bytes": "Graph bytes", "external_bytes": "External weight bytes", "runtime_bytes": "Config and tokenizer bytes",
@@ -42,10 +42,10 @@
   "zh": {
     "title": "浏览器 ONNX 下载体积",
     "eyebrow": "Web 模型下载",
-    "description": "比较 Transformers.js 仓库的 ONNX 权重、外部数据和运行配置下载体积。",
+    "description": "对比 Transformers.js 在浏览器中运行 ONNX 模型前要下载的模型文件大小，包括单独存放的权重文件。",
     "table_title": "Transformers.js 模型文件体积",
     "chart_title": "每个仓库中所统计的最小体积（MiB）",
-    "method": "每行对应 Transformers.js v3.8.1 的一种数据类型和加载路径。总量取自 Hugging Face 固定提交的文件元数据，加总 ONNX 计算图、对应外置权重、模型和分词器 JSON，以及该路径用到的生成或预处理配置。",
+    "method": "每行对应 Transformers.js v3.8.1 的一种数据类型和加载方式。计算总大小时，把 ONNX 计算图、对应的外置权重文件、模型与分词器的 JSON 文件，以及这套配置用到的生成或预处理设置加起来。每个文件的大小都来自 Hugging Face 仓库中指定提交的文件记录。",
     "columns": {
       "repo": "仓库", "task": "Hub 任务", "dtype": "数据类型",
       "payload_bytes": "载荷总字节", "graph_bytes": "计算图字节", "external_bytes": "外置权重字节", "runtime_bytes": "配置和分词器字节",

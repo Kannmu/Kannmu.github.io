@@ -56,7 +56,7 @@ en:
   keyboard: Keyboard & mouse
   controls: Controls
   back_to_castle: Back to the castle
-  seed_tip: Enter the castle to explore. Use the same seed to return to the same world.
+  seed_tip: Click Enter the Castle to explore. Keep the text in World seed if you want to open the same castle again.
   move: Move
   look: Look
   mouse: Move or drag the mouse
@@ -72,18 +72,18 @@ en:
   performance: Performance
   arrows: Arrow keys
   space: Space
-  javascript: Enable JavaScript to enter the castle.
+  javascript: To explore the castle, enable JavaScript in a browser with WebGPU.
   words:
     pause_view: Pause panorama
     resume_view: Play panorama
     loading: Opening the castle…
-    error: Couldn’t open the castle. Try again.
+    error: The castle didn’t load. Click Enter the Castle to try again.
     walk: Walk
     fly: Fly
     land: Move into open space to walk.
     drag: Drag to look.
     context: The castle view was interrupted. Try again.
-    unsupported: WebGPU is unavailable. Try a browser with hardware acceleration enabled.
+    unsupported: WebGPU is unavailable. Use a browser that supports WebGPU and make sure hardware acceleration is on.
     altitude: Altitude
     position: Position
     performance:
@@ -126,7 +126,7 @@ en:
         unavailable: Sample unavailable. Try again.
         copied: Report copied.
         copyFallback: Clipboard unavailable. Copy from the field below.
-      empty: No sample yet.
+      empty: Aim at a surface, then click Sample crosshair or press O.
       changedSample: The cell changed between the GPU and CPU reads.
       passes: {primary: Primary rays, lighting: Lighting, resolve: Resolve, bloom: Bloom, present: Present}
       legends:
@@ -140,7 +140,7 @@ en:
         overlap: [Clear, Shared volume, Buried surface]
         overlapNote: Checks the hit and a point 3 mm inside its solid. Touching is not overlap.
         atlas: [−0.15 m, 0 m, +0.15 m]
-        atlasNote: Baked distance at the analytic surface; the bake can include optional fixtures.
+        atlasNote: The distance is read from the baked atlas at the analytic surface. The atlas may include optional fixtures that are turned off.
         orientation: [0°, 90°, 180°, 270°, Other]
         variants: [Detached, Joined above, Joined below, Joined on both sides]
         sockets: [Interior (>0.6 m from face), Exterior, Open walk, Hall, Stair, Timber, Atrium, Unloaded, Mismatch, Covered walk, Floor joint]
@@ -314,7 +314,7 @@ zh-CN:
   keyboard: 键盘和鼠标
   controls: 操作指南
   back_to_castle: 返回无限城
-  seed_tip: 进入无限城后即可探索。想重游同一座城，输入同一个种子即可。
+  seed_tip: 点「进入无限城」开始探索。想再来同一座城，可以记下「世界种子」，下次输入同样的文字。
   move: 移动
   look: 转动视角
   mouse: 移动鼠标或拖动画面
@@ -330,12 +330,12 @@ zh-CN:
   performance: 性能读数
   arrows: 方向键
   space: 空格
-  javascript: 启用 JavaScript 后即可进入无限城。
+  javascript: 请在支持 WebGPU 的浏览器里启用 JavaScript，再进入无限城。
   words:
     pause_view: 暂停环视
     resume_view: 播放环视
     loading: 正在开启城门…
-    error: 无法开启城门，请重试。
+    error: 城堡加载失败，请点「进入无限城」重试。
     walk: 步行
     fly: 飞行
     land: 先飞到空旷处，再切换为步行。
@@ -384,7 +384,7 @@ zh-CN:
         unavailable: 无法采样，请重试。
         copied: 已复制报告。
         copyFallback: 无法使用剪贴板，请从下方手动复制。
-      empty: 尚未采样。
+      empty: 将准星对着一个表面，再点「采样准星」或按 O。
       changedSample: 单元在 GPU 与 CPU 两次读取之间发生了变化。
       passes: {primary: 主射线, lighting: 光照, resolve: 重建, bloom: 泛光, present: 输出}
       legends:
@@ -398,7 +398,7 @@ zh-CN:
         overlap: [无重叠, 体积相交, 表面被覆盖]
         overlapNote: 检查命中点和构件内侧 3 毫米。仅接触不算重叠。
         atlas: [−0.15 m, 0 m, +0.15 m]
-        atlasNote: 在解析表面读取烘焙距离；烘焙可能包含可选装饰。
+        atlasNote: 在解析表面的位置读取图集里的烘焙距离。图集可能包含已经关闭的可选装饰。
         orientation: [0°, 90°, 180°, 270°, 其他]
         variants: [独立楼层, 上接楼层, 下接楼层, 上下均连接]
         sockets: [内部（距接口面 >0.6 m）, 外表面, 露天栈桥, 大厅, 楼梯, 木构, 中庭, 未加载, 不匹配, 有顶连廊, 层间接面]

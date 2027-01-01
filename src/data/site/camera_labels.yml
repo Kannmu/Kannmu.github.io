@@ -1,6 +1,6 @@
 en:
   heading: Used Camera Prices
-  subtitle: Pick a camera and compare what buyers paid or what sellers asked.
+  subtitle: Pick a model to look up sales or asking prices in the selected market.
   markets: Market and price type
   us-sold: eBay US · Sold
   cn-sold: Xianyu · Sold
@@ -22,7 +22,7 @@ en:
   coveredOnly: Has prices in this market
   withData: Prices available
   withoutData: No prices
-  noneFound: No models match these filters.
+  noneFound: No models match. Try a different search or clear the filters.
   clearFilters: Clear filters
   popular: Popular picks
   xianyu: Search on Xianyu
@@ -56,22 +56,22 @@ en:
   stale: Older snapshot
   small: Small sample
   missing: No price data
-  failed: Source update unavailable
+  failed: The source could not be updated. The last saved prices are shown.
   soldcomps: Sold data by SoldComps.io
   retro: Tech Afterlife Retro Tech Price Index
   filmSource: lastroll Used Price Index
   partner: Authorized Xianyu aggregate feed
-  noArchive: No 2024 Xianyu record for this model.
-  noData: No price snapshot for this model.
-  noChina: Current Xianyu feed not connected.
-  requestFailed: Price data could not load.
+  noArchive: The 2024 Xianyu archive has no record for this model.
+  noData: No price snapshot is available for this model in the selected market.
+  noChina: No current Xianyu feed is connected. You can still open the 2024 archive.
+  requestFailed: The price data could not load. Reload the page to try again.
   loading: Loading price snapshots…
   history: Price history
   range: History window
   all: All
   snapshots: "{n} dated snapshots"
   oneSnapshot: 1 dated snapshot
-  noneInRange: No snapshots in this time window.
+  noneInRange: No snapshots fall in this time window. Select All to see the available history.
   order: Observation order (dates unknown)
   historyTable: Data table
   download: Download data as CSV
@@ -82,14 +82,14 @@ en:
   noTrend: No history in this market.
   quote: Check a quoted price
   askingQuote: Quoted item price
-  quoteHint: Same model, condition and kit. Price before shipping and tax.
-  noQuote: No market benchmark
-  smallQuote: Sample size below 20
-  staleQuote: Snapshot expired
-  mixedQuote: Mixed models or kits
+  quoteHint: Enter the price for the same model, condition, and kit, before shipping and tax.
+  noQuote: There is no benchmark for this model in the selected market.
+  smallQuote: Comparing a quote requires at least 20 observations in the sample.
+  staleQuote: This snapshot has expired. You can still find it in Price history.
+  mixedQuote: This sample mixes variants or kits, so it cannot be used to check a quote.
   archiveQuote: Archive only
-  offerEmpty: "Benchmark: middle 50% of the sample"
-  invalidPrice: Enter a positive price with up to two decimal places.
+  offerEmpty: Enter a price to compare it with the middle 50% of the sample.
+  invalidPrice: Enter a price above zero and no higher than 10,000,000, with up to two decimal places.
   verdictBelow: Below the typical range
   verdictWithin: Within the typical range
   verdictAbove: Above the typical range
@@ -97,14 +97,14 @@ en:
   covered: Latest sold-price benchmarks
   model: Model
   methods: Sources
-  dateNote: "Source checks: daily at 10:43 China time."
+  dateNote: "The daily source check is scheduled for 13:41 China time."
   dataLink: Price data (JSON)
   dataNotes: Data notes
   photoCredit: Camera photo by 昼落ち · CC0
   listGroup: Model results
 zh:
   heading: 二手相机价格查询
-  subtitle: 选一款相机，比较大家实际付了多少，或卖家标了什么价。
+  subtitle: 选一款相机，查看所选市场的成交价或挂牌价。
   markets: 市场与价格类型
   us-sold: eBay 美国 · 成交
   cn-sold: 闲鱼 · 成交
@@ -126,7 +126,7 @@ zh:
   coveredOnly: 仅看本市场有价格
   withData: 有数据
   withoutData: 暂无数据
-  noneFound: 没有符合条件的机型。
+  noneFound: 没有符合条件的机型。可以换个搜索词或清除筛选。
   clearFilters: 清除筛选
   popular: 热门机型
   xianyu: 去闲鱼查看
@@ -160,22 +160,22 @@ zh:
   stale: 快照已过期
   small: 样本较少
   missing: 暂无价格
-  failed: 来源暂不可用
+  failed: 暂时无法更新这个来源，页面显示的是上次保存的价格。
   soldcomps: 成交数据：SoldComps.io
   retro: Tech Afterlife 复古数码价格指数
   filmSource: lastroll 胶片相机价格指数
   partner: 闲鱼授权聚合数据
   noArchive: 2024 年档案没有收录这款机型。
-  noData: 这款机型暂无价格快照。
-  noChina: 当前闲鱼授权数据未接入。
-  requestFailed: 价格数据未加载。
+  noData: 这个市场暂时没有这款机型的价格快照。
+  noChina: 当前闲鱼授权数据未接入，仍可查看 2024 年档案。
+  requestFailed: 无法加载价格数据。请刷新页面重试。
   loading: 正在加载价格快照…
   history: 历史价格
   range: 走势时间范围
   all: 全部
   snapshots: "{n} 个日期快照"
   oneSnapshot: 1 个日期快照
-  noneInRange: 这个时间范围内没有快照。
+  noneInRange: 这个时间范围内没有快照。点「全部」可以查看已有记录。
   order: 样本顺序（日期未知）
   historyTable: 数据表
   download: 下载 CSV 数据
@@ -186,14 +186,14 @@ zh:
   noTrend: 当前市场暂无历史数据。
   quote: 判断报价
   askingQuote: 商品报价
-  quoteHint: 同型号、成色和配件，不含运费和税费。
-  noQuote: 暂无价格基准
-  smallQuote: 样本数不足 20 条
-  staleQuote: 快照已过期
-  mixedQuote: 版本或套装混合
+  quoteHint: 请填写同型号、同成色和同配件条件下的价格，不含运费和税费。
+  noQuote: 这款机型在所选市场暂无价格基准。
+  smallQuote: 判断报价至少需要 20 笔样本。
+  staleQuote: 这份快照已过期，仍可在「历史价格」中查看。
+  mixedQuote: 样本混合了不同版本或套装，无法用来判断报价。
   archiveQuote: 仅历史档案
-  offerEmpty: "比价基准：中间 50% 的样本"
-  invalidPrice: 请输入正数，最多保留两位小数。
+  offerEmpty: 输入报价后，可以看它是否落在样本中间 50% 的区间内。
+  invalidPrice: 请输入大于 0 且不超过 10,000,000 的价格，最多保留两位小数。
   verdictBelow: 低于常见区间
   verdictWithin: 位于常见区间
   verdictAbove: 高于常见区间
@@ -201,7 +201,7 @@ zh:
   covered: 最新成交参考
   model: 机型
   methods: 数据来源
-  dateNote: 每天北京时间 10:43 检查价格来源。
+  dateNote: 价格来源的每日检查定于北京时间 13:41。
   dataLink: 价格数据（JSON）
   dataNotes: 数据口径
   photoCredit: 相机照片：昼落ち · CC0

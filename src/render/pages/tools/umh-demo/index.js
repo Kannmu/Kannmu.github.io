@@ -25,7 +25,7 @@ export default function renderPagesToolsUmhDemoIndexHtml({ page, site } = {}) {
     <meta name="theme-color" content="#fafafa" />
     <meta
       name="description"
-      content="UMH Demo v3.0.0 是 UMH v7 超声相控阵的浏览器演示台：84 路 40 kHz 阵列的聚焦触觉（50–4000 Hz、单向锯齿 ULM）与定向音频，经 Web Serial 连接控制器，无需安装。"
+      content="UMH Demo v3.0.0 是 UMH v7 超声相控阵的网页演示。用 84 路 40 kHz 阵列演示聚焦触觉（50 至 4000 Hz，支持单向锯齿 ULM）和定向音频。浏览器通过 Web Serial 连接控制器，无需安装应用。"
     />
     <title>UMH Demo · 超声触觉与定向音频演示台 | Kannmu Tools</title>
     <link
@@ -65,7 +65,7 @@ export default function renderPagesToolsUmhDemoIndexHtml({ page, site } = {}) {
         #root > div > header nav { flex-wrap: wrap; }
       }
     </style>
-    <script data-cfasync="false" type="module" crossorigin="anonymous" src="./assets/index-113ea9a9.js"></script>
+    <script data-cfasync="false" type="module" crossorigin="anonymous" src="./assets/index-cad7557d.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-BHd0Tdi7.css">
     <link rel="stylesheet" href="../shared/tool-guide.css">
     <link rel="stylesheet" href="/tools/shared/tool-header.css?v=${site.asset_versions?.tool_header_css ?? ''}">

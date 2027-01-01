@@ -1,12 +1,12 @@
 en: |
-  ## Move one sound at a time
+  ## Compare direction and distance
 
-  Start with an existing scene and drag a sound around the listener. Use **Solo** to hear one track while placing it. With headphones you can listen for changes in direction; moving a source farther away also changes how it sounds.
+  Put on headphones and pick a preset under **Scenes**. Click a source, then click **Solo** in its settings to hear it on its own. Drag the source from one side of the listener to the other. Then drag it farther from the centre on the same side and listen to how its level and tone change.
 
-  **Share** keeps the built in sounds and their scene settings. It leaves out imported recordings and listening device settings, so the recipient can use their own output setup.
+  **Share** copies a link with the built-in sources and their scene settings. Imported recordings stay in your browser. Output mode and headphone calibration are set separately by each listener.
 zh-CN: |
-  ## 先把一个声源的位置听清楚
+  ## 比较声音的方向和距离
 
-  从现成的场景开始，把一个声源绕着听者拖动。听不清是哪一路在变，就给那一路点「独奏」。戴耳机可以比较左右方向，往远处拖时也能听听声音怎么变。
+  戴上耳机，在「场景」里选一套预设。点一个声源，再在它的设置里点「独奏」，就能单独听这一路。把声源从听者的一侧拖到另一侧，再留在同一侧往外拖，听听音量和音色怎样变化。
 
-  「分享」保留内置声源和场景设置，不带你导入的录音，也不会替对方改监听设备的设置。
+  「分享」会复制一个带有内置声源和场景设置的链接。导入的录音留在本机浏览器里，收到链接的人可以用自己的输出方式和耳机校准设置。

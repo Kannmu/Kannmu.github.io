@@ -1,12 +1,12 @@
 en: |
-  ## Check access before you budget an evaluation run
+  ## Check access and find the split you plan to use
 
-  Find the benchmark and read **Access gate** alongside the license declared on Hugging Face. The two describe different things: access to the repository and the terms it lists. The tool asks the anonymous Dataset Viewer for sizes only when the repository is ungated, so a blank count for a gated dataset doesn’t mean it has no rows.
+  Find the dataset with **Search table**. **Declared license** gives the terms listed on Hugging Face, and **Access gate** shows whether you need approval to read the data. The audit queries Dataset Viewer anonymously for ungated repositories. If a repository has a gate, its count cells show a dash labeled **No data** because the audit did not query them.
 
-  Use **Rows by split name** for the split you’ll actually run. The table adds same-named splits across configurations, so check the Viewer for the configuration-level count if you’re using only one subset.
+  Look up the split you plan to run in **Rows by split name**. If several configurations have a split with that name, the table adds their counts. For a single configuration, click the benchmark name to open Hugging Face and select the exact configuration and split in Dataset Viewer.
 zh-CN: |
-  ## 跑评测前，核对访问门槛和拆分
+  ## 核对访问门槛和要用的拆分
 
-  找到评测集，先看「访问门槛」，再看 Hugging Face 仓库声明的许可证。能否访问和许可怎么写是两回事。工具只给无门槛仓库查匿名数据集查看器的行数，受限数据集的行数留空，不是零。
+  用「搜索表格」找到评测集。「声明的许可证」是 Hugging Face 仓库列出的使用条款，「访问门槛」说明读取数据前是否要取得访问权限。工具只对无门槛的仓库匿名查询数据集查看器。仓库有访问门槛时，工具没有查询行数，行数栏会用横线表示「无数据」。
 
-  估跑一轮要处理多少样本，用「各同名拆分的行数」找你会跑的拆分。同名拆分会跨配置相加；只跑某个配置就点进查看器单查那一份。
+  在「各同名拆分的行数」里找要跑的拆分。如果多个配置下都有这个名字，表里会合计它们的行数。只用一个配置时，点击评测集名称打开 Hugging Face，再到数据集查看器选中对应的配置和拆分。

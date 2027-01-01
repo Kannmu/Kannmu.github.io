@@ -1,5 +1,5 @@
 ---
-title: "A captured change date is not a shutdown date"
+title: "Checking API deprecation records"
 lang: en
 date: 2026-12-31
 permalink: /en/ai-policy-diff/
@@ -8,36 +8,24 @@ original_post: /zh/2026/12/31/ai-policy-diff/
 project_page: /tools/ai-policy-diff/
 ---
 
-A colleague pinged me last week asking whether OpenAI had just updated its deprecations list. What he was looking at was a timeline entry: observed at 02:38:19 UTC on December 21, 2026, six lines added, none removed. My answer was to slow down. That timestamp is when this site noticed the text had changed, not when OpenAI switched anything off. To know whether it matters, open the original text diff, check whether one of those six lines names an endpoint you call, and then look up the shutdown date on the official page.
+AI Policy & Prompt Diff includes an observed change to OpenAI’s **API Deprecations** page. The record gives `2026-12-21T02:38:19Z`, which the page displays to the minute as 02:38 UTC on December 21, 2026. That is when the tool observed a change in the text. Look at the second entry in the Chinese screenshot below. The counts next to **Original text diff** show 6 lines added and 0 removed.
 
-## Two dates live in the same record
+## Find the entry and check the official date
 
-API providers edit their documentation constantly: deprecations, model retirements, system prompt tweaks, all on public pages. ai-policy-diff periodically fetches a selected set of those pages, normalizes the text, and compares each successful snapshot against the previous one. A plus marks an added line, a minus marks a removed line.
+Choose OpenAI under **Provider** and enter `/v1/audio/speech` in **Search changes**. You can also choose **Observed change** under **Record type** and find the **API Deprecations** entry by its date and line counts.
 
-There are two kinds of dates here. The observed date is the UTC moment when the tracker saw the text change. The version date is what the publisher wrote down, such as historical prompt entries that carry the provider's own dated version. The first answers "when did I find out"; the second answers "when does the provider say this took effect." Mixing them up is an easy way to misread a record, so I keep them separate and point readers back to the official source for what applies now.
+Open **Original text diff** and look for `/v1/audio/speech` in the 6 added lines. The line explains how to use the replacement model listed for speech: call it through the Realtime API. The nearby table row for `tts-1` gives the shutdown date for that model. The mention of `/v1/audio/speech` does not tell you when the endpoint itself will shut down.
 
-## Finding the lines that concern you
+Open **Official source** and find the endpoint or model you use. Read the current wording and check any date that applies to it. Once you confirm the official date, you can set your own calendar reminder.
 
-Whole-page diffs are noisy, so the tool gives you two ways in: search changes for an endpoint or model name, or filter by provider and scroll the timeline. Once you find a relevant entry, open the original text diff to see exactly which lines were added or removed between two captures.
+## Where the dates come from
 
-Take that deprecations capture: six added lines, zero removed. That means the page gained content and lost nothing; it is not a rewrite of the existing table. If your endpoint shows up in those six lines, follow through to the official page and read its shutdown date. If it doesn't, the entry has nothing to do with you and no action is needed.
+An **Observed change** records when the tool saw the text change, in UTC. An **Official history** entry uses the date the provider gives for the newer version. For public system prompts, the history compares versions of the same prompt variant for the same model. This keeps differences between separate variants from being counted as edits to one prompt.
 
-Prompt comparisons deserve extra care. Historical entries use the publisher's version date and compare only the same prompt variant for the same model. Otherwise you would see differences between two variants sitting side by side and mistake them for a change to one prompt, an apparent edit that never happened.
+## What the tool compares
 
-## Deliberate trade-offs
+The tool checks selected public texts every 6 hours, including privacy policies, terms, API deprecation schedules, and public system prompts. It puts the text into a consistent format and compares consecutive successful captures line by line. It saves the first successful capture for comparison next time and creates no change entry for it. If fetching or parsing fails, the tool skips the result so that an empty result never counts as a page deletion.
 
-**The first capture is a baseline, not a change.** When a new document is added, the initial fetch only sets the starting point. Otherwise every new source would announce itself with a useless "everything added" entry.
+The tool covers only the selected texts. It excludes announcements elsewhere, emails, and changes inside accounts. It sends no alerts and does not call the monitored APIs to check availability or account access. Check the provider’s status page for current incidents, and make an actual API call with your account to verify access.
 
-**Failed fetches are not deletions.** If a timeout or a page redesign leaves nothing parseable, that capture is skipped rather than compared against the last good one. An empty response presented as "the whole page was removed" would be the loudest and least useful false alarm in the system.
-
-**Selected texts only.** The tracker knows what changed on the pages it watches. Announcements elsewhere, emails to account holders, and anything behind a login are outside its view.
-
-**Text, not request behavior.** The tool never calls an API and has no idea what a given endpoint returns right now. It can tell you what the documentation said and when that wording changed. It cannot tell you whether your key still works.
-
-## Where it stops
-
-If what you want is "remind me N days before the shutdown," you'll have to schedule that yourself once you have the official date; the tool's job is to put the change and the official date in front of you. If you want to confirm your account is affected, send a real request or check the provider's status page; this is not a liveness probe.
-
-In practice I use it two ways: a periodic skim, and a quick search when something looks off. When a new line appears, ask first which kind of date you're looking at, then open the source to find the rows that affect you.
-
-![ai-policy-diff running view](/img/articles/ai-policy-diff/screenshot.webp)
+![OpenAI API Deprecations entry in the Chinese interface](/img/articles/ai-policy-diff/screenshot.webp)

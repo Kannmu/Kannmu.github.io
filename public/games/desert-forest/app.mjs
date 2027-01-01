@@ -50,14 +50,14 @@ function notify(text, duration = 3400) {
 }
 function error({ reason }) {
   const messages = {
-    storage: t('Storage unavailable. Export progress from Save.', '无法写入本地存储，请在存档页导出进度。'),
-    conflict: t('Save changed in another tab. Export, close the other tab and reload.', '另一标签页已更改存档。请先导出，关闭另一页再刷新。'),
+    storage: t('This browser could not save your progress. Open Save and select Export to keep a copy.', '浏览器无法保存进度。请打开「存档」，点「导出」留一份备份。'),
+    conflict: t('Another tab updated the save, so this tab could not save your progress. Export your progress, then close the other tab and reload this page.', '另一标签页已更新存档，此页的进度未能保存。请先导出当前进度，再关闭另一标签页并刷新本页。'),
     'wrong-game': t('This file belongs to a different game.', '文件属于其他游戏。'),
-    'future-version': t('This save needs a newer game version.', '存档需要新版游戏。'),
+    'future-version': t('This save was made in a newer version of the game. Import it in that version or a later one.', '这份存档来自较新的游戏版本。请在该版本或更新的版本中导入。'),
     'too-large': t('Save file too large.', '存档文件过大。'),
     inactive: t('Return to the game and retry.', '请回到游戏后重试。'),
   };
-  return messages[reason] ?? t('Invalid save. Import a valid backup or reset.', '存档损坏。请导入有效备份或重置。');
+  return messages[reason] ?? t('The save is invalid. You can import a backup to restore progress or reset the game to start over.', '这份存档无效。你可以导入备份恢复进度，或重置游戏从头开始。');
 }
 function saveProblem(result) {
   $('warning').hidden = false;
@@ -121,7 +121,7 @@ function render({ state: s, reason, seconds }) {
   $('sun').hidden = complete || s.dew < DEW;
   if (!$('sun').hidden) {
     update($('sun').querySelector('b'), `×${Math.floor(s.dew / DEW)}`);
-    $('sun').title = t('Sun drop: 25 seconds of growth', '阳光露珠：立即生长 25 秒');
+    $('sun').title = t('Collect a sun drop to get 25 seconds of automatic growth at once.', '收取一滴阳光露珠，立刻获得相当于自动种植 25 秒的树木。');
     $('sun').setAttribute('aria-label', $('sun').title);
   }
   if (!complete && (reason !== 'tick' || lastSeeds !== wallet(s))) shop(s);
@@ -220,7 +220,7 @@ $('next').onclick = () => {
 };
 $('stay').onclick = () => $('crossing').close();
 for (const id of ['root','leaf']) $(id).onclick = () => {
-  if (!confirm(t('Move to the next desert and reset trees, seeds and tools?', '清空本轮树木、种子和工具，前往下一片沙漠？'))) return;
+  if (!confirm(t('Go to the next desert? This will clear the trees, seeds, sun drops and tools from this round.', '前往下一片沙漠？本轮的树木、种子、阳光露珠和工具都会清空。'))) return;
   if (game.act(s => travel(s, id === 'root'))) {
     game.save(); $('crossing').close(); $('land').focus();
     notify(terrain(game.getState()));
@@ -242,9 +242,9 @@ $('file').onchange = async () => {
   if (file.size > MAX_SAVE_LENGTH * 3) return update($('result'), error({ reason: 'too-large' }));
   let text;
   try { text = await file.text(); } catch { return update($('result'), t('Could not read the file.', '文件读取失败。')); }
-  if (confirm(t('Replace your current progress with this save?', '确定用此存档覆盖当前进度？'))) replaced(game.importSave(text), t('Save imported.', '存档已导入。'));
+  if (confirm(t('Import this save? It will replace all your current progress.', '导入这份存档？它会覆盖你当前的全部进度。'))) replaced(game.importSave(text), t('Save imported.', '存档已导入。'));
 };
 $('reset').onclick = () => {
-  if (confirm(t('Erase all progress in this game, including heirlooms and awards?', '确定清空本游戏的全部进度，包括传家种和成就？'))) replaced(game.reset(), t('Progress reset.', '进度已重置。'));
+  if (confirm(t('Reset the game? This will erase all progress, including your heirlooms and awards.', '重置游戏？这会清空全部进度，包括传家种和成就。'))) replaced(game.reset(), t('Progress reset.', '进度已重置。'));
 };
 game.start();

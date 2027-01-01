@@ -1,5 +1,5 @@
 ---
-title: "web-slop-index"
+title: "The Web Slop Index: Weekly readings and four-week trends"
 lang: "en"
 date: "2026-12-31"
 permalink: "/en/web-slop-index/"
@@ -8,30 +8,28 @@ original_post: "/zh/2026/12/31/web-slop-index/"
 project_page: "/tools/web-slop-index/"
 ---
 
-## What three word hits do to the Web Slop Index
+[The Web Slop Index](/tools/web-slop-index/) tracks how often a fixed list of English word forms appears in Hacker News comments and arXiv abstracts. This example uses Hacker News for the week starting January 6, 2025 (UTC). It shows how to calculate the **Marker index** and **Unseen word pairs**, then how to read the point for that date on the trend chart.
 
-I opened the readings table for the Web Slop Index and picked a row at random: Hacker News, the week starting January 6, 2025 (UTC). Index 326.5. The word count next to it is 25,153, with three matches. Three hits in roughly twenty-five thousand words is 1.19 per ten thousand. Divide by Hacker News' own 2022 baseline rate and multiply by 100, and you get 326.5. When the numerator is that small and the denominator that low, one stray hit doubles the reading. I treat this line as a rate meter for a fixed word list, not an AI detector.
+![The Chinese interface, with the latest four-week readings above the chart and the two metric controls below them](/img/articles/web-slop-index/screenshot.webp)
 
-![web-slop-index running](/img/articles/web-slop-index/screenshot.webp)
+## Find the data for January 6, 2025
 
-## What the index counts
+Under **Data and sources**, expand **Recent weekly readings** to see the latest few weeks. For this older example, open **JSON data** and search for `2025-01-06`. There is an entry for each source, so use the one under the source whose `id` is `hn`. You can also use **Download CSV** and find the same row by source and week start date.
 
-It watches 21 exact word forms, strings, not meanings, matched whole-word and case-insensitively. It takes how often those forms appear per word in a sample, then compares that against the same source's rate in 2022. A reading of 200 means the forms show up twice as often as in the baseline period; 326.5 means more than three times.
+The sample contains 398 comments, with 3 matches in 25,153 words. Divide 3 by 25,153 and multiply by 10,000 to get about 1.19 matches per 10,000 words. Next, divide the unrounded rate by Hacker News’s 2022 baseline of about 0.365 matches per 10,000 words and multiply by 100. The result is 326.5. An index of 200 means twice the baseline rate, and 326.5 means 3.265 times the baseline rate. With only three matches that week, one more match would raise the index by about a third if the word count stayed the same.
 
-Each source carries its own baseline for a reason. Hacker News comments and arXiv abstracts are different registers. Averaging the platforms together would let paper phrasing explain forum phrasing, which is exactly the wrong direction.
+## The word list, samples and baseline
 
-## Where a week's sample comes from
+Under **How it’s measured**, expand **Tracked words** to see the 21 word forms. The count ignores case and matches whole words. A word in a comment discussing AI writing counts like any other match. Hacker News comments and arXiv abstracts use the same matching rules. Each source has its own baseline, calculated from its pooled 2022 counts, so the forum and the abstracts can each be compared with their own earlier language.
 
-On the Hacker News side, the sampler picks four fixed hours in the week and takes up to 100 public comments from each. Four windows, not a continuous crawl. On the arXiv side, it takes up to 240 abstracts from submissions filed under `cs.CL` in that UTC week, cross-lists included.
+For Hacker News, the tool samples up to 100 public comments in each of four fixed one-hour UTC windows per week. For arXiv, it samples up to 240 abstracts from submissions in `cs.CL` during the UTC week, including submissions cross-listed in other categories. The number of texts and words can vary from week to week. With fewer words, a few matches can make a visible difference. A topic that happens to use words from the list can also raise the index. These counts cannot identify who wrote a comment or estimate how much of the web was written by AI.
 
-Both sides use the same word forms and the same matching rules. The word "up to" matters: a quiet week yields a smaller sample, and a smaller sample lets a handful of hits lift the per-ten-thousand rate. The January 6 week is a case of exactly that: three matches across 25,153 words, an index of 326.5.
+## Calculate the share of unseen word pairs
 
-## The other metric, and the point on the curve
+**Unseen word pairs** uses the same weekly sample but looks at pairs of adjacent words. Each source has its own fixed reference sample from late 2021. If a pair is absent from that reference and occurs three times in the current sample, all three occurrences count. In the Hacker News sample for January 6, 10,420 of the 23,508 pair positions contain a pair absent from the reference. Divide 10,420 by 23,508 and convert to a percentage to get 44.33%. That is the share of pair occurrences missing from the reference.
 
-The table carries a second column: unseen word pairs. It counts adjacent pairs that never appear in a fixed late-2021 reference set for that source. In the same January week, 10,420 of 23,508 pair positions were unseen, 44.33%. This counts occurrences, not distinct pairs: the same pair three times counts three times. So it reads closer to "how fresh are these combinations" than "how many new collocations are there."
+## Find the same week on the trend chart
 
-Look at the chart and the same week label shows 178.8, not 326.5. The curve pools four consecutive weeks before dividing: six matches over 91,884 words, which dilutes the luck of a three-hit week. The table answers "how was this week," the curve answers "roughly where is this month." Not a contradiction, just a different denominator. If a week is missing, the four-week value is absent entirely, a gap on the chart, not a zero.
+Go back to **Language trends**, select **Marker index** and **All**, and clear arXiv below the chart if you want to see Hacker News on its own. Hover over the week of January 6, 2025. The reading is 178.8. The chart adds up matches and words from the labeled week and the three preceding weeks before calculating the index against the same baseline. The totals here are 6 matches and 91,884 words. Pooling the weeks puts the three matches inside a larger sample, so the chart value is lower than the single-week reading of 326.5.
 
-## Where the numbers stop
-
-Word choice follows topic. A week spent arguing about model writing will lift these forms without anything else changing. In the other direction, a single misclassified hit can push a low-volume week upward. These series tell you whether a fixed list of phrases is getting busier in a few sampled corpora. They say nothing about who wrote a given comment, and nothing about what share of the web is machine-written. Use them as a trend signal, not as proof.
+If you switch to **Unseen word pairs**, the chart also uses four weeks of counts to calculate the percentage. When any of the four weeks is missing, the chart leaves a gap for that source. To check the chart against the JSON data, look at `rolling` in the same entry. The top-level `index` and `unseen_rate` are for one week; the fields of the same name inside `rolling` give the chart values.

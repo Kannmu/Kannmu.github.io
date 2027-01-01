@@ -61,15 +61,15 @@ export default function render(context) {
         </button>`).join('')}</div>
       </section>
     </div>
-    <p id="intro">${t('Tap the sky to climb. Every metre earns one building credit.', '点天空垫高。每升高一米，获得一份建材。')}</p>
+    <p id="intro">${t('Tap the sky to climb. Each full metre earns one building credit.', '点天空垫高。每爬满 1 米，就能获得 1 份建材。')}</p>
     <nav class="lm-links"><a href="${t('/games/', '/zh/games/')}">${icon('arrow-left')}${t('All games','全部游戏')}</a><a href="${page.url}guide/">${guide}</a></nav>
     ${modal('log', stats, '<dl class="inc-stats"></dl>')}
     ${modal('prizes', prizes, '<ul class="inc-achievements"></ul>')}
-    ${modal('saves', saves, `<p class="inc-note">${t('Autosaved in this browser. Up to 8 hours away per visit.', '自动保存在本浏览器。每次最多结算 8 小时离线收益。')}</p>
+    ${modal('saves', saves, `<p class="inc-note">${t('The game saves automatically in this browser and counts up to 8 hours of offline progress each time you leave.', '进度会自动保存在当前浏览器。每次离开后最多结算 8 小时的离线进度。')}</p>
       <button class="inc-button" id="export">${icon('download')}${t('Export JSON','导出存档')}</button>
       <button class="inc-button" id="import">${icon('arrow-up-to-line')}${t('Import JSON','导入存档')}</button>
       <input type="file" accept=".json,application/json" id="file" hidden>
       <button class="inc-button" id="reset">${icon('trash')}${t('Erase progress','清空进度')}</button><p role="status" id="result"></p>`)}
-    ${modal('prestige',t('Return to Earth?','返回地球？'), `<div class="inc-prestige"><b id="bonus"></b><p>${t('Start again at zero height with no crews, credits or charge. Keep your achievements and records.', '高度、施工队、建材与彗星充能归零，保留全部成就和记录。')}</p><button id="again" class="inc-button inc-button--primary">${t('Climb again','重新攀升')}</button></div>`)}
+    ${modal('prestige',t('Return to Earth?','返回地球？'), `<div class="inc-prestige"><b id="bonus"></b><p>${t('Select Climb again to reset your altitude, crews, credits and comet charge. You keep your achievements and records.', '点「重新攀升」后，高度、施工队、建材和彗星充能都会归零，成就和记录会保留。')}</p><button id="again" class="inc-button inc-button--primary">${t('Climb again','重新攀升')}</button></div>`)}
   </main>`;
 }

@@ -4,8 +4,8 @@
       "kannmu_undercover_pair_lab_search"
     ],
     "artifact": "summary",
-    "filter": "pairs by category, difficulty, id or words locale; the game also accepts round count and a deterministic seed for decks",
-    "missing": "No matching pairs means an empty pool for those filters; no archived score means unmeasured, not zero.",
+    "filter": "Filter pairs by category, difficulty or id, and choose a locale for the words. To build a deck, choose the number of rounds. Reuse the same seed and settings to get the same deck",
+    "missing": "An empty result means no pairs match the filters. If an archived score is missing, there is no recorded measurement.",
     "license": "Kannmu / SPS-DC word pool. No separate dataset license is stated in this release."
   },
   "t-sim": {
@@ -13,9 +13,9 @@
       "t_sim_calculate_fees"
     ],
     "artifact": "summary",
-    "filter": "symbols by secid, code, kind, board or t0; expand days packed as date|range-bps|pattern|resolution code, then join each symbol file",
-    "missing": "An out-of-coverage date or missing symbol is unknown, not a zero price, zero volume or no trade. Session dates are China market dates, not UTC timestamps.",
-    "license": "Eastmoney public quote endpoints supplied historical observations; redistribution license is not specified in the published snapshot."
+    "filter": "Filter symbols by secid, code, kind, board or t0. Split each packed day using the date|range-bps|pattern|resolution code format, then read the file for each matching symbol",
+    "missing": "If a date or symbol is outside the snapshot's coverage, its prices, volumes and trading activity are unknown. Session dates follow the Chinese market calendar.",
+    "license": "The historical market data comes from Eastmoney's public quote endpoints. The published snapshot does not specify a redistribution license."
   },
   "kannmu-dial": {
     "browser_actions": [
@@ -23,8 +23,8 @@
       "kannmu_dial_simulate_spin"
     ],
     "artifact": "summary",
-    "filter": "locales by en or zh-CN, then scenes by id; for takeout select meal buckets by tag code",
-    "missing": "An empty filter result means no built-in choices match, not that no real-world choices exist.",
+    "filter": "Choose en or zh-CN, then select a scene by id. For takeout, use the tag code to select a meal group",
+    "missing": "The search covers the built-in choices. An empty result means none of those choices match the filters.",
     "license": "First-party built-in option packs; no separate open data license is stated. Saved or pasted options are not published."
   },
   "tactile-field": {
@@ -37,9 +37,9 @@
     "count": 4,
     "rows": "engines",
     "unit": "simulation engine",
-    "filter": "engines by id or English or Chinese label; use the browser action to describe a specific share code",
-    "url_params": "A share code goes in the URL fragment (e.g. #V-4K9P2). Codes with X/M/L/G/K/P/S prefixes resolve deterministically to V- codes.",
-    "missing": "A malformed or unknown code is invalid. The manifest lists engine types. Favorites and live poses are local to a player.",
+    "filter": "Look up an engine by id or by its English or Chinese label. Use the browser action to look up the toy for a specific share code",
+    "url_params": "Put the share code after # in the URL, as in #V-4K9P2. A valid older code with an X/M/L/G/K/P/S prefix always maps to the same V- code.",
+    "missing": "The game rejects malformed or unknown codes. The manifest lists engine types. Favorites stay on the player's device, and the toy's current position stays in the session.",
     "license": "First-party capability manifest. No separate open-data license is declared."
   }
 }

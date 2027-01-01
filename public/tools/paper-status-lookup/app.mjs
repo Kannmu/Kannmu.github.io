@@ -187,9 +187,9 @@ function init(root) {
       page = 0;
       examples.hidden = true;
       if (matches.length) draw();
-      else text(zh ? '没有找到匹配的通知。可尝试 DOI、PMID 或更短的标题。' : 'No matching notices. Try a DOI, PMID, or fewer title words.');
+      else text(zh ? '这份快照里没有匹配的通知。可以试试原论文的 DOI、PMID 或更少的标题关键词。' : 'This snapshot has no matching notices. Try the original paper’s DOI, PMID, or fewer words from its title.');
     } catch {
-      if (searchId === currentSearch) text(zh ? '无法加载快照。请重试。' : 'Could not load the snapshot. Try again.', true);
+      if (searchId === currentSearch) text(zh ? '无法加载通知数据。请再次点击「查询」。' : 'Could not load the notice data. Click Search to try again.', true);
     }
   }
 

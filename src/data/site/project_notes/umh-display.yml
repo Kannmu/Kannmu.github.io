@@ -1,8 +1,8 @@
 en: |
-  ## Read the plan before you watch it move
+  ## Read the path from above
 
-  In **Simulator**, pick a shape and choose the **Plan** view above the canvas. The intended drawing, command path and simulated bead motion are different layers. The speed chart covers one planned loop. Changing **Preview speed** changes how fast you watch it, not the loop that was planned.
+  In **Simulator**, choose **Star** in **Shape and position**, then select **Plan** above the canvas. Use the outline as a reference, and compare **Trap command** with **Simulation** near a tip. The command tells the trap where to move. The simulation estimates how the bead will follow. To watch the same plan more slowly, change **Preview speed**. The time and curves in **Speed and acceleration** still describe the original loop.
 zh-CN: |
-  ## 俯视图里的几条线别混着看
+  ## 从上往下看轨迹
 
-  留在「演示模式」，选好图形后点画布上方的「规划」。图形想画成什么样、陷阱收到什么指令、仿真小球怎么走，是几层不同的线。下方速度图对应一圈的规划结果。「预览速度」只改观看快慢，不会重算这一圈。
+  留在「演示模式」，在「图形与摆放」里选「星」，再点画布上方的「规划」。以星形轮廓作参照，在星尖附近对照「指令陷阱」和「仿真」。「指令陷阱」给出陷阱该去的位置，「仿真」估算小球怎样跟上。想把同一条路径放慢来看，可以调「预览速度」。「速度 / 加速度」图上的时间和曲线仍对应原来规划的一圈。

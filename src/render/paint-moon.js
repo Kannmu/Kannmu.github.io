@@ -23,7 +23,7 @@ export default function paintMoon({ page, site }) {
   const action = (id, key, label) => `<button class="inc-button compact" id="${id}" title="${label}" aria-label="${label}" aria-haspopup="dialog">${ui(key)}</button>`;
   const guide = t('Field guide', '玩法指南');
   const stats = t('Logbook', '月面日志'), saves = t('Save & settings', '存档与设置');
-  const first = t('Tap or hold the moon to paint.', '点按或长按月亮刷漆。');
+  const first = t('Tap the moon for one stroke, or hold to keep painting.', '轻点月亮刷一笔，按住可以连刷。');
   const progress = t('Coverage', '覆盖率');
   const resource = (id, glyph, name) => `<div class="inc-resource" title="${name}">${glyph}<span class="sr">${name}</span><b id="${id}">0</b></div>`;
   const texture = `/games/paint-moon/luna.webp?v=${site.asset_versions.paint_moon_runtime}`;
@@ -63,12 +63,12 @@ export default function paintMoon({ page, site }) {
       </div>
     </section>
     <div id="notice" role="status" hidden></div><p id="problem" role="alert" hidden></p>
-    <noscript>${page.description} ${t('JavaScript runs the brush and local saves.', '刷漆和本地存档需要 JavaScript。')}</noscript>
+    <noscript>${page.description} ${t('Painting and local saves require JavaScript.', '刷漆和本地存档需要启用 JavaScript。')}</noscript>
     ${dialog('log', stats, `<div class="inc-panel"><dl class="inc-stats"></dl></div>
       <h3>${t('Collection', '收藏册')} <span id="total"></span></h3><div id="gallery"></div>
       <h3>${t('Achievements', '成就')} <span id="badges"></span></h3><ul class="inc-achievements"></ul>`)}
     ${dialog('save', saves, `<div class="inc-panel">
-      <p class="inc-note">${t('Saved automatically in this browser. Download a copy before switching devices.', '在当前浏览器自动保存。换设备前请下载备份。')}</p>
+      <p class="inc-note">${t('The game saves automatically in this browser. Use Export save before switching devices. A PNG cannot restore progress.', '游戏会在当前浏览器自动保存进度。换设备前请用「导出存档」备份。PNG 图片不能恢复进度。')}</p>
       <button class="inc-button" id="export">${ui('download')}${t('Export save', '导出存档')}</button>
       <button class="inc-button" id="import">${ui('arrow-up-to-line')}${t('Import save', '导入存档')}</button>
       <input type="file" id="file" accept=".json,application/json" hidden>
@@ -78,7 +78,7 @@ export default function paintMoon({ page, site }) {
       <nav>${nav(zh ? '/zh/games/' : '/games/', 'gamepad-2', t('All games', '全部游戏'))}</nav>`)}
     ${dialog('palette', t('One more moon', '再刷一轮'), `<div class="inc-prestige">
       <div id="choices"></div><p id="design"></p><p id="reward"></p>
-      <p class="inc-note">${t('Start a bare moon with no drops or equipment. Keep your collection, achievements and lifetime stats.', '月面、漆滴和装备归零。保留收藏、成就和累计统计。')}</p>
+      <p class="inc-note">${t('Select Confirm new coat to clear the surface, balance and equipment. You keep your collection, achievements and lifetime stats.', '点「确认重刷」才会清空月面、余额和装备。收藏、成就和累计统计都会保留。')}</p>
       <button class="inc-button inc-button--primary" id="confirm-coat">${ui('refresh-cw')}${t('Confirm new coat', '确认重刷')}</button></div>`)}
   </main>`;
 }

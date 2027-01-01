@@ -1,5 +1,5 @@
 ---
-title: "Build a deck you can reproduce in Undercover Pair Lab"
+title: "Undercover Pair Lab: building decks and dealing words"
 lang: "en"
 date: "2026-12-31"
 permalink: "/en/undercover-pair-lab/"
@@ -8,41 +8,31 @@ project_page: "/games/undercover-pair-lab/"
 original_post: "/zh/2026/12/31/undercover-pair-lab/"
 ---
 
-Last week I was the one who had to prep words for a team outing. Twelve people around a table, a whiteboard with maybe eight pairs of words, and by round three everything was repeating. So I opened Undercover Pair Lab and asked it for something I could copy onto paper: a host reads from one sheet, nobody passes a phone around.
+A round of Who’s the Undercover uses a pair of related words. Most players get one word, and the undercovers get the other. Players see their word without being told which role they have. In Undercover Pair Lab, a host can use **Build a deck** to prepare words for several rounds and take the list offline. A group can also choose **Play a round** to deal words on a shared phone. Here’s how to make a deck you can reproduce, then use the phone to deal words and record who was voted out.
 
-## Write the seed down
+## Build the same deck again with the same settings
 
-There are two entry points: **Build a deck** and **Play a round**. The first is for a host preparing material; the second is how players actually get their words.
+Click **Build a deck** at the top of the page. Set **Topic** to **All topics**, **Difficulty** to **Mixed**, and **Rounds** to 12. Enter `table7` under **Seed (optional)** and click **Build deck**. Below the round count, the page shows how many rounds the current filters can supply. If a narrower selection gives you fewer rounds than you need, lower the count or change a filter. If you leave the seed blank, the page fills in a random one when you build the deck.
 
-In Build a deck, pick a topic, a difficulty and a number of rounds. Those three decide which pairs get filtered out of the word pool and how many are drawn. Then enter a seed like `table7`; the more it looks like a scribble you could jot on a slip of paper, the better. Hit generate and the page gives you the deck.
+The builder filters the current word pool by topic and difficulty, then uses the seed to shuffle the available pairs. It finds as many pairs as possible that share no words, spreads out topics and difficulty levels where it can, and takes the number of rounds you requested. To build the same deck again, save the topic, difficulty, round count, seed, and word pool version. The English and Chinese pages produce the same pair order when those settings and the version match. With different filters or a new pool version, `table7` can give you different pairs.
 
-The seed alone will not bring the same deck back. The app filters the current pool first, then shuffles the eligible pairs with the seed, then takes the first however many rounds you asked for. Change the topic, adjust the difficulty, or move to a newer pool version, and the same `table7` lands on a different set. To reproduce a deck you have to record the topic, difficulty, rounds, seed and pool version together. I write those lines in the corner of the whiteboard; it holds up better than a screenshot.
+The screenshot shows the Chinese **Play a round** setup. **Build a deck** is the tab immediately to its right. The round count and seed fields appear in that tab.
 
-![undercover-pair-lab in use](/img/articles/undercover-pair-lab/screenshot.webp)
+![The mode tabs and Play a round settings in the Chinese interface](/img/articles/undercover-pair-lab/screenshot.webp)
 
-## What the host sees, what players see
+## Read the clues and download the deck
 
-Once the deck exists, each pair shows only a summary line. Expand it and you get the host clues for that pair: how to steer the description, where the two words diverge. That is enough to decide whether to swap a pair out or prepare a nudge before play starts.
+The list shows both words in each pair and their difficulty. Open a row to see clues that fit both words and clues that tell them apart. A host can look through the deck ahead of time, skip a pair the group is unlikely to know, or prepare a hint.
 
-There are two ways to take the deck offline:
+* Click **Download JSON** to save the pairs in order along with the seed, filters, word pool version, and host clues in both languages. Keep this file if you want to look up the exact words later.
+* Click **Download CSV** for a bilingual word list with one row per round. Open it in a spreadsheet to print it or add notes. The CSV contains the words and their categories and difficulty levels. Use the JSON or open a pair on the page to read the clues.
 
-- **JSON** keeps the pairs and the filter settings together, which is the cleanest thing to archive or revisit.
-- **CSV** gives you a row per pair, ready for a spreadsheet, printing or adding your own notes.
+Both files show the two words for each round, so leave them with the host. Use one language throughout a round. To see what the file looks like before making your own, download the 12-round **Starter deck (JSON)**. The `pool_version` field tells you which word pool a JSON deck used.
 
-Both exports are for the host. They show both words and the clues, so don't let players pass that file around. When you actually deal words, go to **Play a round**: each player sees only the word dealt to them and describes it out loud without reading it.
+## Deal words on one phone and record who is out
 
-## Why voting stays on the table
+Open **Play a round**. Set **Players**, **Undercovers**, **Topic**, and **Difficulty**, then click **Deal words**. This mode draws a fresh set of pairs regardless of the seed you entered for the downloadable deck. Pass the phone to the player named on the screen. Each player taps **Show my word**, reads it in private, then taps **Hide and pass**. The last player taps **Hide and start clues**.
 
-In Play a round the screen shows one player's word at a time and stops there. Talk, accusations and voting happen across the table, not inside the app. Somebody counts the votes and records who was eliminated for that round. The app does two small things and nothing more: it tracks who is out, and it hands the next word to the next person.
+Start with the player named on the screen. Each person gives a clue about their own word without saying it aloud. Discuss, vote, and count the votes as a group. Vote again if there’s a tie. On the screen, select the player who got the most votes and click **Record vote**. The page records who is out and shows their role. If the round is still going, the remaining players can give another clue or discuss before voting again.
 
-That restraint is deliberate. Who's the Undercover is a game of tone, hesitation and eye contact. Move the vote onto a screen and everyone stares at a countdown instead. The phone handles deal and record; the pacing stays human.
-
-## Pool versions cut both ways
-
-The word pool isn't baked into the page. It ships by version, and each version comes with a reproducibility note and a 12-round sample deck. On the upside, pairs can keep growing and be grouped by topic. The cost is that your seed only points at the same result under the same pool version. After a new release, an old `table7` may draw different pairs.
-
-My habit: check the current version before the event and write it on that same sheet of paper. For anything important, export the deck to JSON instead of trusting a seed. And if a laptop isn't around, a printed CSV is plenty for the host.
-
-## Where it stops
-
-This tool builds decks and deals words. It doesn't count votes, decide a winner or track what anyone said, and it won't pace your game: if a table finds a pair too obscure, the host flips to the next one. Being able to rebuild a deck matters more than the generation itself: rerun a group with a different seed, or hand the same config to the next table, and the results line up so the discussion has a common ground.
+The civilians win once all the undercovers are out. The undercovers win when there are at least as many of them left as civilians. The result shows both words and who was undercover. Click **Next round** to continue. When the set runs out, click **Deal a fresh deck**.

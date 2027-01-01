@@ -57,11 +57,11 @@ games:
   tags: [incremental, idle, Moon, ladder, 放置, 增量, 登月, 梯子]
   copy:
     name: Ladder to the Moon
-    description: Start with a chair. Stack ladders, grow a space elevator and climb 384,400 km to the Moon.
-    access: Tap, click or press Space on the sky.
+    description: Start with a chair and build ladders and a space elevator to climb 384,400 km to the Moon.
+    access: Tap or click the sky, or focus it and press Space.
     zh:
       name: 用梯子登月
-      description: 从一把椅子开始，搭梯子、建太空电梯，一路攀升到 384,400 公里外的月球。
+      description: 从一把椅子开始，搭梯子、建太空电梯，一直爬到 384,400 公里外的月球。
       access: 点按天空，或聚焦后按空格键。
 - id: skyrim-interiors
   group: exploration
@@ -71,12 +71,12 @@ games:
   tags: [Skyrim, 3DGS, WebGPU, Cycles, diorama, 天际, 漫游, 微缩]
   copy:
     name: Skyrim Interiors
-    description: Orbit three miniature interiors and step inside the tavern, palace and sanctum.
-    access: WebGPU, mouse and WASD. Press V to switch views and Esc for the menu.
+    description: View three Skyrim interiors as miniature models, or switch to first person and walk through The Bannered Mare, Dragonsreach and Bleak Falls Sanctum.
+    access: Requires WebGL 2. Use the mouse to look around and WASD to walk. Press V to switch views and Esc to open the menu.
     zh:
       name: 天际室内漫游
-      description: 把玩微缩场景，走进母马横幅酒馆、龙临堡与寒落山峰圣殿。
-      access: 使用 WebGPU、鼠标和 WASD。V 切换视角，Esc 打开菜单。
+      description: 可以从外面看三处微缩场景，也可以切到第一人称，走进母马横幅酒馆、龙临堡和寒落山峰圣殿。
+      access: 需要支持 WebGL 2 的浏览器。用鼠标环视，WASD 行走，按 V 切换视角，按 Esc 打开菜单。
 - id: tidekeep
   group: exploration
   subgroup: sandbox
@@ -85,12 +85,12 @@ games:
   tags: [3D, castle, island, first-person, exploration, Blender, Cycles, 城堡, 海岛, 漫游]
   copy:
     name: Tidekeep
-    description: Walk through a silent island castle and explore five interconnected pool halls.
-    access: WASD to walk, mouse to look, or use touch
+    description: Cross the bridge to an island castle and walk through five connected pool halls.
+    access: Use WASD to walk and the mouse to look around. Touch controls are also available.
     zh:
       name: 潮堡
-      description: 在寂静的海岛城堡中自由行走，深入五座相连的水厅。
-      access: WASD 行走，鼠标环视，支持触屏
+      description: 过桥进入海岛上的城堡，在五座相连的水厅之间步行探索。
+      access: 用 WASD 行走，鼠标环视。也可以用触屏操作。
 - id: understill
   group: exploration
   subgroup: sandbox
@@ -99,12 +99,12 @@ games:
   tags: [understill, liminal, pool, spatial audio, maze, 洄昼, 池核, 阈限空间, 迷宫]
   copy:
     name: Understill
-    description: Follow your footsteps through an endless bathhouse. Four right turns may lead to another floor.
-    access: Click for sound · WASD to walk · Space to clap
+    description: Explore a bathhouse with no map. Clap in a pool hall or passage to hear how the echo changes. Walking a loop can take you to another floor.
+    access: Click the scene to turn on sound. Use WASD to walk and press Space to clap.
     zh:
       name: 洄昼
-      description: 沿着水声穿过无尽浴场。连拐四个直角，可能会走进另一层白昼。
-      access: 点击开声 · WASD 行走 · 空格拍手
+      description: 在没有地图的浴场里走一走，在池厅和走廊里拍手，听听回声有什么不同。绕一圈可能会走到另一层。
+      access: 点击画面开启声音，用 WASD 行走，按空格键拍手。
 - id: desert-forest
   group: incremental
   subgroup: idle
@@ -113,11 +113,11 @@ games:
   tags: [idle, forest, oasis, pixel art, 放置, 植树, 绿洲, 像素]
   copy:
     name: Forest the Desert
-    description: Plant a hundred million trees, automate irrigation and carry an heirloom to the next desert.
-    access: Tap, click or press Space on the landscape. Progress saves locally.
+    description: Plant a hundred million trees in the desert. You can automate irrigation and take an heirloom seed with you to the next desert.
+    access: Tap or click the landscape, or focus it and press Space. Progress saves in this browser.
     zh:
       name: 把沙漠种满树
-      description: 种下一亿棵树，让灌溉自动运转，带上传家种去下一片沙漠。
+      description: 在沙漠里种下一亿棵树。可以让灌溉自动运转，再带着「传家种」去下一片沙漠。
       access: 轻点或点击沙地，也可选中沙地后按空格。进度保存在本机。
 - id: skyloom
   group: arcade
@@ -127,11 +127,11 @@ games:
   tags: [dragon, flight, arcade, music, one-button, 龙, 飞行, 音乐, 街机]
   copy:
     name: Skyloom
-    description: Thread the sun rings on a scarlet dragon and play the sky back to dawn.
+    description: Guide a red dragon through golden rings. Pass through at least 20 of the 36 rings to see the sunrise.
     access: Hold to rise, release to dive
     zh:
       name: 织霞
-      description: 骑赤龙穿过金环，用琴音唤回山间的朝阳。
+      description: 控制红龙穿过金环。全程有 36 道环，穿过至少 20 道就能看到日出。
       access: 按住上升，松开俯冲
 - id: still-tide
   group: exploration
@@ -141,12 +141,12 @@ games:
   tags: [3D, first-person, liminal, exploration, spatial audio, 池核, 阈限空间, 无限探索]
   copy:
     name: Still Tide
-    description: Walk through flooded halls. Listen for the next opening in the dark.
-    access: Click for sound · WASD to walk · Drag to look
+    description: Walk through flooded halls and open courtyards. Listen for how your footsteps change when you leave the dry edge and step into shallow water.
+    access: Click the scene to turn on sound. Use WASD to walk. If the mouse is unlocked, drag to look around.
     zh:
       name: 停潮
-      description: 涉水穿过无尽的空池与天井，听回声在转角后消散。
-      access: 点击开启声音，WASD 行走，拖动环视
+      description: 穿过积水的大厅和露天庭院，听听脚步从干地踏进浅水后有什么变化。
+      access: 点击画面开启声音，用 WASD 行走。鼠标未锁定时可以拖动环视。
 - id: white-vault
   group: exploration
   subgroup: sandbox
@@ -155,11 +155,11 @@ games:
   tags: [3D, architecture, exploration, first-person, procedural, 水殿, 建筑, 漫游]
   copy:
     name: White Vault
-    description: Follow daylight through stone arcades, high galleries and still pools.
+    description: Walk through stone arcades and up the stairs to galleries and pools lit from above.
     access: Walk in your browser
     zh:
       name: 白穹
-      description: 穿过幽暗的连拱廊，沿石阶走入洒满天光的水殿。
+      description: 走过石砌的连拱廊，再沿台阶走到有天光的水殿。
       access: 在浏览器中漫游
 - id: infinite-castle
   group: exploration
@@ -179,12 +179,12 @@ games:
   - 探索
   copy:
     name: Infinite Castle
-    description: Walk or fly through a lantern-lit castle that stretches in every
-      direction.
+    description: Walk or fly through a castle filled with lanterns. The castle keeps
+      extending as you explore.
     access: Play in your browser
     zh:
       name: 无限城
-      description: 在灯火通明的无限城步行或飞行，探索一座向四面八方延伸的城。
+      description: 在挂满灯笼的城里步行或飞行。继续往前走，城也会接着向外延伸。
       access: 打开浏览器即可游玩
 - id: paint-moon
   group: incremental
@@ -194,11 +194,11 @@ games:
   tags: [incremental, idle, moon, painting, 增量, 放置, 月亮, 刷漆]
   copy:
     name: Paint the Moon
-    description: Turn a tiny brushstroke into a shower of paint. Collect eighteen lunar designs.
+    description: Start with a brush, then buy equipment to paint the Moon automatically. You can collect eighteen lunar designs.
     access: Tap, hold or drag on the moon, or focus it and press Space.
     zh:
       name: 给月亮刷漆
-      description: 从一笔漆到一场油漆雨，给整个月亮换色，收藏十八款月亮。
+      description: 先用刷子给月亮上漆，再买设备自动刷漆。游戏里可以收藏十八款月亮。
       access: 点按、长按或拖动刷漆，也可选中月亮按空格。
 - id: strata-courts
   group: exploration
@@ -217,11 +217,11 @@ games:
   - 沙盒
   copy:
     name: Strata Courts
-    description: Follow the light through a generated city of white courts and suspended galleries.
+    description: Walk through white courtyards, stairs and suspended galleries. Change the world seed to explore a different layout.
     access: Requires WebGPU
     zh:
       name: 叠庭之城
-      description: 循着光影，穿行于种子生成的纯白庭院、阶梯和悬廊之间。
+      description: 在白色的庭院、台阶和悬廊之间步行探索。换一个「世界种子」，就能生成不同的布局。
       access: 需要支持 WebGPU 的浏览器
 - id: t-sim
   group: simulation
@@ -243,8 +243,8 @@ games:
       name: T-Sim 做 T 训练场
       description: 回放历史行情，跟随每分钟的价格练习交易。
   machine:
-    summary: Replay historical stock and ETF market sessions with a sharded Eastmoney
-      scenario snapshot.
+    summary: Replay historical stock and ETF sessions using an Eastmoney snapshot.
+      The scenario data is split across files.
     context: llms.txt
     data: data/index.json
     overview: summary.json
@@ -264,13 +264,13 @@ games:
   - 随机选择
   copy:
     name: Kannmu Dial
-    description: Flick a weighted wheel to make a choice or build your own.
+    description: Flick a wheel to pick an option, or make your own wheel and set how likely each option is to come up.
     zh:
       name: 物理手感决策盘
-      description: 拨动转盘做选择，也可以创建自己的词盘。
+      description: 拨一下转盘，让指针替你选。也可以自己填选项，并调整每个选项被抽中的机会。
   machine:
-    summary: Browse bilingual built-in option packs, or spin a local weighted decision
-      wheel.
+    summary: Browse built-in sets of options in English and Chinese, or spin a
+      local wheel whose weights set the chance of each choice.
     context: llms.txt
     data: data.json
     overview: summary.json
@@ -287,12 +287,12 @@ games:
   - nature
   copy:
     name: Kannmu World
-    description: Explore a living landscape of light, weather, water and sound.
+    description: Walk or fly through places such as a coast or a white pool. Change the time or weather to see how the light and water change, and listen as you move.
     zh:
       name: 自然世界
-      description: 探索由光线、天气、水面与声音共同构成的实时风景。
+      description: 可以在海岸、白模水池等场景里步行或飞行。调整时间或天气，看看光线和水面怎么变，也可以边走边听声音的变化。
   machine:
-    summary: Explore a procedural world and calculate sun or moon position.
+    summary: Explore a generated landscape or calculate the position of the Sun or Moon.
     context: llms.txt
   access: Runs locally in your browser
   localized_urls:
@@ -311,14 +311,14 @@ games:
   - 物理玩具
   copy:
     name: Tactile Field
-    description: Set small physical systems in motion and explore how they respond.
+    description: Tap, drag or flick a toy and see how it moves. You can open another toy or try a variation of the current one.
     zh:
       name: 触场
-      description: 拨动实体玩具，观察不同结构怎样运动与回应。
+      description: 点按、拖动或拨一下玩具，看看它怎样运动。可以换个玩具，也可以试试当前玩具的变体。
   machine:
-    summary: Describe a physical toy from its V- share code. Look up the engine, prototype,
-      gesture, bilingual name and hint, axes, material and background color. Older
-      codes resolve to canonical V- codes.
+    summary: Look up a toy from its V- share code. The result gives the engine,
+      prototype, suggested gesture, bilingual name and hint, axes, material and
+      background color. Older codes resolve to the canonical V- code for the toy.
     context: llms.txt
     data: info.json
   access: Runs in your browser
@@ -337,14 +337,14 @@ games:
   - 词对
   copy:
     name: Undercover Pair Lab
-    description: Play a hidden-word party game or build a deck of word pairs.
+    description: Pass one device around to play Undercover. Most players see one word and the undercover players see another. You can also make your own deck of word pairs.
     zh:
       name: 谁是卧底词对工坊
-      description: 玩一局谁是卧底，或制作自己的词对卡组。
+      description: 轮流用同一台设备玩「谁是卧底」。大多数玩家看到一个词，卧底看到另一个词。也可以制作自己的词对卡组。
   machine:
-    summary: English and Simplified Chinese Undercover word pairs with shared clues,
-      contrasts for both words and editorial difficulty tiers. Play on one device
-      or build a reproducible deck for JSON or CSV export.
+    summary: Use English and Simplified Chinese word pairs with shared clues,
+      differences between the two words and assigned difficulty levels. Play
+      on one device or build a reproducible deck to export as JSON or CSV.
     context: llms.txt
     data: pairs.json
     overview: summary.json

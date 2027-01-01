@@ -115,7 +115,7 @@ export async function mount(env) {
       (e) => {
         if (queuedRevision === generation) queuedRevision = -1;
         q('.kv-save').textContent = t('Not saved', '未保存');
-        notify(t('Local save failed. Save a project file.', '本机存储失败，请保存工程文件。'));
+        notify(t('The browser could not save this draft. Use Save project to keep a copy.', '浏览器没能保存画稿。请用「保存工程」留一份副本。'));
       },
     );
     return pendingWrite;
@@ -428,6 +428,6 @@ export async function mount(env) {
   kit.fit();
   refresh();
   if (loadError || restoreError)
-    notify(t('Draft could not be restored. Save a project file.', '未能恢复本地画稿，请保存工程文件。'));
+    notify(t('Could not reopen the local draft. If you saved a project file, use Open file to open it.', '没能打开本机画稿。如果之前保存过工程文件，可以用「打开文件」找回。'));
   else q('.kv-save').textContent = t('Local draft', '本机画稿');
 }

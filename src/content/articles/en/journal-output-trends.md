@@ -1,5 +1,5 @@
 ---
-title: "journal-output-trends"
+title: "Journal Output Trends: Annual Crossref counts by ISSN"
 lang: "en"
 date: "2026-12-31"
 permalink: "/en/journal-output-trends/"
@@ -8,34 +8,28 @@ project_page: "/tools/journal-output-trends/"
 original_post: "/zh/2026/12/31/journal-output-trends/"
 ---
 
-I wanted a quick way to ask how many papers a journal puts out each year. The obvious route is to find its ISSN and count DOI records. The first snag shows up before any counting starts: a journal usually carries two ISSNs, one for print and one for the electronic edition. Which do you type into the search box?
+Journal Output Trends counts Crossref DOI records by publication year for a set of selected journals. You can compare the counts in one chart and table. This example uses the print ISSN to find Nature, then checks the ISSN and two annual counts in its table column.
 
-## A print ISSN gets you there, but the heading shows another
+## Find Nature by its print ISSN
 
-I tried Nature. I entered `0028-0836`, the number on the print cover, and picked Nature from the list. The table heading that came back was `1476-4687`.
+Enter `0028-0836` in **Journal name or ISSN**. This is Nature's print ISSN. The search narrows the choices in the drop-down lists. In **Journal 1**, choose `Nature (1476-4687)`, or leave it selected if it is already there. In the screenshot below, the three lists are set to Nature, Science, and Proceedings of the National Academy of Sciences. The interface shown is in Chinese.
 
-The print ISSN only did the finding. The electronic one is what the actual Crossref query uses. The two are not counted separately and then added together; do that and the totals silently double, which looks plausible enough to slip past.
+![Journal Output Trends in Chinese, with Nature (1476-4687) selected in Journal 1 above the chart](/img/articles/journal-output-trends/screenshot.webp)
 
-In this snapshot Nature goes from 3,622 records in 2020 to 4,550 in 2025, a difference of 928. All that gap says is that Crossref holds 928 more `journal-article` records under Nature's name. It does not mean the editors accepted 928 extra manuscripts.
+In the table below the chart, `1476-4687` also appears in Nature's column heading. This is the electronic ISSN the tool uses to query Crossref. A journal can have several ISSNs you can search for, and each column counts results for the one shown in its heading. Queries for the print and electronic ISSNs can find the same records, so adding the results can count records twice.
 
-![journal-output-trends screenshot](/img/articles/journal-output-trends/screenshot.webp)
+Set **Time range** to the option that covers all six years. The snapshot shown here runs from 2020 to 2025. In Nature's column, 2020 has 3,622 records and 2025 has 4,550, a difference of 928. Those figures count Crossref records that match the query in each publication year. To find out how many manuscripts the editors accepted, you would need a separate source.
 
-## What year does a record land in
+## How records are counted by year
 
-Each record is filed by the Crossref publication year, in UTC. When the DOI metadata was deposited to Crossref doesn't matter: a paper published on 31 December 2025 (UTC) stays in 2025 even if its record was only added in March 2026.
+The tool uses the publication date in the Crossref record and counts years in UTC. If an article was published on 31 December 2025 (UTC) and its DOI record was deposited in March 2026, it still counts towards 2025 as long as that is its recorded publication year. Late deposits and corrections to publication dates can change the counts for earlier years.
 
-The record type is filtered too. Only `journal-article` counts; editorials, corrections, comments and news pieces are left out. So the number is "items the journal labels as articles," not everything that ever appeared in the magazine.
+The tool counts only DOI records with the Crossref type `journal-article`. Editorials, corrections, comments, and news pieces are left out when they are filed under other types. Whether an individual item counts depends on its type in Crossref. Each refresh uses the six most recent complete calendar years, so the journals are compared over the same period.
 
-The window is fixed at the six most recent complete calendar years, so every journal is held to the same stretch of time and nobody has to worry about one journal updating a few days slower than another.
+## Compare two or three journals in one table
 
-## Reading two journals side by side
+Search by name or ISSN again and choose another journal in **Journal 2** or **Journal 3**. The chart and table update together. To compare only two, set **Journal 3** to **No third journal**. Use **Time range** if you only want the latest three or five years.
 
-You can put up to three journals in one comparison. Questions like "which one is growing faster" are easier to answer when the columns sit next to each other, but check three things first: that the ISSNs in the headings measure the same thing, that the years are complete, and that none of them shows **Unknown** where you need a number; that means the count was never verified and cannot be read as zero.
+Check that the ISSNs in the column headings match the journals you want to compare. Then look for **Unknown** in the years you need. **Unknown** means there is no verified count. **0** means the query succeeded and found no matching records for that year. If you are calculating a year-over-year change, leave it blank when either count is unknown. If the previous count is zero, you can report how many more records the current year has. A percentage increase from zero is undefined.
 
-**0** is a different case entirely. It means the query ran and matched nothing. The two look similar in a table and mean very different things.
-
-## Where it stops being useful
-
-If you want the output of one section, one sub-journal, or one special issue for a given year, this table won't give it to you; check the journal's own archive instead. It also says nothing about citations, downloads, or review times. It counts DOI records and stops there.
-
-So treat it as a ruler. Used the same way on several journals, it shows trends and rough scale well. Bring it into an argument about journal quality or influence and you're asking for more than it has.
+For counts by section, sub-journal, or special issue, check the journal's own archive. The table gives counts of Crossref records. Citations, downloads, review times, and judgments about journal quality or influence need other sources.

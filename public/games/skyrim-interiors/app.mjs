@@ -103,7 +103,7 @@ function error(e) {
   retire();
   world=null;
   console.error(e);
-  status(e.message==='WebGL2'?t('WebGL2 required','需要 WebGL2'):t('Retry','重试'));
+  status(e.message==='WebGL2'?t('Requires WebGL 2 and support for textures up to at least 7168 pixels per side','需要 WebGL 2，支持的最大纹理边长至少为 7168 像素'):t('Retry','重试'));
   enter.disabled=e.message==='WebGL2';
   enter.onclick=()=>location.reload();
 }

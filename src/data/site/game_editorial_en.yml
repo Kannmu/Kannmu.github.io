@@ -1,7 +1,7 @@
 undercover-pair-lab:
   purpose: Word game and deck builder
-  description: Pass one device to play Undercover, or build word-pair decks and export
-    them as JSON or CSV.
+  description: Play Undercover by passing one device from player to player. You can
+    also build a deck of word pairs and export it as JSON or CSV.
   access: Runs in your browser
   zh:
     name: 谁是卧底词对工坊
@@ -9,6 +9,6 @@ undercover-pair-lab:
 t-sim:
   name: T-Sim Market Replay
   purpose: Trading practice
-  description: Replay historical minute-by-minute prices for Chinese stocks and ETFs
-    to review simulated trades.
+  description: Replay a past trading day for a Chinese stock or ETF. Place simulated
+    trades and see how much you made or lost after fees.
   access: Runs in your browser

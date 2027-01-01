@@ -1,12 +1,12 @@
 en: |
-  ## Compare the same request type
+  ## Set token volumes and compare API estimates
 
-  Set **Input (M)** and **Output (M)** in millions of tokens. **Cache hit (%)** is the share of input tokens billed at the cached rate; it doesn’t change the output volume. Compare estimates in one currency and one request type. A batch job runs asynchronously, so its price sits apart from live requests.
+  Enter token counts in millions in **Input (M)** and **Output (M)**. For example, enter `0.25` for 250,000 output tokens. **Cache hit (%)** is the share of input charged at the cached rate. The rest uses the ordinary input rate, and the output charge stays the same.
 
-  The table compares routes verified for the 1017 version. If you see a price range, the final estimate depends on the applicable rate. Subscription renewals are listed separately from token charges.
+  Use the same **Currency** and **Request type** when comparing routes. **Batch** jobs run asynchronously and have their own prices. The table uses published rates verified for release 1017. If the table shows a range, follow the route’s link to check which rate applies. Monthly subscription renewals appear in a separate table.
 zh-CN: |
-  ## 输入里有多少走缓存价
+  ## 填写用量并比较 API 费用
 
-  「输入（百万）」和「输出（百万）」填的是百万 token 数。「缓存命中率（%）」只拆分输入：命中的按缓存价，其余按普通输入价，输出照原量算。
+  在「输入（百万）」和「输出（百万）」中按百万 token 填数，例如输出 25 万 token 就填 `0.25`。「缓存命中率（%）」决定有多少输入按缓存价计费，其余输入按普通价算，输出费不变。
 
-  先挑好币种和请求类型。批处理是异步任务，价格不和即时调用混排。表里只列已核实为 1017 版的线路；显示区间时，要看实际适用哪档费率。订阅续费另外列，不折算成每百万 token 的单价。
+  比较路由时，保持「币种」和「调用方式」相同。「批处理」是异步任务，有单独的报价。表里列的是已经核实为 1017 版的公开报价。看到区间时，可以点路由名称核对实际适用的费率。订阅续费另有一张表。

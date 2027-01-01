@@ -1,8 +1,8 @@
 # WFC-Spatial
 
-**Walk into the light around stone 1.** Across the atrium it may look close; getting there might mean finding a ramp to the gallery above. A person at the keyboard and a policy sending actions walk the same building.
+WFC-Spatial generates a building with several floors from a seed. The tasks use rings around numbered stones and the starting point, S. You can walk the routes at the keyboard or send actions through the runner API. Both use the same building and movement rules.
 
-## Open the doors
+## Open the building in a browser
 
 Build and serve the site from the repository root:
 
@@ -11,7 +11,7 @@ npm run build
 python scripts/site/preview/serve-site.py dist --port 8000
 ```
 
-Open [the building](http://127.0.0.1:8000/gyms/wfc-spatial/) or [中文入口](http://127.0.0.1:8000/gyms/wfc-spatial/zh/). Click the view, move with **W A S D**, look with the mouse, press **Esc** to release it. Drag to look if pointer lock is unavailable. WebGL2 is required for images. On a host serving `.js` with the wrong MIME type, use `python scripts/site/preview/serve-site.py` with the built site instead.
+Open [the building](http://127.0.0.1:8000/gyms/wfc-spatial/) or [中文入口](http://127.0.0.1:8000/gyms/wfc-spatial/zh/). Click the view and use **W A S D** to move. Look around with the mouse and press **Esc** to release the pointer. If the browser cannot lock the pointer, drag within the view to look around. Images require WebGL2. If the host serves `.js` with the wrong MIME type, serve the built site with `python scripts/site/preview/serve-site.py`.
 
 | Task | How to finish |
 | --- | --- |
@@ -19,7 +19,7 @@ Open [the building](http://127.0.0.1:8000/gyms/wfc-spatial/) or [中文入口](h
 | **Return** | Visit **1**, then walk back through the **S** ring. Try a shorter way home. |
 | **Relocalize** | Explore until you are moved to somewhere you visited. Find **S** again, or give your estimated pose. |
 
-**Inspector** (or `?inspect=1`) opens the reward breakdown, floor map, camera channels, API examples and trace replay. Keep it closed for unaided play. Follow the [agent protocol](../../../public/gyms/wfc-spatial/llms.txt) for coordinates, signal definitions, termination and camera decoding.
+Open **Inspector** with the button in the view or with `?inspect=1`. It contains the reward breakdown, floor map, camera channels, API examples and trace replay. For a walk without a map, keep it closed until the episode ends. Then click **View trajectory** to open **Map** and pick a level under **Floor** to compare the route you walked with the shortest route. Use the [agent protocol](../../../public/gyms/wfc-spatial/llms.txt) for coordinates, signal definitions, termination rules and camera decoding.
 
 ## Train a policy
 
@@ -61,13 +61,13 @@ async def compare(url, state):
         return await pool.step([{'type': 'ACT', 'yaw': a, 'forward': 1} for a in (-60, 0, 60)])
 ```
 
-`sensors: []` skips GPU readback; ray-based verification and physical movement still run. A warm checkpoint reuses the geometry already present in a tab. Cold restores, pixel readback, long histories and generation of a new chunk do not share that latency. In optional unbounded mode, crossing a portal is physically continuous, but generating the next building slice can pause a step. A vector batch uses one browser with independent tabs and returns results in action order. Nothing auto-resets a finished episode. Keep the environment object, Inspector, verifier, traces and checkpoints out of the policy's process; a browser global is not an access-control boundary.
+Use `sensors: []` to skip GPU readback while still running ray-based verification and physical movement. A warm restore reuses the geometry already in the tab. Restoring in a fresh tab, reading pixels, handling longer histories and generating a new chunk can take more time. In optional unbounded mode, movement through a portal is continuous, though generating the next section can delay a step. A vector batch uses independent tabs in one browser and returns results in action order. Reset explicitly after an episode ends. Keep the environment object, Inspector, verifier, traces and checkpoints outside the policy process. A browser global does not enforce this isolation.
 
 ## How the building fits together
 
-A seed places the atrium, belvederes, bridge landings and inclined promenades. A six-face constraint solver then collapses the **whole volume**: an open face may merge rooms sideways or open a view through the floor above. The solver propagates incompatible socket removals before making its next minimum-domain choice. The baked collision graph must contain a usable cycle between storeys and paths from the entrance to both rings; rejected candidates are retried deterministically. Each complexity/extent combination has a tested fallback circulation plan.
+The seed places the atrium, viewing platforms, bridge landings and ramps. The solver chooses a module for each cell in the building. Its six faces have sockets that must match the adjoining cells, so openings can connect rooms sideways or give a view through the floor above. When a choice removes incompatible options from nearby cells, the solver continues with the cell that has the fewest options left. The resulting collision graph needs a walkable loop between floors and paths from the entrance to both rings. If a building fails these checks, the generator retries in a fixed order. There is a tested fallback route plan for each combination of complexity and extent.
 
-The mesh builder clips overlapping coplanar faces before baking vertex occlusion in a half-metre occupancy grid. The same slabs, rails and inclines supply capsule collisions and the clearance-tested 3D navigation graph. RGB uses cached directional depth shadows; camera-space normals, semantic classes and metric depth are read from a separate framebuffer. Turning the camera does not rebuild the architectural shadow map.
+The mesh builder clips overlapping faces in the same plane, then uses a half-metre grid of occupied space to calculate occlusion at the vertices. The same slabs, rails and ramps support capsule collision checks and a 3D navigation graph checked for clearance. The RGB view reuses cached directional depth shadows when the camera turns. Camera-space normals, semantic classes and depth in metres come from a separate framebuffer.
 
 ## Verify changes
 

@@ -17,9 +17,9 @@ en:
   controls: Controls
   exit: Exit
   javascript: Enable JavaScript to explore Strata Courts.
-  loading: Tracing daylight…
-  failed: The scene could not load. Check your graphics settings and try again.
-  unsupported: WebGPU is unavailable. Enable hardware acceleration or try a WebGPU browser.
+  loading: Calculating daylight and reflected light…
+  failed: The scene could not load. Try Reload. If it still fails, check your browser’s graphics settings.
+  unsupported: WebGPU is unavailable. Enable hardware acceleration in your browser, or try a browser that supports WebGPU.
   retry: Reload
 zh-CN:
   canvas: Strata Courts 黑白建筑光照实验
@@ -40,7 +40,7 @@ zh-CN:
   controls: 操作指南
   exit: 退出
   javascript: 开启 JavaScript 后即可探索叠庭之城。
-  loading: 正在计算日光与反射…
-  failed: 无法加载场景，请检查图形设置并重试。
-  unsupported: 无法使用 WebGPU。请开启硬件加速，或使用支持 WebGPU 的浏览器。
+  loading: 正在计算日光和墙面反射…
+  failed: 场景加载失败。请点「重新加载」。如果还是打不开，请检查浏览器的图形设置。
+  unsupported: 无法使用 WebGPU。请在浏览器设置中开启硬件加速，或换用支持 WebGPU 的浏览器。
   retry: 重新加载

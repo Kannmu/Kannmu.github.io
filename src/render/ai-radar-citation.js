@@ -25,8 +25,8 @@ ${
 }
 ## Views
 
-- [English dashboard](${new URL(radar_citation_base ?? '', site.url).href})
-- [简体中文仪表板](${new URL(String(radar_citation_base ?? '') + 'zh/', site.url).href})
+- [English tool](${new URL(radar_citation_base ?? '', site.url).href})
+- [简体中文工具](${new URL(String(radar_citation_base ?? '') + 'zh/', site.url).href})
 - [JSON snapshot](${new URL(String(radar_citation_base ?? '') + 'data.json', site.url).href})
 
 ## Method
@@ -35,7 +35,7 @@ ${escapeHtml(String(radar_citation_copy?.method ?? '').replace(/[\r\n]/g, ''))}
 
 ## Cite the data
 
-Use the snapshot's \`updated_at\` and the source URL when citing a value. The JSON contains raw \`metrics\`, \`chart\` points, and \`rows[].cells\`; \`rows[].url\` links to the original item when available.
+When citing a value, include the snapshot time from \`updated_at\` and the source URL. Use \`metrics\` for the summary values, \`chart\` for the plotted points, and \`rows[].cells\` for the table values in the JSON file. When available, \`rows[].url\` links to the original item for that row.
 
 `;
   const items1 = entriesOf(radar_citation_config?.columns);

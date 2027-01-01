@@ -1,5 +1,5 @@
 ---
-title: "met-chinese-art"
+title: "Chinese Artifacts at The Met: Finding the accession number of a Liangzhu jade disk"
 lang: "en"
 date: "2026-12-31"
 permalink: "/en/met-chinese-art/"
@@ -8,30 +8,22 @@ project_page: "/tools/met-chinese-art/"
 original_post: "/zh/2026/12/31/met-chinese-art/"
 ---
 
-You have a photo of a Liangzhu jade disk and want to know which object at The Met it is. The museum's own search works, if you already know what to type. The thing is titled an annular disk, or bi, a name so generic that a result page shows several of them. The medium is jade, which is a family, not one stone. Poking around outside search engines before you even reach the museum database is a slow way to do this.
+If you have a photo of a Liangzhu jade disk, you can use Chinese Artifacts: A Met Selection to find its record at The Metropolitan Museum of Art. The Met calls this type of object an annular disk, or bi. Several objects share that name, so start with the material and period, compare the thumbnails with your photo, and then check the accession number in the museum record.
 
-This tool covers that middle stretch: filter a gallery by period and material, go from a few visible features on a photo to one catalog record, and take away the number that identifies it for good.
+## Find the jade disk by material and period
 
-## From filters to an accession number
+Open the gallery. Above **The selection**, set **Material** to **Jade & stone** and **Period** to **Neolithic**. Both filters apply at the same time. Look through the remaining thumbnails for the card titled **Annular disk (bi)** and compare it with your photo. The screenshot shows the Chinese interface before filtering. The jade disk is on the first card on the left.
 
-Open the tool. A column of filters sits on the right. Set **Material** to **Jade & stone** and **Period** to **Neolithic**, and the wall of thumbnails shrinks to something you can actually scan. Scroll until you find the entry titled **Annular disk (bi)**.
+![The Chinese gallery before filtering, with the Liangzhu jade disk on the left](/img/articles/met-chinese-art/screenshot.webp)
 
-Click the card. Three things appear that no filter can give you: the museum's object number 49371, the accession number 17.118.43, and the card's own line on date and medium: middle of the third millennium BCE, jade (nephrite).
+The object details are below the photo. The **Date** reads **mid-3rd millennium BCE**, and the **Material** reads **Jade (nephrite)**. **Neolithic** covers a wider period, and **Jade & stone** includes materials other than nephrite. Use the more specific date and material on the card when comparing the object with a description in another catalog or article.
 
-![met-chinese-art running screen](/img/articles/met-chinese-art/screenshot.webp)
+The card also gives two numbers: **Accession no.** `17.118.43` and **Met ID** `49371`. Click **View on The Met** at the bottom of the card to check the museum’s record. Save the accession number `17.118.43` so you can find or cite this disk again without confusing it with another object of the same name.
 
-That card text is far narrower than the filter. "Jade & stone" lumps an entire category together, and "Neolithic" only brackets the era; "middle of the third millennium BCE" and "jade (nephrite)" are the details you can actually match against the photo, or against a catalog description written by someone else. But if you want to check the object against another database, or cite it, the number to copy is 17.118.43. Several disks share the title; only one carries that accession number. The card links straight to The Met's record: paste the number into your notes and the next time you meet the same photo you won't have to filter again.
+## Broaden the search if the object is missing
 
-## One group per facet, taken from the first entry
+Each object is assigned to one period group and one material group. If The Met lists several periods or materials, the gallery uses the first entry in each field. It keeps the specific date and the full material description on the card. A bronze vessel’s description can mention jade without putting it in the **Jade & stone** group. Likewise, an object associated with the Neolithic can be left out of the filtered results if its main period is listed differently.
 
-The gallery does not index every word in an object's description. For each piece, the period and material facets each get exactly one group, and that group is whatever the museum record lists first for that field.
+If you cannot find the object, switch **Period** back to **All periods** and browse **Jade & stone** on its own. You can also keep **Neolithic** and switch **Material** back to **All materials**. Check the thumbnails and the date and material on each likely card. Click **Reset filters** to clear both choices at once.
 
-The upside is clean results. A filter returns one defined category, rather than pulling a bronze vessel into the jade list because a note somewhere mentioned jade. The cost sits on the other side: some objects genuinely connect to the Neolithic and to jade, but their primary group lands elsewhere, so the normal filter never shows them.
-
-So when a search comes up empty, don't conclude The Met doesn't hold the piece. Drop one constraint and look again (keep only the period, or only the material), let the object surface in the wider pool, and judge it yourself from the thumbnail and the card's date and medium. That is quicker than guessing keywords.
-
-## What the gallery includes, and what it doesn't
-
-The gallery draws on the Chinese holdings of The Met's Department of Asian Art, and only the ones whose images are in the public domain. It is not a mirror of the museum's full Chinese catalog: objects still under copyright don't appear, and neither do non-Chinese works or other departments' collections.
-
-Knowing that boundary saves time. If your disk isn't here, the facet grouping may be hiding it, or it may simply not be in this subset, in which case back to the museum's own site. The tool's job is to shape one public-domain slice into something you can browse by physical features, not to finish the search for you.
+The gallery contains a selection of objects cataloged under China by The Met’s Department of Asian Art, all with public domain images. If you still cannot find the object after broadening the search, continue on The Met’s collection site. The selection leaves out works filed under other places, works in other departments, and records whose images are outside the public domain.

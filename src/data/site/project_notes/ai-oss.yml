@@ -1,14 +1,16 @@
 en: |-
-  ## Compare the counts behind the score
+  ## Read the stars and downloads for a repository
 
-  Search for a repository or package. Each row uses at most one verified npm or PyPI package, not all the ways to install the project. The tool divides stars by stars plus weekly downloads and puts the result on a scale from 0 to 100. If the two counts are equal, the score is 50. **Hidden gems** are the rows at 25 or below. **Star-heavy** starts at 75. A confirmed zero in the download column is different from an unmeasured count. The repository list comes from GitHub Trending, AI topic searches and a standing watchlist.
+  Search for a repository or package name, then select a row’s name or a dot in the chart. Each repository uses weekly downloads from at most one verified npm or PyPI package. The gap score is the number of stars divided by stars plus weekly downloads, multiplied by 100. If the two counts are equal, the score is 50. **Hidden gems** are the rows at 25 or below, and **Star-heavy** starts at 75. If downloads could not be measured, the score stays blank. A confirmed zero can be used in the calculation. The list comes from GitHub Trending, AI topic searches and a standing watchlist.
 
-  ### Does the issue rate tell me how quickly bugs get fixed?
+  ## Read the issue closure rate
 
-  It counts how many issues opened over the latest 90 UTC dates are now closed. Pull requests do not count. Open the issues you care about to see how they were handled.
+  This is the share of issues opened over the latest 90 UTC dates that were closed when the data was collected. Pull requests are excluded. Open an issue in its repository to see what happened and how long it took.
 zh-CN: |-
-  ## 越多星标，指数就越高吗？
+  ## 对照星标和周下载量
 
-  还得看下载。水分指数把星标除以「星标加周下载量」，再乘 100；两项一样多就是 50。搜仓库或包名可以看到这两个数。每项最多关联一个核验过的 npm 或 PyPI 包，没测到的下载量不按零算。25 分及以下归到「隐藏神器」，75 分及以上归到「Star 偏高」。仓库来自 GitHub Trending、AI 主题搜索和站点的观察名单。
+  搜索仓库或包名，再点榜单里的仓库名或散点图上的点。每个仓库最多取一个核验过的 npm 或 PyPI 包的周下载量。用星标除以「星标加周下载量」，再乘 100，就得到水分指数。两项相等时，指数是 50。25 分及以下标作「隐藏神器」，75 分及以上标作「Star 偏高」。没测到下载量时，指数留空；确认过的零可以参与计算。仓库列表来自 GitHub Trending、AI 主题搜索和一份长期观察名单。
 
-  Issue 栏看最近 90 个 UTC 日期内新开的问题，有多少在采集时已经关闭，不计 PR。要看自己关心的 bug 是怎么处理的，得点进仓库看那条记录。
+  ## 查看 Issue 关闭率
+
+  这一栏统计最近 90 个 UTC 日期内新开的 Issue，有多少在采集时已经关闭，不计 Pull Request。要看某个问题是怎么处理的、花了多久，可以打开仓库里的那条 Issue 看讨论过程。

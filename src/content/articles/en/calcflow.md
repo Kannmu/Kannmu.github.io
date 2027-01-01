@@ -1,5 +1,5 @@
 ---
-title: "When the total bill goes up and the share goes down"
+title: "CalcFlow: Split a bill with named formulas"
 lang: en
 date: 2026-12-31
 permalink: /en/calcflow/
@@ -8,36 +8,40 @@ original_post: /zh/2026/12/31/calcflow/
 project_page: /tools/calcflow/
 ---
 
-Eight friends order takeout. The set meal is 18 per person and delivery is a flat 24. Someone asks how much to transfer, and the group chat splits into mental arithmetic and calculator screenshots. Then two people drop out. Now the total needs one formula, the share needs another, and you have to figure out which numbers are supposed to move. A spreadsheet can do this, but the grid never tells you which cells are live formulas and which are hard-coded constants.
+This article uses CalcFlow's **Split a bill** example to work out the cost of a takeout order. A meal costs 18 yuan per person, and everyone shares a flat delivery fee of 24 yuan. Both the total and the share depend on the number of people. Give that input a name in CalcFlow, and both formulas can refer to it. You can change the number in one place to update both answers.
 
-## Change one input, watch both answers move
+## Change the head count from 8 to 12
 
-Open CalcFlow and click **Split a bill**. The sheet comes up with five rows. Price and Delivery are constants, People is the head count, Total is `Price * People + Delivery`, and Each is `Total / People`. With People set to 8, Total reads 168 and Each reads 21.
+Open CalcFlow and click **Split a bill** above the empty calculation area. The example fills in five rows. `Price` is 18, `People` is 8, and `Delivery` is 24. The formula for `Total` is `Price * People + Delivery`, which gives 168 yuan. `Each` uses `Total / People` to divide the bill by the head count and shows 21 yuan per person.
 
-Click **Try 12 people** in the bar above the rows. People switches to 12, the button flips to **Back to 8 people**, Total climbs to 240, and Each drops to 20. The drop comes from the structure of the two formulas: food scales with head count, delivery doesn't. More people spread the same 24 across more shares, so the delivery cost per person falls from 3 to 2.
+Click **Try 12 people** in the example bar. `People` changes to 12, and the button changes to **Back to 8 people**. `Total` now shows 240 and `Each` shows 20. The meal still costs 18 yuan per person. The original 8 people paid 3 yuan each for delivery; with 12 people, they pay 2 yuan each. That is why the total goes up while the share goes down by 1 yuan.
 
-![The Split a bill example at 8 and 12 people: People feeds both Total and Each, so one change raises the total to 240 while lowering the share to 20](/img/articles/calcflow/split-bill.svg)
+![Bill split diagram: 8 people pay 168 in total and 21 each; 12 people pay 240 in total and 20 each](/img/articles/calcflow/split-bill.svg)
 
-Below each row there is a **Uses** label that lists which results the formula depends on and which rows depend on it. To build your own sheet, you don't have to remember names: open **Insert result** and pick a row from the list. CalcFlow rejects duplicate names and reserves constants and literals such as `pi`, `true` and `undefined`.
+Follow the two orange arrows from `People` in the diagram. One goes to `Total`, because the number of people determines how many meals to buy. The other goes to `Each`, because the total has to be divided by that same number. If two of the original eight cancel, change the **Formula** in `People` directly to `6`. The total is then 132 yuan and the share is 22 yuan.
 
-## The dependency graph decides the order
+## Use a result in another formula
 
-The data model is thin. Every calculation is just a name and one formula. As you type, CalcFlow scans the formula for names that match existing rows and builds a dependency graph, then refreshes rows in topological order. The vertical order of rows is layout only; move Each above Total and the numbers stay correct. Renaming a row rewrites references to it in other formulas, and deleting a row shows an undo notice.
+Each calculation has a name and a formula. The **Uses** list below `Each` shows which results it refers to. Click `Total` there to go to that row. When writing your own formula, open **Use a result** and choose an existing name to insert it. Each calculation needs a unique name, and names such as `pi`, `true`, and `undefined` are reserved.
 
-Evaluation runs in two layers. The common operators (add, subtract, multiply, divide, power, remainder, square root, log, sine and cosine) go through the built-in parser, which also accepts `×`, `÷` and full-width parentheses. When a formula uses functions like `abs`, `round` or `max`, CalcFlow hands the expression to math.js. Any row can expand **Formula preview** to see its expression typeset by KaTeX, which makes misplaced parentheses easy to spot.
+CalcFlow finds the references in your formulas and uses them to build a dependency graph. It evaluates each row after the rows it uses. Open the actions menu for `Each` and click **Move up** to put it before `Total`. The rows change places on screen, and CalcFlow still works out `Total` first. Renaming a row updates references to it in other formulas. If you delete a row by accident, click **Undo** in the notice at the bottom.
 
-![Evaluation order across the dependency graph: inputs flow into Total, then into Each. Self-references and cycles are rejected and leave their results blank](/img/articles/calcflow/dependency-order.svg)
+The built-in parser handles common operations such as addition, subtraction, multiplication, division, powers, remainders, square roots, logarithms, sine, and cosine. You can also type `×`, `÷`, or full-width parentheses. Functions such as `abs`, `round`, and `max` use math.js. Once a result appears, open **Formula preview** to see the expression typeset by KaTeX and check which terms are grouped by parentheses.
 
-The structure also sets a hard boundary. Write `A = A + 1`, or let A refer to B while B refers to A, and the graph contains a cycle with no valid evaluation order. CalcFlow reports the loop and leaves both results blank. If a row a formula depends on has an error, the formula shows *Fix the formula in … first* instead of quietly computing a wrong number.
+![Evaluation order diagram: the inputs are evaluated before Total and Each; the lower panel shows two kinds of circular references](/img/articles/calcflow/dependency-order.svg)
 
-## Numbers, not units, and what the sheet can't know
+The lower half of the diagram shows two ways a formula can get stuck. If you enter `A + 1` as the formula for `A` (shown as `A = A + 1`), the calculation needs its own result before it can start. Two rows can also form a loop: set `A` to `B + 1` and `B` to `A + 1`. Each row needs the other to go first, so CalcFlow reports the loop and leaves the results blank. A formula can also be blocked by an error in a row it uses. If `Total` has an error, `Each` shows **Fix the formula in Total first.** Correct `Total`, then check the result in `Each`.
 
-The bill example only works because delivery is treated as fixed. If a restaurant charged per person for delivery, the same sheet would be wrong. You'd fold the pricing rule into the formula instead, for example, give delivery a per-person rate and rewrite Total as `(Price + Fee) * People`, or add a separate line for the variable charge.
+## Write formulas that match the charges
 
-Another thing to keep in mind: CalcFlow evaluates numbers, not units. Yuan, cents and percentages can be mixed in one expression and it will add them without complaint. Convert quantities first and use parentheses when two operations could be read either way. The built-in examples follow the same rule: **Savings growth** stores the rate as 0.0525 rather than 5.25%, and **Mix two waves** expresses the angle as `pi / 4`.
+In this example, `Delivery` is a flat fee for the whole order. If the restaurant charges for delivery per person, add a row named `Fee` for the per-person amount and change `Total` to `(Price + Fee) * People`. You can also calculate the variable delivery charge in a separate row and add that result to the total.
 
-The workspace is saved in the current browser, with a status line confirming **Saved in this browser**, so it keeps working offline. To move it or back it up, **Download workspace** exports a JSON file and **Open workspace** reads it back. There is a 2 MB file limit and a cap of 200 calculations per workspace. Beyond Split a bill, the Examples menu holds Circle area, Savings growth and Mix two waves, and **Formula guide** at the bottom lists the everyday syntax with results.
+CalcFlow works with the numbers you enter, so it will add yuan and fen without warning. Convert amounts to the same unit first and use parentheses to make the order clear. For example, **Savings growth** uses `0.0525` for a rate of 5.25%, and **Mix two waves** uses `pi / 4` for an angle in radians. You can also find **Circle area** under **Examples**. To look up common operations and their results, open **Formula guide** at the top of the page. CalcFlow has no spreadsheet range references, conditionals, date functions, or unit conversions.
 
-CalcFlow is not trying to become a general spreadsheet: no ranges, no conditionals, no date functions, no unit conversion. There is one machine-facing hook, though: in a browser with WebMCP support, an agent can call `calcflow_evaluate_expression` to evaluate a standalone arithmetic expression, without reading or editing your workspace. If I keep working on it, unit annotations and clearer dependency highlighting are the two places I'd start; today both rely on whoever writes the sheet.
+## Save and open a workspace
 
-Source is on [GitHub at Kannmu/CalcFlow](https://github.com/Kannmu/CalcFlow).
+When the status line reads **Saved in this browser**, the workspace has been stored in the current browser. You can keep calculating on the open page after disconnecting. A feature that has yet to load, or reopening the page, may still need a connection.
+
+To back up your work or move it to another device, open the **Workspace** menu and choose **Download workspace** to save a JSON file. In another browser, choose **Open workspace** from the same menu and select the file. If there are already calculations in that workspace, CalcFlow asks for confirmation before replacing them. The file limit is 2 MB, and a workspace can hold up to 200 calculations.
+
+In a browser with WebMCP support, an agent can call `calcflow_evaluate_expression` to evaluate a standalone arithmetic expression. The interface has no access to read or edit your workspace. The source code is at [GitHub at Kannmu/CalcFlow](https://github.com/Kannmu/CalcFlow).

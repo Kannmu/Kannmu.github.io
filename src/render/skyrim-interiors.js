@@ -23,7 +23,7 @@ export default function interiors(context) {
     <dialog id="menu" aria-labelledby="title" open>
       <nav class="site-header"><a href="${zh?'/zh':''}/games/">${icon('arrow-left')}${t('Games','游戏目录')}</a>${switchLocale(context,{inline:true})}</nav>
       <h1 id="title">${page.title}</h1>
-      <p>${t('Turn the rooms in your hands or step inside.','旋转微缩场景，或走进房间。')}</p>
+      <p>${t('Choose a scene and a view, then click Explore when the preview is ready.','选好场景和视角，等预览准备好后点「进入场景」。')}</p>
       <select id="room" aria-label="${t('Scene','场景')}">
         <option value="WhiterunBanneredMare">${t('The Bannered Mare','母马横幅酒馆')}</option>
         <option value="WhiterunDragonsreach">${t('Dragonsreach','龙临堡')}</option>
@@ -42,10 +42,10 @@ export default function interiors(context) {
         ${slider('softness',t('Feather','羽化'),55,165,100)}
         <button id="reset" type="button">${t('Reset view and settings','重置视角与设置')}</button>
       </details>
-      <p id="help">${t('Drag to orbit, scroll to zoom, right-drag to pan. Walk with WASD, look with the mouse and jump with Space. V switches views. Esc opens the menu.','拖动旋转，滚轮缩放，右键拖动平移。WASD 行走，鼠标环视，空格跳跃。V 切换视角，Esc 打开菜单。')}</p>
+      <p id="help">${t('In Diorama, drag with the left mouse button to rotate, drag with the right button to pan, and scroll to zoom. In First person, use WASD to walk, the mouse to look around, and Space to jump. Press V to switch views or Esc to open the menu.','在「微缩观赏」中，按住鼠标左键拖动可旋转，按住右键拖动可平移，滚动滚轮可缩放。在「第一人称」中，用 WASD 行走，鼠标环视，空格跳跃。按 V 切换视角，按 Esc 打开菜单。')}</p>
       <button type="button" id="retry" hidden>${t('Retry HD download','重新加载高清场景')}</button>
       <button type="button" id="enter" disabled>${icon('play')}<span role="status">${t('Loading…','加载中…')}</span></button>
-      <noscript>${t('Explore three interiors with JavaScript and WebGL2.','启用 JavaScript 和 WebGL2，探索三处室内场景。')}</noscript>
+      <noscript>${t('Enable JavaScript and reload to enter a scene. Your browser also needs WebGL 2, WebAssembly and module Workers.','请启用 JavaScript 并刷新页面，再进入场景。浏览器还需支持 WebGL 2、WebAssembly 和模块 Worker。')}</noscript>
       ${projectNotes({ page, site })}
     </dialog>
   </main>`;

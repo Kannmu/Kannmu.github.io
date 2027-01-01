@@ -1,5 +1,5 @@
 ---
-title: "找 CHI 2025 的一篇文章，从哪卷开始"
+title: "在 DBLP 查找 CHI 2025 论文集"
 lang: "zh-CN"
 date: "2026-12-31"
 permalink: "/zh/2026/12/31/conference-proceedings/"
@@ -7,40 +7,28 @@ translation_key: "conference-proceedings"
 project_page: "/tools/conference-proceedings/zh/"
 ---
 
-有人发来一条文献，末尾写着 *CHI '25: Proceedings of the 2025 CHI Conference on Human Factors in Computing Systems*，你想知道这篇在 DBLP 里落在哪一卷，顺手确认一下是不是同行常引的那本篇。直接去 DBLP 搜标题当然也能找到，但要先弄清楚一件事：一届 CHI 不止一卷。
+这篇用 CHI 2025 做例子，介绍怎样在[学术会议论文集查找](/tools/conference-proceedings/zh/)里找到一卷，再打开 DBLP 的目录核对论文。如果引文末尾写着 *CHI '25: Proceedings of the 2025 CHI Conference on Human Factors in Computing Systems*，可以先用这段卷名找到主卷。
 
-## 一届会议，好几本论文集
+## 按会议系列和出版年找卷
 
-这一点经常把人绊住。CHI 放在 ACM 的数字图书馆里，主研究论文是「Proceedings」那一卷，附在后面的 Extended Abstracts 是另一卷，还有 workshops、companion 之类的分册，各有各的卷名，各有各的页码。如果你的引文写的是 Extended Abstracts，跑去主卷的目录里翻，翻到底也找不到。
+在 ACM 数字图书馆里，CHI 的研究论文主卷和 Extended Abstracts 分开出版。Extended Abstracts 有自己的卷名和页码，收有短篇文章、海报和近期研究成果等。其他会议也可能另出 Companion 或研讨会卷。所以即使会议名和年份都对，还要对照引文里的卷名。
 
-所以找文献的顺序不是先找文章，是先定卷。这个工具把这一步单独拎了出来。
+打开工具，在「搜索」里输入 `CHI`。把「会议系列」选为 CHI，「出版年」选为 2025，「研究方向」保留「全部方向」。每行对应一卷。这份快照中，主卷的标题以 *Proceedings of the 2025 CHI Conference on Human Factors in Computing Systems* 开头，另一行的标题里有 *Extended Abstracts*。用引文里的卷名选出对应的那一行。
 
-## 选定系列和年份
+如果只记得会议名，可以先把「出版年」留在「全部年份」，再点任意一条 CHI 结果里的「历届目录」。DBLP 会列出 CHI 各年的卷名，可以直接在那里找。
 
-打开页面，在「搜索」里填会议简称，CHI 就行。嫌搜出来的太杂，就用「会议系列」筛成 CHI，再在「出版年」里选 2025。表格剩下来的就是 DBLP 记在 CHI 名下、2025 年出版的几卷。
+## 打开目录核对文章
 
-一行对应一卷，不是一届会议。主卷那行写着 *Proceedings of the 2025 CHI Conference on Human Factors in Computing Systems*。拿它和引文末尾的卷名对一下，名字对上了，说明这篇论文如果属于 CHI 2025 主卷，它就在这一卷里。对不上，多半是附卷，换一行查。
+在主卷那一行点「目录」。这个链接打开 DBLP 的卷内条目列表，可以用浏览器的页面查找搜论文标题，再核对作者和页码等书目信息。「论文样本」旁边的标题会直接打开同卷的一条 DBLP 记录，可以在那里看作者顺序和已登记的 DOI 或页码。「卷记录」打开的是整卷的书目信息。
 
-记得会议名、但拿不准是哪年出的论文？点「历届目录」，会跳到 DBLP 上 CHI 的卷列表，按年份把各卷的名字一次列出来，用不着在搜索框里反复试。
+下图是还没有筛选 CHI 的页面，用它可以找到搜索框、年份筛选和每行的几个链接。
 
-## 点开目录，翻卷内条目
+![论文集查找页面，表格上方是筛选项，卷名下方是目录、卷记录和论文样本](/img/articles/conference-proceedings/screenshot.webp)
 
-确定是主卷之后，点「目录」，看到的是这一卷收录的条目清单：论文标题、作者、页码，跟 DBLP 上的目录一致。按标题找过去，确认一下就是你要的那篇。
+如果主卷的目录里没有要找的标题，先核对引文是否写了 Extended Abstracts 或 Companion，再打开对应卷的目录。有些引文会把附卷写成主卷，可以用找到的条目核对卷名。要读摘要、下载 PDF 或取得引用信息，可以从 DBLP 的记录继续打开 ACM 数字图书馆等出版页面。工具页只索引书目和链接，论文内容和质量需要另行查看。
 
-如果想看看单条记录长什么样，页面还留了一个「论文样本」入口，点进去是 DBLP 上某一条记录的原始页面。用来核对作者顺序、DOI 或者页码时比在目录里扫一遍快。
+## 主卷收录的 1,249 条记录
 
-![conference-proceedings 运行画面](/img/articles/conference-proceedings/screenshot.webp)
+这份快照里，CHI 2025 主卷的「收录条目」是 1,249。工具按 DBLP 的记录去重，只数出现在这一卷目录中、同时被 DBLP 归到这卷的 `Inproceedings` 条目。Extended Abstracts 有单独的一行，另行出版的研讨会卷也不会算进主卷。如果 DBLP 用同样的方式收录圆桌讨论、主题演讲或博士生论坛等条目，这些也会计入。
 
-## 1,249 这个数字怎么读
-
-快照里 CHI 2025 主卷这一行显示 1,249。
-
-这个数字有两个口径要说清楚。第一，它数的是 DBLP 归到这一卷名下的目录条目，一条目一计数，并不是会议接收的研究论文数。同届的其他卷（Extended Abstracts、workshops）没有算进来。第二，DBLP 的目录里混着 panel、keynote、doctoral consortium 这类非研究论文的条目，一并计在内。所以 1,249 既不是录用率的分母，也不能拿去和会议官方公布的论文数对比。
-
-我放这个数，是为了让你对「这一卷有多厚」有个直观的量级，以及确认快照覆盖到了这一卷。真要引用统计，回会议官方材料去查。
-
-## 它能做和不能做的
-
-数据来自 DBLP 的一次快照，卷名、年份、条目对应关系都照搬 DBLP。快照有刷新周期，刚开完的会议可能还没进目录，这时候页面上就找不到那一年的卷，回 DBLP 直接看更稳。
-
-工具本身不判断一篇论文质量如何，也不提供摘要和 PDF，只做一件事：帮你定位「这篇论文落在哪一卷」，再顺手确认卷内确实有它。定位到卷之后下载、引用仍走 ACM 数字图书馆或 DBLP 里的链接。如果引文卷名写错了，比如把 Companion 写成 Proceedings，这个工具至少能在你翻错卷之前提醒一句。
+可以用 1,249 看主卷大致收了多少条书目。要查研究论文录用数或录用率，请用主办方公布的同一类别的录用数和投稿数。工具使用定期刷新的 DBLP 快照，近期出版的卷可能还没收录。遇到这种情况，可以打开「历届目录」直接查 DBLP。

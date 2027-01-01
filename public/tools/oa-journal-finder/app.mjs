@@ -145,7 +145,7 @@ function mount(root) {
     $('[data-table]').hidden = !filtered.length;
     status.textContent = filtered.length
       ? tr(`${number.format(start + 1)}–${number.format(end)} of ${number.format(filtered.length)} journals`, `${number.format(filtered.length)} 本期刊，第 ${number.format(start + 1)}–${number.format(end)} 条`)
-      : tr('No journals match these filters.', '没有符合条件的期刊。');
+      : tr('No journals match. Check the title or ISSN, or clear a filter.', '没有符合条件的期刊。可以核对刊名或 ISSN，也可以取消一项筛选条件。');
   }
 
   function filter() {
@@ -182,7 +182,7 @@ function mount(root) {
       if (focus) search.focus();
     } catch (error) {
       index = null;
-      status.textContent = tr('The full directory did not load. Try again.', '完整目录未能加载，请重试。');
+      status.textContent = tr('Could not load the full directory. Click Search all journals to try again.', '完整目录未能加载。请再点一次「搜索全部期刊」。');
       console.error(error);
     } finally {
       open.disabled = false;

@@ -1,5 +1,5 @@
 ---
-title: "Try a wider slice and a different flick in Kannmu Dial"
+title: "Kannmu Dial: Set choices, resize slices and share a wheel"
 lang: "en"
 date: "2026-12-31"
 permalink: "/en/2026/12/31/kannmu-dial/"
@@ -8,34 +8,28 @@ project_page: "/games/kannmu-dial/"
 original_post: "/zh/2026/12/31/kannmu-dial/"
 ---
 
-At lunch, three of us narrow it down to tea, coffee, or water. All three are within a short walk, so the discussion carries no new information, and rock-paper-scissors every day gets old. I built a wheel for it: options and weights sit on the disc, one flick, and the pointer picks the winner.
+Kannmu Dial can help you pick a drink, decide who gets the parcel, or choose what to do first from a few tasks you have already ranked by urgency. This example uses tea, coffee and water to show how to give tea a bigger slice and how the way you flick the wheel affects where it stops.
 
-![kannmu-dial in use](/img/articles/kannmu-dial/screenshot.webp)
+![Kannmu Dial in Chinese, with a takeout wheel on the left and the scenario menu and controls on the right](/img/articles/kannmu-dial/screenshot.webp)
 
-**Split the slices first**
+The screenshot shows the takeout scenario. The orange pointer is fixed above the wheel. The **Word bag** and **Settings** buttons are to the right in this layout. Use them to replace the choices in the screenshot and change the size of the slices.
 
-A fresh wheel starts with equal weights. Tea, coffee and water each take a third of the circle. The percentages beside the list are the share of the circle each slice covers, not a "win probability". Give tea twice the weight of either of the others and it takes half the disc, with coffee and water splitting the rest. The percentage and the slice are two views of one number; editing a weight moves both.
+## Give tea half the wheel
 
-The weight editor lets you rename options, add or remove entries, and adjust the numbers. The numbers are relative and don't have to add up to a hundred; the slice angle is a weight divided by the total. That skips the mental math of normalising percentages: to say "tea counts double", you just enter 2, 1, 1.
+Open **Word bag** and replace the contents of **Your choices** with `Tea, Coffee, Water`. You can also put each choice on its own line. Click **Use these choices**. New choices start with equal weights, so in this example each takes up a third of the circle. Open **Settings** and look under **Choices**. Each row shows 33.3%, the share of the circle taken up by that slice.
 
-**Two ways to spin, one physical disc**
+The weights are relative. Suppose the three weights are 2, 1 and 1, for a total of 4. Tea gets 2/4 of the circle, or half, and coffee and water each get 1/4. Multiplying all three numbers by the same amount leaves those shares unchanged, so there is no need for the weights to add up to 100.
 
-You can drag the disc with a finger and let go, or flick the rim. Flick faster and the disc leaves your hand with more angular velocity. There's also a spin button for when dragging is awkward, like keyboard use or when your other hand is full.
+Use the dividers or the plus and minus buttons to adjust these shares. In **Settings**, click **Adjust slice sizes**, then close the panel and drag the dividers on both sides of tea outward a little at a time. Moving a divider widens one slice and narrows its neighbor. Open **Settings** again to check the percentages. Aim for about 50% for tea and 25% each for coffee and water. You can also use the minus and plus buttons beside the choices. When you are ready to spin, close the panel and click **Finish adjusting**.
 
-There is no "draw a result, then play the hit animation". The wheel keeps moving from the angular velocity and direction at the moment you release it, friction slows it down, and the pointer selects whichever slice is under it when it stops. A short slow drag may move it half a slice; a quick rim flick sends it around several times. With the same settings the feel is repeatable: same starting angle, similar flick, roughly the same resting place.
+## Flick the rim and check the pointer
 
-**Which is why it isn't a random number generator**
+Drag slowly along the rim for a short distance and let go. Then try a quick flick. After you release it, the wheel keeps moving in the same direction and friction brings it to a stop. A slow drag may move it half a slice; a quick flick can send it around several times. Look at the slice under the orange pointer when it stops. The result box shows the name under **Selected**. To use the keyboard, press Tab until the wheel has focus, then push it with the left or right arrow key. Let go of the key and wait for the wheel to stop.
 
-This is the part people misread. Slice proportions describe geometry, not the probability of independent spins. Start from the same angle each time and flick the same way, and stops cluster near one place instead of spreading evenly by slice size. To use it as a lottery, vary the starting angle or the flick strength each round, or look at an average over many spins. The page doesn't pretend otherwise: percentages sit beside the options, and the pointer and the disc are the only judges.
+With the same settings, flicks from similar starting angles, in the same direction and at similar speeds, tend to stop near each other. A half circle for tea tells you how much of the wheel belongs to tea. If you want to see where your flicks tend to land, try a few starting angles and a mix of gentle and quick flicks, and note the results. That shows how your inputs affect the wheel. For a fair prize draw, use a drawing tool with a suitable source of randomness.
 
-**Sharing the layout, not the outcome**
+## Save or share the wheel
 
-"Share current wheel" copies a link carrying the current options and weights. Whoever opens it gets the layout you tuned, not the result you just spun. Order matters here: the link encodes the choices still on the wheel, so copy the link before removing an entry. Delete first and share afterwards, and the deleted option is gone from the link as well. That detail gets missed when several people share one wheel, which is why it's in the notes rather than left to be discovered.
+To keep a copy on this device, open **Settings**, choose **Saved wheels**, enter a **Wheel name**, and click **Save current wheel**. Next time, open **Saved wheels** in the same browser and click the name to load it. The English and Chinese pages run the same app code and have separate lists of saved wheels. To take a custom wheel to the other language, open its share link and use the language switch on that page.
 
-The layout is stored in the browser, so it is still there next time. A Service Worker keeps the app working offline, including reopening a shared link with no network. The English and Chinese entries share one app module, and switching language doesn't replace the wheel. Keyboard spinning works too, once the disc has focus.
-
-**Where it fits, and what's next**
-
-It suits situations where the options are known, the weights are lopsided, and you need an answer on the spot: what to drink today, who fetches the parcel, how to order a few tasks by urgency. It is not a fair drawing tool; that needs a real random source, not a reproducible physical animation.
-
-Next I want a short history of recent results, so "am I always landing on the same slice?" can be checked rather than guessed. The other direction is integer ratio input for weights, so setting a proportion on a phone doesn't take a dozen taps on plus and minus. Neither is hard; both have to stay out of the way of a two-minute spin.
+To send a wheel to someone else, click **Share current wheel** in **Settings** and send the copied link. The link loads the choices and slice sizes, ready for a new spin. When at least two choices are left, the link uses the choices still on the wheel. If you want to include the selected choice, copy the link before clicking **Remove this choice**. When only one choice remains, sharing uses the full set from before the removals. Once the browser has cached the app for offline use, you can reopen a shared link there without a network connection.

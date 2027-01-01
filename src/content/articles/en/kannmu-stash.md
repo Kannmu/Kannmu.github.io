@@ -1,5 +1,5 @@
 ---
-title: "Keep a clean screenshot and a marked copy"
+title: "Kannmu Stash: Edit a screenshot and keep the original"
 lang: "en"
 date: "2026-12-31"
 permalink: "/en/kannmu-stash/"
@@ -8,37 +8,41 @@ project_page: "/tools/kannmu-stash/"
 original_post: "/zh/2026/12/31/kannmu-stash/"
 ---
 
-Before sending a screenshot, there is usually a step where you trim an edge off and black out a username. I almost always want the untouched version kept somewhere, in case I need to check what it originally said a week later. Most screenshot tools flatten the picture at save time and the original is gone. Kannmu Stash is built around the opposite idea: one saved item holds two states, the bytes that came in and the version you edited, and you can flip between them whenever you like.
+Before sending a screenshot, you might need to trim an edge and cover a username. You may still need the full image to check something later. Kannmu Stash keeps the original screenshot and its edits in one item. This example uses a screenshot with a sidebar on the right to show how to crop and download it, then how to move the original and the edits to another browser.
 
-## Crop, then actually check the file
+## Crop the sidebar and check the downloaded image
 
-Drag a screenshot into the stash and a new entry shows up in the list. Open it and the image editor is right there. Draw a mark on top, box out an area to blur, or grab the crop handles and pull the frame past a sidebar that shouldn't be in the shot.
+Drop a screenshot file onto an empty part of the workspace, or use **Add files** in the toolbar at the top to pick it from your device. Open the new item, choose **Crop** in the image toolbar, and drag the right edge of the crop box left until the sidebar is outside it. Switch back to **Select** to see the cropped image. You can use **Arrow** to mark something you want to point out. If there is still something you want to cover, draw over that area with **Mosaic** or **Blur**. If the text is still readable, crop that area out as well before sending the image.
 
-When you're done, there are two toggles in the corner: **Current** and **Original**. Original is the image exactly as it arrived, down to the pixel. Current is what you cropped and marked. The toggle isn't an undo button; it just switches which version you're looking at, and both are stored with the item, so they survive closing the tab. Undo is the genuinely temporary thing here: it only lives for as long as the item's detail view is open.
+After you make a change, **Current** and **Original** appear in the detail view. **Original** shows the full image you imported. **Current** shows the changes you made. Switching views leaves the edits in place. To step back through edits, use **Undo**. The last saved edit stays with the item after you close the page, while the undo history lasts only as long as that detail view stays open.
 
-If this image is going out, download it from **Current**, open the downloaded file in your image viewer, and confirm with your own eyes that the edge really is gone. Don't send the ZIP by mistake: backups carry the full original, and cropping or masking only touches the Current version. That asymmetry is deliberate. Stash would rather keep an extra copy than quietly destroy the source material.
+Before sending the screenshot, switch to **Current** and click **Download**. Open the downloaded file in your image viewer and check that the sidebar is gone and the covered text is unreadable. Send that image file on its own. A ZIP backup still contains the full original, and the crop and masking apply only to the edited image.
 
-![kannmu-stash in use](/img/articles/kannmu-stash/screenshot.webp)
+The screenshot below shows the search box and import controls in an empty workspace. The up arrow just to the right of **Paste** is **Add files**.
 
-## Re-pasting lands on the old entry
+![An empty Kannmu Stash workspace in Chinese, with the search box and paste and import controls at the top](/img/articles/kannmu-stash/screenshot.webp)
 
-Stash identifies things by their bytes. Drag the same screenshot in twice, or paste the same block of text again, and it won't create a second row. It hashes the input with SHA-256 and takes you to the entry that already exists. Saving the same screenshot from four different chat windows still leaves one entry in the list. Blank entries you create by hand go the other way: each gets its own ID and never collides with anything else.
+## Find originals and edited content
 
-Once things are in, the list renders in pages of 36, so a few thousand thumbnails don't all get laid out at once. One search box covers text inside the original, text in edited content, table cells, filenames, and notes. Files are stored as raw bytes in the browser's IndexedDB, with limits of 4 MiB for a text entry, 64 MiB for a file, and 256 MiB for a backup archive. Editable images have their own ceiling: 32 MiB, an 8192-pixel long edge, and 24 megapixels total. Past those, an image still saves as a plain file, you just can't edit it in the browser. SVG is capped separately at 2 MiB.
+Drop the same screenshot file or paste the exact same text again and Stash takes you to the existing item. It uses SHA-256 to make a fingerprint of the original bytes and spot duplicates. Even if the same screenshot has different filenames in several chat windows, it takes up one entry as long as the files contain the same bytes. Each time you click **New text**, the blank item gets its own ID so you can keep separate notes.
 
-## Moving the data to another browser
+Use **Search** at the top to find original or edited text, table cells, filenames and notes. The list shows 36 items at a time. Click **Show more** to see the next batch without loading every thumbnail at once.
 
-Everything lives in one browser profile. The English and Chinese pages share an origin and therefore the same database, so items saved on one are visible on the other. A different browser profile, however, starts empty. A few other things wipe the data too: clearing site data, a private window closing, and browsers that can't serialize Blob objects for persistence. Don't let important screenshots exist only inside a browser.
+Images and files are stored as bytes in IndexedDB, the browser’s local database for the site. The limit is 4 MiB for one text item, 64 MiB for one file and 256 MiB for one ZIP backup. The image editor takes files up to 32 MiB, with a longest side of up to 8192 pixels and up to 24 megapixels in total. The limit for editing SVG images is 2 MiB. An image that exceeds the editor’s limits or that the browser cannot decode can still be saved as a regular file if it is within the file size limit.
 
-To move them, **Back up ZIP** takes originals and edits together. At the destination there are two restore paths, and the difference matters:
+## Move items to another browser with a ZIP backup
 
-- **Merge backup** keeps whatever is already there and skips duplicates. Good for combining two machines' stashes.
-- **Replace** clears the destination first and then writes the backup in. It asks for confirmation, because a misclick doesn't come back.
+The English and Chinese pages are on the same origin and use the same database in a browser profile. When you switch browsers or profiles, the old items do not appear automatically. Clearing site data removes them, and closing a private window can also discard them. The app stores file bytes in an ArrayBuffer so it can use IndexedDB in browsers that cannot store Blob file objects directly. For anything you need to keep, export a copy.
 
-A restore validates the whole archive before writing, then finishes in a single IndexedDB transaction, so a failed import doesn't leave half the records behind. Deleting by accident is also recoverable: there's a 5-second window to undo. Automatic time-based cleanup skips starred items and judges age by last use, not creation date.
+In the original browser, open **Storage** and click **Back up ZIP**. The backup includes the originals and the edits. In the new browser, open **Storage**, click **Restore ZIP**, and choose the file you just downloaded. There are two ways to restore it:
 
-## When not to open it
+* **Merge backup** keeps the items already in this browser and skips duplicates. Use it to combine items from two stashes.
+* **Replace stash** clears all items in this browser, including favorites, and then loads the backup. The page asks you to confirm. If there is anything you want to keep from the current stash, back it up separately first.
 
-Stash reads the clipboard directly and installs offline over HTTPS or localhost. Drag-and-drop, pasting, and picking a local file all work, which makes it a decent temporary holding area. It is not a password manager. Everything sits in plain form in one browser's IndexedDB, readable by anyone with access to the machine. If a screenshot contains credentials, ID numbers, or private chat, remove the item after you're done and run a cleanup.
+Stash checks the entire ZIP before writing it in a single IndexedDB transaction. If the write fails, it will not leave a partial import behind.
 
-My own pattern is simple: screenshots I need to send, edit, or keep from today go in; the edited one is exported from Current and sent; the original stays in case I need to compare; a few days later the cleanup catches up. That's the whole workflow.
+## Add and clear items in the browser
+
+On HTTPS or `localhost`, browsers can allow direct clipboard reads and offline installation. If the **Paste** button cannot read the clipboard, click a blank part of the workspace and press Ctrl+V or ⌘V. You can also drop files or choose them from your device with **Add files**.
+
+Stash stores items unencrypted in this browser. Anyone who can access that browser data may be able to read it, so do not use Stash as a password manager. If you temporarily save a screenshot with an ID number or a private chat, you can delete the item from the list when you finish. If you delete one by mistake, you have five seconds to click **Undo**. The 7 and 30 day cleanup options in **Storage** use when you last used each item and skip favorites. To remove an item you have just used, delete it directly from the list.

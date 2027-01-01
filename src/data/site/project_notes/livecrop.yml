@@ -1,12 +1,12 @@
 en: |
-  ## Look at what stays in the frame
+  ## Compare the previews and export a photo
 
-  Use **Choose photos** for JPEG, PNG or still WebP files. LiveCrop ranks up to three results per photo. A result can crop, straighten or change perspective, so check both the edges of the preview and the shape of objects you recognize.
+  Click **Try this photo** to load the stream example, or use **Choose photos** for your own JPEG, PNG or still WebP files. LiveCrop shows up to three results for each photo. Check what each preview keeps at the edges and whether familiar objects still look natural after straightening or a change in perspective.
 
-  **Save image** exports the choice for the active photo. **Download ZIP** uses the selected result for each processed photo. The model runs in the browser and the photos stay on your device.
+  Click the preview you want, then click **Save image** to export it. For several photos, choose a preview for each one and click **Download ZIP**. The ZIP contains one result per processed photo and a `livecrop.json` file that records the corners used and the output size. Your photos are processed in the browser and stay on your device.
 zh-CN: |
-  ## 选完构图再导出
+  ## 比较预览并导出照片
 
-  点「选择照片」，可加 JPEG、PNG 或静态 WebP。每张最多给三个推荐。别只看「首选」：不同结果可能会裁边、扶正或改透视。选的时候看看关键东西还在不在，熟悉的物体有没有被拉得太扁。
+  可以点「试用这张照片」打开溪流示例，也可以点「选择照片」，添加自己的 JPEG、PNG 或静态 WebP。每张照片最多有三个结果。逐个看预览，检查边缘有没有裁掉重要的东西，熟悉的物体在扶正或调整透视后看起来是否自然。
 
-  「保存图片」只存当前这一张选中的版本。「下载 ZIP」打包的是各张照片当前选中的成片，不是把所有候选都装进去。照片在本机浏览器处理。
+  点选想要的预览，再点「保存图片」就能导出当前照片。如果有多张照片，先给每张选好预览，再点「下载 ZIP」。里面每张已处理的照片各有一张成片，还有一份 `livecrop.json`，记录取景用到的四个角和输出尺寸。照片在本机浏览器里处理。

@@ -1,5 +1,5 @@
 ---
-title: "How much disk space does a split GGUF download need?"
+title: "GGUF Size Planner: disk space for a full set of shards"
 lang: en
 date: 2026-12-31
 permalink: /en/gguf-size-planner/
@@ -8,24 +8,26 @@ original_post: /zh/2026/12/31/gguf-size-planner/
 project_page: /tools/gguf-size-planner/
 ---
 
-Someone showed up with an old box and 5 GiB of free space after clearing caches. Could it hold Qwen2.5-72B-Instruct at Q4_K_M? I pointed at the filename instead: `00001-of-00012.gguf`. That suffix answers the question before you download anything. Twelve shards, and you're looking at the first. In the November 29, 2026 UTC snapshot, the twelve files for that row add up to 44,010,465,472 bytes, which is about 40.99 GiB. The largest shard is about 3.72 GiB. So 5 GiB holds any single file, but not the set.
+This article uses the Q4_K_M variant of Qwen2.5-72B-Instruct to show how to check the disk space for the full GGUF download and find all the files on Hugging Face. You may first come across a filename ending in `00001-of-00012.gguf`. The `00001` marks it as the first shard, and `00012` tells you how many numbered files make up the set. That first file's size leaves out the other eleven.
 
-That gap is why I built the planner. On Hugging Face the shards sit as a dozen separate rows, and no line on the page says how much the whole package weighs. If you want to plan disk space, you add the numbers yourself and hope you didn't miss the last file. The table gives you two figures on purpose. Total bytes is the download. Largest single file is the biggest piece, which tells you the smallest amount of space a resumed download needs to survive.
+## Read the total and the largest file size
 
-![gguf-size-planner running](/img/articles/gguf-size-planner/screenshot.webp)
+In **Complete GGUF packages**, set **Repository** to `Qwen/Qwen2.5-72B-Instruct-GGUF` and **Variant** to `Q4_K_M`. You can also search the table for `Qwen2.5-72B-Instruct` to narrow down the list. To see the weights alone, set **Artifact** to **Model weights**. The screenshot shows where the filters are. It also shows Qwen2.5 72B at 40.99 GiB in the chart above the table.
 
-## Budget for the whole download
+![The Q4_K_M bar chart in GGUF Size Planner, with the table filters below it, shown in Chinese](/img/articles/gguf-size-planner/screenshot.webp)
 
-Open the tool and pick a repository and a variant. For `Qwen2.5-72B-Instruct` at Q4_K_M, read **Total bytes** for the package and **Largest file (bytes)** for the largest shard. Rows are grouped into a set only when the numbered files share a folder, a filename stem and the declared shard count. That grouping rule matters: mixed revisions produce files that look right in your file manager and fail when the loader stitches them together. The bar chart below compares Q4_K_M weights only, in GiB, so you can compare models at a glance. The table keeps the raw byte counts from Hugging Face file metadata and does no rounding.
+In the November 29, 2026 UTC snapshot, that row shows 12 under **Files** and 44,010,465,472 under **Total bytes**. Divide the total by 1,073,741,824, the number of bytes in a GiB, to get about 40.99 GiB. **Largest file (bytes)** shows 3,995,005,888 bytes, or about 3.72 GiB. With 5 GiB free, you have room for any one shard, but the whole set takes more space. If you download the shards in batches or resume a partial download, use the largest file size to see how much space a full shard can take and account for the files already on disk.
 
-## Keep the parts from one revision
+The table keeps the exact byte counts from Hugging Face file metadata. The chart compares just the Q4_K_M model weights and shows the sizes in GiB. To check a different quantization, change **Variant** and read the row in the table.
 
-The repository link opens the file or shard folder at the exact commit that was measured. If the first name ends in `00001-of-00012.gguf`, expect eleven more. Before you start the download queue, list the folder and check that all twelve names share the same stem and the same `of-00012` suffix. Fill a gap from that same folder only. A file with the same shard number from another commit or another quantisation can be a different size, and a stitched GGUF that is missing a byte will fail only when you load it.
+## Get all the shards from one commit
 
-Multimodal repositories often carry a separate vision projector. It is not one of the numbered shards, so the table gives it its own row. If your loader needs both, budget for both rows. If you only run the text path, you can skip the projector.
+The planner groups numbered files that share a folder, a filename prefix and a declared shard count. The link in the **Repository** column opens the single file or the folder of shards at the commit used for the size calculation.
 
-## Disk space is not a memory estimate
+Use **First file path** to locate the first shard before you download the set. For this variant, check for 12 files numbered from `00001-of-00012.gguf` through `00012-of-00012.gguf`, all with the same prefix and the same `of-00012.gguf` ending. If one is missing from your download, get it from the same folder and commit. A shard from another commit or quantization can have the same number and different contents. The mismatch may only show up when the loader tries to open the model.
 
-40.99 GiB says how much disk to clear, not whether inference will fit. Once downloaded, the weights get mapped into RAM or VRAM, and context length, the KV cache and how the runtime splits layers between CPU and GPU all change the real footprint. I keep the two checks separate: use the table to decide whether to free up disk, then look at the loader to see what your context length costs in memory. Mixing them usually means deleting files you didn't need to delete, or downloading forty gigabytes and discovering it won't run.
+Some multimodal models also need a vision projector, a separate file used to process image inputs. It has its own row in the table, apart from the numbered weight shards. If your loader needs both the projector and the weights, add the two totals. If you're working with text alone and your loader supports running without the projector, you can leave that file out.
 
-What I want next is a quantisation filter and a copy-all-filenames button, so a download script can verify a folder in one pass. For now the tool does one narrow job: before you download, know how big the package actually is.
+## Check memory separately before running the model
+
+The 40.99 GiB figure is the size of the weights on disk. At runtime, the loader can map the weights into system memory or put some or all of them in GPU memory, depending on your settings. Context length also affects memory use: as the model processes more text, the KV cache that holds intermediate results can grow. After checking disk space, check your loader's memory requirements for the context length you plan to use and the amount of the model you want to put on the GPU.

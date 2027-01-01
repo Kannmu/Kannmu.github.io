@@ -1,12 +1,12 @@
 en: |
-  ## An edit does not replace the original
+  ## Download the edited copy or back up both versions
 
-  Open a saved item and use **Original** to check what came in. Switch to **Current** to see your edits. Pasting the same original again finds the existing item instead of adding a new copy.
+  After you edit an item, open **Original** to see what came in, or switch to **Current** to see the edited version. To send an edited screenshot, switch to **Current**, click **Download**, and check the downloaded image. If you paste the exact same original again, the app takes you to the existing item.
 
-  Both views live in this browser. Use **Back up ZIP** before clearing site data or moving to another browser. A backup contains originals as well as your edits.
+  Your items stay in this browser profile. Before clearing site data or moving to another browser, open **Storage** and click **Back up ZIP**. The ZIP includes the full originals and the saved edits.
 zh-CN: |
-  ## 改过的内容和原件都在
+  ## 下载修改后的图片或备份两个版本
 
-  点开一条记录，「原件」里是刚存进来的内容，「当前」是后来改过的样子。再次粘贴一模一样的原件，暂存台会找到之前那条，不另建一份。
+  修改条目后，可以用「原件」查看刚存进来的内容，再切回「当前」查看改过的样子。要发修改后的截图，切到「当前」点「下载」，再打开下载好的图片检查。再次粘贴完全相同的原件时，暂存台会定位到已有的条目。
 
-  暂存内容留在这个浏览器里。要换浏览器或清理网站数据，先用「备份 ZIP」。备份会带上原件和修改。
+  内容留在当前浏览器配置里。要换浏览器或清理站点数据，先打开「存储」，点「备份 ZIP」。ZIP 包里会保留完整的原件和已保存的修改。

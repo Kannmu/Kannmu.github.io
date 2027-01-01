@@ -1,44 +1,45 @@
 calcflow:
   en:
-    intro: Link calculations so one change updates every answer that uses it.
+    intro: Use a result from one calculation in another. When the first result changes,
+      the calculations that use it update too.
     steps:
-    - Open Split a bill for a meal that costs 18 per person plus 24 for delivery.
-      With 8 people, it’s 21 each.
-    - Click Try 12 people. The total goes up, but each person now pays just 20.
+    - Open Split a bill to see a meal that costs 18 per person plus 24 for delivery.
+      With 8 people, each person pays 21.
+    - Click Try 12 people. The total goes up, and each person’s share falls to 20.
     - For your own calculation, type a formula, give it a name, and use that name
       in another formula.
   zh-CN:
-    intro: 把几条算式连在一起，改一个数，相关结果就一起变。
+    intro: 可以在另一条算式里引用前一条算式的结果。前面的结果一变，用到它的算式也会跟着更新。
     steps:
-    - 点「分摊账单」：每人餐费 18，配送费 24，8 人分摊后每人付 21。
-    - 点「试试 12 个人」。总价变高了，但现在每人只付 20。
-    - 自己算时，输入一条算式，再在另一条算式里用它的名字。
+    - 点「分摊账单」查看示例。每人餐费 18，配送费 24，8 人分摊后每人付 21。
+    - 点「试试 12 个人」。总价会增加，每人分摊的金额会降到 20。
+    - 要写自己的算式，可以先输入一条算式并为它起个名字，再在另一条算式里用这个名字。
 pholo:
   en:
     intro: Put several photos in one picture without cutting or stretching them.
     steps:
-    - Choose Add photos. On iPhone, use Photo Library to select several photos and
-      tap Add, or choose files saved in the Files app.
-    - Choose Rectangle, Text, or Polygon. Use Adjust to change the frame or canvas
+    - Click Add photos. On iPhone, open Photo Library, select the photos you want,
+      and tap Add. You can also select multiple files from the Files app.
+    - Choose Rectangle, Text, or Polygon, then open Adjust to set the frame or canvas
       size.
-    - In Export, choose a resolution and click Download. On a phone, use Save to Photos
-      to open the share menu.
+    - In Export, choose a resolution and click Download. On a phone, you can also tap
+      Save to Photos, then save the image from the share menu.
   zh-CN:
     intro: 把多张照片拼成一张图，不裁切，也不拉伸。
     steps:
-    - 点「添加图片」。iPhone 上选「照片图库」，点选多张照片后点「添加」；也可以从「文件」App 多选。
+    - 点「添加图片」。在 iPhone 上，打开「照片图库」，选好需要的照片后点「添加」。也可以从「文件」App 里选多个文件。
     - 选「矩形」「文字」或「多边形」，再到「调整」里修改画幅或画布尺寸。
     - 在「导出」里选分辨率并点「下载」。手机上也可以点「存到相册」，用共享菜单保存。
 image-studio:
   en:
-    intro: Describe a new picture, or tell the tool what to change in a photo.
+    intro: Describe the image you want to make or the changes you want to make to a photo.
     steps:
     - Pick an image service and paste the API key it gave you.
     - In Prompt, describe what you want, like a red kite over a beach. To change a
       photo, add it under Reference images first.
     - Click Generate image or Edit image to see the result.
   zh-CN:
-    intro: 用一句话生成图片，或告诉工具要怎么改一张照片。
+    intro: 可以写下想生成的画面，也可以用文字说明想怎样修改一张照片。
     steps:
     - 选一个图像服务，粘贴这个服务给你的 API 密钥。
     - 在「提示词」里写想要的画面，比如「海滩上空有一只红风筝」。要改照片，就先把它加到「参考图」。
@@ -55,28 +56,29 @@ livecrop:
     intro: 看看一张照片换个裁法、转正后是什么样，再选一张保存。
     steps:
     - 点「选择照片」，或点「试用这张照片」看示例。
-    - 选喜欢的预览图。加了多张照片，就逐张点开挑选成片。
-    - 点「保存图片」保存当前照片，或点「下载 ZIP」一次带走整批。
+    - 选一张喜欢的预览图。如果添加了多张照片，就逐张点开查看各自的预览图。
+    - 点「保存图片」保存当前照片，或点「下载 ZIP」下载整批照片。
 kannmu-culling:
   en:
-    intro: Find which shots are worth a closer look first, using scores learned from
-      human photo-appeal ratings.
+    intro: The tool uses a model trained on people’s photo ratings to sort your photos.
+      Use the scores to decide which photos to look at first, then choose which ones
+      to keep in the list.
     steps:
-    - Click Add photos or Add folder, or drop files into the box. You can add more
-      without clearing the pool.
-    - Scores appear as each photo is checked. Higher scores move to the top. Click
-      a scored photo to preview it or download the CSV.
-    - Drag a box or tick checkboxes to select photos, then press Delete or click Remove
-      selected. Your original files stay untouched.
+    - Click Add photos or Add folder, or drop files into the box. Adding more files
+      leaves your existing photos in the list.
+    - The list updates as each score comes in, with higher scores first. Click a scored
+      photo to preview it. Use Download CSV to save a list of the scores so far.
+    - Drag a box around photos or tick their checkboxes, then press Delete or click
+      Remove selected. This removes photos from the list and leaves the original files unchanged.
   zh-CN:
-    intro: 用真人照片偏好评分训练的模型，先找出值得细看的那几张；高分只表示排序，不代表必须删除。
+    intro: 工具用模型给照片打分并排序。训练模型时用的是人给照片打的分。你可以参考这些分数，挑出想先细看的照片，再决定哪些留在列表里。
     steps:
-    - 点「添加照片」或「添加文件夹」，也可以把照片拖进框里。分多次添加不会清空照片池。
-    - 每张照片评分后马上更新排名，高分排在前面。点开已评分照片看大图，也可以下载 CSV。
-    - 用鼠标框选或勾选照片，再按 Delete 键或点「删除所选」。原图不会被改动。
+    - 点「添加照片」或「添加文件夹」，也可以把文件拖进框里。继续添加时，已经加入的照片会留在列表里。
+    - 每评完一张照片，列表就会更新，分数高的排在前面。点开已评分的照片可以看大图。用「下载 CSV」可以保存已经评出的分数。
+    - 用鼠标框选或勾选照片，再按 Delete 键或点「删除所选」。这一步只会把照片从列表中移除，原文件会保留。
 zenmux-balance:
   en:
-    intro: See how much of your ZenMux plan is left and where it went.
+    intro: See how much of your ZenMux quota is left and which models have used it.
     steps:
     - Paste your ZenMux Management API key. Your usage loads automatically.
     - Open Overview for your remaining quota, or Analytics to see which models used
@@ -97,10 +99,10 @@ flight-planner:
       travel dates and click Find routes.
     - Open Nearby airports to see alternatives. Use Check fares on a route to open
       a flight search.
-    - Enter the total you find under Your total and click Save fare to compare it
-      with the others.
+    - Enter the total fare you found in Your total. Click Save fare to compare it
+      with fares for the other routes.
   zh-CN:
-    intro: 比一比换个机场出发或到达，机票会不会更便宜。
+    intro: 比较附近机场的航班，看看换个机场出发或到达是否更便宜。
     steps:
     - 从下拉建议里分别选出发地和目的地，填好出行日期，再点「搜索航线」。
     - 打开「周边机场」看备选。对想查的航线点「查票价」，打开订票网站。
@@ -111,14 +113,16 @@ reading-friction:
       browser.
     steps:
     - Paste an English draft or import a file, then click Check English text.
-    - Select a highlight to see what made the passage harder to read.
-    - Copy the English or Chinese prompt for your AI editor, or edit the passage yourself.
+    - Select a highlight in Annotated text to see why the passage may be hard to read
+      and how you could revise it.
+    - Copy the English or Chinese prompt if you want help from an AI editor. You can
+      also make the changes yourself.
   zh-CN:
-    intro: 找出 AI 写的英文里容易读卡壳的地方，检查在浏览器内完成。
+    intro: 找出 AI 写的英文里不容易读懂的地方。检查在浏览器里完成。
     steps:
     - 粘贴英文原稿或导入文件，点「检查英文」。
-    - 在「批注稿」点一处高亮，查看原因和改写方向。
-    - 复制中文或英文提示词交给 AI 修改，也可以自己改。
+    - 在「批注稿」里点一处高亮，看看这段为什么难读，以及可以往哪个方向改。
+    - 如果想请 AI 帮忙修改，可以复制中文或英文提示词。你也可以自己修改。
 china-holiday-planner:
   en:
     intro: Use a few leave days to turn a public holiday into a longer break.
@@ -135,16 +139,16 @@ china-holiday-planner:
     - 再看「补班日」。标了「需请年假」的补班日，也会用掉一天年假。
 china-photo-light:
   en:
-    intro: Find warm or blue light for your next outdoor photo.
+    intro: Check when you can use warm light or a blue sky for an outdoor photo.
     steps:
-    - Pick the city and date where you’ll take the photo.
+    - Choose the city where you’ll take the photo, then set the date.
     - For warm light, look at golden hour. For the blue sky before sunrise or after
       sunset, look at blue hour.
     - Move the time slider to see which way the sun will be at that time.
   zh-CN:
-    intro: 找到适合拍照的暖光和蓝调天空。
+    intro: 查拍摄当天什么时候有暖色阳光，什么时候可以拍到蓝调天空。
     steps:
-    - 选拍照的城市和日期。
+    - 选拍照的城市，再设置日期。
     - 想拍暖色阳光，就看黄金时段。想拍日出前或日落后的蓝色天空，就看蓝调时段。
     - 拖动时间滑块，看看那一刻太阳在哪个方向。
 rmb-trip-fx:
@@ -153,7 +157,7 @@ rmb-trip-fx:
     steps:
     - Select the local currency and enter a price. For example, choose JPY and enter
       1,000 to see what ¥1,000 in Japan costs in yuan.
-    - Starting with a yuan budget? Use Swap currencies, then enter your amount in
+    - If you have a budget in yuan, use Swap currencies and enter your amount in
       CNY.
     - Set Look back to 30 or 90 days to see what that same amount would have bought
       or cost at earlier rates.
@@ -161,26 +165,27 @@ rmb-trip-fx:
     intro: 把外国标价换成人民币，也能反过来算人民币能换多少。
     steps:
     - 选当地货币，再填价格。比如选日元，填 1,000，就能看到 1,000 日元是多少人民币。
-    - 手里是人民币预算？点「交换换算方向」，再填人民币金额。
+    - 如果预算是人民币，点「交换换算方向」，再填人民币金额。
     - 在「回看区间」选近 30 日或 90 日，比较同一笔钱按过去汇率能换多少。
 seu-charging:
   en:
-    intro: Find a charging box with enough space for your group’s e-bikes.
+    intro: Find a charging box with enough free sockets for your group’s e-bikes.
     steps:
-    - Choose a campus and set how many free sockets you need in one box.
-    - Click Show sockets at the suggested site. Available sockets lists the numbers
-      to look for.
+    - Choose a campus and set Free sockets needed in one box to the number of e-bikes
+      you need to charge.
+    - Click Show sockets at the suggested site. Check the socket numbers under
+      Available sockets.
   zh-CN:
-    intro: 找到一台有足够空位的充电箱，几辆电瓶车可以一起充。
+    intro: 找到一台有足够空闲插座的充电箱，让几辆电瓶车一起充电。
     steps:
-    - 选校区，再选「同箱需要几个空位」。
-    - 在推荐地点点「查看插座」，看「空闲插座」列出的编号。
+    - 选好校区后，在「同箱需要几个空位」下选择要充电的电瓶车数量。
+    - 在推荐地点点「查看插座」，再看「空闲插座」下列出的插座编号。
 ai-prices:
   en:
     intro: See what the same AI subscription costs in different countries.
     steps:
-    - Pick a provider and plan. Choose Web or App Store, then pick a billing period
-      to compare like with like.
+    - Pick a provider and plan. Choose Web or App Store, then choose the same billing
+      period for the prices you want to compare.
     - Use Compare in to see prices in one currency. Store listings with no stated
       billing period stay in local currency.
   zh-CN:
@@ -190,7 +195,7 @@ ai-prices:
     - 用「换算币种」把价格换成同一种货币。没注明账期的「商店标价」只显示当地货币。
 ai-model-scout:
   en:
-    intro: Find an AI model that does your work without costing too much.
+    intro: Compare AI models by their writing and coding scores and the cost of using them.
     steps:
     - Pick Writing or Coding to compare scores. Use Coding value to compare prices
       for models that code well.
@@ -199,15 +204,15 @@ ai-model-scout:
     - Check Cost / 100 tasks. The cheapest models that meet your score cutoff come
       first.
   zh-CN:
-    intro: 找到够好用、又不太贵的 AI 模型。
+    intro: 对比 AI 模型的写作和编程分数，以及使用这些模型的费用。
     steps:
     - 选「写作」或「编程」比分数。想挑便宜的编程模型，就选「性价比」。
     - 填每次任务的输入量和输出量，再选最多能比编程榜首低几分。
     - 看「100 次任务花费」。达到分数要求的模型里，便宜的排在前面。
 ai-oss:
   en:
-    intro: See which open-source AI projects get lots of downloads for their star
-      count.
+    intro: Find open-source AI projects with many downloads compared with their
+      GitHub star counts.
     steps:
     - Choose Hidden gems under Usage signal to find projects whose downloads stand
       out.
@@ -229,7 +234,7 @@ ai-policy-diff:
     intro: 看 AI 服务的公开条款、公告等具体改了哪几行。
     steps:
     - 用「搜索变更」或选择服务商找到一条更新。
-    - 打开「原文对比」。加号是新增，减号是删除；点「并排视图」可以对照前后两版。
+    - 打开「原文对比」。加号标出新增的行，减号标出删除的行。点「并排视图」可以对照前后两版。
 gguf-size-planner:
   en:
     intro: Check how much space a full GGUF model download needs.
@@ -242,7 +247,7 @@ gguf-size-planner:
     intro: 先看看下载一整套 GGUF 模型要占多少空间。
     steps:
     - 选「仓库」和「版本」。只看模型本体时，把「文件类型」设为「模型权重」。
-    - 看这一行的「总字节数」和「文件数」。如果文件分了好几个编号，就打开仓库链接，把这一组下齐。
+    - 看这一行的「总字节数」和「文件数」。如果模型分成多个带编号的文件，就打开仓库链接下载整组文件。
 camera-prices:
   en:
     intro: Check whether a used camera’s price is in the usual range.
@@ -262,30 +267,32 @@ web-slop-index:
     steps:
     - Start with Marker index. A score of 150 means the tracked words appeared 50%
       more often than in the same source’s 2022 sample.
-    - Switch to Unseen word pairs to see how often two words appear together that
-      didn’t in the older sample.
+    - Switch to Unseen word pairs to see what share of adjacent word pairs don’t
+      appear in the fixed set of texts used for this comparison.
   zh-CN:
     intro: 看一组词在评论和论文摘要里出现得多不多。
     steps:
     - 先看「措辞指数」。150 表示这组词比同一来源的 2022 年样本多出现了 50%。
-    - 切到「少见词对」，看看有多少相邻词组成了旧样本中没有的搭配。
+    - 切到「少见词对」，查看相邻词组成的搭配中，有多大比例没在这项比较所用的固定参考文本里出现过。
 journal-apc-compare:
   en:
-    intro: Compare what journals charge to publish an article.
+    intro: Compare the article processing charge (APC), the fee a journal charges to
+      publish an article.
     steps:
-    - Open Compare journal charges and choose a quoted currency.
-    - Set Max APC to cap the fee, or sort from low to high. If a journal lists several
-      fees in that currency, the tool uses the highest.
+    - Open Compare journal charges and choose a currency under Quoted currency.
+    - Use Max APC to set a price limit, or sort from low to high. If a journal lists
+      several fees in that currency, the tool uses the highest one.
     - Click Add to keep a journal in your comparison shortlist.
   zh-CN:
-    intro: 比一比在不同期刊发表一篇文章要花多少钱。
+    intro: 比较不同期刊的文章处理费（APC），也就是期刊发表文章时收的这笔费用。
     steps:
     - 点「筛选期刊费用」，先选一种「报价币种」。
-    - 用「最高 APC」设预算，或把费用从低到高排序。同一本刊有多个同币种报价时，按最高的算。
+    - 用「最高 APC」设定费用上限，也可以把费用从低到高排序。如果一本期刊以同一种货币报出多个价格，工具会用其中最高的价格。
     - 点「加入」，把想比较的期刊放进清单。
 journal-output-trends:
   en:
-    intro: See whether more or fewer papers were recorded for a journal each year.
+    intro: See how many papers were recorded for a journal each year and compare
+      the counts with other journals.
     steps:
     - Search by journal name or ISSN. Then pick a match in Journal 1, Journal 2, or
       Journal 3 to update the chart.
@@ -293,14 +300,14 @@ journal-output-trends:
   zh-CN:
     intro: 看一本期刊每年登记的论文有多少，和别的期刊比一比。
     steps:
-    - 搜刊名或 ISSN，再到「期刊 1」「期刊 2」或「期刊 3」里选中结果，图表才会更新。
+    - 搜索刊名或 ISSN，再从「期刊 1」「期刊 2」或「期刊 3」中选择一条匹配的结果。选中后，图表会更新。
     - 用「时间范围」只看你关心的那几年。
 deepseek-prices:
   en:
     intro: Estimate what different services would charge for the same DeepSeek tasks.
     steps:
-    - Enter how much text you send and get back, and how much input the cache can
-      reuse.
+    - Enter Input (M) and Output (M) in millions of tokens. In Cache hit (%), enter
+      the percentage of input tokens the service can reuse from its cache.
     - Pick a rate period and request type. Choose a currency to see quotes in that
       currency.
     - Compare Estimate in the API table. Read Monthly renewal separately if you want
@@ -308,25 +315,25 @@ deepseek-prices:
   zh-CN:
     intro: 算算同样的 DeepSeek 用量，在不同平台要花多少钱。
     steps:
-    - 填你发给模型的量、模型回给你的量，以及有多少输入能用缓存。
-    - 选计费时段和调用方式，再选一种币种来看同币种的报价。
+    - 在「输入（百万）」和「输出（百万）」里填用量，单位是百万 token。再在「缓存命中率（%）」里填可以从缓存中重复使用的输入 token 占百分之几。
+    - 选计费时段和调用方式，再选一种货币查看报价。
     - 去 API 表比「费用估算」。想买订阅，就另外看「正常月费」。
 genplant:
   en:
-    intro: Grow a 3D plant and make it your own.
+    intro: Grow a 3D plant in your browser and choose its shape and leaf color.
     steps:
     - In Create, pick a plant shape, such as Cloud Crown.
     - Move a shape slider or pick a leaf color to see the plant change.
     - Click Save template to keep your plant.
   zh-CN:
-    intro: 在浏览器里种一株 3D 植物，捏出自己喜欢的样子。
+    intro: 在浏览器里种一株 3D 植物，可以自己选形状和叶色。
     steps:
     - 在「造物」里选一种「形态原型」，比如「云冠」。
     - 拖动滑块或选一种「叶色」，看看植物怎么变。
     - 点「保存模板」，留下这株植物。
 umh-demo:
   en:
-    intro: Move a simulated sound focus in your browser.
+    intro: Use the browser simulation to see how the focus of the ultrasound moves.
     steps:
     - On the home screen, select 进入演示模式 (Simulator).
     - Open 单点定位 (Single point focus). Drag on the touchpad to move the dot.
@@ -363,20 +370,20 @@ text-file-merger:
     - 想在断网时使用，请先联网点「启用离线」。
 spatial-soundfield:
   en:
-    intro: Make a place to listen, from a rainy cabin to a café full of conversation.
+    intro: Set up a scene to listen to, such as a cabin in the rain or a café where people are talking.
     steps:
     - Press Play, or pick a ready-made mix under Scenes. Headphones help you hear
       where sounds come from.
     - Drag a sound around you. Pull it closer to hear it more clearly. Tap it to change
       its volume or spread.
-    - Open a sound and press Delete to remove it. Select Clear all sounds to start
-      with an empty field.
+    - Select a sound and press Delete to remove it. Use Clear all sounds to remove
+      every sound and start with an empty scene.
   zh-CN:
-    intro: 搭一个想听的地方，比如下雨的木屋，或是有人聊天的咖啡馆。
+    intro: 布置一个想听的场景，比如雨中的木屋，或是有人聊天的咖啡馆。
     steps:
     - 点播放，或在「场景」里选一套。戴上耳机能听出声音从哪里来。
     - 把声音拖到你周围，拉近就听得更清楚。点一下声源，可以调音量和范围。
-    - 点开声源后按 Delete 可移除。点「清空声源」可以从空声场开始。
+    - 选中一个声源后，按 Delete 键就能移除它。要移除全部声源，可以点「清空声源」重新开始。
 model-license-trail:
   en:
     intro: Check what a model and its base model each declare before you reuse them.
@@ -396,7 +403,7 @@ browser-onnx-payload:
   zh-CN:
     intro: 看浏览器运行 ONNX 模型前要下载多少数据。
     steps:
-    - 找到模型和数据类型。比较含模型、外置权重和配置的总大小。
+    - 找到模型和数据类型，再对比下载大小。总大小包括模型、外置权重和配置。
 ai-modality-map:
   en:
     intro: Find models that can read or produce the kind of content you need.
@@ -429,63 +436,65 @@ ai-sdk-release-gap:
     - 找到服务商，对照稳定版本和发布时间，再打开软件包页面。
 ai-wheel-coverage:
   en:
-    intro: Check whether a Python package offers a ready-to-install wheel for your
-      setup.
+    intro: Check whether a Python package has a wheel, a ready-to-install file that
+      works with your setup.
     steps:
-    - Find the package. Check the operating system, CPU architecture and Python tags.
+    - Find the package and check the tags for your operating system, processor type
+      and Python version.
   zh-CN:
-    intro: 查 Python 软件包有没有适配你的现成安装包。
+    intro: 查 Python 软件包有没有适合你电脑的 wheel，也就是可以直接安装的文件。
     steps:
-    - 找到软件包，核对操作系统、处理器架构和 Python 标签。
+    - 找到软件包，再看标签是否与你的操作系统、处理器类型和 Python 版本匹配。
 evaluation-dataset-audit:
   en:
     intro: Check how a benchmark dataset is shared and how many examples are reported
       per split.
     steps:
-    - Find a dataset. Compare the declared license, access gate and train or test
-      counts.
+    - Find a dataset and check which license it lists, who can download it, and how
+      many examples it reports in its training or test sets.
   zh-CN:
-    intro: 查评测集怎么共享、每个拆分公布了多少条样本。
+    intro: 查看评测数据集的共享方式，以及每个子集公布的样本数量。
     steps:
-    - 找到数据集，对比声明的许可证、访问条件和训练或测试集条数。
+    - 找到数据集后，查看它注明了哪种许可证、哪些人可以下载，以及训练集或测试集各公布了多少条样本。
 ai-review-visibility:
   en:
     intro: See where DBLP links for a conference’s papers lead.
     steps:
-    - Pick a conference edition and compare which links go through DOI or other domains.
+    - Choose a conference edition to compare the links that go through DOI with
+      the links that go to other domains.
   zh-CN:
     intro: 看 DBLP 收录的会议论文链接指向哪里。
     steps:
-    - 找到会议届次，对比 DOI 和其他域名的链接覆盖。
+    - 选一届会议，查看哪些链接通过 DOI 跳转，哪些指向其他域名。
 ai-doi-metadata:
   en:
-    intro: Compare how much identifier, license and reference information journals
-      deposit with Crossref.
+    intro: Compare how often journals include author and organization IDs, licenses
+      and references when they send article records to Crossref.
     steps:
-    - Find a journal and compare coverage by field. Open its linked Crossref query
-      to check the source.
+    - Find a journal and compare what percentage of its records include each field.
+      Open the linked Crossref query to check the source.
   zh-CN:
-    intro: 比较期刊向 Crossref 提交了多少身份标识、许可和参考文献信息。
+    intro: 比较期刊提交给 Crossref 的论文记录中，有多少填了作者和机构编号、许可证或参考文献。
     steps:
-    - 找到期刊，按字段比较覆盖率，再打开 Crossref 查询核对来源。
+    - 找到期刊后，查看每个字段的填写比例，再打开 Crossref 查询链接核对来源。
 china-trip-weather:
   en:
-    intro: Pick a month for your trip using past daytime temperatures and rainy days.
+    intro: Use past temperatures and rainy days to choose a month for your trip.
     steps:
     - Choose two cities and a month. Compare daytime highs, nighttime lows and typical
       rainy days.
   zh-CN:
     intro: 用往年的气温和雨天数挑出行月份。
     steps:
-    - 选择两个城市和月份，对比白天气温、夜间气温和通常的雨天数。
+    - 选两个城市和一个月份，对比白天的最高气温、夜里的最低气温和通常的雨天数。
 met-chinese-art:
   en:
-    intro: Browse public-domain Chinese objects from The Met collection.
+    intro: Browse Chinese objects in the public domain from The Met’s collection.
     steps:
     - Narrow the gallery by period or material. Open the museum record for the accession
       number and details.
   zh-CN:
-    intro: 浏览大都会艺术博物馆公开领域的中国藏品。
+    intro: 浏览大都会艺术博物馆馆藏中属于公有领域的中国藏品。
     steps:
     - 按年代或材质缩小范围，打开馆藏原页核对编号和详情。
 oa-journal-finder:
@@ -510,52 +519,65 @@ conference-proceedings:
     - 搜索会议名或缩写，再按年份缩小范围。打开 DBLP 目录看论文。
 paper-status-lookup:
   en:
-    intro: Find whether the snapshot contains a published notice for a paper.
+    intro: Check whether the data snapshot lists a retraction, correction or other
+      notice for a paper.
     steps:
     - Enter the paper’s DOI, PMID or title. Read the notice type and date, then follow
       the link to the original notice.
   zh-CN:
-    intro: 查快照中有没有某篇论文的出版通知。
+    intro: 查数据快照里是否收录了某篇论文的撤稿、更正或其他出版通知。
     steps:
     - 输入 DOI、PMID 或论文标题，查看通知类型和日期，再点开原始通知。
 caupa-demo:
   en:
-    intro: Explore the array, listen passively, or measure echoes. Esc requests an emergency stop on all boards.
+    intro: View the array’s sound field, listen passively, or measure echoes. Press Esc to request an emergency stop on all connected boards.
     steps:
-    - Drag to rotate. Scroll or pinch to zoom. Home resets the view. In simulation, drag the crosshair and select Preview.
-    - In desktop Chrome or Edge, choose 3D detection and Start. Select the USB port. The array emits bursts. Stop freezes the cloud. Save Point cloud CSV in Controls.
-    - Start Acoustic Zoom at low Headphone volume. Select the USB board and aim with Azimuth and Elevation. For steady noise, choose Learn background while the source is quiet for 1.5 seconds. Adjust Noise reduction, then raise Input gain gradually.
-    - In Calibration, keep a flat reflector parallel, about 100 mm away. Calibrate frequency emits ultrasound and saves the verified peak before phase calibration.
+    - Drag to rotate the view, or scroll or pinch to zoom. Press Home to reset the view. In simulation, drag the crosshair and select Preview.
+    - In desktop Chrome or Edge, choose 3D detection and select Start. Select the USB port. The array emits bursts. Select Stop to freeze the point cloud. Save Point cloud CSV in Controls.
+    - Start Acoustic Zoom with Headphone volume set low. Select the USB board and use Azimuth and Elevation to aim at the source. If there is steady noise, choose Learn background while the source is quiet for 1.5 seconds. Adjust Noise reduction, then gradually raise Input gain.
+    - In Calibration, keep a flat reflector parallel to the array and about 100 mm away. Calibrate frequency emits ultrasound and saves the verified peak before phase calibration.
   zh-CN:
     intro: 查看声场、被动拾音或测量回波。按 Esc 向所有已连接板卡请求急停。
     steps:
-    - 拖动旋转，滚轮或双指捏合缩放。按 Home 复位视角。仿真时可拖动准星，再点「预览」。
-    - 桌面 Chrome 或 Edge 选「3D 探测」，点「启动」并选择串口。阵列会发射短脉冲。「停发」冻结画面，在「参数」导出点云 CSV。
+    - 拖动可以旋转视角，用滚轮或双指捏合可以缩放。按 Home 恢复原来的视角。仿真时可拖动准星，再点「预览」。
+    - 在桌面版 Chrome 或 Edge 中选「3D 探测」，点「启动」并选择串口。阵列会发射短脉冲。点「停发」后，点云画面会停在当前状态。可以在「参数」中导出点云 CSV。
     - 选「听觉增强」，调低「耳机音量」再点「启动」。选择 USB 板卡，用「方位角」和「俯仰角」对准声源。有持续杂音时，点「采样底噪」并让目标声源静音 1.5 秒。调好「降噪强度」，再逐步提高「拾音增益」。
     - 在「校准与诊断」中，让反射板与阵列平行，相距约 100 mm。先点「校准谐振频率」，发射超声并保存通过验证的频率，再做阵元相位校准。
 infinite-radio:
   en:
     intro: The Continuo model writes music in your browser, one note at a time.
     steps:
-    - Press Play. The bar tracks the model download (about 26.2 MB) and the first four seconds of music. Instruments load as needed. Tap an instrument for a closer look.
-    - To the right of Pause, choose Note waterfall to see up to four seconds ahead. Tap a lane to widen it. The cube returns to Instrument stage.
-    - On the left, use Enter seed to replay or Random station to start fresh. Pause keeps your place. The menu shows site controls.
+    - Press Play. The progress bar shows how much of the model has downloaded (about
+      26.2 MB in total) and how much of the first four seconds of music is ready.
+      Instruments load as needed. Tap an instrument to see it up close, then tap it
+      again to return to the band.
+    - To the right of Pause, choose Note waterfall to see up to four seconds of upcoming
+      notes. Tap a lane to make it wider. Tap the cube to return to Instrument stage.
+    - On the left, use the pencil button labeled Enter seed to replay from the beginning
+      with the same seed. Use the circular arrow labeled Random station to start with
+      a new one. Pause keeps your place, and the menu opens the site navigation.
   zh-CN:
     intro: Continuo 模型在你的浏览器里逐音生成纯音乐。
     steps:
     - 按「播放」。进度条显示模型加载（约 26.2 MB）和前四秒音乐的生成进度。乐器按需加载。点乐器看近景，再点一次回到乐队。
-    - 点暂停键右侧的「音符瀑布」，最多可预看四秒。点轨道把它加宽，点立方体回到「乐器舞台」。
-    - 左侧的笔形键可以「输入种子」从头重听，环形箭头可以「随机换台」。「暂停」保留进度，菜单显示站点导航。
+    - 点暂停键右侧的「音符瀑布」，最多可以提前看到接下来四秒。点轨道可以加宽它，点立方体可以回到「乐器舞台」。
+    - 用左侧的笔形键「输入种子」可以从头重听，也可以点环形箭头「随机换台」。点「暂停」会保留播放进度，菜单里有站点导航。
 infinite-jazz:
   en:
     intro: The jazz model improvises in your browser, one note at a time.
     steps:
-    - Press Play. The bar tracks the model download (about 11.1 MB) and the first four seconds of music. Instruments load as needed. Tap an instrument for a closer look.
-    - To the right of Pause, choose Note waterfall to see up to four seconds ahead. Tap a lane to widen it. The cube returns to Instrument stage.
-    - On the left, use Enter seed to replay or Random station to start fresh. Pause keeps your place. The menu shows site controls.
+    - Press Play. The progress bar shows how much of the model has downloaded (about
+      11.1 MB in total) and how much of the first four seconds of music is ready.
+      Instruments load as needed. Tap an instrument to see it up close, then tap it
+      again to return to the band.
+    - To the right of Pause, choose Note waterfall to see up to four seconds of upcoming
+      notes. Tap a lane to make it wider. Tap the cube to return to Instrument stage.
+    - On the left, use the pencil button labeled Enter seed to replay from the beginning
+      with the same seed. Use the circular arrow labeled Random station to start with
+      a new one. Pause keeps your place, and the menu opens the site navigation.
   zh-CN:
     intro: 爵士模型在你的浏览器里逐音生成爵士乐。
     steps:
     - 按「播放」。进度条显示模型加载（约 11.1 MB）和前四秒音乐的生成进度。乐器按需加载。点乐器看近景，再点一次回到乐队。
-    - 点暂停键右侧的「音符瀑布」，最多可预看四秒。点轨道把它加宽，点立方体回到「乐器舞台」。
-    - 左侧的笔形键可以「输入种子」从头重听，环形箭头可以「随机换台」。「暂停」保留进度，菜单显示站点导航。
+    - 点暂停键右侧的「音符瀑布」，最多可以提前看到接下来四秒。点轨道可以加宽它，点立方体可以回到「乐器舞台」。
+    - 用左侧的笔形键「输入种子」可以从头重听，也可以点环形箭头「随机换台」。点「暂停」会保留播放进度，菜单里有站点导航。

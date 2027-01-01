@@ -42,7 +42,7 @@ export default function renderResearchJournalApcCompareHtml({ page, site } = {})
     <label><span class="kt-label">${page.lang === 'zh-CN' ? `刊名或 ISSN` : `Title or ISSN`}</span><input class="kt-field" type="search" name="q" placeholder="PLOS ONE / 1932-6203" maxlength="180" autocomplete="off"></label>
     <div class="kt-actions"><button class="kt-button" type="reset"><svg aria-hidden="true"><use href="${site.tool_icon_path ?? ''}#x"></use></svg>${page.lang === 'zh-CN' ? `清除筛选` : `Clear filters`}</button></div>
   </form>
-  <p class="research-fine">${page.lang === 'zh-CN' ? `先选币种，再按预算筛选或按价格排序。如果期刊在该币种下有多个报价，比较时采用最高一项。` : `Choose a currency to filter by budget or sort by price. If a journal lists several charges in that currency, the comparison uses the highest one.`}</p>
+  <p class="research-fine">${page.lang === 'zh-CN' ? `要填预算或按价格排序，请先选「报价币种」。如果一本期刊在这个币种下有多个 APC 报价，筛选和排序都用最高的一项。` : `To set a budget or sort by price, first pick a quoted currency. If a journal lists several APC amounts in that currency, both the filter and the sort use the highest one.`}</p>
   <section data-shortlist aria-labelledby="ja-shortlist" hidden>
     <h2 id="ja-shortlist" tabindex="-1">${page.lang === 'zh-CN' ? `比较清单` : `Comparison shortlist`}</h2>
     <p class="research-fine" data-saved-message role="status"></p>

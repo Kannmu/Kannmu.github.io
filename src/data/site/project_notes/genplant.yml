@@ -1,14 +1,16 @@
 en: |-
-  ## Save the plant for the next job
+  ## Save, share, or export a plant
 
-  In **Create**, choose a starting shape and move a slider to see how the plant grows from its parameters. **Save template** keeps the editable design. The **Plant seed** panel is where you copy or paste a seed.
+  In **Create**, choose a shape such as **Cloud Crown**. Move **Posture** and drag the preview to see how the branches look from the side. The sliders change the shape that GenPlant builds from its seed. Light and wind change the scene around the model.
 
-  ### Can I take the tree to another editor?
+  Click **Save template** to keep an editable design in this browser. To reopen it, switch to **Garden** and use the edit icon next to the template in the **Plant library**. To rebuild the plant in another browser, copy the full text from **Plant seed** and paste it into the same panel there.
 
-  Use **Export GLB** to take the model geometry. The lighting and wind you see belong to the scene. The model is generated, not captured from a real specimen.
+  To open the model in an editor that reads GLB files, choose **More** and then **Export GLB**. The file contains the plant’s geometry and leaves out the workspace’s light and wind settings.
 zh-CN: |-
-  ## 要接着改，就保存模板
+  ## 保存、分享或导出植物
 
-  在「造物」选一种形态原型，拖一条滑块，转到侧面看看轮廓。树形按参数生成；切光或风会改变场景里看到的样子。这里不是在给真植物做扫描。
+  在「造物」里选一种形态，比如「云冠」。拖动「姿态」滑块，再拖动预览，把树转到侧面看枝条怎么伸展。滑块会影响按种子生成的树形，光线和风力会改变场景。
 
-  **能把这株树拿到别的软件里吗？** 用「导出 GLB」带走模型几何。要复制或粘贴种子，打开「植物种子」面板。想回工作台继续调形态，点「保存模板」。
+  点「保存模板」，把可编辑的设计留在当前浏览器。要重新打开它，切到「花园」，在「植物库」中点模板旁的编辑图标。要在另一个浏览器重建同一株植物，可以在「植物种子」面板复制整串文字，再粘贴到那边的同一个面板。
+
+  如果要在支持 GLB 的软件里打开模型，就点「更多」里的「导出 GLB」。文件包含植物的三维形状，不带工作台的光线和风力设置。

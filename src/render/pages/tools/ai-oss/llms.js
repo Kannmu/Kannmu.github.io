@@ -4,7 +4,7 @@ export default function renderPagesToolsAiOssLlmsTxt({ page, site } = {}) {
   snapshot = site.data?.ai_oss;
   return `# AI OSS Reality Check
 
-> Weekly public GitHub stars, PyPI/npm download counts and issue closure rates for open-source AI projects across agents, RAG, MCP and infrastructure.
+> Weekly snapshots of GitHub stars, PyPI and npm download counts, and issue closure rates for open source AI projects in agents, RAG, MCP and infrastructure.
 
 ## Resources
 
@@ -15,9 +15,9 @@ export default function renderPagesToolsAiOssLlmsTxt({ page, site } = {}) {
 ## Field definitions
 
 - \`stars\`: GitHub stargazers at observation time. \`starChange\`: difference from the immediately preceding observed UTC week when present. \`history\` contains only recorded weekly observations.
-- \`weeklyDownloads\`: reported seven-day downloads for a single verified package. Use \`package.registry\`, \`package.name\`, \`package.weekStart\` and \`package.weekEnd\` when citing. \`downloadStatus\` distinguishes available, unmapped and temporarily unavailable observations.
-- \`issues\`: GitHub issues opened in the last 90 days; \`rate\` is the percentage of that cohort currently closed. Pull requests are excluded. A null \`rate\` is not a recorded zero.
-- \`gapScore\`: 100 × stars / (stars + weekly downloads), rounded to one decimal. 50 means the two counts are equal. Scores ≤25 are usage-led; scores ≥75 are star-heavy. Unavailable downloads produce a null score.
+- \`weeklyDownloads\`: downloads over seven days for at most one verified package. A confirmed zero is \`0\`; a missing count is \`null\`. \`downloadStatus\` distinguishes available, unmapped and temporarily unavailable observations. Include \`package.registry\` and \`package.name\` when citing. Use \`package.weekStart\` and \`package.weekEnd\` when present. npm reports both dates; the PyPI Stats response has neither.
+- \`issues\`: Issues opened on the observation date and the previous 89 UTC dates, excluding pull requests. \`rate\` is the percentage of those issues that were closed at collection time. A \`null\` rate means no percentage was calculated.
+- \`gapScore\`: 100 × stars / (stars + weekly downloads), rounded to one decimal. A score of 50 means the counts are equal. Scores of 25 or lower are labeled Hidden gems, and scores of 75 or higher are labeled Star-heavy. The score is \`null\` if downloads are missing or the two counts add up to zero.
 - \`source\`: \`seed\` for the watchlist, \`trending\` for GitHub Trending discoveries, and \`topic\` for GitHub topic discovery.
 
 ## Sources

@@ -1,5 +1,5 @@
 ---
-title: "Read a doorway with Infinite Castle’s Sockets view"
+title: "Infinite Castle: inspecting doorways with Face sockets"
 lang: "en"
 date: "2026-12-31"
 permalink: "/en/infinite-castle/"
@@ -8,30 +8,26 @@ project_page: "/games/infinite-castle/"
 original_post: "/zh/2026/12/31/infinite-castle/"
 ---
 
-When I started building procedurally generated architecture, the thing that kept breaking was not the stonework. It was the doorways. One chunk would decide that a face is a covered walk, the next chunk would decide it is a staircase, and the two halves would meet in a floating ledge you could see and walk through. Infinite Castle treats that join as a hard constraint instead of patching it later with collision.
+This article uses the Lantern Court seed in Infinite Castle to compare **Game lighting** and **Face sockets** at one doorway and inspect the join in the debug panel. The castle is generated in chunks. If a covered walk and a stair leave differently shaped openings on the face they share, the two pieces might meet at a ledge that hangs in midair. The generator requires sockets to agree when it picks pieces.
 
-[Open Lantern Court](/games/infinite-castle/?seed=lantern-court), walk to a doorway you can pass through, and remember what it looks like under ordinary lighting. Pause, then set **Render view** to **Sockets**. Now the stone is replaced by markers laid along the shared face of two neighbouring pieces: each cross-section is labelled with the kind of socket it presents, and a covered walk and a stair get different labels. If two sides disagree, the labels disagree.
+## Look at a doorway in Lantern Court
 
-![Infinite Castle cover art: lantern-lit galleries and walkways](/games/infinite-castle/cover.webp)
+[Open Lantern Court](/games/infinite-castle/?seed=lantern-court) and click **Enter the Castle**. With **Game lighting** still on, walk up to a doorway you can pass through and aim the crosshair at the join beside the opening. Press `Esc` to pause. Under **Render view**, choose **Face sockets** in the **World** group, then click **Resume**. Keep looking at the same spot and use the legend to read the colors near the join. **Covered walk** and **Stair** have their own colors. Close to a shared face, the **Mismatch** color means the two pieces declare different socket types. If the neighboring chunk has yet to load, look for the separate **Unloaded** color and check again once the chunk arrives.
 
-## Both views read the same hit
+![Infinite Castle cover art showing lanterns along galleries and walkways](/games/infinite-castle/cover.webp)
 
-Switching the view does not regenerate the castle. There are 27 inspection views and all of them run the gameplay ray-intersection routine; only the shading changes. They drop fog, bloom, camera jitter and temporal accumulation, but the lighting views still execute the real lighting pass, so what you compare is the same geometry and the same ray you have been walking through.
+Switching views keeps the castle and your camera position. There are 27 inspection views in addition to **Game lighting**. Each uses the regular game’s ray intersection routine to find the surface in front of the camera. The inspection views turn off fog, bloom, camera jitter, and accumulation across frames, then color the same geometry according to the view you choose. Views for direct light and other lighting effects still run the game’s lighting pass.
 
-The Sockets view answers one question: near the face you hit, do the two adjacent pieces declare compatible sockets? There is a catch worth knowing about. Near the edge of what the game has streamed in, the neighbour may simply not exist yet. The legend gives “neighbour not loaded” its own marker, distinct from a genuine **Mismatch**, so you don’t blame the generator for a page that is still arriving. I got that wrong once while debugging, which is why the two states are now impossible to confuse on screen.
+## How chunks join along a shared face
 
-## Solved in chunks, joined on shared faces
+Infinite Castle picks pieces using wave function collapse (WFC). A cell starts with several possible pieces. Picking one narrows down the choices for the cells it touches, since their sockets have to agree. The generator runs one solve per chunk. Before that solve, it uses world coordinates to set the socket types required along the faces that chunks share. If a neighbor is already loaded, the generator checks that its sockets agree with those rules. The **Face sockets** view shows the socket types that adjacent pieces declare and whether they match.
 
-Generation uses wave function collapse (WFC, a constraint-driven fill that picks one candidate at a time from the local possibilities). Each chunk is solved once, but only after it has taken in the contracts its neighbours publish on the shared face. Think of two people building houses across a yard: agree on the wall between them first, then each goes and works out the interior. The Sockets view is exactly the check that this contract was respected.
+A separate geometry audit compares the two cross sections on the shared plane. It checks which spots are occupied and what material they contain. Measuring from an outside point to a detail deeper inside could pick up a piece far from the join and produce a false alarm. The audit also checks the pieces’ bounds and where their volumes overlap. That includes the solids used in CSG operations, such as combining shapes or cutting one shape out of another. Any unresolved pair of volumes makes the full audit fail.
 
-The important choice here is what to compare. The audit checks occupied cross-sections and material in the shared plane; it does not measure distances from some exterior point to an unrelated interior detail. That second method seems more obvious, but it drags in geometry that has nothing to do with the join and reports failures that aren’t there. The same audit also looks at volume overlap and bounds between pieces, including CSG operands, and the full run refuses to pass while any unresolved volume pair remains.
+## Sample a surface with the crosshair
 
-## Sampling a report when you need numbers
+Back in the game, press `G` to open **Debug**. You can also add `debug=1` to the URL. The Lantern Court link already has a `seed` parameter, so append `&debug=1`. Aim at the surface beside the doorway and press `O`, or click **Sample crosshair**. Open **Last sample** to see where the GPU ray hit and which piece it found. **World** shows the chunk solve, border sockets, and checks on loaded neighbors. **Renderer** shows the active render path. Click **Copy report** to copy the sample as JSON, which you can paste into a text file. The report also includes the seed, entry, camera, selected view, and how the pieces at the hit fit together. Sampling reads the current state without changing the world.
 
-Press `G` for the debug panel, or add `?debug=1` to a link. Aim at a surface and press `O`, or click **Sample crosshair**. You get the seed, entry, camera, current view, the GPU hit topology and the render path; the panel also lists one WFC solve per chunk, the shared face contracts and any assertions on loaded neighbours. Sampling never changes the world; it just copies a snapshot.
+If a floor looks solid and you suspect you might fall through, check **Analytic surface distance**. The collision reading and the GPU intersection use the same mathematically defined solid. **Baked distance** comes from a filtered distance atlas that may include optional fixtures that are turned off. Use the analytic reading to investigate collision. If a chunk is unloaded, its geometry is unavailable, so you cannot tell whether there is an opening there from that reading alone.
 
-Collision is read from the same analytic solid the GPU hits, so a suspicion like “I can see it but I fall through it” can be settled against numbers. The distance atlas, by contrast, is filtered and may include disabled fixtures; don’t use it as a passability test. And an unloaded page is not an assembled void. Worth repeating to yourself during a debugging session.
-
-## Edges and what comes next
-
-If switching back to walking fails where you stand, move into open space and try again. That’s a limit of the movement code, not of the world. A given **World seed** opens the same castle, and I kept seeds fixed precisely so these investigations reproduce: the same link shows the same misalignment on another machine. The game needs WebGPU. When geometry or transport changes, the small directional-light cache has to be re-baked on a WebGPU machine.
+If you cannot switch back to walking while in flight, fly into open space and try again. A given **World seed** generates the same castle, so keep the seed link if you want to go back and check the same spot. The game requires WebGPU. If you change the geometry or light transport during development, rebake the small directional light cache on a machine with WebGPU.

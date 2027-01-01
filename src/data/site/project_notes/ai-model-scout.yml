@@ -1,14 +1,16 @@
 en: |-
-  ## How much does a comparable model cost?
+  ## Compare writing and coding scores
 
-  In **Coding value**, set the score gap you’ll accept from the coding leader, then enter your input and output lengths. The table puts the cheapest eligible model first. The default allows an eight point gap and estimates 100 tasks with 10,000 input and 2,000 output tokens each, using the matched uncached text rates from Models.dev. A missing rate means no estimate, not zero cost.
+  Choose **Writing** to see Arena’s creative writing ratings, based on votes for answers such as stories or poems. **Coding** averages the rank percentiles from Arena’s Text Coding and WebDev leaderboards. The same model and reasoning effort must have at least 100 votes on each board. Click a model name to check the scores and votes for that configuration.
 
-  The **Coding** score averages rank percentiles from Arena’s text coding and web development boards. Each board needs at least 100 votes for the same configuration. **Writing** uses Arena’s creative writing rating instead, based on votes for responses such as stories or poems. Try your own tasks if the benchmark prompts don’t look like the work you have in mind.
+  ## Estimate the cost of 100 tasks
+
+  Choose **Coding value** and set the input and output lengths in thousands of tokens. The defaults are 10,000 input tokens, 2,000 output tokens and a coding score within eight points of the leader. The table shows configurations with a matched Models.dev rate and a score within the selected gap. The lowest estimated cost comes first. The estimate uses uncached text rates. When the rate for a configuration is missing, its cost is unknown and the table skips it in this view. To estimate your own workload, enter the average token counts from a few of your tasks.
 zh-CN: |-
-  ## 先想要比写作还是编程
+  ## 比较写作分和编程分
 
-  「写作」用 Arena 的创意写作评分，故事、诗歌等回答由读者投票。「编程」把文字编程、网页开发两榜的排名百分位求平均，同一模型配置在两榜都至少要有 100 票。榜上的题目如果跟自己的任务差得远，拿几条真实输入试一试。
+  「写作」采用 Arena 的创意写作评分，由读者对故事、诗歌等回答投票。「编程」把 Arena 的代码问答和网页开发两榜的排名百分位求平均。同一模型和推理档位在两榜都要有至少 100 票。点模型名可以核对这个配置的分数和票数。
 
-  ### 没报价的模型免费吗？
+  ## 估算 100 次任务的费用
 
-  缺的是匹配到该配置的 Models.dev 费率，费用不能按零算。「性价比」只比较距编程榜首不超过所设分差且有报价的配置。默认分差八分，每次输入一万、输出两千 token。工具按无缓存文字费率算一百次任务的花费，便宜的排在前面。
+  选「性价比」，按千 token 填写每次任务的输入和输出长度。默认每次输入 10,000 个 token，输出 2,000 个，允许编程分比榜首低至多 8 分。表格只列出满足分差要求且匹配到 Models.dev 费率的配置，估算费用最低的排在前面。费用按无缓存文本费率计算。缺少匹配费率时，费用未知，这个配置会从当前视图中略过。估算自己的任务时，可以先跑几次，再把实际用量的平均值填进两个输入框。

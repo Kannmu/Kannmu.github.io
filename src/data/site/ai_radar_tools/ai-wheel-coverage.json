@@ -22,11 +22,11 @@
   "related": ["ai-sdk-release-gap", "browser-onnx-payload", "gguf-size-planner"],
   "en": {
     "title": "AI Python Wheel Coverage",
-    "description": "See which Linux, Windows, and macOS architectures have wheels in each AI package’s latest stable PyPI release.",
+    "description": "A wheel is a ready-to-install Python package file. Check which Linux, Windows and macOS architectures have wheels in each selected AI package’s latest stable PyPI release.",
     "eyebrow": "Local AI packaging",
     "table_title": "Latest stable PyPI distribution files",
     "chart_title": "Packages with a platform-tagged wheel",
-    "method": "Use the highest final or post-release on PyPI with a non-yanked wheel or source archive. Read the OS and architecture from the wheel filename tags. macOS universal2 counts for both Mac targets; any-platform wheels are marked separately and excluded from the bars. Python and ABI tag pairs and declared Requires-Python values span the release. The linked files show per-wheel Python, Linux libc and macOS tags; the matrix tracks PyPI files rather than runtime or GPU setup.",
+    "method": "Use the highest final or post-release on PyPI with at least one wheel or source archive that has not been yanked. The tags in each wheel filename identify its operating system and architecture. The macOS universal2 tag counts for both Mac architectures. Wheels tagged any are listed separately, outside the chart bars. The table collects Python and ABI tag pairs and Requires-Python values across the release. Open the linked PyPI files to check the exact wheel for your Python version, Linux libc or macOS version. The table covers published files only; check runtime and GPU requirements separately.",
     "columns": {
       "package": "PyPI package",
       "category": "Category",
@@ -70,11 +70,11 @@
   },
   "zh": {
     "title": "AI Python Wheel 平台覆盖",
-    "description": "查看 AI 软件包在 PyPI 最新稳定版中为哪些 Linux、Windows 和 macOS 架构发布了 Wheel。",
+    "description": "Wheel 是可以直接安装的 Python 软件包文件。表格列出选定的 AI 软件包在 PyPI 最新稳定版中为哪些 Linux、Windows 和 macOS 架构发布了 wheel。",
     "eyebrow": "本地 AI 软件包",
     "table_title": "PyPI 最新稳定版发行文件",
     "chart_title": "发布了指定平台 Wheel 的软件包数量",
-    "method": "选 PyPI 至少有一个未撤回 Wheel 或源码包的最高正式版或后续修订版。按 Wheel 文件名标签识别系统和架构：macOS universal2 同时计入两类 Mac 架构；any 通用 Wheel 单独标注，不纳入柱状图。Python 与 ABI 标签组合以及 Requires-Python 取自该版本所有对应文件。原始文件列表可查看各 Wheel 的 Python、Linux libc 和 macOS 标签；矩阵记录的是 PyPI 发行文件。",
+    "method": "在 PyPI 选最高的正式版或后续修订版，条件是至少还有一个未撤回的 wheel 或源码包。操作系统和架构按 wheel 文件名里的标签判断。macOS 的 universal2 同时计入两种 Mac 架构，带 any 标签的通用 wheel 单独列出，不计入柱状图。表中汇总该版本的 Python 与 ABI 标签组合，以及 Requires-Python 的取值。点进 PyPI 文件列表，可以核对单个 wheel 的 Python 版本、Linux libc 或 macOS 版本要求。表格只统计已发布的文件；运行环境和 GPU 要求需要另外核对。",
     "columns": {
       "package": "PyPI 包名",
       "category": "类别",

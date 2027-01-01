@@ -1,5 +1,5 @@
 ---
-title: "What a cache hit changes in a token bill"
+title: "DeepSeek V4.1 Flash 1017: Estimating API costs with cached input"
 lang: "en"
 date: "2026-12-31"
 permalink: "/en/2026/12/31/deepseek-prices/"
@@ -8,52 +8,36 @@ project_page: "/tools/deepseek-prices/"
 original_post: "/zh/2026/12/31/deepseek-prices/"
 ---
 
-A mistake I keep making: I look at the "price per million tokens" line and assume that's my bill.
+The [DeepSeek V4.1 Flash 1017 price comparison](/tools/deepseek-prices/) uses three rates to estimate the cost of a request: ordinary input, cached input, and output. This example uses the OpenRouter Ambient FP4 live route from the December 30, 2026 price snapshot. Keep the input and output volumes fixed and change the cache hit rate to see how the estimate for that route changes.
 
-Once something is actually running, input isn't one price. The same model charges one rate for ordinary input, another for input that hits the cache, and the gap isn't a rounding difference. Output is a third rate on top. I built a small calculator for this because the math is too simple to memorize and too easy to get half wrong.
+![The Chinese API price table shows the Ambient rates and an estimate of $0.1075](/img/articles/deepseek-prices/screenshot.webp)
 
-![deepseek-prices in use](/img/articles/deepseek-prices/screenshot.webp)
+The screenshot shows the December 31 snapshot in Chinese. Use it to locate the controls and the Ambient row. The three rates for this route match the example below.
 
-## Walk through one route
+## Change the cache hit rate from 0% to 50%
 
-Pick a route from the table first. I'll use the OpenRouter Ambient FP4 live route from the December 30, 2026 snapshot, in USD.
+Under **API prices**, select OpenRouter for **Platform**, USD for **Currency**, **Off-peak** for **Rate period**, and **Live** for **Request type**. Find Ambient in the table with `ambient/fp4` under the name. If it is outside the first few rows, click **Show all routes**. The example rates per million tokens are $0.045 for ordinary input, $0.0025 for cached input, and $0.25 for output. The ordinary input rate is 18 times the cached input rate.
 
-Per million tokens it lists $0.045 for ordinary input, $0.0025 for cached input and $0.25 for output. Note the extra zero on the cached rate: it's eighteen times cheaper.
+Suppose one request uses 1 million input tokens and 250,000 output tokens. The volume fields use millions, so enter `1` in **Input (M)** and `0.25` in **Output (M)**. Enter `0` in **Cache hit (%)** first. All input is charged at the ordinary rate:
 
-Now a realistic estimate. Say one request carries a million input tokens and 250,000 output tokens (Input = 1, Output = 0.25).
+* Input: 1 × $0.045 = $0.045.
+* Output: 0.25 × $0.25 = $0.0625.
+* Total: $0.1075.
 
-With a 0% cache hit:
+Now set **Cache hit (%)** to `50` and leave the other values as they are. Of the million input tokens, 500,000 are charged at the cached rate and 500,000 at the ordinary rate:
 
-- input 1 × $0.045 = $0.045
-- output 0.25 × $0.25 = $0.0625
-- total $0.1075
+* Input: 0.5 × $0.045 + 0.5 × $0.0025 = $0.02375.
+* Output stays at $0.0625.
+* Total: $0.08625.
 
-Set the hit rate to 50%. Half the input is billed at the cached rate, the rest at the ordinary rate.
+Check both totals in the **Estimate** column of the Ambient row. Going from 0% to 50% saves $0.02125. At 50%, output makes up more than 60% of the total. Increasing the hit rate only lowers the input charge. You still pay for all the tokens the model generates.
 
-- input 0.5 × $0.045 + 0.5 × $0.0025 = $0.02375
-- output unchanged at $0.0625
-- total $0.08625
+To estimate a cache hit rate, look at how much text repeats at the start of requests. That could include a system prompt, a long document placed first, or reused conversation history. The percentage is the share of input tokens billed at the cached rate. The request still has a million input tokens. To see what you would save by generating less text, change **Output (M)** in a separate comparison and keep the hit rate fixed.
 
-The difference is $0.02125. Output is more than sixty percent of the bill here, so caching saves less than the headline rate suggests. When output volume dominates, no hit rate pulls the total down much. You only see that after running the numbers once.
+## Compare rates under the same request conditions
 
-## A hit rate only splits input
+Rates can vary by platform, route, and model version even when the model name looks the same. The comparison uses prices verified for release 1017. Keep the token volumes, currency, and request type the same across routes, and choose the rate period that applies when the request runs. Some sources publish a range. The tool calculates both ends of the estimate and sorts by the upper end. Open the route's price source to check which rate applies.
 
-This is the one thing the tool gets misread on. The cache hit percentage changes how input is divided between two rates. It doesn't reduce token count, and it doesn't touch output. Same request, 0% vs 50%, identical output cost.
+**Batch** jobs run asynchronously and have their own prices. Set **Request type** to **Batch** to compare those routes. The **Subscriptions** table shows regular monthly fees and included allowances, some of which are shared across models or tasks. The tool keeps renewal fees separate from prices per million tokens. USD and CNY quotes stay in the currencies in which providers publish them, with no exchange-rate conversion.
 
-So saving money means separating two questions: how much of your input is a repeated prefix (system prompt, long document, conversation history) that can hit; and how much output you actually need the model to generate. Caching helps the first. Fewer tokens helps the second.
-
-## Line up the conditions before you compare
-
-The same model name can carry different rates across platforms, routes and versions. The table only lists routes verified for the 1017 version. Where a price range shows up, which tier applies depends on the request window.
-
-A few things never enter this token bill:
-
-- Batch jobs run asynchronously and are priced separately. Don't mix them with live requests.
-- A monthly subscription is a different purchase with shared credits. The renewal fee isn't a per-token unit price.
-- Don't switch currency mid-comparison. Exchange rates will warp the difference.
-
-The order matters: fix the route and version, fix the currency and request type, and only then move the variables. Do it backwards and the difference you get means nothing.
-
-## What it doesn't do
-
-No currency conversion, no live price feed, no verdict on who's cheaper. When the snapshot goes stale, edit the numbers; you know your rates better than I do. It does exactly one thing: split a known rate card into input, output and cache, so you can see what caching is actually worth on your traffic.
+The calculator uses the price snapshot dated at the top of the page. You can change the token volumes and cache hit rate there. If a route's rates have changed, click its name in the table to check the source, then use the new rates in the same calculation.

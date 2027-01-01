@@ -1,12 +1,12 @@
 en: |
-  ## Price a purchase or stretch a budget
+  ## Convert a price or a budget
 
-  To price something abroad, enter the amount in local currency and read the CNY result. To see how much a yuan budget buys, switch direction. Divide the ECB’s CNY per EUR by the destination units per EUR for CNY per local unit. The other direction uses the reciprocal.
+  For a price abroad, select the local currency, set **Direction** to **Local currency to CNY**, and enter the price. For a budget in yuan, select **CNY to local currency** and enter the amount in CNY. To get yuan per unit of local currency, the tool divides the ECB’s yuan per euro rate by the local units per euro. The reverse conversion uses the reciprocal of that rate.
 
-  The 30 and 90 day ranges count calendar days through the latest published ECB date, inclusive, using only observations that were published. Neither direction adds card fees or exchange spreads.
+  Set **Look back** to **30 days** or **90 days** to see the lowest and highest results for the same amount. The window ends on the latest published ECB date and includes it. Only days with published rates count. For a card payment or a cash exchange, check the provider’s rate and fees. The converter leaves those out.
 zh-CN: |
-  ## 看标价和算预算，用的方向不同
+  ## 换算当地标价或人民币预算
 
-  拿到外币账单，就填当地金额看要多少人民币；手上只有人民币预算，就反过来算能换多少。页面用欧洲央行的参考汇率交叉计算：每欧元折合的人民币除以每欧元折合的当地金额，反向取倒数。
+  拿到外币标价时，先选「当地货币」，把「换算方向」设为「当地货币换算人民币」，再填金额。手上有人民币预算时，选「人民币换算当地货币」，填人民币金额。工具用欧洲央行的参考汇率推算：把 1 欧元折合的人民币除以 1 欧元折合的当地货币，得到每单位当地货币折合多少人民币。反向换算用这个数的倒数。
 
-  「回看区间」的 30 天、90 天从最新发布日往回数，含最新日，只纳入实际公布的汇率，周末不补数。刷卡或拿现金时看银行和柜台的实付报价，页面没加手续费或买卖差价。
+  在「回看区间」选「近 30 日」或「近 90 日」，就能看到同一笔金额在这段时间内的最低和最高换算结果。区间包含最近一次发布汇率的日期，只用实际公布的汇率。刷卡或换现金时，请看银行或兑换柜台给的实时报价和费用。页面没有计入手续费或买卖差价。

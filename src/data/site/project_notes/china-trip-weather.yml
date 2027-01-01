@@ -1,12 +1,20 @@
 en: |
-  ## Compare the month you plan to travel
+  ## Compare temperatures and wet days for one month
 
-  Choose a month and two cities. The high and low are averages of daily highs and lows, not the hottest or coldest readings in the record. A wet day means at least 1 mm of precipitation, including snow measured as liquid water. The wet-day figure averages that month across ten years, so it can have a decimal.
+  Set **Month** to the month you plan to travel. Use **City A** and **City B** to choose the two places. **Daytime high** is the average of the daily maximum temperatures for that month, and **Overnight low** is the average of the daily minimum temperatures. The figures below the cards show which city has the lower average high and which has fewer wet days.
 
-  NASA POWER provides grid estimates for a representative point in each city, not measurements at your hotel or hiking trail. Check a local forecast once you have travel dates.
+  A wet day has at least 1 mm of precipitation, including snow measured as meltwater. **Rain/snow days** averages the number of qualifying days for that month over ten years, so a city can show a fraction of a day. The count gives the same weight to a brief downpour and rain that lasts all day if both reach 1 mm.
+
+  ## Check the forecast once you have dates
+
+  NASA POWER estimates conditions for a grid cell around each city’s representative location. Once you know when and where you’re going, check the forecast for your hotel, trail, or other stop, especially if it’s in the hills or outside the city.
 zh-CN: |
-  ## 看常年的冷热和雨天
+  ## 比较同一个月的气温和降水天数
 
-  把月份选到打算出发的那个月，挑两座城市。表里的高温、低温是每天最高温、最低温分别求平均，不是十年里的极值。降水达到 1 毫米才算一个降水日，雪也按折成水后的量计入。表里有小数，是因为算的是十年里同一个月平均有几天达到门槛。
+  在「月份」选准备出行的月份，再用「城市 A」和「城市 B」选两个地方。「白天最高温」是这个月的每日最高温取平均，「夜间最低温」是每日最低温取平均。卡片下方会显示哪座城市的平均最高温更低，哪座城市的降水天数更少。
 
-  NASA POWER 给的是城市代表位置所在网格的估算。要去山上或郊外，别把市区格点当成目的地的天气；出发前还得查具体日期的预报。
+  一天的降水达到 1 毫米就算一个降水日，雪按融化成水后的量计入。「降水天数」取十年里同一个月的平均值，所以会出现小数。只要达到 1 毫米，短时阵雨和下一整天的雨都各算一天。
+
+  ## 定下日期后查当地预报
+
+  NASA POWER 提供的是各城市代表位置所在网格的估算。定好哪天去、去哪里以后，再查住处、步道或景点所在位置的预报，尤其是要去郊外或山上的时候。

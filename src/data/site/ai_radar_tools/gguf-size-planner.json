@@ -17,10 +17,10 @@
   "en": {
     "title": "GGUF Size Planner",
     "eyebrow": "Model downloads",
-    "description": "Compare complete GGUF downloads by quantization, including every shard.",
+    "description": "Compare the full download size of GGUF models by quantization. If the weights are split across numbered files, the total includes every part.",
     "table_title": "Complete GGUF packages",
     "chart_title": "Q4_K_M model download size (GiB)",
-    "method": "Sizes are exact file bytes from Hugging Face metadata for selected repositories. A split package counts every numbered shard with the same folder, filename stem and declared shard count. Rows point to the file or full shard folder at its commit. Vision projectors are separate packages. The chart compares only Q4_K_M model weights, in GiB; the table reports download bytes.",
+    "method": "Use the exact file sizes in bytes from the selected Hugging Face repositories. Group numbered shards when they share the same folder, filename stem and declared shard count. Each row links to the file or shard folder at the commit used for the measurement. Vision projectors appear in separate rows. The chart compares Q4_K_M model weights in GiB, and the table gives download sizes in bytes.",
     "columns": {
       "repo": "Repository", "variant": "Variant", "kind": "Artifact",
       "total_bytes": "Total bytes", "files": "Files", "largest_shard_bytes": "Largest file (bytes)",
@@ -33,12 +33,12 @@
     "values": {"model-weights": "Model weights", "vision-projector": "Vision projector"}
   },
   "zh": {
-    "title": "GGUF 下载体积规划",
+    "title": "GGUF 模型下载大小",
     "eyebrow": "模型下载",
-    "description": "按量化版本比较完整 GGUF 下载体积，计入所有分片。",
+    "description": "按量化版本对比 GGUF 模型的下载大小。权重如果拆成了多个编号文件，总大小会把这些文件都算进去。",
     "table_title": "完整 GGUF 文件组",
     "chart_title": "Q4_K_M 模型下载体积（GiB）",
-    "method": "字节数来自精选 Hugging Face 仓库的文件元数据。同一目录、文件名前缀和分片总数的所有编号分片计入一组；每行链接到固定提交的文件或分片目录。视觉投影器独立统计。图表比较 Q4_K_M 模型权重，单位为 GiB；表格保留下载文件的原始字节数。",
+    "method": "字节数来自选定的 Hugging Face 仓库的文件记录。编号分片在同一个目录中，且文件名前缀和标注的分片总数相同，才计入同一组。点击表格中的仓库名，可以打开统计时所用提交下的文件或分片目录。视觉投影器单独列一行。柱图只比较 Q4_K_M 模型权重，单位是 GiB；表格以字节为单位列出下载大小。",
     "columns": {
       "repo": "仓库", "variant": "版本", "kind": "文件类型",
       "total_bytes": "总字节数", "files": "文件数", "largest_shard_bytes": "最大单文件（字节）",

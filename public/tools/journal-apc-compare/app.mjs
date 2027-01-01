@@ -140,7 +140,7 @@ function mount(root) {
     rows.replaceChildren(...filtered.slice(start, end).map(row => renderRow(row)));
     $('[data-table]').hidden = !filtered.length;
     if (!validBudget) {
-      status.textContent = tr('Enter a nonnegative range with the minimum at or below the maximum.', '请输入非负金额，且最低金额不高于最高金额。');
+      status.textContent = tr('Enter amounts of zero or more. Min APC must be at or below Max APC.', '请填写大于或等于 0 的金额。「最低 APC」不能高于「最高 APC」。');
     } else if (filtered.length) {
       status.textContent = tr(`${number.format(start + 1)}–${number.format(end)} of ${number.format(filtered.length)} journals`, `${number.format(filtered.length)} 本期刊，第 ${number.format(start + 1)}–${number.format(end)} 条`);
     } else {
@@ -152,7 +152,7 @@ function mount(root) {
     savedRows.replaceChildren(...saved.map(id => renderRow(records.get(id), true)));
     $('[data-saved-table]').hidden = !saved.length;
     savedStatus.textContent = saved.length ? tr(`${saved.length} / ${MAX_SHORTLIST} journals saved`, `已选 ${saved.length} / ${MAX_SHORTLIST} 本期刊`)
-      : tr('No journals added.', '尚无期刊。');
+      : tr('Click Add in a results row to put that journal on the shortlist.', '点结果行里的「加入」，就可以把期刊放进比较清单。');
   }
 
   function filter(event) {

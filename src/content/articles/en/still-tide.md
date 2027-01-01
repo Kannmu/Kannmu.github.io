@@ -1,5 +1,5 @@
 ---
-title: "A short walk for listening to Still Tide"
+title: "Still Tide: Sound by the pool, through the arches and under the bridge"
 lang: "en"
 date: "2026-12-31"
 permalink: "/en/still-tide/"
@@ -8,34 +8,32 @@ project_page: "/games/still-tide/"
 original_post: "/zh/2026/12/31/still-tide/"
 ---
 
-![Still Tide preview: daylight across a flooded arcade](/games/still-tide/preview.jpg)
+![Still Tide preview: daylight over a shallow pool and a row of arches](/games/still-tide/preview.jpg)
 
-No prompt at the start, no finish, no save. Click the view and sound comes on with the mouse locked; reload and you're back at the entrance pool. That's the whole piece: a walk built out of wet architecture, where the walls and the water both matter, and you can hear where your feet are.
+Still Tide is a first-person walking game that runs in the browser. You start by a pool. Walk through the first arch to a corridor and a shaft, or turn the other way to reach a raised hall with a bridge and a water route beneath it. There are no objectives, collectibles or finish line. The game doesn't save how far you've walked, so you can reload to start at the pool again and repeat the same route.
 
-## Down the steps from the pool edge
+## Walk down the steps from the pool edge
 
-From the entrance pool, walk straight down the steps toward the first arch. On the dry rim your steps sound dull and short. Two paces into the shallow water the sound opens up: the splash trails off, and a ripple spreads out from your foot. Nothing switches when you cross the edge. The difference comes from which surface you're standing on.
+Click the view to turn on sound. The browser will also try to lock the pointer so that moving the mouse turns the view. Press Esc to release it. If the browser can't lock the pointer, hold down the mouse button and drag to look around. Use WASD or the arrow keys to walk, hold Shift to move faster, or use IJKL to look around. On a touchscreen, drag on the left side to walk and on the right side to look. If reduced motion is on in your system settings, the view won't bob as you walk. You can still hear the water and see the other effects.
 
-WASD or the arrow keys walk, Shift moves faster, IJKL looks around. Touch is swipe left to walk, swipe right to look. Press Esc to release the mouse; if pointer lock is refused you can drag the view instead. If the system asks for reduced motion, the walking bob turns off and everything else stays.
+From the entrance, head straight toward the first arch. Take a few steps on the dry rim and listen for the short, dull sound of each footfall. Then walk down the steps into shallow water. Each step makes a splash with a short tail, and a ripple spreads out from where your foot lands. The sound changes as soon as you step onto a different surface, with the same controls throughout.
 
-## Stop by the shaft and let the tail finish
+## Listen for the sound to fade by the shaft
 
-Through the first arch, an unclear reflection sits on the wall: not a clean mirror, but the next space cut by the doorway. Cross the threshold and the brightness changes once, because light exchanged from the neighbouring room's coarse solver arrives through the opening.
+As you pass through the first arch, look back at the water near the wall. The doorway limits the reflection to part of the neighbouring space. Notice how the view gets brighter or darker as you cross the threshold. The program calculates the neighbouring room's lighting at a lower resolution and passes some of that light through the opening according to its size.
 
-Keep going along the folded corridor to the shaft, then stop. This is the part worth listening for. The tail from the previous space doesn't cut off on the threshold or the moment your feet stop. It keeps wrapping around the walls above you and fading out.
+Follow the corridor around the bend to the shaft, then stop. Listen to how long the last footstep remains audible. The sound reflected in the previous space keeps fading after you've crossed a doorway or stopped walking.
 
-None of this is a recorded room track being cued. Dry footsteps, splashes and drips are synthesised as you walk, and the walls and water decide where sound escapes and how far it reflects. The program fires 96 probe rays from the source to estimate escape, reflection path length and decay in two frequency bands, then feeds Web Audio's HRTF and an eight-tap feedback delay network. That's enough to hear that this room is bigger than the last. It is not a full-wave acoustic simulation, and I'm not going to call it one. Cheap enough to run in a browser tab, yes; exact to the physics of one specific corner, no.
+The program creates the sounds of dry footsteps, splashes and drips as you walk. The walls and the water affect where sound reaches you from and how far it travels after reflecting. The program casts 96 rays from the listening position to estimate how much sound escapes, how far the reflections travel, and how quickly the sound fades in two frequency bands. Web Audio uses HRTF to adjust the signal at each ear according to the direction of the sound. An eight-line feedback delay network uses repeated delays to produce the fading tail. This lets you hear differences between rooms at a cost the browser can handle. The calculation approximates the sound in any given corner of a hall; it doesn't solve how the full sound wave travels.
 
-## The bridge and the water under it
+## Walk above and below the bridge
 
-For a cleaner comparison, turn the other way from the start and enter the raised hall. Walk the bridge deck, then reload and take the water route beneath it. On a plan the two paths overlap, so the walker filters standable surfaces by the height under your feet; the walls are horizontal collision segments, and both levels stay walkable.
+Reload to return to the pool rim. Walk in the opposite direction from the first arch to reach the raised hall. Walk across the bridge deck first, then return to the entrance and take the water route under the bridge. The two paths overlap when viewed from above. To decide which surface you can stand on, the game checks the height of your feet. That keeps you on the right level above or below the bridge. Walls are represented by collision lines on the floor plan.
 
-The building grows in 30-metre blocks that share doorways and a −0.4 m transition step at their boundaries, so you don't hit a seam when you cross one. Blocks merge into three-bay halls or quarter-circle courts. A slow distant field varies ceiling height, column spacing, opening width and skylight width, which is why the rooms keep changing without ever repeating exactly.
+The buildings are generated in 30-metre blocks. Neighbouring blocks share doorways and a −0.4 m transition step, so the two sides line up. Blocks can also join into three-bay halls or quarter-circle courts. Ceiling height, column spacing, and the widths of openings and skylights vary gradually with position. Once you move far enough away from a group of rooms, the game frees it and prepares it again as you approach. It only keeps the area around you loaded.
 
-I didn't use per-frame path tracing for lighting. A worker merges the meshes by building and runs quad radiosity for sky, sun and light strips through six diffuse bounces, baked into the vertices. Everything else is a shortcut: doorway frustum culling, direct shadows, an approximation of water refraction, ripples that grow with your stride, and eye adaptation. Render resolution follows recent frame times, so a modest GPU can still finish a walk.
+## Lighting and rendering
 
-## What it deliberately leaves out
+A background Worker joins the meshes for each building and uses quad radiosity to calculate indirect light from the sky, sun and light strips. After six diffuse bounces, it stores the result at the mesh vertices so it can be used when drawing the room. The renderer limits the view through each doorway to the visible area. It also draws direct shadows, approximates water refraction, spreads ripples from footsteps and adjusts to changes in brightness. The render resolution adapts to how long recent frames took to draw, which reduces the load on slower graphics cards.
 
-No objectives, no collectibles, no music player. The page is just the canvas; the menu and the crosshair only appear if loading fails. Distant blocks are freed whole once you're far enough away and prefetched on the way back, so the space can keep extending without pretending to be an endless world.
-
-If you only want one comparison, stand on the pool rim for a moment and step into the water. Same room, different sound. After that, just walk and listen.
+The page needs WebGL 2 and module Workers. During play it shows the canvas alone, with no menu, crosshair or music player. If the scene fails to load, the page shows instructions and a link back to the games directory.

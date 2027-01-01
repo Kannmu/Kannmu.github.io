@@ -1,8 +1,12 @@
 en: |
-  ## Move the camera, then save the view
+  ## Share a scene with a snapshot link
 
-  In Kannmu World, **H** opens the controls. Change the terrain preset to move from the coast to the white pool, or change **Solar time** and watch the direction of the light. **More** contains the snapshot link. Press Esc to free the pointer if you need to reach the controls.
+  Enter the scene and press H to open the controls. In **Landscape**, try **Coast** or **White pool**. In **Time & Light**, move **Solar time** to change the light. Set **Time speed** to **Pause** if you want the scene to open at that same time. Press Esc to release the pointer if it is locked to the scene.
+
+  Once you have the view you want, open **More** and click **Copy snapshot link**. The link opens the saved view in a browser that supports WebGPU. The recipient can move around after opening it.
 zh-CN: |
-  ## 换片水面，留住眼前的机位
+  ## 用快照链接分享视角
 
-  按 H 打开控制面板。可以从海岸换到白模水池，也可以拨动「太阳时」看光线往哪边走。想发给别人看，在「更多」里找快照链接。鼠标锁住时先按 Esc 放开。
+  进入场景后，按 H 打开控制面板。在「地貌」里可以选「海岸」或「白模水池」，再到「天时」里拨动「太阳时」，看看光线怎样变化。如果希望对方打开时看到同一时刻，把「时间流速」设为「暂停」。鼠标锁住时可以按 Esc 放开。
+
+  定好角度后，展开「更多」，点「复制快照链接」。对方用支持 WebGPU 的浏览器打开链接，就能从你保存的视角开始走动。

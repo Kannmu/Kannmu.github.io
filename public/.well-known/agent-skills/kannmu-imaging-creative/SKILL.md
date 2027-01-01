@@ -5,7 +5,7 @@ description: Find local photo layout, automatic crop, vector and procedural desi
 
 # Imaging and creative tools
 
-Distinguish a local operation on the visitor’s own file from an available site dataset. Use the page for local artwork and read the quoted resource before using any browser action.
+Open the tool page to work on a file the visitor provides. If you need data published by the site, look for a dataset in the linked guide. Read the guide before using any browser action.
 
 - [PhoLo: use a frame to place uncropped photographs](https://kannmu.com/tools/pholo/llms.txt)
 - [LiveCrop Lite: local crop ranking and cited release evaluation](https://kannmu.com/tools/livecrop/llms.txt)
@@ -14,6 +14,6 @@ Distinguish a local operation on the visitor’s own file from an available site
 - [Kannmu Skylight: procedural room light](https://kannmu.com/tools/kannmu-skylight/llms.txt)
 - [Used Camera Prices: source and marketplace breakdown](https://kannmu.com/tools/camera-prices/llms.txt)
 
-For camera comparisons, match model, condition scope, marketplace, sold versus asking status and currency. For local photo tools, inspect the release card and evaluation separately from the visitor’s photos; do not assume photos are downloadable.
+Before comparing camera prices, check that the model, range of conditions, marketplace and currency match. Check whether each price is from a completed sale or is the seller’s asking price, and compare the two kinds separately. For local photo tools, read the release card and evaluation separately from the visitor’s photos. Treat those photos as local inputs and do not assume you can download them.
 
-Read [the tool catalog](https://kannmu.com/tools/catalog.json) for canonical resource URLs. If a static JSON snapshot is needed, follow the context and filter the full JSON locally. Return the original source URL, snapshot UTC date, and what the record count represents.
+Find the official resource links in the [tool catalog](https://kannmu.com/tools/catalog.json). If you need the static JSON snapshot, open the full file and apply the filters in the tool guide locally. Include the original source URL and the snapshot date in UTC, and say what the record count measures.

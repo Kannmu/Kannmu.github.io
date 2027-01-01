@@ -1,12 +1,20 @@
 en: |
-  ## Count days away, not just leave days
+  ## Which dates to request as leave
 
-  Choose a year with a published schedule. **Most days you can take off** is the number of leave days available to you. The planner extends each official break with weekends and leave to find the longest continuous span. A weekend designated for make-up work costs a leave day if you include it.
+  Choose a **Holiday year** with a published schedule and set **Most days you can take off** to the largest number of leave days you can use. The total on each card is the number of consecutive days off. Use **Annual leave dates** for your request. The official break, including any shifted rest days, and ordinary weekends need no leave. If the plan includes a make-up workday, that day uses one day of leave.
 
-  When spans tie, the planner prefers less leave, then fewer make-up days covered by leave, then an earlier start. Nearby make-up days sit outside the break. Dates follow the calendar in China (Asia/Shanghai).
+  Check **Make-up workdays** before booking travel. A date marked **annual leave needed** is already listed under **Annual leave dates**. A date marked **outside this break** is still a workday. Dates follow the calendar in China (Asia/Shanghai).
+
+  ## How the planner picks a break
+
+  The planner checks dates on both sides of each official break to find the longest stretch within your leave limit. When two options are equally long, it chooses the one that uses less leave, then the one that uses leave on fewer make-up workdays, then the one that starts earlier.
 zh-CN: |
-  ## 看清哪几天真要请假
+  ## 哪几天要填进请假单
 
-  卡片的大数字是连休天数，「最多请几天年假」才是你愿意用掉的假。官方公布的休息日（含调休）和普通双休日不用请；周末如果碰上补班，要把它也休掉就得花一天年假。卡片把连休内用年假覆盖的补班和附近仍要上的补班分开列。
+  在「节假日年份」选已经公布安排的年份，再用「最多请几天年假」设定请假上限。卡片右上角是连休的总天数，填请假单时看「实际请假日」。「放假」包含官方安排的调休休息日，和普通周末一样不用请假。连休期间如果有补班日，就得为那一天请年假。
 
-  工具从每段官方假期往两头找，取最长的连续区间。一样长时，优先少请假，其次少请补班日，再选较早开始的方案。这里只算已有公告的年份，日期按中国当地日历（Asia/Shanghai）。
+  订票前看一眼「补班日」。标着「需请年假」的日期已经列进「实际请假日」；标着「不在连休内」的日期仍要上班。日期都按中国当地日历（Asia/Shanghai）算。
+
+  ## 方案怎样选出来
+
+  工具从每段官方放假区间的两头往外找，选年假额度内最长的连休。一样长时，先选请假少的方案，再选用年假覆盖的补班日少的方案，最后选开始较早的方案。

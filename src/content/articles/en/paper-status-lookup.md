@@ -1,5 +1,5 @@
 ---
-title: "A correction has its own DOI"
+title: "Paper Status Lookup: Find notices using the original DOI"
 lang: "en"
 date: "2026-12-31"
 permalink: "/en/paper-status-lookup/"
@@ -8,32 +8,22 @@ project_page: "/tools/paper-status-lookup/"
 original_post: "/zh/2026/12/31/paper-status-lookup/"
 ---
 
-A colleague asked me last week whether the Science paper on reducing conspiracy beliefs through conversations with AI had ever been corrected. All I had was one DOI: `10.1126/science.adq1814`. The old routine was to open the journal page and scroll, or hope somebody had flagged it on PubPeer. There is a faster door now.
+Before citing a paper, you can check whether the journal has issued a retraction, a correction, or another notice since publication. This example uses a paper in *Science* about whether talking with AI can reduce belief in conspiracy theories. The original paper’s DOI is `10.1126/science.adq1814`.
 
-## Paste an identifier, see whether the table has it
+## Search by DOI, PMID, or title
 
-Open [Paper Status Lookup](/tools/paper-status-lookup/) and put `10.1126/science.adq1814` into **Paper DOI, PMID, or title**. Against the December 28, 2026 snapshot, that paper returns one row: type Correction, dated October 22, 2026.
+Open [Paper Status Lookup](/tools/paper-status-lookup/). Paste `10.1126/science.adq1814` into **Paper DOI, PMID, or title** and click **Search**. If you have the PubMed ID (PMID), enter `39264999` to get the same set of notices. If you only have the title, search for a few words from it, such as `conspiracy beliefs`, then check the full title and journal name to make sure you have the right paper.
 
-No DOI on hand? The original paper's PubMed ID, `39264999`, lands on the same row. Title-only searches work too, but search a few words and check the journal name before opening a result; plenty of papers share similar titles.
+![The Chinese start page lists the Science correction among the recent examples](/img/articles/paper-status-lookup/screenshot.webp)
 
-![paper-status-lookup running](/img/articles/paper-status-lookup/screenshot.webp)
+The screenshot shows the page before a search. The correction appears under **Recent examples by update type**. After you search, look under **Matching notices**. In the December 28, 2026 snapshot, this paper has two notices: a correction dated October 22, 2026 and an expression of concern dated June 11, 2026. Each row represents one notice and shows the date of that notice. Open both if you need to check whether they affect what you plan to cite.
 
-## Two DOIs, two jobs
+## Read the notice before citing the paper
 
-This is where people trip. A result row shows two DOIs that look almost interchangeable.
+The **Paper** column on the left shows the original paper’s title, journal, and identifiers. The **Update notice** column on the right shows the notice type, date, and links. Follow the [correction’s DOI](https://doi.org/10.1126/science.aem1178) to read the notice. The **PubMed** link in the same row opens the PubMed record for that notice. To look up the paper again, use the original paper’s DOI or PMID. The search matches identifiers from the original paper, so entering the notice’s DOI will not bring up the paper it refers to.
 
-The one you typed is the **paper's DOI**; it identifies the article you intend to cite. The [DOI on the correction](https://doi.org/10.1126/science.aem1178) is a separate record: the editorial notice itself. If you paste the correction's DOI back into the box, you will not necessarily find the original paper, because the snapshot registers them as two distinct entries.
+A **Correction** label tells you that the journal published a notice about an error. It might change a unit, an affiliation, an axis label, or a reported statistic. To see whether it affects a conclusion you plan to cite, open the notice and compare it with the sentence, figure, or table you are using. If the paper has several notices, check them one at a time by date.
 
-So what you do next depends on which question you are asking. To check whether a paper you are citing has been flagged, search with the paper's DOI or PMID. To learn what actually changed (a sentence, a figure caption, a table), follow the correction's DOI (or its PubMed link, which reaches the same notice) and read the notice.
+## When the snapshot has no match
 
-## Where the data comes from, and what it misses
-
-The underlying source is Crossref's Retraction Watch register, a public record of retractions and corrections; the tool just takes a local snapshot of it for lookup. The advantage of that source is structure: type, date, and external identifiers for the notice all sit in fields, so they can be laid out as a table and multiple notices for one paper can be grouped under it. The cost is that it only contains things that have been registered. An erratum only listed on the journal's own page, a revision the authors uploaded themselves, a complaint circulating on social media: none of that shows up here. Treat it as a first filter, not as the final word on a paper's standing.
-
-## A row only says so much
-
-A row labeled Correction means an error was fixed. It does not mean retraction, and it does not mean the paper's conclusions were overturned. Whether your sentence is affected is something you have to check by reading the notice; often the fix is one affiliation, one axis label, one reported statistic. When a paper has several notices, do not stop at the top row. Compare them by date (the date shown is the notice's date, not the publication date) and see which one lands inside the passage you rely on.
-
-One more boundary. No match means the Crossref Retraction Watch snapshot has nothing for that query, not that the paper is clean. Snapshots lag; a freshly posted notice may not be included yet. When certainty matters, the journal's own page is still the place to confirm. The tool saves the first pass through the journals, nothing more.
-
-My habit now is simple: before I cite a paper, run its DOI through the lookup. If something comes back, read the notice and decide. If nothing does, keep writing, and glance at the journal page for version info while I am there. Thirty seconds up front beats hearing from a reviewer that the sentence you quoted was corrected last October.
+The tool searches a snapshot of the public Retraction Watch data distributed by Crossref. The register keeps each notice’s type, date, and identifiers in separate fields, so you can find several notices under the same paper. A correction posted on the journal site may still be missing from the register. A version the authors posted themselves or a discussion on PubPeer or social media may also fall outside the data. If a search returns nothing, open the original paper on the journal’s site and check its version information and latest notices.

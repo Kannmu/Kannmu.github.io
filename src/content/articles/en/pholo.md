@@ -1,5 +1,5 @@
 ---
-title: "How to fit a wide photo beside a tall one without cutting either"
+title: "PhoLo: arrange a wide photo and a tall photo together"
 lang: en
 date: 2026-12-31
 permalink: /en/pholo/
@@ -8,34 +8,26 @@ original_post: /zh/2026/12/31/pholo/
 project_page: /tools/pholo/
 ---
 
-Every pair of photos I want to combine seems to come in opposite shapes: a group shot shot landscape, a single portrait shot tall. Put them in one image and the usual choices are bad. Crop the portrait and someone loses the top of their head. Or drop both into equal squares and leave half the canvas empty. I loaded one of each into PhoLo to see whether a two-photo composition can keep both frames intact, with the photos simply placed and sized differently.
+This article uses a wide landscape photo and a tall portrait to show how to combine two photos in PhoLo while keeping both pictures whole. The same steps work for putting a group shot and an individual portrait in one picture for family, or placing a product photo beside a portrait on a card.
 
-![pholo in use](/img/articles/pholo/screenshot.webp)
+![PhoLo before photos are added, with Adjust and Export on the right, shown in Chinese](/img/articles/pholo/screenshot.webp)
 
-## Pick the layout before adding photos
+## Add the photos and choose Rectangle
 
-Open the page, choose **Add photos**, and select the landscape and the portrait together. Then pick the **Rectangle** layout. It gives the two photos spaces of different shapes instead of forcing both into one cell.
+Open PhoLo, select **Rectangle** at the top, then click **Add photos** and select both photos. Use the original files without cropping them first. PhoLo keeps each photo’s width-to-height ratio as it scales the photos and arranges them in the frame. The edges of the landscape and the top of the person’s head in the portrait stay in view.
 
-The order matters more than it looks. The usual habit is to crop photos to a matching ratio first and arrange them afterwards, but once a photo is cropped, the cut piece is gone for every later layout. PhoLo works the other way around: the photo only gets scaled proportionally and moved, and the frame adapts to their shapes.
+The screenshot shows the desktop workspace before any photos have been added. **Adjust** is on the right. **Layout** controls how the photos are arranged, and **Frame** sets the outer shape of the whole composition. **Separation** is the gap between the photos. Leave it unchanged for now so you can see what changing the frame does on its own.
 
-If the two ratios sit far from the default slots, expect more empty space around them. That is a deliberate trade: a slightly loose canvas rather than a stretched or cropped photo.
+## Compare a wide frame with a square frame
 
-## Changing the frame doesn't change the photos
+Under **Adjust**, open **Frame** and choose the wide `3 : 2` preset. Wait for the preview, then switch the same setting to **Square**. Check the edges of both photos and look at where the empty space falls. PhoLo can resize and move the photos to fit the square, while each photo keeps its own shape.
 
-Under **Adjust**, change the frame from landscape to square. Watch two things: whether the edges of each photo are still there, and where the empty space moves.
+If the two photos together have a very different shape from the frame, expect some empty space. Even with **Separation** set to 0 px, the photos can touch and still leave room along the outside edge. If the card has no required aspect ratio, try setting **Frame** back to **Auto** so the frame can follow the layout. If a poster must reach every edge, or the photos must line up with a fixed grid, check the preview against those requirements before exporting.
 
-Most collage tools fill their slots, so when the frame changes the photos must scale up and crop, and the person in the portrait gets cut off above the chest. PhoLo keeps scaling proportional and repositions instead. The frame changes shape; the photos keep theirs. What changes is how much room they occupy and how much gap is left.
+## Export the composition
 
-The cost is clear: the further apart the two ratios are, the more gap appears. If your requirement is a filled grid with no white edges, this tool is wrong for it. If the requirement is that no photo loses a piece, accept the gap or try another layout.
+Once the preview looks right, set **Format** to PNG under **Export**, pick the pixel dimensions under **Resolution**, and click **Download**. Resolution controls how many pixels the exported image contains. The photos keep the placement and proportions you saw in the preview. A larger export can help when the composition will be displayed at a large size. Any detail that was blurry in the original photos will still be blurry.
 
-## You export one composition, not two originals
+SVG is also available under **Format** at smaller export sizes; if the selected export size is too large, the only options are PNG and SVG. For printing or placing the composition in another design, SVG preserves the size and placement of the layout. The photos inside it still have a fixed number of pixels, so the detail you can see when you enlarge them depends on the source files.
 
-When the arrangement looks right, go to **Export** and pick a pixel size. A PNG renders the composition at that size; for large canvases there is also SVG, which stays sharp for printing or dropping into another layout. On a phone you can save from the share menu as well.
-
-Keep two things separate: **pixel size decides how large the composition is, not how it is laid out**. A higher resolution helps when the image will be displayed big, but it won't recover detail that was already missing in the source photos. And what you save is the single combined image, not each photo at its original dimensions. If you want the originals, don't delete the files you imported.
-
-## When it fits
-
-The good cases are specific. Someone with a cheap phone and a few snapshots needs both photos shown whole: a family picture for relatives, a product shot beside a portrait on one card. The bad cases are just as specific: strict grids that must align, posters that must be filled edge to edge.
-
-What I'd want next is less guesswork around the gap itself: a default layout derived from the actual ratios of the two photos, so the choice between "less empty space" and "nothing cropped" is quicker to make. Until then it is three steps (add photos, choose a layout, adjust the frame) and treat the empty space as part of the composition rather than a defect.
+On a phone, if **Save to Photos** is available, tap it and wait until the image is ready. Tap **Open share menu** and choose the save option offered by your device. If the share menu is unavailable, you can still use **Download** below the preview in that dialog. The result is a single combined image. Keep the two files you imported if you also need each original photo at its own size.

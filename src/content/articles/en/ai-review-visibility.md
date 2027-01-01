@@ -1,5 +1,5 @@
 ---
-title: "An OpenReview link is evidence of a link, not an open review"
+title: "Finding public reviews through DBLP links"
 lang: en
 date: 2026-12-31
 permalink: /en/ai-review-visibility/
@@ -8,24 +8,26 @@ original_post: /zh/2026/12/31/ai-review-visibility/
 project_page: /tools/ai-review-visibility/
 ---
 
-I wanted to find public reviews for a batch of ICLR papers. The first thing I checked wasn't OpenReview; it was where DBLP sends its electronic-edition links. Every DBLP record carries links to the version of the paper it indexed, and the hostname tells you which platform DBLP chose to point at. So I opened the tool, filtered by conference and year, and looked at the distribution of hosts.
+When looking for public reviews of a set of papers, start by checking where DBLP’s electronic edition links lead. The tool reads DBLP search results and groups the links by host for each conference and year so you can find where to check individual papers. It does not visit OpenReview, read comments, or check permissions. A link to `openreview.net` cannot establish that the reviews are public, and a link to another host does not rule out public reviews.
 
-![ai-review-visibility running in the browser](/img/articles/ai-review-visibility/screenshot.webp)
+The Chinese screenshot below shows where to find the filters before you pick a conference and year.
 
-## What one filter shows
+![DBLP electronic edition links grouped by host in the Chinese interface](/img/articles/ai-review-visibility/screenshot.webp)
 
-I selected ICLR, 2024. In the November 29, 2026 UTC snapshot, 100 papers were sampled and all 100 had an `openreview.net` link. In the same group of records, zero had an explicit DOI field filled in by DBLP.
+## What the ICLR 2024 results show
 
-Those two numbers are easy to read the wrong way. The first answers only "which hostname does the link point at"; it says nothing about whether the page behind that link is public, or whether the reviews there can be opened by an anonymous visitor. The second says only that the DBLP record leaves the DOI blank; it is not evidence that these papers have no DOI. In both directions, the tool reports what it counted in DBLP's search output and stops there. It never opens OpenReview, never reads the comment threads, never checks permissions.
+Set **Conference** to ICLR and **Year** to 2024. Leave **Indexed domain** unfiltered. In the November 29, 2026 UTC snapshot, the `openreview.net` row shows 100 under **Papers in group** and 100 under **Papers sampled**. All 100 papers in that sample had an electronic edition link to that host.
 
-## How the sample is chosen
+**Papers with DOI** shows 0. The tool counts only explicit DOI fields in the DBLP records. A count of 0 does not establish that the papers lack DOIs.
 
-Each row links back to the DBLP query it came from, so you can reproduce it. The tool takes the first 100 results of that search, then checks each record against the venue, year, the DBLP conference stream (for example `conf/iclr/`) and the paper type, keeping only conference and workshop papers that match. The records arrive in whatever order DBLP returns them; this is not a random draw. That makes it a decent description of what DBLP's top-of-list entries look like for a venue and year, and a poor estimate of the whole conference. If you want a population figure, draw your own sample.
+## Check the sample and counts
 
-Coverage is 2023 and 2024. A paper is counted once per distinct hostname across its electronic-edition links. Records sometimes carry more than one host, and then the paper shows up in more than one row, so the per-row counts can't be added up into a paper total. The sample size and the DOI count stay attached to the conference-year group, not to a row; treat them that way when you read the table.
+The tool covers conferences in 2023 and 2024. For each conference and year, it takes the first 100 results in the order DBLP returns them. It then checks the conference, year, DBLP key prefix such as `conf/iclr/`, and record type, keeping only matching conference and workshop papers. The results follow DBLP’s search order. With no random sampling, the counts describe these records and cannot be treated as totals for the conference.
 
-## If you actually want the reviews
+A paper counts once for each distinct host in its electronic edition links. If a paper links to two hosts, it counts in both rows, so adding the **Papers in group** counts can count the same paper twice. **Papers sampled** and **Papers with DOI** are totals for the conference and year and repeat across its host rows.
 
-Then the table only gets you to the doorway. Follow a paper link from a row, open the page, and check whether the comments are visible, whether the forum is public or restricted, whether it demands a sign-in. `openreview.net` in the hostname column doesn't guarantee that every paper's reviews are open; another platform in the same column doesn't mean there are none. The tool deliberately doesn't fetch any of that, so it can't answer the question for you.
+To verify the counts, click the first column of a row to reopen its DBLP query. Apply the same rules to the returned records, then check the electronic edition hosts and explicit DOI fields. To inspect an individual paper, open its record from the query results.
 
-That's the intended boundary, and I think it's the right one. A visibility table built from DBLP metadata is cheap to rebuild, stable to reason about, and doesn't go stale the way a scraped snapshot of forum permissions would. What it gives me is a filter: see which hosts a venue-year points at, decide which batch is worth opening by hand, and keep the conclusion where it belongs, on the paper page.
+## Check whether the review text is public
+
+Open the paper’s DBLP record, follow its electronic edition link, and check whether you can read the review text without signing in. Record access to the paper page separately from access to the reviews. Mark pages you cannot reach separately from reviews you confirm are closed. To compare two years of the same conference, change **Year**, keep **Conference** fixed, and leave **Indexed domain** unfiltered. Apply the same access check to both samples.

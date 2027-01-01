@@ -34,9 +34,9 @@ export default function renderToolNoScriptHtml({ page, site } = {}, props = {}) 
       fallback_machine?.context || fallback_machine?.overview || fallback_machine?.data
         ? `
     <ul>
-      ${fallback_machine?.context ? `<li><a href="${escapeHtml(String(fallback_base ?? '') + String(fallback_machine?.context ?? ''))}">${fallback_lang === 'zh-CN' ? `字段与用法` : `Fields and usage`}</a></li>` : ''}
+      ${fallback_machine?.context ? `<li><a href="${escapeHtml(String(fallback_base ?? '') + String(fallback_machine?.context ?? ''))}">${fallback_lang === 'zh-CN' ? `数据字段与用法` : `Data fields and how to use them`}</a></li>` : ''}
       ${fallback_machine?.overview ? `<li><a href="${escapeHtml(String(fallback_base ?? '') + String(fallback_machine?.overview ?? ''))}">${fallback_lang === 'zh-CN' ? `数据摘要（JSON）` : `Data summary (JSON)`}</a></li>` : ''}
-      ${fallback_machine?.data ? `<li><a href="${escapeHtml(String(fallback_base ?? '') + String(fallback_machine?.data ?? ''))}">${fallback_lang === 'zh-CN' ? `完整数据` : `Full machine-readable data`}</a></li>` : ''}
+      ${fallback_machine?.data ? `<li><a href="${escapeHtml(String(fallback_base ?? '') + String(fallback_machine?.data ?? ''))}">${fallback_lang === 'zh-CN' ? `完整数据文件` : `Full data file`}</a></li>` : ''}
     </ul>
     `
         : ''

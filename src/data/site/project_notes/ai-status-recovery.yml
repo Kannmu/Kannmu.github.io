@@ -1,12 +1,16 @@
 en: |
-  ## Read the provider’s incident clock
+  ## Find a report and check its recovery time
 
-  Filter by **Provider**, **Reported components** or **Status**, then open an incident to read the original report. The table covers incidents in the providers’ public feeds created on the latest 30 UTC calendar dates, up to the snapshot time. An incident can appear there even if it hasn’t closed.
+  Enter `Claude Cowork` in **Search table**. In the December 30, 2026 UTC snapshot, look for Anthropic’s December 27, 2026 report “Some Claude Code on the web and Claude Cowork sessions unresponsive.” Use **Provider**, **Reported components**, **Reported severity**, or **Status** to narrow the results. Click the title in **Incident source** to open the original report.
 
-  **Creation to resolution (min)** starts when the provider created the incident and ends at its reported resolution. The median uses closed incidents with a valid interval. A missing duration isn’t zero, and this clock doesn’t start at the moment your first request failed.
+  **Created (UTC)** is `11:21:30.516 UTC` and **Reported resolution (UTC)** is `13:14:16.690 UTC`. The difference is 6,766.174 seconds. Divide by 60 seconds per minute to get about `112.77`, the value in **Creation to resolution (min)**. To compare with your own logs, put the times in UTC, check the component named in the report, and find your first failure and when requests succeeded again. A match in timing and component alone cannot establish the cause.
+
+  The table uses public feeds from OpenAI, Anthropic, Mistral AI, and Cerebras. It covers 30 UTC calendar dates, from midnight 29 days before the snapshot date through the refresh time. Earlier reports stay outside the window even if resolved within it. **Median measured interval (min)** uses all qualifying closed incidents with valid times in the snapshot. An incident can appear without a measured duration if it is still open or if its resolution time is missing, invalid, or earlier than its creation time. A missing duration is different from zero. Search and filters change the rows and count, leaving the chart and median unchanged.
 zh-CN: |
-  ## 恢复用时从通报创建开始算
+  ## 找到通报并核对恢复用时
 
-  用「供应商」「通报组件」或「状态」缩小范围，点事件名看原通报。页面只收录公开列表里、截至快照时在最近 30 个 UTC 日历日期内创建的事件。还没结案的也会列出。
+  在「搜索表格」里输入 `Claude Cowork`。以 2026 年 12 月 30 日 UTC 的快照为例，找 Anthropic 在 2026 年 12 月 27 日创建的通报 “Some Claude Code on the web and Claude Cowork sessions unresponsive”。可以用「供应商」「通报组件」「通报严重度」或「状态」缩小范围。点「事件来源」里的标题查看原通报。
 
-  「创建到恢复（分钟）」是通报恢复时间减去通报创建时间。中位数只用已结束且时间有效的事件。缺值不是零分钟，通报创建也未必是你的第一条请求失败的时刻。
+  「创建时间（UTC）」是 `11:21:30.516 UTC`，「通报恢复时间（UTC）」是 `13:14:16.690 UTC`。两者相差 6766.174 秒，除以每分钟的 60 秒，得到约 `112.77`，和表里的「创建到恢复（分钟）」一致。和自己的日志对照时，先把时间统一到 UTC，核对原文提到的组件，再找第一次失败和请求重新成功的时间。单凭时间和组件吻合，还不能确定原因。
+
+  表格收录 OpenAI、Anthropic、Mistral AI 和 Cerebras 的公开列表中的事件，按创建时间选取，覆盖 30 个 UTC 日历日期，从快照日期往前数 29 天的零点算到刷新时。窗口之前创建的事件，即使在窗口内恢复，也不会收录。「已测用时中位数（分钟）」使用整份快照里符合条件、已结束且起止时间有效的事件。还在进行的事件仍可列出，但没有用时。事件已结束时，如果恢复时间缺失、无效或早于创建时间，也不会显示用时。缺少用时数据和测得零分钟是两回事。搜索和筛选只改变表格的行和条数，图表和中位数保持原样。

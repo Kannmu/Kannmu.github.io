@@ -1,5 +1,5 @@
 ---
-title: "A Linux wheel can match the CPU and still fail to install"
+title: "Checking Linux ARM64 wheel requirements on PyPI"
 lang: en
 date: 2026-12-31
 permalink: /en/ai-wheel-coverage/
@@ -8,45 +8,38 @@ original_post: /zh/2026/12/31/ai-wheel-coverage/
 project_page: /tools/ai-wheel-coverage/
 ---
 
-Last week I tried to get a local speech-to-text model running on an ARM64 server. The first `pip install` fail was `bitsandbytes`. The box was Ubuntu 22.04, aarch64, glibc 2.35; nothing looked missing. But in the PyPI file list for 0.51.0, the Linux ARM64 wheel is tagged `manylinux_2_24_aarch64`, and `Requires-Python` says `>=3.10`. My container ran Python 3.9. Right CPU, right architecture, wrong version.
+When choosing a Python package version for an ARM64 container, start by checking whether PyPI has a wheel for that platform. A wheel is a package file that `pip` can install directly. Once you find one, check the requirements of the file you would install. This walkthrough uses [AI Python Wheel Coverage](/tools/ai-wheel-coverage/) to find `bitsandbytes` `0.51.0` and check its ARM64 wheel against an example environment: Ubuntu 22.04, aarch64, glibc 2.35, and Python 3.9.
 
-Questions like "does this package actually ship a file for my setup" usually mean opening PyPI's file pages one by one. So I built a table that unpacks the latest stable release of a set of AI-related packages and shows, per platform, whether a ready wheel exists.
+## Find the platform column for your machine
 
-## What the table compares
+The table has one row per package and six platform columns: **Linux x86_64**, **Linux ARM64**, **Windows x64**, **Windows ARM64**, **macOS Apple Silicon**, and **macOS Intel**. Each row shows the highest PyPI final or post-release that still has a non-yanked wheel or source archive. Pre-releases are skipped. Read **Version** first so you know whether the row covers the release you plan to install.
 
-Search by package name, one row each. The columns are six targets: Linux x86_64, Linux ARM64, Windows x64, Windows ARM64, macOS Apple Silicon, macOS Intel. Cell values come straight from the tags in the wheel filenames.
+The platform columns come from the operating system and architecture tags in wheel filenames. A macOS `universal2` wheel counts under both **macOS Apple Silicon** and **macOS Intel**. If your CI jobs run on both kinds of Mac, check those two columns first, then check the file’s minimum macOS version and Python requirements for each environment.
 
-A few rules matter if you want to read it correctly:
+A wheel tagged `any` is marked separately under **Universal tags**. A platform cell can show **Any-platform only** when a universal wheel is available and there’s no wheel specific to that platform. For example, `requests` is a pure-Python package that can use a universal wheel, and it’s outside the set of packages tracked here. Each bar counts packages that have a wheel tagged for that platform. A package with several files for the same platform counts once in that bar. Wheels tagged `any` stay out of the platform bars.
 
-- The version is the highest final or post-release on PyPI that still has a non-yanked wheel or source archive. Pre-releases are skipped. "Latest" means that, not the release date.
-- macOS `universal2` counts for both Mac architectures: that one file really does install on either.
-- `any` wheels (pure-Python packages) stay out of the platform bars and sit in **Universal tags** instead. Folding them in would count something like `requests` as ARM64 support and inflate every bar.
-- Source archives get their own column. Listing one only means the source is obtainable, not that your machine can build it. Plenty of AI packages compile CUDA or Rust extensions and stop at a compiler version or missing system header.
+## Check the bitsandbytes ARM64 file
 
-The bars count packages with a platform-tagged wheel, not a coverage percentage. Everything comes from PyPI distribution files; runtime and GPU setup are out of scope.
+Enter `bitsandbytes` in **Search table**. If you have filters set from an earlier search, click **Reset** to clear the search and restore the filters to **All**, then search again. Search and filters change the table rows and count; the chart and snapshot metrics stay the same. In the matching row, check that **Version** is `0.51.0` and that **Linux ARM64** reads **Platform wheel**. An updated snapshot may show a different version. You can check the update date shown on the page if your row differs from the example.
 
-## Walk through bitsandbytes
-
-Search `bitsandbytes`, land on 0.51.0. The Linux ARM64 cell has a value. Follow the PyPI files link and look at one filename:
+Click `bitsandbytes` in the first column, **PyPI package**, to open the files for that version. Find this filename:
 
 ```
 bitsandbytes-0.51.0-py3-none-manylinux_2_24_aarch64.whl
 ```
 
-Three things in one line: `py3-none` means it only requires Python 3 and binds no ABI; `manylinux_2_24_aarch64` means aarch64 with glibc 2.24 or newer. An ARM64 musl image (Alpine, say) is the same CPU but misses that tag, so pip goes looking for a source build or finds nothing.
+The tag `manylinux_2_24_aarch64` requires aarch64 and glibc 2.24 or newer. The Ubuntu 22.04 environment in the example is aarch64 and has glibc 2.35, so it passes that platform check. An aarch64 Alpine image uses musl and would fail the same check. Pip can look for another compatible file and can only try a source archive if one is available. Here, **Source archive** says **Not listed**, so pip has no source archive to pick from PyPI for this release.
 
-Then check `Requires-Python`: `>=3.10`. A Python 3.9 container is rejected during resolution, before the CPU ever enters the picture.
+Now read `py3-none` in the same filename. The `py3` part tags the wheel for Python 3. The `none` part means it has no Python ABI requirement, so it doesn’t specify a particular binary interface to Python. The file’s declared **Requires-Python** value still applies. It says `>=3.10`, which rules out Python 3.9 when pip selects an installable file, even though the Ubuntu environment passes the platform check.
 
-## Two similar-looking columns, different jobs
+## Check one file before pinning the release
 
-**Linux wheel tags** lists the Linux tags that appear anywhere in the release, maybe `manylinux_2_17_x86_64` plus `manylinux_2_28_aarch64`. It tells you the libc floor you need to clear. It's a summary, though; it doesn't promise the ARM64 file was built against the newest tag.
+**Linux wheel tags**, **Python / ABI tags**, and **Requires-Python** summarize files across the release. For example, a release could list both `manylinux_2_17_x86_64` and `manylinux_2_28_aarch64`. Those are general examples: the first sets a glibc floor for an x86_64 file, and the second sets one for an aarch64 file. Reading across the summary columns can mix requirements from different files. Before pinning the release, open the files page and check the operating system, architecture, Python and ABI tags in the filename you intend to use, alongside that file’s declared Python version requirement.
 
-**Python / ABI tags** and **Requires-Python** summarize the whole release too, not one file at a time. That's the trap I fell into: seeing `py3-none` in the table and assuming Python 3.9 was fine, when that pair belonged to a different artifact. Before pinning a version, open the file page and read one filename, its Python tag, and the version requirement together.
+![Wheel package counts by platform and table filters in the Chinese interface](/img/articles/ai-wheel-coverage/screenshot.webp)
 
-![ai-wheel-coverage screenshot](/img/articles/ai-wheel-coverage/screenshot.webp)
+## Change the part of the environment that failed the check
 
-## A working wheel isn't the finish line
+The example Ubuntu container clears the architecture and glibc checks and fails on its Python version. If the project can move to a Python version that meets `>=3.10`, check the rest of its dependencies before making that change. If you need to use a musl image such as Alpine, look for a compatible file first. If there’s none and you can change the base image, you can consider one that uses glibc and check the architecture and version requirements again.
 
-What the table buys you is the up-front answer to "is there a prebuilt package at all": worth bumping Python for this version, swapping the base image for a glibc one, or biting the bullet on a source build. Once the wheel installs, another layer begins: GPU drivers, CUDA version, whether libcuda is visible. None of that is in the matrix.
-
-If you're on musl, or running CI that mixes Intel and ARM Macs, check this table first. It's faster than guessing after pip has already thrown.
+For another release that does list a source archive, check **Source archive** and then read the package’s build instructions. The archive gives you the source files. Building them can still require a suitable compiler and system headers, as well as the tools for any CUDA or Rust extensions. **Method & sources** explains which PyPI files go into the table. If the program uses a GPU, check the GPU driver, CUDA version, and whether the program can find `libcuda` in the environment where it will run after installation.

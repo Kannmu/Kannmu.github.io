@@ -16,11 +16,11 @@
   "related": ["ai-modality-map", "ai-sdk-release-gap", "ai-prices"],
   "en": {
     "title": "AI Incident Recovery",
-    "description": "Compare published incidents from OpenAI, Anthropic, Mistral AI, and Cerebras by severity, components, and time from incident creation to reported resolution.",
+    "description": "See what OpenAI, Anthropic, Mistral AI and Cerebras reported about each incident, including its severity and the services affected. The table measures recovery time from when the provider created the incident report to when it reported resolution.",
     "eyebrow": "Service operations",
     "table_title": "Published incidents",
     "chart_title": "Incident reports by creation date (UTC)",
-    "method": "Latest public feed entries created in the past 30 UTC calendar dates, through refresh time. Measured time runs from incident creation to reported resolution.",
+    "method": "The table uses the providers’ public incident feeds. It covers the 30 UTC calendar dates ending on the date of the snapshot, up to the snapshot time. The chart groups incidents by the date the provider created the report. Recovery time runs from creation to reported resolution. The median includes only closed incidents with a valid interval.",
     "columns": {
       "incident": "Incident source",
       "provider": "Provider",
@@ -52,11 +52,11 @@
   },
   "zh": {
     "title": "AI 服务事件恢复",
-    "description": "比较 OpenAI、Anthropic、Mistral AI 和 Cerebras 的公开事件：查看严重程度、通报组件，以及从事件创建到通报恢复的用时。",
+    "description": "查看 OpenAI、Anthropic、Mistral AI 和 Cerebras 发布的事件通报，包括严重程度和哪些服务受到影响。表中的恢复用时从服务商创建通报算到通报恢复。",
     "eyebrow": "服务运营",
     "table_title": "公开事件",
     "chart_title": "按创建日期统计的事件（UTC）",
-    "method": "统计截至刷新时最近 30 个 UTC 日期内创建、出现在各公开列表中的事件。用时从事件创建算到通报恢复。",
+    "method": "表格取自各服务商的公开事件列表。以快照当天为最后一天，取最近 30 个 UTC 日历日，统计截至快照时已经创建的通报。图表按通报创建的日期计数，恢复用时从通报创建算到通报恢复。只有已结束且时间有效的事件才计入中位数。",
     "columns": {
       "incident": "事件来源",
       "provider": "供应商",

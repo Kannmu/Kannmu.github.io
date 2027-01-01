@@ -5,7 +5,7 @@ description: Find journals, article processing charges, conference proceedings, 
 
 # Research and publishing
 
-Start with the exact ISSN, DOI or PMID when available. Resolve variants through the data fields described in each context. Use the compact summaries before opening the large complete JSON files.
+Start with the exact ISSN, DOI or PMID if you have it. Check the fields listed in each tool guide to see how to match variants. Open the summary first when one is available, and load the full JSON only if you need records the summary does not show.
 
 - [OA Journal Finder: DOAJ ISSN, topic and language filters](https://kannmu.com/tools/oa-journal-finder/llms.txt)
 - [APC Compare: original fees, waivers and other charges](https://kannmu.com/tools/journal-apc-compare/llms.txt)
@@ -16,6 +16,6 @@ Start with the exact ISSN, DOI or PMID when available. Resolve variants through 
 - [Evaluation Dataset Audit: declared licenses and split sizes](https://kannmu.com/tools/evaluation-dataset-audit/llms.txt)
 - [Web Slop Index: dated aggregate language trends](https://kannmu.com/tools/web-slop-index/llms.txt)
 
-Report APC-free, unknown and other-fee status separately. A title can have several ISSNs and a paper can have several notices. A lookup miss means not found in the cited snapshot, not proof of no notice. Crossref counts are indexed DOI records, not all publications.
+Report journals with no article processing charge (APC), journals with unknown APC status and any other fees separately. Check for multiple ISSNs for a journal and multiple notices for a paper. If the lookup finds nothing, say that the cited snapshot contains no match. It may leave out some notices. When giving a Crossref count, say how many DOI records Crossref indexed. Publications without an indexed DOI are outside that count.
 
-Read [the tool catalog](https://kannmu.com/tools/catalog.json) for canonical resource URLs. If a static JSON snapshot is needed, follow the context and filter the full JSON locally. Return the original source URL, snapshot UTC date, and what the record count represents.
+Find the official resource links in the [tool catalog](https://kannmu.com/tools/catalog.json). If you need the static JSON snapshot, open the full file and apply the filters in the tool guide locally. Include the original source URL and the snapshot date in UTC, and say what the record count measures.

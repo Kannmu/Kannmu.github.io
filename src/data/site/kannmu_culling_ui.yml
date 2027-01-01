@@ -1,9 +1,9 @@
 en:
   workspace: Photo ranking workspace
   choose_title: Add to the photo pool
-  drop_hint: Drop photos here or add them in several batches.
-  formats: 'JPEG, PNG and still WebP. Up to 32 MiB and 50 megapixels per photo.'
-  private: Photos stay in this browser.
+  drop_hint: Drop photos here. You can add more to the same list later.
+  formats: 'JPEG, PNG and still WebP. Each photo can be up to 32 MiB and 50 megapixels, with no side longer than 16,384 px.'
+  private: The browser scores your photos without uploading them.
   files: Add photos
   folder: Add folder
   clear: Clear pool
@@ -12,7 +12,7 @@ en:
   results: Highest scores first
   score: Aesthetic score out of 100
   remove: Remove selected
-  selection_hint: Drag a box around photos or use their checkboxes. Press Delete or use the button to remove them from the pool only.
+  selection_hint: Drag a box around photos or tick their checkboxes. Click Remove selected or press Delete in the results to take them out of the list. The original files stay untouched.
   csv: Download CSV
   prev: Previous page
   next: Next page
@@ -40,7 +40,7 @@ en:
     count: '{checked} / {total}'
     page: '{start}–{end} of {total}'
     skipped: 'Files without a score ({total})'
-    unlisted: '{count} more. Download the CSV to see all files.'
+    unlisted: '{count} more files were skipped. Use Download CSV to see all the issues.'
     unsupported: Not a supported photo format
     size: Exceeds the file size or image dimension limit
     animated: Animated WebP is not supported
@@ -50,9 +50,9 @@ en:
 zh-CN:
   workspace: 照片评分工作区
   choose_title: 添加照片到照片池
-  drop_hint: 把照片拖到这里，也可以分多次添加。
-  formats: 支持 JPEG、PNG 和静态 WebP，单张不超过 32 MiB、5000 万像素。
-  private: 照片只在当前浏览器处理。
+  drop_hint: 把照片拖到这里。之后还可以继续往同一个列表里添加。
+  formats: 支持 JPEG、PNG 和静态 WebP。单张不超过 32 MiB、5000 万像素，任意一边不超过 16,384 px。
+  private: 照片在浏览器里评分，不会上传。
   files: 添加照片
   folder: 添加文件夹
   clear: 清空照片池
@@ -61,7 +61,7 @@ zh-CN:
   results: 按分数从高到低
   score: 美感分，满分 100
   remove: 删除所选
-  selection_hint: 拖动鼠标框选，或勾选照片。按 Delete 键或点「删除所选」，只会从照片池移除。
+  selection_hint: 用鼠标框选或勾选照片。点「删除所选」或在结果区按 Delete 键，可以把它们移出列表。原文件会保留。
   csv: 下载 CSV
   prev: 上一页
   next: 下一页
@@ -89,7 +89,7 @@ zh-CN:
     count: '{checked} / {total}'
     page: '第 {start}–{end} 项，共 {total} 项'
     skipped: '未评分文件（{total}）'
-    unlisted: '另有 {count} 个文件，下载 CSV 查看完整列表。'
+    unlisted: '还有 {count} 个文件被跳过。点「下载 CSV」查看所有未评分文件和原因。'
     unsupported: 不支持的照片格式
     size: 超过文件大小或图片尺寸上限
     animated: 不支持动态 WebP

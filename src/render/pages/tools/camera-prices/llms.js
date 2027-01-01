@@ -11,27 +11,30 @@ export default function renderPagesToolsCameraPricesLlmsTxt({ page, site } = {})
   }
   return `# Used Camera Prices
 
-> A ${model_count ?? ''}-model catalog, dated used-price statistics and the 2024 Xianyu archive.
+> Look up used camera prices in a catalog of ${model_count ?? ''} models. Choose a market to read dated price samples or the 2024 Xianyu archive.
 
 ## Data
 
-- [Price data (JSON)](${new URL('/tools/camera-prices/market.json', site.url).href}): schema 1. \`models[model_id][market]\` holds observations ordered by snapshot date. \`low\` and \`high\` are the 25th and 75th percentiles; \`count\` is the sample size. Published rows include item \`scope\`, \`source\`, and \`date\`, with optional \`median\`, \`start\`, and \`end\` fields.
-- [Model catalog (JSON)](${new URL('/tools/camera-prices/catalog.json', site.url).href}): English and Chinese brand names, model IDs, generations, aliases and types.
-- [English price tool](${new URL('/tools/camera-prices/', site.url).href}) · [简体中文](${new URL('/tools/camera-prices/zh/', site.url).href}).
+* [Price data (JSON)](${new URL('/tools/camera-prices/market.json', site.url).href}): schema 1. Read \`models[model_id][market]\` for observations in snapshot date order. \`low\` and \`high\` are the 25th and 75th percentiles. \`count\` is the sample size. Each published row includes the item \`scope\`, \`source\`, and \`date\`. The row may also include \`median\` and the \`start\` and \`end\` dates of the sampling window.
+* [Model catalog (JSON)](${new URL('/tools/camera-prices/catalog.json', site.url).href}) lists model IDs, generations, aliases, and types, as well as brand names in English and Chinese.
+* [English price tool](${new URL('/tools/camera-prices/', site.url).href}) and [简体中文](${new URL('/tools/camera-prices/zh/', site.url).href}).
 
 ## Markets
 
-- \`us-sold\`: Reported eBay US sold prices in USD. Cite the marketplace, source, date, scope and count with each figure.
-- \`cn-sold\` / \`cn-ask\`: Xianyu sold and asking prices in CNY, respectively. Current feed status: \`${data?.sources?.xianyu?.status ?? ''}\`.
-- \`archive.series\`: Original Xianyu asking-price trimmed means in CNY, in stored order. Archive saved ${data?.archive?.asOf ?? ''}.
+* \`us-sold\` contains reported eBay US sale prices in USD. Cite the marketplace, source, date, item scope, and sample count with each figure.
+* \`cn-sold\` contains Xianyu sale prices, and \`cn-ask\` contains Xianyu asking prices. Both use CNY. Current feed status: \`${data?.sources?.xianyu?.status ?? ''}\`.
+* \`archive.series\` contains trimmed means of Xianyu asking prices in CNY. Values follow the stored sample order, and individual sample dates are unknown. The archive was last saved on ${data?.archive?.asOf ?? ''}.
 
+## Check the sample before comparing prices
+
+The quote check uses the middle 50% of a recent sample with at least 20 observations and a comparable item scope. It leaves out samples with mixed variants or kits and the Xianyu archive. To judge how recent a sample is, use the sampling window end when available. The snapshot date identifies the published observation.
 
 ## Provenance
 
-- [Sold data by SoldComps.io](https://www.soldcomps.io): selected modern digital and action cameras, under [its attribution terms](https://www.soldcomps.io/terms).
-- [Tech Afterlife Retro Tech Price Index](https://techafterlife.com/price-index/): vintage digital compacts, CC BY 4.0.
-- [lastroll Used Price Index](https://lastroll.co/prices/): used film cameras, CC BY 4.0. Publishes a price range without a transaction median.
-- [2024 Xianyu archive](${new URL('/Data/Data.json', site.url).href}) · [Official Xianyu service-partner documentation](https://open.goofish.com/doc/development/dev/server.html).
+* [Sold data by SoldComps.io](https://www.soldcomps.io) covers selected modern digital and action cameras. See [its attribution terms](https://www.soldcomps.io/terms).
+* The [Tech Afterlife Retro Tech Price Index](https://techafterlife.com/price-index/) covers vintage digital compacts under CC BY 4.0.
+* The [lastroll Used Price Index](https://lastroll.co/prices/) covers used film cameras under CC BY 4.0. It publishes a price range without a transaction median.
+* See the [2024 Xianyu archive](${new URL('/Data/Data.json', site.url).href}) and the [official Xianyu service-partner documentation](https://open.goofish.com/doc/development/dev/server.html).
 
 ${renderToolQueryContextTxt(
   {

@@ -27,7 +27,7 @@ function start({installAPI}){
    const {observation:o,telemetry:s}=frame;const prompt=o.task_prompt??{};
    // The policy prompt includes the SUBMIT coordinate convention. A walker only
    // needs the current goal, not the agent's answer format or hidden location.
-   const text=env.config.task==='relocalize'?(o.phase==='explore'?t('Walk through different rooms. Remember the way back to S.','走过几个不同的房间，记住返回 S 的路。'):t('You have been moved. Find your way back to S.','你被移到了别处。找到返回 S 的路。')):(zh?prompt.text_zh:prompt.text)||prompt.text||'';
+   const text=env.config.task==='relocalize'?(o.phase==='explore'?t('Walk through several rooms and remember how to get back to S.','走过几个不同的房间，记住回 S 的路。'):t('You are back in a place you visited. Find your way to S.','你回到了之前去过的地方。请找到回 S 的路。')):(zh?prompt.text_zh:prompt.text)||prompt.text||'';
    const done=s.subgoals?.completed??0,total=s.subgoals?.total??1,index=s.step_index??o.step_index??0,m=s.kinematics?.path_length_m??0;
    if(text!==hudKey){$('goal').textContent=text;hudKey=text;}
    const progress=`${done}/${total}`;if(progress!==progressKey){$('dots').replaceChildren(...Array.from({length:Math.min(16,total)},(_,i)=>{const dot=document.createElement('i');dot.className=i<done?'done':i===done?'current':'';return dot}));progressKey=progress;}

@@ -1,12 +1,16 @@
 en: |
-  ## Compare release dates, not version numbers
+  ## Compare the two Replicate release dates
 
-  Pick a **Provider** and read **Published later** with **Gap (days)**. Each registry contributes its highest eligible version: a listed, non-deprecated stable SemVer on npm, or a final or post-release with a non-yanked wheel or source archive on PyPI.
+  Choose Replicate under **Provider**. If you have an earlier search or filter set, click **Reset** first. Search and filters change the table rows and count only. The chart and snapshot metrics stay the same.
 
-  The comparison uses the npm version publish time and the first non-yanked PyPI file upload for that version. It measures elapsed 24-hour days using UTC timestamps. A later release doesn’t tell you when a particular feature landed: check the two changelogs for that.
+  In the December 23, 2026 UTC snapshot, **JS published (UTC)** shows `2025-11-17 11:03:01.182 UTC` for npm `replicate` `1.4.0`. **Python published (UTC)** shows `2025-05-27 11:29:06.801619 UTC` for PyPI `replicate` `1.0.7`. Take the absolute difference in seconds and divide by 86,400 to get about `173.9819`, the value in **Gap (days)**. **Published later** shows JavaScript. The provider name links to the npm package page. The sources in this section link to npm and PyPI separately. Check the displayed update date if the row has changed.
+
+  npm supplies the publish time of its highest listed, non-deprecated stable SemVer. PyPI skips pre-releases and takes the highest final or post-release with a non-yanked wheel or source archive, then uses the earliest eligible upload that hasn’t been yanked. A wheel uploaded later leaves that date in place as long as the earlier file still qualifies. To see when an endpoint or parameter was first supported, check the two changelogs for the version that added it.
 zh-CN: |
-  ## 两端谁发得更晚
+  ## 对照 Replicate 的两个发布时间
 
-  选「厂商」，看「较晚发布的一端」和「相差天数」。npm 这端取仍在列且未弃用的最高稳定 SemVer；PyPI 这端取仍有未撤回 Wheel 或源码包的最高正式版或后续修订版。
+  在「厂商」里选 Replicate。如果之前设过搜索或筛选，先点「重置」。搜索和筛选只改变表格的行和条数，图表和快照指标保持原样。
 
-  时刻分别取 npm 的版本发布时间、PyPI 该版本最早一份未撤回文件的上传时间。两者都按 UTC 比，每 24 小时算一天。想找某项功能哪一端先有，还得翻两份更新日志，不能用时差代替。
+  以 2026 年 12 月 23 日 UTC 的快照为例，npm 上 `replicate` 的 `1.4.0` 对应的「JS 发布时间（UTC）」是 `2025-11-17 11:03:01.182 UTC`。PyPI 上 `replicate` 的 `1.0.7` 对应的「Python 发布时间（UTC）」是 `2025-05-27 11:29:06.801619 UTC`。取两个时间相差的秒数，再除以一天的 86,400 秒，得到约 `173.9819`，和表里的「相差天数」一致。「较晚发布的一端」显示 JavaScript。点击厂商名会打开 npm 包页面，本节的出处也分别列出了 npm 和 PyPI 的数据来源。如果行里的值变了，可以先核对页面显示的更新日期。
+
+  npm 用仍在列且未弃用的最高稳定 SemVer 的发布时间。PyPI 跳过预发布版，选还有未撤回 Wheel 或源码包的最高正式版或后续修订版，再取符合条件且未撤回的文件中最早的上传时间。只要较早的文件仍符合条件，后来补传 Wheel 就不会改变这个时间。要查某个接口或参数从哪个版本开始支持，可以分别到两端的更新日志里找首次支持它的版本。

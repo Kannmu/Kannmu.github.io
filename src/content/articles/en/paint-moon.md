@@ -1,5 +1,5 @@
 ---
-title: "Why spending 160 drops leaves the moon intact"
+title: "Paint the Moon: the first roller and the next coat"
 lang: "en"
 date: "2027-01-01"
 permalink: "/en/paint-moon/"
@@ -8,26 +8,26 @@ project_page: "/games/paint-moon/"
 original_post: "/zh/2027/01/01/paint-moon/"
 ---
 
-Pick a crater in Paint the Moon and tap its floor ten times. Leave the upgrades alone for a moment and ignore the gold star. The tenth stroke puts 160 drops in your wallet, just enough for a roller. Buy it. Your balance falls to zero. Look back at the crater and the little patch of persimmon is still there.
+When you first start Paint the Moon, pick a crater and give its floor ten quick taps, lifting after each one. Skip upgrades and leave the gold star alone. Each stroke applies 16 drops at the start, so ten strokes leave you with 160 drops to spend. Buy **Roller** on the second card, then check your balance and the crater. Your balance drops to zero, and the patch of persimmon paint stays where it is.
 
 ![A wet edge of persimmon paint creeping down from the upper left over a silver moon](/games/paint-moon/cover.webp)
 
-## One drop, two entries
+## Paint and equipment
 
-Think of the wallet as wages. For every drop you apply, the moon gets a drop of colour and you earn a drop of pay. Buying a roller only spends the pay. When a card lights up, the choice is between a broader stroke and a machine that will work while you are away. Neither will undo the picture you just made.
+Each drop you apply adds paint to the moon and a drop to your balance. Buying equipment only reduces your balance. The patches you have already painted stay covered. Upgrading the **Brush** adds more drops to each stroke. The first roller automatically applies 3 drops per second.
 
-The first moon has 321,696 patches. One drop fills one patch, and a single roller paints three every second. Left to its own devices, that roller would need nearly thirty hours for the remaining 321,536 patches. In practice, by the time you come back with a drink it will have earned enough to pay for another upgrade.
+The first coat covers 321,696 patches, with one drop per patch. After the first ten strokes, 321,536 patches remain. At 3 drops per second, the roller would take nearly 30 hours to cover the rest on its own. The roller’s paint also adds to your balance. At that rate, if you stop painting by hand and buy nothing else, it will earn the 80 drops for the first **Brush** upgrade in about 27 seconds.
 
-## What if you keep tapping the same spot?
+## How the brush and roller fill gaps
 
-Try painting a small island near the bottom right. The bristles find empty patches close to the tip first. Tap again and the colour spreads to either side. Once the brush runs out of bare ground nearby, the excess flows to the ragged wet edge at the top left.
+Find a bare spot near the bottom right and tap the same spot a few times. You can see the paint spread out from where you tap. The brush starts with bare patches close to the tip. If it runs out of bare patches within reach, the extra paint goes to the advancing wet edge that starts at the top left.
 
-When the roller reaches your island, it skips the patches you already painted. The payoff comes at 99.99%. You never have to hunt down a speck of bare rock against a bright moon. Even if you close the page, the crew can fill the last few gaps.
+The roller follows the same edge and skips the patches you already painted. At 99.99%, you can leave the last few gaps to the roller. It can keep filling them while the page is closed. The game counts up to 8 hours of work each time you are away and stops painting at 100%.
 
-## After the last drop
+## Choosing the colour and pattern for the next coat
 
-For the second coat, try Waves in Lagoon. Each patch now takes two drops, and your tools get a 30% boost to base output. At first you can see only a sliver of a wave. As the colour joins up you can trace the wave all the way across a crater.
+At 100%, you can leave the finished moon on display. To try the next coat, select **New coat** and choose the swatch with **Lagoon** as the colour and **Waves** as the pattern. The name of the swatch appears when you select it, and the current moon stays as it is. Select **Confirm new coat** to clear the surface, balance and equipment and start the second coat.
 
-If you like the moon you have, leave it on display. The next one waits for your confirmation.
+On the second coat, each patch takes 2 drops, and the brush and equipment have 30% more base output than on the first coat. At first, you see just a small patch of ripples. As the painted areas join up, the ripples stretch across the craters.
 
 [Controls, offline progress and backups](/games/paint-moon/guide/)

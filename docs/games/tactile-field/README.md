@@ -1,16 +1,15 @@
 # Tactile Field · 触场
 
-Open a share link and follow the toy’s gesture hint. Depending on the code, you might set off a chain reaction, move a linkage, send a ball bouncing or move a sculpture. The code restores the starting toy and its appearance and sound profile; it does not record your moves or save the final pose.
+Open a share link and follow the gesture shown below the toy. You might set off a chain reaction, move a linkage, bounce a ball or move a sculpture. The toy code sets the starting layout, appearance and sound. Your moves and the final position stay in the current session.
 
 ## Play and share
 
-- **Next toy / 换一个** (`Space`) opens another toy. **Remix / 换变体** (`R`) opens a variation. To play with a keyboard, Tab to the toy, select a target with the arrows and press Enter. Hold Enter and use the arrows to drag.
-- **Saved / 收藏** holds local favorites. Press `F` to toggle the current favorite, or copy a share link from Saved. `M` toggles sound; audio is synthesized on the device after interaction.
-- A share code lives in the URL fragment, e.g. `#V-4K9P2`, on either language route. Valid `X`, `M`, `L`, `G`, `K`, `P` and `S` codes still open, including those in local favorites. Each older code deterministically maps to a canonical `V-` code. It restores that replacement toy, not the retired machine. The suffix contains 5–7 Crockford Base32 digits fitting an unsigned 32-bit integer.
-- The scoped service worker caches the app on HTTPS or localhost. Once installation succeeds, the cached toy, synthesized sound and both site language routes remain available offline. WebMCP is optional and is not part of the install-time precache.
-
-- You can touch a standing domino at a different spot while a run is falling. After the run, the fallen pieces pause briefly and rise in sequence; a new touch can interrupt a piece while it is rising. A two-finger swipe only changes toys when both contacts start on empty stage space and neither is playing the object.
-- Other objects recover according to what they are: springs relax, the marble rolls back to its starting spot, the aqueduct returns to level without teleporting its beads, and a bistable or detented part can retain its new resting position.
+- **Next toy / 换一个** (`Space`) opens another toy. **Remix / 换变体** (`R`) opens a variation of the same kind. To use a keyboard, press Tab to focus the toy, choose a part with the arrow keys, and press Enter. To drag, keep holding Enter while you use the arrow keys.
+- Press `F` to save or remove the current toy. Your favorites stay in this browser. Open **Saved / 收藏** to play one again or copy its share link. Press `M` to toggle sound. The device synthesizes the sound after you interact.
+- The fragment at the end of the URL holds the share code, such as `#V-4K9P2`. It works on either language route. Valid `X`, `M`, `L`, `G`, `K`, `P` and `S` codes still open, including ones saved as favorites. Each old code always opens the same replacement toy, which has a canonical `V-` code. The suffix has 5 to 7 Crockford Base32 digits encoding an unsigned 32-bit integer.
+- On HTTPS or localhost, the game’s service worker caches the app. Once that installation succeeds, the cached toy, synthesized sound and both site language routes remain available offline. WebMCP is optional and is not cached at install time.
+- While the dominoes are falling, touch a standing tile elsewhere to start another run. When the tiles finish falling, they pause briefly and begin to rise in order. Touch a tile while it is rising to tip it back down. A two-finger swipe changes toys only when both fingers start on empty space and neither is touching the toy.
+- When you let go of another toy, watch where its parts come to rest. Springs relax and the marble rolls back to its starting spot. The aqueduct levels out and the beads stay where they rolled. A part with two stable positions or a notch that holds it in place can stay in its new position.
 
 ### Reproducible starting points
 

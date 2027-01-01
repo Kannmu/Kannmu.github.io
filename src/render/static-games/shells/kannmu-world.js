@@ -55,8 +55,8 @@ export default function renderStaticToolsShellsKannmuWorldHtml({ app_en, app_zh,
     </section>
     <section id="unsupported" class="message-card" hidden tabindex="-1" aria-labelledby="unsupported-title">
       <div class="message-card__copy">
-        <h2 id="unsupported-title">${world_zh ? `这里需要 WebGPU` : `WebGPU is needed here`}</h2>
-        <p>${world_zh ? `天空、云和水面由浏览器 GPU 实时绘制。请使用较新的 Chrome、Edge 或 Firefox，并开启硬件加速。` : `This world uses your browser’s GPU for the sky, clouds and water. Try a recent Chrome, Edge or Firefox build with hardware acceleration enabled.`}</p>
+        <h2 id="unsupported-title">${world_zh ? `无法启动 WebGPU` : `Could not start WebGPU`}</h2>
+        <p>${world_zh ? `游戏需要 WebGPU 来实时绘制天空、云和水面。请用较新版本的 Chrome、Edge 或 Firefox，确认已开启硬件加速，再重新打开页面。` : `The game uses WebGPU to draw the sky, clouds and water in real time. Try a recent version of Chrome, Edge or Firefox. Check that hardware acceleration is on, then reopen the page.`}</p>
       </div>
     </section>
     <div id="status" class="visually-hidden" role="status"></div>

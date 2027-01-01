@@ -1,6 +1,10 @@
 # Strata Courts / 叠庭之城
 
-First-person exploration at `/games/strata-courts/` and `/games/strata-courts/zh/`. The title is the live game camera, not an image or a separate scene. Click it to walk; drag to look when pointer lock is unavailable. WebGPU is required. No external model, triangle mesh or surface texture is downloaded. The directory entry uses a shared SVG motif; the game renderer does not load catalog artwork. General site requirements: [game guide](../../../scripts/games/README.md).
+Open `/games/strata-courts/` in English or `/games/strata-courts/zh/` in Simplified Chinese. The scene behind the title is the view you start from. Wait for it to load, then click **Enter**. Use `WASD` or the arrow keys to walk. If the mouse is unlocked, drag on the scene to look around. To enter a different layout, press `Esc`, enter a **World seed**, and choose **Open**.
+
+The game needs a browser with WebGPU. The renderer builds the scene without downloading an external model, triangle mesh or surface texture. The directory entry uses a shared SVG motif. The game renderer does not load catalog artwork. General site requirements: [game guide](../../../scripts/games/README.md).
+
+The architecture and lighting notes below describe the earlier build shown in the cover art. The current game accepts the same seed strings, but their starting layouts can differ. The current pause menu includes **Exposure** and **Footsteps**.
 
 ## Where the architecture comes from
 

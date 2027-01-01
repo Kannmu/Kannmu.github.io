@@ -1,12 +1,12 @@
 en: |
-  ## Count sockets in one box
+  ## Find a box and check its socket numbers
 
-  Choose your campus and set **Free sockets needed in one box**. A site with four free sockets can disappear from a search for three if no single box has three. Open the site and select the box to see which socket numbers are free.
+  Choose a campus and select a number under **Free sockets needed in one box**. For example, if you select 3, at least one box at the site must have three free sockets. Click **Matches** to filter the site list. Click **Show sockets** next to the recommendation and check the numbers under **Available sockets**. Sockets with unknown status do not count as free.
 
-  Check the report time before leaving. A report at least six minutes old is marked **Older report**. A socket with unknown status does not count as free.
+  Before leaving, check **Source time**. The page marks a report that is at least six minutes old as **Older report**. The list does not reserve a socket, so confirm which sockets are still free when you arrive.
 zh-CN: |
-  ## 空位分在几个箱？
+  ## 查同箱空位和插座编号
 
-  选好校区后，如果几辆车想一起插在同一个箱上，就填「同箱需要几个空位」。车棚合计有四个空位，不等于能找到三个同箱空位。点进车棚，再选箱号，可看具体哪几个插口空着。
+  选好校区，在「同箱需要几个空位」下选一个数字。例如选 3，就要找至少有三个空位的同一台充电箱。点「符合条件」可以筛选下面的充电点列表。想看推荐的箱子，就点「查看插座」，再看「空闲插座」下的编号。状态未知的插座不会算作空位。
 
-  出门之前看一眼上报时间。距上报已满六分钟，页面会标「数据较旧」；状态未知的插口不会算成空位。
+  出门前看一眼「数据更新时间」。距上报已满六分钟，页面会标「数据较旧」。查询不能占位，到现场后还要确认哪些插座空着。

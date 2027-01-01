@@ -1,5 +1,5 @@
 ---
-title: "Which BoolQ row count belongs in an evaluation budget?"
+title: "Checking the BoolQ validation split row count"
 lang: en
 date: 2026-12-31
 permalink: /en/evaluation-dataset-audit/
@@ -8,32 +8,24 @@ original_post: /zh/2026/12/31/evaluation-dataset-audit/
 project_page: /tools/evaluation-dataset-audit/
 ---
 
-Before paying for an evaluation run, you need a simple number: how many examples are in the set. That number sizes your API budget, your annotation hours, and how long the run takes. I keep running into the same gap. The dataset card gives one total, the loader hands my script another, and nothing explains the difference.
+To budget for an evaluation run, start with the number of examples your script will read. That count helps you plan for API usage, annotation work, and run time. [Evaluation Dataset Audit](/tools/evaluation-dataset-audit/) puts the licenses, access gates, and row counts of selected Hugging Face datasets in one table. This article uses BoolQ to show how to find the validation count and how it relates to the total on the dataset card.
 
-Evaluation Dataset Audit is a small tool aimed at that step. It reads a public Hugging Face dataset's license, its access gate, and the row counts of each served split, then presents all three on one page. It doesn't train anything and it doesn't download the data. Treat it as a check you pass through before you budget a run.
+![Evaluation Dataset Audit in Chinese. The chart shows 12,697 total Viewer rows for BoolQ, and the table search is below it.](/img/articles/evaluation-dataset-audit/screenshot.webp)
 
-![evaluation-dataset-audit running](/img/articles/evaluation-dataset-audit/screenshot.webp)
+## Find the BoolQ `validation` count
 
-## BoolQ: 15,942 on the card, 12,697 in the Viewer
+Type `BoolQ` in **Search table** below the chart and find the BoolQ row. **Viewer rows** gives the total reported by Dataset Viewer. To find the validation count, look to the right under **Rows by split name**. A split is a group of examples set aside for a purpose such as training, validation, or testing. In the November 29, 2026 UTC snapshot, BoolQ has two splits: 9,427 rows in `train` and 3,270 in `validation`. Those add up to 12,697, the number shown in the chart.
 
-BoolQ makes the mismatch easy to see. The dataset card describes 15,942 examples. In the November 29, 2026 UTC snapshot, Dataset Viewer serves two splits: 9,427 rows in `train` and 3,270 in `validation`, which adds up to 12,697.
+Click BoolQ in the **Benchmark** column to open the Hugging Face dataset card. The card describes the full dataset of 15,942 examples. The Viewer total of 12,697 covers the two splits it served in this snapshot. If your evaluation script reads only `validation` from `google/boolq`, budget for 3,270 examples.
 
-None of those numbers is wrong; they just cover different scopes. The card describes the dataset as a whole, while the Viewer reports what is currently being served in this snapshot. If your runner reads only the `validation` split of `google/boolq`, budget for 3,270 examples. Sizing the run against the card's 15,942 leaves you with a chunk of budget and attention that will never be used.
+## Check the configuration when there is more than one
 
-## Same-named splits add up across configurations
+A configuration is a version or subset of a dataset that you can load separately. BoolQ has one configuration in this snapshot, so `validation: 3,270` gives the count for that configuration. If two configurations each have a split called `validation`, **Rows by split name** adds the two counts together. A run that uses only one configuration can read fewer rows than the combined count.
 
-One column of the audit table reports rows by split name. It aggregates by name, not by configuration. BoolQ has a single configuration in this snapshot, so there's no ambiguity. On datasets with several configurations, if two of them both define a split called `validation`, that row shows the sum of the two rather than the single split your code loads.
+Click the benchmark name to open its Hugging Face page, then select the same configuration and split in Dataset Viewer that your script will load. Use the count for that selection. Set the configuration and split explicitly in the evaluation script or its settings so a change in the library's defaults will not make the script load a different set of examples.
 
-The way out is to follow the link into the Viewer, pick the exact configuration and split, and read the count it reports. The tool's job is to put the entry point and the clues in one place; the final choice has to match your loader. I'd also hard-code the configuration and split name in the runner instead of relying on library defaults. Defaults change, and when they do, your budget and your actual run quietly stop describing the same thing.
+## Check the access gate when counts are missing
 
-## An access gate is not a license
+**Declared license** and **Access gate** both come from the repository on the Hugging Face Hub. The license gives the terms declared by the repository. The access gate tells you whether you need approval before reading the data. The tool only asks Dataset Viewer for counts anonymously when the repository has no gate. A gated repository still has a license and gate entry. Its count cells show a dash labeled **No data**, with `null` in the JSON. A zero would mean the source reports an empty set. The dash means the count is unknown. Leave it unknown in your budget until you can check the exact split. The total on the dataset card may cover more than that split.
 
-Both the license and the access gate come from the Hub repository, not inferred from Viewer totals. The license states the terms the repository declares; the gate decides whether an anonymous request can read the data at all.
-
-For a gated repository, the tool leaves the row counts blank instead of writing zero. Those two states mean very different things in an estimate: zero means there are no examples, blank means we don't know. Scripts that treat blank as zero end up with a budget that looks comfortably generous. Here I'd rather leave the cell empty than fill it from the card, because the card's scope may not be the split you actually run.
-
-## What it leaves out
-
-The tool answers scale questions only: how many rows a split has, whether anonymous access works, what license is declared. It doesn't check data quality, verify labels, or tell you whether a benchmark fits your model. Those are separate jobs.
-
-The next step is to copy the split name and row count into your evaluation config, and note the snapshot date next to it. Datasets get re-split and configurations get renamed. If the numbers look different a few months later, at least you'll know which part moved.
+The audit reports repository information and the counts it was able to obtain. Data downloads and training happen elsewhere. Check label accuracy, data quality, and whether the benchmark suits your model separately. Once you have chosen what to run, record the configuration, split, row count, and the date under **Data updated** with your evaluation settings. That gives you something to check against if the dataset is split differently or its configurations change later.

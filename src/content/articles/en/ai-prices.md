@@ -1,5 +1,5 @@
 ---
-title: "Why a storefront price sometimes has no USD equivalent"
+title: "AI subscription prices: billing periods and exchange rates"
 lang: en
 date: 2026-12-31
 permalink: /en/ai-prices/
@@ -8,34 +8,28 @@ original_post: /zh/2026/12/31/ai-prices/
 project_page: /tools/ai-prices/
 ---
 
-![ai-prices in action](/img/articles/ai-prices/screenshot.webp)
+![AI subscription price table in the Chinese interface](/img/articles/ai-prices/screenshot.webp)
 
-In the December 30, 2026 snapshot, ChatGPT Go on the UAE iOS store is listed at AED 29.99. The number is unambiguous, and so is the currency. What the captured data doesn't say is the billing period (whether that's a month or a year) because the listing never labeled it. The comparison table keeps the row exactly as found, currency and amount intact, but it stops there: no converted USD figure, and no slot on the monthly or annual ranking.
+The screenshot shows the default settings: Google AI Pro, **Web**, **Monthly**, and USD as the comparison currency.
 
-That's the first rule I settled on when building this tool. I'd rather show one fewer ranked row than invent a fact the storefront didn't provide.
+In the December 30, 2026 snapshot, the iOS App Store in the United Arab Emirates listed ChatGPT Go at AED 29.99. The captured listing gave no billing period, so the table shows the amount in its original currency without converting or ranking it.
 
-## What actually has to match before two prices can be compared
+## Find the store listing
 
-A subscription price isn't a number. It's a bundle of conditions: which plan, which platform, which billing period, which market. Drop any one of them and the comparison loses its meaning. ChatGPT Go through the web and through an in-app iOS purchase are not necessarily the same price. Monthly and yearly plans don't reduce to the same effective monthly cost. And the same plan carries different list prices and different taxes in different countries.
+Select ChatGPT as the provider, then choose ChatGPT Go under **Plan**. The channel buttons depend on the plan. Once you select ChatGPT Go, choose iOS App Store, then select **Store listing** under **Billing period**.
 
-So the page opens by asking you to fix three things first: plan, platform, billing period. Only the rows that survive those filters belong next to each other. The default ranking still renders with JavaScript disabled, and the filters and price history read from the same published snapshot, so the list and the chart can't drift apart.
+In the **Market prices** table, enter United Arab Emirates or `AE` in **Search countries or regions**. The row shows AED 29.99 under **Local price**. Even with an exchange rate available, listings without a billing period stay in local currency, and **Compare in** is disabled.
 
-## How a quote earns a place in the ranking
+To compare markets, confirm the billing period, select **Monthly** or **Annual**, and keep the plan and channel the same. Prices on **Web** and iOS App Store may differ. If the billing period is unknown, the tool keeps the listed amount and does not multiply or divide it by 12.
 
-A quote has to clear several checks at once. Miss one and it is display-only.
+## Quotes and exchange rates used in the ranking
 
-First, it has to be recent. Every row carries a verification timestamp, shown in UTC. A quote past the window isn't deleted (I keep it visible because someone may want the history), but it leaves the ranking. A stale number sitting in a sorted list does more harm than good.
+To qualify for the ranking, the quote must have passed its latest check, and that check must have taken place within the past 3 days. An older quote may remain visible as **Last known** and stays out of the ranking. **Last checked** at the top shows the precise timestamp in UTC. Hover over the **Source** icon to see the date the tool last saw that quote, including on **Last known** rows. The tool formats that date in UTC.
 
-Second, the exchange rate has to be recent too, and it comes from Frankfurter. The conversion itself is plain arithmetic: when the rate is quoted as local currency units per USD, divide the local price by it to get the USD amount. But a local price alone isn't enough; the billing period has to be confirmed first, or the divided figure can't even be labeled "per month" or "per year" with a straight face.
+A quote in a currency other than USD needs a Frankfurter rate no more than 7 days old. When the rate gives the number of local currency units per USD, divide the local price by that rate to get the USD amount. A USD quote needs no exchange rate lookup. USD reference prices without an assigned market stay out of the market ranking.
 
-Third, the market has to be explicit. Some sources provide only a USD reference price with no country attached. Those rows never enter any country's table. An unassigned dollar figure dropped into a particular market is just a guess wearing a table.
+With JavaScript disabled, the published page shows up to 12 ranked rows for Google AI Pro on **Web** with **Monthly** billing, when those quotes are available. The filters and **Price history** use the same published snapshot. To see the original currency quotes for a market over time, keep the plan, channel, and billing period set in the main filters, then choose the market in **Price history**. You can also click the market name in the table if it links to the history.
 
-Back to the AED 29.99: the amount is there, the rate is there, and what's blocking it is the missing period. Divide by the rate and multiply by 12, or divide by 12, and either way you get a tidy number, but I'd have made it up, not the storefront. So it stays in its original currency, sitting quietly in the table.
+## Confirm the price at checkout
 
-## The table's number is not your checkout total
-
-Everything converted here is a public list price. At payment time taxes may be added, promotions subtracted, and your account's region, the subscription channel, and whether you've used a trial can all shift what you owe.
-
-That's why each row links to its source, straight to the official store page. If you plan to pay on a particular platform, open that row and verify. What the tool does is put public quotes on one ruler so you can narrow the field; pressing the button and paying the bill still happens on the storefront, at the storefront's price.
-
-What I want to add next is billing-period detection: store quotes that can be confirmed automatically will gradually enter the ranking, and the ones that can't will stay as they are. Filling the table matters less to me than every row on it holding up.
+Open **Source** on the row to check the official page. Taxes, promotions, region, account, subscription channel, and trial eligibility can all affect what you pay. To confirm the total, check the checkout page with your own account on the channel where you intend to subscribe.

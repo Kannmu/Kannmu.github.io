@@ -1,13 +1,21 @@
 # Infinite Radio / 无限电台
 
-Continuo is a seeded, autoregressive model for continuous instrumental music. Inference runs locally in a single-threaded WebAssembly SIMD worker. English: https://kannmu.com/tools/infinite-radio/ · 简体中文: https://kannmu.com/tools/infinite-radio/zh/
+Continuo uses a seed and the notes it has already generated to predict the next note. Inference runs on your device in a single-threaded WebAssembly SIMD worker. English: https://kannmu.com/tools/infinite-radio/ · 简体中文: https://kannmu.com/tools/infinite-radio/zh/
 
-Play starts a new station. The bottom controls surround Play/Pause. Pause preserves position and model context. Enter seed accepts 1–64 UTF-16 code units and restarts generation. Random station generates a new seed. Each seed drives the choice of ensemble, musical transitions and note sampling. No URL parameters, user dataset, account, microphone or remote generation service.
+## Playback
 
-Instrument stage and Note waterfall share the same playback clock. The seven lanes, in voice order, show up to four seconds of scheduled notes. Their length encodes duration and orange indicates playback at the keyboard or drum pads. Select an instrument or lane to enlarge it without changing audio. The All tools link and Quick start guide stay available in both views. Escape closes the guide or restores the current view, then toggles the site dock during playback.
+Click Play to start the first station. Pause keeps your position and the model context. The Play button then continues the same performance. The controls on the bottom bar are grouped around Play/Pause. Enter seed accepts 1–64 UTF-16 code units. Choose Play from the start to restart with the seed in the field. Random station generates a new seed. The seed guides the choice of instruments, musical transitions, and note sampling. Replay depends on the seed, model, and runtime. The page does not store or upload the seed. It has no URL parameters, user dataset, account, microphone, or remote generation service.
 
-Read-only WebMCP: infinite_radio_preview({seed, limit?}) returns {events} for the first 1–64 events (default 16) without starting playback. First use of playback or preview fetches about 26.2 MB of model and WASM assets before transfer compression. Playback fetches artwork and recordings on demand by instrument and pitch range. The full bank contains 568 clips (16.7 MB) in 60 verified parts. Velocity selects the recording. Drums, bass and sax have alternating takes, and the cello switches to short bows for notes up to 190 ms. Continuo predicts onset, voice and pitch, duration and velocity. Timing includes small performance offsets and releases can shorten before repeated notes. Each event has seconds (absolute onset from the first attack), voice (0 drums, 1 double bass, 2 jazz guitar, 3 grand piano, 4 electric piano, 5 cello, 6 alto sax), pitch (MIDI key; GM percussion for drums), velocity (MIDI), duration (seconds). Zero seconds is a real onset. No nullable fields. Onsets are nondecreasing. Preview uses the same weights with independent musical state. Replay depends on the model, runtime and seed.
+Instrument stage and Note waterfall use the same playback clock. The waterfall has seven lanes in voice order and shows scheduled notes up to four seconds ahead. Each bar shows how long a note lasts. It turns orange as the note starts at the keyboard or drum pads. Select an instrument or a lane to enlarge it while the same audio plays. All tools and Quick start guide stay available in both views. Escape closes an open guide or restores an enlarged view. During playback, it toggles the site dock when there is no guide or enlarged view to close.
 
-Continuo model and kernel sizes, SHA-256 digests and filenames under assets/: https://kannmu.com/tools/infinite-radio/model.mjs
+Playback fetches artwork and recordings on demand by instrument and pitch range. The full bank contains 568 clips (16.7 MB) in 60 verified parts. Velocity helps select the recording. Drums, bass, and sax have alternating takes. The cello switches to short bows for notes up to 190 ms.
+
+## WebMCP
+
+The read-only tool infinite_radio_preview({seed, limit?}) returns {events} for the first 1–64 events (default 16) without starting playback. Preview uses the same model weights with its own musical state. The first use of playback or preview fetches about 26.2 MB of model and WASM assets before transfer compression.
+
+Continuo predicts onset, voice, pitch, duration, and velocity. Timing includes small performance offsets, and releases can shorten before repeated notes. Each event has seconds (onset in seconds from the first attack), voice (0 drums, 1 double bass, 2 jazz guitar, 3 grand piano, 4 electric piano, 5 cello, 6 alto sax), pitch (MIDI key; GM percussion for drums), velocity (MIDI), and duration (seconds). All fields are non-null. Onsets are nondecreasing, and zero is a valid onset.
+
+Continuo model and kernel sizes, SHA-256 digests, and filenames under assets/: https://kannmu.com/tools/infinite-radio/model.mjs
 Decoder: https://kannmu.com/tools/infinite-radio/stream.mjs
-Model provenance and instrument sample credits: https://kannmu.com/tools/infinite-radio/LICENSE.txt
+Model sources and instrument sample credits: https://kannmu.com/tools/infinite-radio/LICENSE.txt

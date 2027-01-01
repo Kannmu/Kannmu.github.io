@@ -15,11 +15,11 @@
   "related": ["ai-review-visibility", "evaluation-dataset-audit", "model-license-trail"],
   "en": {
     "title": "AI DOI Metadata Coverage",
-    "description": "Compare how often selected AI journals report ORCID, ROR, licenses, and references in Crossref.",
+    "description": "See how often Crossref DOI records for selected AI journals include author ORCID IDs, research organization ROR IDs, license links and reference counts.",
     "eyebrow": "Research metadata",
     "table_title": "Metadata coverage by journal",
     "chart_title": "Share of sampled DOIs with each field (%)",
-    "method": "Compare Crossref journal-article DOIs published in 2024 for the selected ISSNs. Each DOI counts once per field: an author ORCID, an affiliation ROR, a license URL, or a positive deposited reference count.",
+    "method": "For the selected ISSNs, the table covers journal articles with a 2024 publication date in Crossref. Each DOI can count once toward each of four totals: records with at least one author ORCID, a structured affiliation ROR, a license URL or a reference count above zero. The chart adds up the DOI counts across the journals before calculating each percentage.",
     "columns": {
       "journal": "Journal",
       "issn": "ISSN",
@@ -41,11 +41,11 @@
   },
   "zh": {
     "title": "AI 期刊 DOI 元数据覆盖",
-    "description": "对比选定 AI 期刊在 Crossref 中的 ORCID、ROR、许可和参考文献覆盖。",
+    "description": "查看选定 AI 期刊的 Crossref DOI 记录中，有多少填了作者编号（ORCID）、机构编号（ROR）、许可链接或参考文献条数。",
     "eyebrow": "科研元数据",
     "table_title": "各期刊的元数据覆盖",
     "chart_title": "样本 DOI 的字段覆盖率（%）",
-    "method": "统计选定 ISSN 在 Crossref 中 2024 年发表的期刊文章 DOI。按作者 ORCID、机构 ROR、许可链接、参考文献条数大于零四项统计，每个 DOI 在同一项下仅计一次。",
+    "method": "表格按选定的 ISSN 统计 Crossref 上出版日期落在 2024 年的期刊文章。只要一条 DOI 记录中有至少一个作者 ORCID、结构化的机构 ROR、许可链接或大于零的参考文献计数，就为对应项计一次。图表先汇总各期刊的 DOI 条数，再算各项的比例。",
     "columns": {
       "journal": "期刊",
       "issn": "ISSN",

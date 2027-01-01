@@ -1,8 +1,8 @@
 en: |
-  ## The city starts behind the title
+  ## Enter a courtyard and change the seed
 
-  Choose **Enter** to walk from the view you see on the title screen. Look for gaps between piers and for treads near a change in floor height. To start in another layout, pause and enter a **World seed**. The renderer requires WebGPU; when the mouse isn’t locked, drag to look around.
+  Wait for the view to load, then choose **Enter** to start walking from the title screen. In seed `0`, walk straight ahead to reach two shallow steps. If the mouse is unlocked, drag the scene to look around. Press `Esc` to pause, enter a **World seed**, and choose **Open** to visit another layout. The game needs a browser with WebGPU.
 zh-CN: |
-  ## 从眼前的庭院走进去
+  ## 进入庭院和更换种子
 
-  点「进入」就从标题后面的机位开始走。柱子之间可能有洞口，地面有高差时，留意墙脚附近的台阶。想换布局，暂停后改「世界种子」。画面需要 WebGPU；鼠标没锁住时，可以按住拖动环顾。
+  等画面加载好，点「进入」，就能从标题画面所在的位置开始走。种子 `0` 的入口正前方有两级浅阶。鼠标没锁定时，可以按住画面拖动来环顾。想换一个布局，按 `Esc` 暂停，在「世界种子」输入新的值，再点「打开」。游戏需要支持 WebGPU 的浏览器。

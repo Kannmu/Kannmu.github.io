@@ -1,5 +1,5 @@
 ---
-title: "What a changed model license label actually tells you"
+title: "Model License Trail: Checking the license declarations for Zephyr and its base model"
 lang: en
 date: 2026-12-31
 permalink: /en/model-license-trail/
@@ -8,42 +8,32 @@ original_post: /zh/2026/12/31/model-license-trail/
 project_page: /tools/model-license-trail/
 ---
 
-Someone uploads a fine-tune to Hugging Face. The card says `mit`, there's no download gate. You click through to the base model and its repo says `apache-2.0`. Both are freely downloadable, but the labels don't match. You're about to ship the weights inside a product. Does that mismatch matter?
+Model License Trail puts selected Hugging Face models next to their declared base models. The base is the upstream model that a derived model says it used directly. The example below uses Zephyr to show where to read the license and download access for both repositories, and where to find the terms if you plan to redistribute the weights.
 
-I built a small tool called Model License Trail to put that moment on one screen. You type a repository name; the table lists the direct base model it declares and the license label on each side, so matching and mismatching declarations sit in the same row.
+![Model License Trail in Chinese, with the search box and the row for Zephyr](/img/articles/model-license-trail/screenshot.webp)
 
-![model-license-trail running](/img/articles/model-license-trail/screenshot.webp)
+## Read both repositories on the same row
 
-## One row, walked through
+Enter `HuggingFaceH4/zephyr-7b-beta` in **Search table** above the table. In the November 29, 2026 snapshot, **Hub relationship** shows **Fine-tune** for this row. Compare these columns on the same row:
 
-Take `HuggingFaceH4/zephyr-7b-beta` from the November 29, 2026 snapshot. Open the tool, type the repo name into the search box, and a row appears showing three things:
+* **Derived repository** shows `HuggingFaceH4/zephyr-7b-beta`, and **Derived license ID** shows `mit`.
+* **Base repository** shows `mistralai/Mistral-7B-v0.1`, and **Base license ID** shows `apache-2.0`.
+* **Derived access** and **Base access** both show **Ungated**. At the time of the snapshot, neither repository required an access request to download its weights.
 
-- the license ID the derived repo declares, here `mit`;
-- the direct base it declares, `mistralai/Mistral-7B-v0.1`;
-- the base repo's own license ID, `apache-2.0`.
+The license IDs differ, so the **Declaration change** column shows **Changed declaration**. Scroll across the table if the columns on the right are out of view. Even when both sets of weights are available without applying for access, check each repository’s terms for redistribution.
 
-Because the IDs differ, the row is flagged as a declared change. The same row also tells you both repositories were ungated at capture time: you could pull the weights without applying for access, so nothing in the download flow would ever point out the label difference.
+## How the tool compares license IDs and custom names
 
-Open the "Method and sources" section and each row carries links pinned to a specific commit. I kept that deliberately. Model cards and Hub tags get edited, license pages get amended, and only a link to a commit answers the question of which version you read.
+The tool reads license IDs from model card metadata and from repository tags on the Hugging Face Hub. When both places supply an ID for the same repository, the collector checks that they agree. If the ID on the model card changes and the Hub tag still carries the old one, the collector reports the mismatch.
 
-## How the labels are read
+When comparing the derived and base repositories, the tool checks both the license ID and the custom name. A difference in either counts as a changed declaration. For example, when both IDs read `other`, look at **Derived custom name** and **Base custom name**. Different names still give a result of **Changed declaration**. Two entries of `apache-2.0` can also point to different texts or apply to different files, so read the terms each repository refers to.
 
-License data tends to live in two places: metadata inside the model card, and the tag field on the Hub repository. The tool reads both and, when both have a value, checks that they agree with each other. That check is easy to skip, and it catches real drift: a repo's card updated to one license while the Hub tag still shows the old one. The badge on the page and the prose in the card aren't the same evidence.
+## Each row covers one direct link
 
-Then it compares the custom name. A lot of repos report the ID `other`, and what actually distinguishes them is the custom name that follows it. Two rows both saying `other` are not the same license. So the rule is: different IDs count as a change, and so does the same ID `other` with different custom names.
+The table follows the direct relationship declared in the model card or Hub tags. A model can go through several rounds of fine-tuning, alignment, or distillation, and the public declaration often names only the immediate base. The Zephyr row records the claim that it was fine-tuned from `mistralai/Mistral-7B-v0.1`. To check the full training history or the data used, trace each step through model cards, training documentation, or papers.
 
-One boundary up front: the tool compares labels and names, not legal text. Two declarations of `apache-2.0` don't prove the texts are word-for-word identical, nor that they cover the same material. It gives you a lead, not a legal conclusion.
+## Check the terms at the recorded commits
 
-## Why only one level of base
+Click the name under **Derived repository** to open the Zephyr model card at the revision used in the snapshot. **Derived commit** and **Base commit** on the right give the revisions of both repositories. Under **Method & sources**, expand **Data sources** to find Hub records pinned to those commits and any listed license files or license links supplied by the cards. The cards and Hub tags can change later. Using the recorded commits lets you check the versions behind the table.
 
-Training lineages can get long: a base gets fine-tuned into a chat model, the chat model gets aligned, the aligned model becomes distillation data. The tool doesn't walk that chain. It takes only the single direct base relationship declared in the model card or Hub tags. The reason is practical: the public declaration usually stops at that one edge, and going further means training docs, papers, or an author's word, with wildly uneven reliability. Recording one checkable edge beats drawing a vague tree.
-
-The limit that follows is explicit: the Zephyr row confirms "it says it was fine-tuned from Mistral-7B-v0.1," not the full set of training steps, and the tool says nothing about what data either model was trained on. Auditing further up the lineage means tracing each layer by hand.
-
-## Before you redistribute weights
-
-The labels on the page save you some work, not all of it. If you're going to redistribute, follow the source links, open both model cards at their pinned commits, and read any license file or license link the card points to.
-
-Pay attention to what else is in the repo: weight files, tokenizers, dataset notes, and sample code can each carry their own terms, and the license badge at the top may not cover all of them. Ungated means download access is open. It says nothing about redistribution.
-
-What the tool does is turn "do the derived and base declarations disagree?" into a row you can read at a glance. The rest of the check still goes back to the text.
+Before redistributing the weights, read the model cards and license files at those revisions and check everything else you plan to ship. Weights, tokenizers, dataset notes, and sample code can each carry their own terms. After finding the repository’s license badge, check which files the license actually covers.

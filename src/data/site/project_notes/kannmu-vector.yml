@@ -1,12 +1,12 @@
 en: |
-  ## Keep the shapes behind a Boolean result
+  ## Cut a notch and adjust it later
 
-  Select overlapping shapes and use **Combine** to choose a Boolean operation. **Subtract** cuts the upper shape out of the one below. The result keeps its operands, so you can use **Edit operands** to change the cut without starting over.
+  With **Select**, draw a selection box around two overlapping shapes. In **Commands**, choose **Subtract** under **Combine** to cut the overlap out of the lower shape. With the result selected, click **Edit operands** on the right to pick up and move one of the original shapes. The outline updates as you move it. Press Esc to return to the whole Boolean shape.
 
-  Use **Flatten** when you want paths you can edit directly instead of a live operation. Save a project copy first if you still need the original operands.
+  To edit the anchor points of the result, use **Flatten**, then click **Edit nodes**. If you want to keep a version with the original shapes, use **Save project** before flattening.
 zh-CN: |
-  ## 缺口的位置还能改
+  ## 做出缺口后再调整位置
 
-  选中重叠的形状，在「布尔运算」里点「减去顶层」。上面那个形状所占的位置会从下面扣掉，原来的形状还留在结果里。用「编辑操作数」可移动或修改它们，不必重画一遍。
+  用「选择」工具框选两个重叠的形状。打开「命令」，在「布尔运算」里点「减去顶层」，就能从下层形状扣掉重叠的部分。选中结果，在右侧点「编辑操作数」，可以单独选中并移动原来的形状，缺口也会跟着变。按 Esc 回到整个布尔形状。
 
-  如果想直接编辑结果的锚点，再用「转为路径」。还想留着可改的布尔关系，就先存一份项目副本。
+  如果想直接改结果的锚点，先点「转为路径」，再点「编辑节点」。还想保留能移动原始形状的版本，就在转成路径前用「保存工程」留一份副本。

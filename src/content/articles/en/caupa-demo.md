@@ -1,5 +1,5 @@
 ---
-title: "Why two CAUPA pressure views can look equally bright"
+title: "CAUPA Demo: Move the tweezers focus and read relative pressure"
 lang: "en"
 date: "2026-12-31"
 permalink: "/en/caupa-demo/"
@@ -8,32 +8,30 @@ project_page: "/tools/caupa-demo/"
 original_post: "/zh/2026/12/31/caupa-demo/"
 ---
 
-My 84-channel array was not on my desk, but I still wanted to know what happens to the field when the focus point moves twenty millimetres sideways. That is what CAUPA Demo is for: a browser simulation of the acoustic field on a single board, no hardware required. Drag the crosshair, watch the pressure volume rearrange itself.
+CAUPA Demo simulates an ultrasonic array with 84 emitters in the browser. This article uses **Acoustic tweezers** to show how the pressure changes when you move the target from above the centre of the array to one side. The steps use the simulator with no board connected. The field view requires a browser with WebGPU support.
 
-## Move the crosshair, watch two things
+## Move the target 20 mm to one side
 
-Open the page with the defaults: 40 kHz, one board. The model draws the board in a 3D view with a pale cloud showing the computed pressure volume. The target sits near [0, 0, 45] mm. Left-drag rotates the camera, the wheel zooms toward the cursor, and clicking the axis gizmo flips to the opposite view. Take a moment to get the geometry straight before touching anything.
+Open the page and choose **Acoustic tweezers** from the **Experiment** menu at the top. The initial simulation uses a 40 kHz carrier and one upward-facing board. The target starts at `[0, 0, 45]` mm, or 45 mm above the centre of the transmitting face. Leave the view set to **3D**. The pale yellow region shows the pressure calculated by the model. Drag with the left mouse button to rotate the view, use the wheel to zoom around the cursor, or click the X, Y, or Z axis to look along it. Click the same axis again for the opposite view. Press Home to reset the camera.
 
-Press G for the focus tool, or grab the crosshair handle directly and pull the target off centre. Arrow keys and Page Up/Down move XY and Z, Shift micro-adjusts. While you drag, track two separate things.
+Look at the pressure pattern with the target centred, then move it to one side. You can grab the crosshair directly or press G in the viewport to select **Move focus (G)** and drag the X handle. To set the target to `[20, 0, 45]` mm exactly, open **Controls** and enter 20 in `X / mm`, leaving Y at 0 and Z at 45. With the viewport focused, you can also use the arrow keys to move in XY and Page Up and Page Down to change the height. Each keypress moves the target 1 mm, or 0.1 mm with Shift held down. The coordinates in the viewport show where you have set the target.
 
-First, does the brightest lobe follow, by how much, and does it widen? Second, does a new spot appear beside the main one? A phased sum of emitters has secondary maxima at plenty of positions, and shifting the target reshuffles where the sidelobes sit. Watching only the centre blob brighten or dim makes it easy to miss a patch that grew at the edge of the volume.
+Keep the view and display settings the same for both positions. First look at the most prominent area of high pressure, called the main lobe. See whether it follows the target and whether it gets wider. Then look for other bright spots beside it and near the edge of the view. These are sidelobes. Waves from the emitters can also add together away from the target. Changing the target can shift the sidelobes or change how strong they are relative to the main lobe.
 
-## Colour is relative, so don't compare two views
+## Read the colour scale
 
-This is the easiest way to misread the tool. Each view normalises to the peak inside its own displayed volume or slice, so the brightest spot always gets the top of the colour ramp. A view taken after the drag can look exactly as bright as the one before it and still have a lower real peak. Moving the target away from the array centre, or out toward the edge of the aperture, usually lowers the actual peak, but the colour map compresses that drop away.
+In **Display**, set **Field** to **Pressure / dB** and check the legend. In a 3D volume or an XY, XZ, or YZ slice selected under **View**, the program sets the highest pressure in that sample to 0 dB. Other points are coloured according to how their pressure compares with that peak. The brightest point can therefore be 0 dB both before and after you move the target. The modelled peak usually falls as the target moves away from the centre toward the edge of the aperture, but the top of the scale still reads 0 dB.
 
-To compare two configurations, do it inside a single displayed volume, or read the numeric values in the viewport. Treating colour as a sound pressure level that crosses between views is the common mistake.
+Use the legend within a single volume or slice to compare the main lobe with a sidelobe. Changing the target or switching to a slice also changes the reference for the scale. The XYZ readout gives the target coordinates, and the dB legend gives relative values. Neither shows how much the absolute peak changed between the two views.
 
-## A bright patch does not mean a bead will park there
+## Compare the pressure pattern with the bead position
 
-The crosshair means "requested focus", not "measured force balance". The model adds each emitter's contribution on a grid with its phase, using a directed point source per element and ideal rigid mirror images for the reflector. Element phase is drive phase minus stored compensation. Somewhere waves add up, somewhere else they cancel; that is where the light and dark comes from. What you get is relative pressure, approximate potential and slice gradients, not calibrated SPL and not an emitted force.
+The crosshair marks the position you ask the model to focus on. At each grid point, the GPU adds the waves from all the emitters using their phases. The model treats each emitter as a point source that sends sound in a particular direction. It models reflections using mirror sources for an ideal rigid plane and subtracts the stored phase trim from the drive phase. The waves reinforce one another in some places and cancel in others. The view shows relative pressure, an estimate of the potential, and how that potential changes across a slice. Calibrated sound pressure levels and actual radiation force require separate measurements.
 
-The particles drawn alongside use a damped spring tracker. They hint at where the trap sits; they are not integrated from the potential gradient and are certainly not a measurement of motion. The dark core of the pressure field and the minimum of the potential can sit in different places to begin with. The README notes that for the default alternating-vortex model the on-axis potential minimum lands near 41.9 mm, not the 45 mm target. So when the bright ring surrounds your crosshair, all you can say is that the model concentrates pressure there.
+The bead drawn in the view follows the target using a damped spring model. It helps you see where the target is moving. The animation does not calculate the bead's motion from the potential gradient. The dark pressure core and the minimum of the estimated potential can also be in different places. In the project README's example, the default alternating-vortex model has an on-axis potential minimum about 41.9 mm above the transmitting face, while the target is set to 45 mm. A bright ring around the crosshair helps you locate the area of higher pressure. Its position alone does not show where a bead would come to rest.
 
-## What it is good for, and what it can't tell you
+## Change the array settings or the path
 
-Use it to build intuition and screen ideas. Change the aperture, edit phases, mask a few dead elements and see how the field responds. After editing on-board nodes or dragging a path, check whether you need a hot switch and re-run. The simulation needs no hardware and sends no commands, so trying things is free.
+Use the simulator to compare the shape of the field after changing the aperture, adjusting phases, or masking failed channels. Here the aperture is the area covered by the active emitters. You can also edit a path and click **Preview**, which sends no run command to a board. In experiments that play a sequence stored on the board, some edits to path nodes require **Hot swap** to update the running sequence, or a restart.
 
-What it cannot do is tell you whether a bead will hover steadily, whether it really holds a 1.5 to 2 mm foam ball, or whether frames get dropped during a hot switch. Those need a controlled bench test. The page tells you roughly what pressure pattern a phase configuration produces, not how the machine performs.
-
-A reasonable next step: settle the relationship between main lobe and sidelobes in simulation, then load the same parameters on real hardware and compare. If you keep one thing from this, keep this: every view is normalised to itself, so comparing colours across views means nothing.
+To find out whether a real array can hold a 1.5 to 2 mm foam bead steady, check the same settings on a controlled bench. To check a hot swap, watch whether the bead stays in place and whether the board drops any frames. Use the main lobe and sidelobe positions from the simulation to choose which areas to examine on the bench.

@@ -1,5 +1,5 @@
 ---
-title: "rmb-trip-fx"
+title: "Travel currency conversion: A yen price and its range in yuan"
 lang: "en"
 date: "2026-12-31"
 permalink: "/en/rmb-trip-fx/"
@@ -8,34 +8,26 @@ project_page: "/tools/rmb-trip-fx/"
 original_post: "/zh/2026/12/31/rmb-trip-fx/"
 ---
 
-The bill at a small Kyoto lunch counter comes to 1,200 yen. I need to log it in yuan, so I open the converter, pick Japan, keep the direction on "local amount," and type 1200. The answer is 49.19 CNY. That number comes from the European Central Bank reference rates published on December 29, 2026: one euro buys 7.1143 CNY and 173.57 JPY. Neither currency is priced directly against the other, so the page goes through the euro: 7.1143 ÷ 173.57 puts one yen at about 0.04098 yuan, times 1,200.
+This example uses a lunch that costs 1,200 yen. It shows how to use the [travel currency converter](/tools/rmb-trip-fx/) to find the price in yuan and see how much the same lunch would have cost at recent reference rates.
 
-You will not pay exactly 49.19. Alipay and card issuers quote their own live rate and add a fee or spread on top; an airport cash counter takes more. The point of this page is not to predict the charge on your statement. It is to give a consistent, reproducible reference number for planning a trip, comparing prices, or filing expenses.
+## Convert 1,200 yen to yuan
 
-## Two directions, easy to mix up
+Under **Local currency**, choose **JPY · Japanese yen**. Set **Direction** to **Local currency to CNY** and enter `1200` in **Amount (JPY)**. The page updates **Latest conversion** as you type. In the screenshot, the **ECB reference date** is December 29, 2026, and the result is 49.19 CNY. When you open the page, check the reference date above the calculator. The tool uses the latest published rate in its snapshot.
 
-The page converts either way, and picking the wrong direction throws the answer off by orders of magnitude.
+The European Central Bank (ECB) publishes reference rates against the euro on working days. On December 29, 2026, one euro was worth 7.1143 yuan or 173.57 yen at those rates. Divide 7.1143 by 173.57 to get about 0.04098807 yuan per yen. Multiply that rate by 1,200 and round to two decimal places to get 49.19 yuan. The same calculation gives you a figure you can check later when planning a budget or recording an expense.
 
-- **Local amount to CNY:** use this when you see a foreign price tag. A 5,000-yen train ticket: type 5000 and read the yuan figure. A 200-euro hotel night in the eurozone: pick the euro area and enter 200.
-- **CNY budget to local amount:** use this when you only know what you plan to spend. Say you want to turn 3,000 yuan into yen; switch direction and the page tells you how many yen that buys.
+## Convert a ticket price, a hotel price, or a budget in yuan
 
-The two directions are reciprocals. One divides CNY per euro by the destination's units per euro; the other inverts it. The euro sits in the middle because the ECB publishes a daily set of euro reference rates on working days, yuan included, which gives a cross-rate that does not depend on any particular merchant or bank.
+If you have a price in another currency, keep **Local currency to CNY** selected. For a train ticket priced at 5,000 yen, keep JPY and enter `5000`. For a hotel night priced at 200 euros in the euro area, select **EUR · Euro** and enter `200`. One euro is one unit of the local currency in this case, so you can use the yuan per euro rate directly.
 
-## Rates drift, so watch the range
+If you have a budget of 3,000 yuan and want to see how much that is in yen, choose **JPY · Japanese yen**, then click **Swap currencies** or select **CNY to local currency** directly. Check that the input now says **Amount (CNY)**, then enter `3000`. This direction uses the reciprocal rate: dividing the yuan budget by the number of yuan per yen gives the amount in yen.
 
-A single-day rate answers "what is it today." A trip booked weeks ahead needs a different question: how much could the same purchase have varied recently?
+## Read the range for the same amount
 
-Run that 1,200-yen lunch through every published observation in the 30 calendar days ending December 29, inclusive, and the result spans 49.19 to 50.03 CNY when rounded to cents. Under one yuan of spread, but that is roughly 1% on a single meal; scale it to a 20,000-yuan trip and you are looking at a couple hundred yuan of drift. The page also offers a 90-day window for a longer view.
+Return to the 1,200 yen example and set **Look back** to **30 days**. The screenshot’s window covers 30 calendar days from November 30 through December 29, 2026, including both dates. The ECB published rates on 21 of those days. Converting the same 1,200 yen at each published rate gives a low of 49.19 CNY and a high of 50.03 CNY, rounded to two decimal places. The tool leaves out weekends and other days with no publication. It does not carry the previous rate forward or fill the gap with an estimate. Select **90 days** to see a longer period.
 
-Two details are worth spelling out so the range is not misread:
+The difference for this lunch is 0.84 yuan. For a whole trip, you can enter your estimated total in one currency to see how wide the range is for that amount. On a 20,000 yuan trip, even a 1% difference comes to 200 yuan. The displayed range comes from past rates. If you are comparing hotels for next spring, you can record the reference date, the converted price, and the range to see how much room to leave in the budget before deciding whether to exchange some cash early.
 
-1. **Days without a publication are not filled in.** The ECB does not publish reference rates on weekends, so the range only counts days that actually have an observation. No carrying Friday's rate over Saturday and Sunday, no interpolation.
-2. **The range looks backward, not forward.** It tells you what the same figure would have converted to over past days. It makes no promise about tomorrow. If you want to lock in a rate, that is between you and your bank or money changer.
+Use the reference amount for budgeting, comparing prices, or recording expenses. To check a payment, look up the actual exchange rate and any currency conversion fee on your Alipay or card statement. To exchange cash, check the quote from the bank or cash counter at the time. An airport counter may have a larger gap between its buy and sell rates. The converter leaves out fees and the gap between those rates.
 
-## Where the number stops being useful
-
-Three jobs suit it well: sketching a whole trip budget before departure, gut-checking whether a price abroad is reasonable, and folding foreign receipts back into yuan after you get home. It is the wrong tool for auditing what your card actually charged; that lives on the statement, along with the settlement rate and any conversion fee.
-
-For a rough mental anchor, the single-day rate is enough. If you are comparing several options, say booking a hotel for next spring, jot down the daily output and look at how wide the range runs, then decide whether to convert some cash early to hedge the swing.
-
-![rmb-trip-fx running in the browser](/img/articles/rmb-trip-fx/screenshot.webp)
+![The Chinese calculator shows 1,200 yen as 49.19 CNY on December 29, 2026, alongside the 30-day range](/img/articles/rmb-trip-fx/screenshot.webp)

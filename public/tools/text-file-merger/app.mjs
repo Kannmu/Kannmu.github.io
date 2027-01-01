@@ -181,7 +181,7 @@ function makeCard({ name, path, text, encoding, bom = false, size, headings }) {
 
 function readError(error) {
   if (error.code === 'BINARY_FILE') return t('not a text file', '不是纯文本');
-  if (error.code === 'INVALID_ENCODING') return t('choose the input encoding and add the file again', '选择输入编码后重新导入');
+  if (error.code === 'INVALID_ENCODING') return t('choose the file’s encoding under Encoding & line endings, then add the file again', '请在「编码与换行」里选择文件的编码，再重新导入');
   if (error.code === 'INVALID_JSON') return t('invalid JSON', 'JSON 格式无效');
   if (error.code === 'INVALID_JSONL') return t(`invalid JSON on line ${error.line}`, `第 ${error.line} 行的 JSON 格式无效`);
   if (error.message === 'tooLarge') return t('Word document is too large', 'Word 文件过大');
@@ -327,7 +327,7 @@ el('clipboard').addEventListener('click', async () => {
     else showPasteError(t('The clipboard has no text.', '剪贴板里没有文本。'));
   } catch {
     if (!compose.open) return;
-    showPasteError(t('Paste directly into the text box with your device’s paste command.', '请用设备的粘贴命令，将内容贴入文本框。'));
+    showPasteError(t('Could not read the clipboard. You can paste the text directly into the box.', '无法读取剪贴板。你可以直接把文字粘贴到文本框里。'));
   }
   pasteText.focus();
 });

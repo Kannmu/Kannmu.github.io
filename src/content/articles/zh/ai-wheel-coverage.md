@@ -1,5 +1,5 @@
 ---
-title: "Linux ARM64 有 Wheel，为什么 pip 还说装不了？"
+title: "在 PyPI 上核对 Linux ARM64 Wheel 的安装条件"
 lang: zh-CN
 date: 2026-12-31
 permalink: /zh/2026/12/31/ai-wheel-coverage/
@@ -7,45 +7,38 @@ translation_key: ai-wheel-coverage-article
 project_page: /tools/ai-wheel-coverage/zh/
 ---
 
-上周我想在一台 ARM64 服务器上跑本地语音转写，`pip install` 卡在第一步：`bitsandbytes`。这台机器是 Ubuntu 22.04、aarch64、glibc 2.35，看上去什么都不缺。但装上 PyPI 页面的文件列表里，0.51.0 的 Linux ARM64 Wheel 标着 `manylinux_2_24_aarch64`，而 `Requires-Python` 写着 `>=3.10`，我的容器是 Python 3.9。CPU 对得上，架构对得上，版本要求过不去。
+给 ARM64 容器选 Python 包版本时，可以先查 PyPI 有没有为这个平台发布 Wheel。Wheel 是 `pip` 可以直接安装的软件包文件。找到文件后，再核对容器的环境是否符合这份文件的要求。这里用 [AI Python Wheel 平台覆盖](/tools/ai-wheel-coverage/zh/) 查 `bitsandbytes` 的 `0.51.0`，然后拿文件名和 Python 版本要求，与 Ubuntu 22.04、aarch64、glibc 2.35、Python 3.9 的示例环境逐项对照。
 
-手头这种「到底有没有我这一份包」的问题，每次都得翻 PyPI 的文件页一条条对。所以我做了一个表：把常见 AI 相关包的最新稳定版拆开，看每个平台到底有没有现成的 Wheel。
+## 先找对应的平台列
 
-## 这张表在比什么
+表里一个包占一行，有六个平台列：Linux x86_64、Linux ARM64、Windows x64、Windows ARM64、macOS Apple 芯片、macOS Intel。每个包只列一个版本：从 PyPI 上至少还有一份未撤回 Wheel 或源码包的正式版和后续修订版中，选版本号最高的一个。预发布版跳过，所以要先读「版本」这一列，确认表里列的是你准备安装的版本。
 
-按包名查，一行一个包，列是六种平台：Linux x86_64、Linux ARM64、Windows x64、Windows ARM64、macOS Apple Silicon、macOS Intel。格子里的值直接来自 Wheel 文件名的标签。
+平台列根据 Wheel 文件名里的系统和架构标签来填。macOS 的 `universal2` 同时计入「macOS Apple 芯片」和「macOS Intel」。在两种 Mac 混用的 CI 里，可以先看这两列，再分别核对文件要求的最低 macOS 版本和 Python 条件。
 
-有几条规则先说清楚，否则会看错：
+标为 `any` 的通用 Wheel 会单独记在「通用标签」。某个平台没有专用 Wheel、但有通用 Wheel 时，平台格可以显示「仅有通用 Wheel」。例如，`requests` 是常见的纯 Python 包，可以用通用 Wheel；它不在这张表的跟踪范围内。柱图统计每个平台有多少软件包提供了对应的 Wheel。一个包有好几份同平台的文件也只算一个，通用 Wheel 不计入平台的包数。
 
-- 取的是 PyPI 上还有未撤回 Wheel 或源码包的最高正式版或后续修订版，预发布不算。「最新」只看这一条，不看发布日期。
-- macOS 的 `universal2` 标签同时计入两种 Mac 架构，那一份文件确实两种都能装。
-- `any` 通用 Wheel（纯 Python 包）不进平台柱图，单独列在「通用标签」。混在一起算，等于把 `requests` 这种包也算成 ARM64 有支持，柱图会虚高。
-- 源码包另有一列。有源码包只说明你能拿到源码，不代表本机能编译。很多 AI 包带 CUDA 或 Rust 扩展，`pip install` 走到编译就停在编译器版本或系统头文件上。
+## 核对 bitsandbytes 的 ARM64 文件
 
-柱图统计的是「有平台标签 Wheel 的包数」，不是覆盖率百分比。数据来自 PyPI，表本身只反映发行文件，不反映运行时或 GPU 环境。
+在「搜索表格」里输入 `bitsandbytes`。如果之前用过筛选，先点「重置」清空搜索并恢复到「全部」，再搜索。搜索和筛选只影响表格的行和条数，图表和快照指标保持原样。找到这一行后，先确认「版本」是 `0.51.0`，再看「Linux ARM64」，这一格显示「有平台 Wheel」。更新后的快照可能选中另一个版本；复查时可以看页面显示的更新日期。
 
-## 拿 bitsandbytes 走一遍
-
-在表里搜 `bitsandbytes`，查到 0.51.0。Linux ARM64 那一格有值，说明确实有文件。点进 PyPI 的 files 链接，对照文件名：
+点击第一列「PyPI 包名」里的 `bitsandbytes`，打开这个版本的文件列表，找到下面这份文件：
 
 ```
 bitsandbytes-0.51.0-py3-none-manylinux_2_24_aarch64.whl
 ```
 
-三个信息在一行里：`py3-none` 表示这个 Wheel 只要求 Python 3、不绑定 ABI；`manylinux_2_24_aarch64` 表示 aarch64 + glibc 2.24 及以上。ARM64 的 musl 镜像（比如 Alpine）即便同样是 aarch64，也对不上这个标签，pip 会去找源码包或直接报空。
+末尾的 `manylinux_2_24_aarch64` 要求架构为 aarch64，并且 glibc 版本至少是 2.24。示例的 Ubuntu 22.04 环境正好是 aarch64，glibc 2.35 也高于 2.24，所以能通过这项平台检查。如果换成同样是 aarch64 的 Alpine，镜像用的是 musl，和这个 `manylinux` 标签对不上。pip 会查有没有别的兼容文件；要走源码安装，还得有源码包。本例的「源码包」显示「无源码包」，因此这个版本没有可从 PyPI 选用的源码包。
 
-再核对 `Requires-Python`：`>=3.10`。所以 Python 3.9 的容器在解析阶段就被拒，跟 CPU 没关系。
+再看同一个文件名里的 `py3-none`。`py3` 是 Python 3 标签，`none` 表示没有 Python ABI 要求，也就是这份 Wheel 没有在这一项上绑定某种 Python 二进制接口。最低 Python 版本还要看文件声明的 `Requires-Python`。这份文件要求 `>=3.10`，所以示例里的 Python 3.9 即使通过了平台检查，也会在 pip 选择安装文件时被排除。
 
-## 两个列长得像，但作用不同
+## 锁定版本前看单个文件
 
-「Linux wheel tags」列给的是发行版里出现过的 Linux 标签，可能有好几个（`manylinux_2_17_x86_64`、`manylinux_2_28_aarch64` 之类）。它告诉你兼容的 libc 底线，帮你判断这台机器够不够。但它是汇总，不代表 ARM64 那一份就用了最新的标签。
+「Linux Wheel 标签」「Python / ABI 标签」和「要求的 Python 版本」都汇总整个发行版里的文件。比如，某个发行版可能同时列出 `manylinux_2_17_x86_64` 和 `manylinux_2_28_aarch64`。这是通用的标签示例；前一个是 x86_64 文件的要求，后一个才是 aarch64 文件的要求。读同一行里的几列时，别把不同文件的条件拼到一起。锁定版本前，从 PyPI 文件列表里选中要装的那一份，把文件名里的系统、架构、Python 和 ABI 标签，与它声明的 Python 版本要求放在一起核对。
 
-「Python / ABI 标签」和「Requires-Python」也是汇总整个发行版的，不是逐文件绑定。之前就是踩在这里：表里看到 `py3-none`，就以为 Python 3.9 能装，结果那一行混的是别的文件。真正要锁版本前，还是要点进文件页，把一个文件名、它的 Python 标签、它的版本声明放在一起看。
+![Wheel 平台覆盖页上的各平台包数和表格筛选项](/img/articles/ai-wheel-coverage/screenshot.webp)
 
-![ai-wheel-coverage 运行画面](/img/articles/ai-wheel-coverage/screenshot.webp)
+## 按没通过的条件调整环境
 
-## 装好了 Wheel，也还没结束
+这次 Ubuntu 容器通过了 ARM64 和 glibc 检查，卡在 Python 版本。如果项目允许升级 Python，可以先把容器里的 Python 调到满足 `>=3.10` 的版本，再核对其余依赖。如果必须用 Alpine 一类的 musl 镜像，先找有没有兼容文件；找不到且项目允许换镜像时，再考虑用带 glibc 的基础镜像，并重新检查架构和版本要求。
 
-这一步表能帮你省掉的是「有没有现成安装包」的前置判断：值不值得往这个版本升 Python、要不要换 glibc 基础镜像、是不是干脆走源码编译。装得上 Wheel 之后还有另一层：GPU 驱动、CUDA 版本、libcuda 是否可见，这些表里一概不碰。
-
-如果你的环境是 musl、或者 macOS 上又跑在 Intel 和 ARM 混用的 CI 里，先在这个表里对一遍，比在 pip 报错后回头猜要省事。
+其他发行版如果确实列有源码包，可以到「源码包」列确认，再看构建说明。源码包表示有源码可供下载。能不能编译，还要看本机的编译器和系统头文件是否符合要求；有 CUDA 或 Rust 扩展时，还要备齐对应的工具。页面的「方法与出处」说明了表格按哪些 PyPI 文件统计。Wheel 装好之后，如果程序要用 GPU，还需要在运行环境里核对 GPU 驱动、CUDA 版本和程序能否找到 `libcuda`。

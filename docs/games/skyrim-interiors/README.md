@@ -1,6 +1,8 @@
 # Skyrim Interiors / 天际室内漫游
 
-中英文共用 `/games/skyrim-interiors/zh/` 与 `/games/skyrim-interiors/` 下的场景资源。桌面浏览器需支持 WebGL2、WebAssembly、模块 Worker，最大纹理边长至少 7168。微缩视角可左键旋转、右键平移、滚轮缩放。V 切换第一人称，WASD 行走，空格单跳，Esc 打开菜单调节音量、亮度与羽化。原生锁鼠不可用时按住左键观察。
+中文入口 `/games/skyrim-interiors/zh/` 和英文入口 `/games/skyrim-interiors/` 共用场景资源。桌面浏览器需支持 WebGL 2、WebAssembly 和模块 Worker，最大纹理边长至少为 7168 像素。
+
+选好场景，等预览准备好后点「进入场景」。在「微缩观赏」中，按住左键拖动可旋转，按住右键拖动可平移，滚动滚轮可缩放。按 V 切到「第一人称」，用 WASD 行走，按空格跳跃。如果鼠标没有锁住，按住左键拖动即可环视。按 Esc 打开菜单，可以在「操控与画面」里调节音乐音量、亮度、开口和羽化。
 
 ## 资产与加载
 

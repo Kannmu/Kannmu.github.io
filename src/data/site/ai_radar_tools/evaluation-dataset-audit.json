@@ -15,11 +15,11 @@
   "related": ["ai-review-visibility", "ai-doi-metadata", "model-license-trail"],
   "en": {
     "title": "Evaluation Dataset Audit",
-    "description": "Compare declared licenses, access gates, and split sizes for public benchmarks.",
+    "description": "Compare the licenses and access requirements listed for selected Hugging Face benchmarks. Where Dataset Viewer reports the size, see how many examples are in splits such as train and test.",
     "eyebrow": "Research data",
     "table_title": "Dataset access and splits",
     "chart_title": "Rows reported by Dataset Viewer",
-    "method": "For selected Hugging Face benchmarks, the Hub supplies declared licenses and access gates. The anonymous Dataset Viewer provides exact counts for ungated repos. Rows with the same split name are summed across configurations.",
+    "method": "Read license declarations and access rules from the Hugging Face Hub. Use the public Dataset Viewer to get exact row counts for repositories that do not require an access request. If the same split name appears in several configurations, add those counts together. A blank count means that the table has no Viewer count for that dataset.",
     "columns": {
       "benchmark": "Benchmark",
       "license": "Declared license",
@@ -51,11 +51,11 @@
   },
   "zh": {
     "title": "评测数据集核查",
-    "description": "对比公开评测集声明的许可证、访问门槛和拆分规模。",
+    "description": "对照选定的 Hugging Face 评测集，查看声明的许可证和访问要求。数据集查看器提供行数时，还能看到训练集、测试集等分组各有多少条样本。",
     "eyebrow": "科研数据",
     "table_title": "数据集访问与拆分",
     "chart_title": "数据集查看器报告的行数",
-    "method": "选取 Hugging Face 评测集，从 Hub 读取许可声明和访问门槛，从匿名数据集查看器读取无门槛仓库的确切行数。跨配置合计同名拆分的行数。",
+    "method": "从 Hugging Face Hub 读取许可证声明和访问要求。从无需登录的数据集查看器读取无访问门槛仓库的确切行数。如果多个配置中都有同名拆分，就把这些拆分的行数加起来。行数留空表示表里没有该数据集的查看器计数。",
     "columns": {
       "benchmark": "评测集",
       "license": "声明的许可证",

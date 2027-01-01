@@ -73,7 +73,7 @@ export default function renderToolQueryContextTxt({ page, site } = {}, props = {
       : `- Interactive page URL parameters: no query-string filters.
 `;
   if (query_spec?.browser_actions) {
-    output += `- WebMCP (in supported browsers): `;
+    output += `- Open the tool page in a browser that supports WebMCP to use these actions: `;
     const items2 = entriesOf(query_spec?.browser_actions);
     for (const [index2, action] of items2.entries()) {
       const loop2 = {

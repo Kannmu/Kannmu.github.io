@@ -1,5 +1,5 @@
 ---
-title: "Watch a louver room change between morning and afternoon"
+title: "Kannmu Skylight: Adjust daylight in the louver room"
 lang: "en"
 date: "2026-12-31"
 permalink: "/en/2026/12/31/kannmu-skylight/"
@@ -8,24 +8,30 @@ project_page: "/tools/kannmu-skylight/"
 original_post: "/zh/2026/12/31/kannmu-skylight/"
 ---
 
-I stopped trusting a single glance from the doorway when judging whether a room gets good light. At ten in the morning and three in the afternoon the same side window throws its patch of sun somewhere else, half a metre apart, and the part of the desk that stays in shade is easier to read from photos than from memory. That is why this is a louvered side-window model you can drive with the sun.
+Morning and afternoon sun enter the same window from different directions. This article uses the **Louver room** in Kannmu Skylight for two comparisons. First move the sun with the slats fixed, then turn the slats with the sun fixed. That makes it easier to see where the light falls and how much of it the slats block.
 
-The scene is one small room: a slatted window in a side wall, sunlight coming in at an angle. In **Studio controls** on the right, **Daylight** has two settings. To compare light and shadow, start with **Hand-set sun** and drag **Solar hour** from 9 to 15, leaving **Slat angle** alone. The sun crosses the sky model from east to west, and the bands of light and shade on the wall slide across with it. Once that is clear, fix the hour near 12 and turn the slats by themselves: opening or closing the slats changes how much light gets in and how sharp the edge of a patch is, which is a separate variable from where the sun sits.
+## Change the solar hour from 09:00 to 15:00
 
-![kannmu-skylight running in the browser](/img/articles/kannmu-skylight/screenshot.webp)
+Choose **Louver room** at the bottom left. Click **Studio controls**, the sliders icon at the bottom right, and choose **Hand-set sun** under **Daylight**. Set **Solar hour** to 09:00 and look at where the bright bands below the window hit the floor. Then change it to 15:00. Keep **Slat angle**, **Wind & cloud** and the other settings the same for both times. The model moves the sun from east to west, changing the direction of the light that passes through the slats. Use a corner or a seam in the floor to see where the bright patch moves.
 
-## Hand-set sun versus local daylight
+![Kannmu Skylight in Chinese, showing bands of sunlight on the floor beneath the louvered window](/img/articles/kannmu-skylight/screenshot.webp)
 
-Manual mode is pinned to March 20 at latitude 36°. Those are spring-equinox-ish numbers: day and night are close to equal, the sun's path is easy to predict, and a study of light and shadow isn't thrown off by season. It also doesn't care what time you actually opened the page, so the same settings give the same room tomorrow.
+The screenshot shows the bands that the slats cast across the floor. The rightmost button at the bottom opens **Studio controls**, and the camera button at the top right saves the scene. The screenshot does not show the time used for this example.
 
-**Local daylight** works differently. It reads the device's date and clock, combines them with the latitude and longitude in the studio, and applies the gap between solar time and clock time for that day. That gap comes from the longitude offset inside a time zone plus the equation of time, and together they can push solar noon from 12:00 by anything from a few minutes to well over an hour. Guess that noon means twelve and your sun patch lands in the wrong place.
+## Set the hour near 12:00 and turn the slats
 
-## Why sun and slats are two separate controls
+Set **Solar hour** near 12:00, then move only **Slat angle**. Turning the slats changes the opening that the light can pass through while the sun stays in place. Look at the width of the bright bands on the floor and how sharp their edges are. To keep the animation still during the comparison, click **Pause motion** at the bottom right, then use the sliders in **Studio controls**. You can write down the settings and use the same ones again the next day.
 
-In a real room the clock keeps moving and someone nudges the slats, so the two variables tangle and you can't say which one produced a given patch of light. Splitting **Solar hour** from **Slat angle** gives you a cheap one-variable experiment: move only the sun and note where light falls on wall and floor; then lock the sun and study the slats. The same settings can be compared again and again, and reproduced the next day.
+## Hand-set sun and local daylight
 
-## Boundaries
+**Hand-set sun** uses March 20 and latitude 36° north to work out the sun’s position. That is close to the spring equinox, when day and night are about the same length. The time you set works independently of the device’s current clock, location and season, so you can repeat a morning and afternoon comparison whenever you open the page.
 
-The model solves geometry, not weather, outside obstructions, or diffuse skylight, so a real photograph will never match it pixel for pixel. It is useful for questions like "will my monitor be in direct sun in the morning" or "how long does this wall stay bright", not for replacing a light meter.
+To follow the current time, change **Daylight** to **Local daylight**. Enter **Latitude** and **Longitude** or click **Use my location**. The app reads the date and time from the device. Before you set a longitude, it defaults to the central meridian of the device’s time zone, the line of longitude used as a reference for standard time in that zone.
 
-To keep a comparison, hit **Save 4K print** at each of the two settings; it writes out a PNG of the current scene, and the pair side by side tells the story. If the browser can't run live 3D, the same button still saves a static illustration, same image, just no dragging.
+Solar noon is when the sun is highest that day. It can fall earlier or later than 12:00 on the clock. The farther you are from your time zone’s central meridian, the larger the offset from longitude. The calculation also includes the equation of time, which accounts for how the sun’s time drifts ahead of or behind a steady clock over the year. Together these offsets can shift solar noon by ten or twenty minutes, or by more than an hour in some places. When you compare bright patches, check whether you are using solar time or local clock time.
+
+## Save two images to compare
+
+To put morning and afternoon side by side, click **Save 4K print** at the top right at each setting. The app saves a 3840 × 2160 PNG. Look for the **Still illustration** label in the corner. If the browser cannot render live 3D, you can still change rooms and settings and use the same button to save. The export then uses the static illustration, with simpler lighting than the live scene.
+
+The model shows where direct light can fall. Its clouds and rain are visual effects. It has no local weather feed or model of the buildings and trees outside your own window, and it simplifies the light scattered by the sky. You can use it to explore whether morning light would cross a spot like a monitor’s position, or to get a rough sense of when a wall gets afternoon sun. To find the light level in your own room, measure it there.

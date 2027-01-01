@@ -14,11 +14,11 @@
   "related": ["ai-doi-metadata", "evaluation-dataset-audit", "model-license-trail"],
   "en": {
     "title": "AI Conference Link Coverage",
-    "description": "See which publication domains and DOI links are indexed for selected AI conference proceedings.",
+    "description": "See which websites DBLP links to for a sample of AI conference papers from 2023 and 2024. The table also shows how many papers have a DOI recorded in DBLP.",
     "eyebrow": "Research publications",
     "table_title": "Indexed links by conference and year",
-    "chart_title": "Sampled papers by publication domain",
-    "method": "From the first 100 DBLP Search hits per venue and year for 2023 and 2024, keep matching conference and workshop papers. Each paper counts once per indexed electronic-edition hostname. DOI totals count explicit DBLP DOI fields per venue and year.",
+    "chart_title": "Sampled papers by indexed domain",
+    "method": "For each conference and year in 2023 and 2024, take the first 100 DBLP search results and keep only conference and workshop papers that match the venue, year and DBLP conference path. Count each paper once per domain in its electronic edition links. Count papers with a DOI separately for each conference and year, using only the DOI field in DBLP.",
     "columns": {
       "venue": "Conference",
       "year": "Year",
@@ -37,11 +37,11 @@
   },
   "zh": {
     "title": "AI 会议链接覆盖",
-    "description": "查看选定 AI 会议论文集中收录的出版域名和 DOI 入口。",
+    "description": "查看 2023 年和 2024 年的 AI 会议论文样本，了解 DBLP 收录的链接指向哪些网站，以及样本中有多少篇论文在 DBLP 中填有 DOI。",
     "eyebrow": "科研出版",
     "table_title": "按会议和年份统计收录链接",
-    "chart_title": "样本论文的出版入口域名",
-    "method": "取 2023、2024 年每场会议在 DBLP 搜索中的前 100 条结果，保留匹配的会议和研讨会论文。每篇论文在同一电子版链接域名下只计一次，DOI 按各会议和年份的明确 DOI 字段统计。",
+    "chart_title": "各收录域名对应的样本论文数",
+    "method": "对每场会议分别查询 2023 年和 2024 年的 DBLP 记录，取每次搜索的前 100 条结果。核对会议、年份和 DBLP 会议路径，只保留符合条件的会议及研讨会论文。如果同一篇论文有多个电子版链接，指向同一域名的只计一次。各届会议有 DOI 的论文篇数另行统计，只看 DBLP 的 DOI 字段。",
     "columns": {
       "venue": "会议",
       "year": "年份",

@@ -15,9 +15,9 @@ The regression tests use [recent arXiv computer science abstracts](https://arxiv
 
 ## Interpretation
 
-Marks are local editing suggestions for English text. The six checks follow candidate feature families in Clark, Martin and Mahowald. The implementation uses POS candidates, contextual phrase gates, a long subject-to-verb gap, and positive evidence from pinned general and technical samples. A missing phrase is unknown, not rare. Established technical terms are protected. The original paper used dependency parses, external classification, unattested pairs and a smoothed trigram model, while this browser editor uses a smaller reproducible local approximation. Counts describe this draft, not its author.
+Each mark suggests a passage to review. The six checks draw on the feature families in Clark, Martin and Mahowald. The checker uses possible parts of speech, checks how a phrase is used in context, looks for a long gap between a subject and its verb, and relies on examples found in fixed samples of general and technical English. It treats phrases missing from those samples as unknown and protects established technical terms. The paper used dependency parses, external classification, unattested pairs, and a smoothed trigram model. This tool uses simpler rules that run in the browser. Use the counts to review the draft. The tool does not determine who wrote it.
 
-After a check, copy an English or Simplified Chinese revision prompt into an AI or agent chat. The prompt contains the six editing rules and a Markdown table that identifies issues by their exact marked passages, without line numbers or the full draft. Provide the draft separately if the agent does not already have it. The tool does not send the draft to a text service.
+After checking a draft, you can copy a revision prompt in English or Simplified Chinese to an AI or agent chat. The prompt includes the six editing rules and a Markdown table that quotes the exact marked passages. It includes neither line numbers nor the full draft. If the chat needs the draft, supply it separately. The tool checks the text on your device and does not send the draft to a text service.
 
 ${renderToolQueryContextTxt(
   {

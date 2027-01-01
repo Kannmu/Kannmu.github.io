@@ -56,7 +56,7 @@ function shop(s) {
     text(price, maxed ? t('Max', '满级') : num(cost));
     text(gain, maxed ? '✓' : `+${num(delta)}/${t('s', '秒')}`);
     const need = s.height === GOAL ? t('Landed!', '已登月')
-      : locked ? t(`Buy ${name(units[i - 1])} first`, `先购买${name(units[i - 1])}`)
+      : locked ? t(`Buy a level of ${name(units[i - 1])} to unlock this crew.`, `先购买一级${name(units[i - 1])}，就能解锁这支施工队。`)
       : cash < cost ? t(`Need ${precise.format(cost - cash)} more credits`, `还需 ${precise.format(cost - cash)} 建材`) : '';
     if (button.dataset.need !== need) button.dataset.need = need;
     const label = `${name(units[i])} ${n}/${CAP}  ` + (maxed ? t('Max', '满级') :
@@ -92,7 +92,7 @@ function render({ state: s, reason, seconds }) {
   if (comet.title !== cometLabel) comet.title = comet.ariaLabel = cometLabel;
   if ($('#return').hidden === landed) $('#return').hidden = !landed;
   text($('#return b'), bonus);
-  text($('#bonus'), t(`Taps and crews: ×${multiplier(s.rounds)} → ${bonus}`, `点击与自动攀升：×${multiplier(s.rounds)} → ${bonus}`));
+  text($('#bonus'), t(`On your next climb, the multiplier for manual and automatic climbing will go from ×${multiplier(s.rounds)} to ${bonus}.`, `下一轮手动垫高和自动攀升的倍率会从 ×${multiplier(s.rounds)} 提高到 ${bonus}。`));
   text($('#stop'), landed ? t('Moon landing', '登月成功') : name(target));
   text($('#distance'), landed ? duration(s.elapsed) : length(target.height));
   setProgress($('#segment'), s.height - start, target.height - start);
@@ -121,14 +121,14 @@ function render({ state: s, reason, seconds }) {
   previous = s;
 }
 const errors = {
-  conflict: t('Another tab changed the save. Export this climb, close the other tab and reload.', '另一标签页已更改存档。请导出当前进度，关闭另一标签页后重新加载。'),
-  storage: t('Local storage unavailable. Export before leaving.', '无法写入本地存储，离开前请导出进度。'),
+  conflict: t('Another tab updated the save, so this tab could not save your progress. Export your progress, then close the other tab and reload this page.', '另一标签页已更新存档，此页的进度未能保存。请先导出当前进度，再关闭另一标签页并刷新本页。'),
+  storage: t('This browser could not save your progress. Open Save and select Export JSON to keep a copy.', '浏览器无法保存进度。请打开「存档」，点「导出存档」留一份备份。'),
   'wrong-game': t('This save belongs to another game.', '这不是本游戏的存档。'),
-  'future-version': t('This save needs a newer game.', '存档版本过新。'),
+  'future-version': t('This save was made in a newer version of the game. Import it in that version or a later one.', '这份存档来自较新的游戏版本。请在该版本或更新的版本中导入。'),
   'too-large': t('Save file too large.', '存档文件过大。'),
   inactive: t('Return to the game and retry.', '请回到游戏后重试。'),
 };
-const error = reason => errors[reason] ?? t('Invalid save. The original has not been overwritten.', '存档无效，未覆盖原存档。');
+const error = reason => errors[reason] ?? t('This save is invalid. No saved progress was overwritten. Try importing a backup of this game.', '这份存档无效，原有进度未被覆盖。可以试着导入本游戏的备份。');
 const game = createIncrementalGame({ ...rules, onChange: render,
   advance(s, seconds, context) {
     const next = rules.advance(s, seconds, context);
@@ -197,12 +197,12 @@ $('#file').onchange = async event => {
   if (file.size > MAX_SAVE_LENGTH * 3) return text($('#result'), error('too-large'));
   let raw;
   try { raw = await file.text(); } catch { return text($('#result'), t('Cannot read file.', '文件读取失败。')); }
-  if ($('#saves').open && confirm(t('Replace this climb and all records with the selected save?', '用所选存档覆盖当前进度和全部记录？'))) {
+  if ($('#saves').open && confirm(t('Import this save? It will replace all your progress, including your current climb and records.', '导入这份存档？它会覆盖你当前的全部进度，包括本轮攀升和已有记录。'))) {
     report(game.importSave(raw), t('Save restored.', '已恢复存档。'));
   }
 };
 $('#reset').onclick = () => {
-  if (confirm(t('Erase all climbs, multipliers and achievements? This cannot be undone.', '清空全部攀升记录、倍率和成就？此操作无法撤销。'))) {
+  if (confirm(t('Reset the game? This will erase your current climb, permanent multiplier, records and achievements. You cannot undo this.', '重置游戏？这会清空当前攀升进度、永久倍率、记录和成就。清空后无法撤销。'))) {
     report(game.reset(), t('All progress erased.', '已清空进度。'));
   }
 };

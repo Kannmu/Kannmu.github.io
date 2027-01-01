@@ -15,14 +15,14 @@ gyms:
     updated_at: '2026-12-30T18:38:54Z'
     tags: [WFC-Spatial, WFC, spatial reasoning, navigation, 3D, VLM, agent, RL, 空间推理, 训练场, 强化学习]
     machine:
-      summary: Find a numbered stone, return home, or relocalize in a seeded 3D atrium. Fork rollouts with isolated policy observations and per-step training signals.
+      summary: Find a numbered stone, return to the start, or work out where you are after being moved. Use the same seed and settings to generate the same 3D atrium. During training, load a saved state to try different actions from the same point. Pass observations to the policy and keep the training signals for each step separate.
       context: llms.txt
       data: spec/schema.json
     copy:
       name: WFC-Spatial
-      description: Follow the light to a numbered stone, then see if you remember the way home. Train a model in the same building.
+      description: Choose Return, find a numbered stone in the atrium and step into its ring of light. Then walk back to the ring marked S. You can also train a model in the same building.
       access: Walk in the browser or train with Python
       zh:
         name: WFC-Spatial
-        description: 在中庭寻找发光的编号石碑，再试试能否记得回家的路。模型也能在同一座建筑里练习。
+        description: 选择「归航」，在中庭找到编号石碑，走进它周围的光圈，再回到标着 S 的起点光圈。也可以让模型在同一座建筑里练习。
         access: 浏览器漫游与 Python 训练

@@ -6,7 +6,7 @@ export default function renderPagesToolsJournalOutputTrendsLlmsTxt({ page, site 
   snapshot = site.data?.research?.['journal-output-trends'];
   output += `# Journal Output Trends
 
-> Annual counts of Crossref DOI records of type \`journal-article\` for a curated set of journals, grouped by Crossref publication year.
+> Compare selected journals by the number of Crossref DOI records of type \`journal-article\` in each publication year.
 
 - [English tool](${new URL('/tools/journal-output-trends/', site.url).href})
 - [简体中文](${new URL('/tools/journal-output-trends/zh/', site.url).href})
@@ -21,9 +21,9 @@ export default function renderPagesToolsJournalOutputTrendsLlmsTxt({ page, site 
 
 ## Definition
 
-Use \`https://api.crossref.org/journals/{query_issn}/works\` with \`rows=0\`, \`facet=published:*\`, \`type:journal-article\`, and inclusive \`from-pub-date\`/\`until-pub-date\` bounds. The window is the six most recent complete calendar years in UTC at refresh. Each journal uses one query ISSN; other ISSNs identify the same title for search and are not added to the counts.
+Use \`https://api.crossref.org/journals/{query_issn}/works\` with \`rows=0\`, \`facet=published:*\`, \`type:journal-article\`, and inclusive \`from-pub-date\`/\`until-pub-date\` bounds. At each refresh, use the six most recent complete calendar years in UTC. Query one ISSN per journal. The other ISSNs help identify the title in search and are left out of the count.
 
-Counts follow Crossref's publication year and work type, rather than deposit year or publisher-defined article categories. A zero is an empty Crossref publication-year bucket verified in a successful response; a null count denotes unknown. The collector publishes only fully verified snapshots. Metadata deposits and date corrections can change prior years.
+Group records by their Crossref publication year and use the work type in Crossref. The deposit year and the publisher's article categories are outside this definition. Zero means the query succeeded and Crossref returned no matches for that year. A null count means the count is unknown. The collector publishes only fully verified snapshots. A late deposit or a date correction can change an earlier year's count.
 
 ## Dataset
 
@@ -33,7 +33,7 @@ Counts follow Crossref's publication year and work type, rather than deposit yea
 
 ## 期刊发文趋势
 
-按 Crossref 的出版年统计所选期刊中类型为 \`journal-article\` 的 DOI 记录。每刊只查一个 ISSN，其他 ISSN 用于搜索，不累加。覆盖最近六个完整日历年（UTC）；0 表示确认未检索到记录，null 表示未知。出版元数据可补录或修正。
+对所选期刊，只查 Crossref 中类型为 \`journal-article\` 的 DOI 记录，并按出版年计数。每刊只查一个 ISSN，其他刊号用来搜索。每次更新使用最近六个完整日历年，以 UTC 为准。0 表示查询成功且该年没有匹配记录，null 表示计数未知。后来补录记录或更正出版日期，也可能改变旧年份的数字。
 
 ${renderToolQueryContextTxt(
   {

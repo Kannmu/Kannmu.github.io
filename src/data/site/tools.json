@@ -168,7 +168,7 @@
       "category": "节点计算",
       "mark": "CF",
       "machine": {
-        "summary": "Calculate linked expressions locally in a reactive formula workspace.",
+        "summary": "Link formulas in a local workspace. When an input changes, any result that uses it updates automatically.",
         "context": "llms.txt"
       },
       "description": "打开就能输入算式，也可以一键试试「分摊账单」。改一下人数，总额和每人应付会一起更新。",
@@ -223,10 +223,10 @@
       "category": "AI 图像",
       "mark": "AI",
       "machine": {
-        "summary": "Generate or edit images using your selected third-party provider and credentials.",
+        "summary": "Generate or edit images with the third-party provider you choose, using your own API key.",
         "context": "llms.txt"
       },
-      "description": "组合提示词、参考图和局部蒙版，用图像模型生成或编辑图片，查看最近一次生成结果。",
+      "description": "输入你想生成的画面，也可以加参考图，或在原图上圈出要改的区域。完成后可以查看最近一次生成的结果。",
       "tags": [
         "图像生成",
         "局部重绘",
@@ -249,10 +249,10 @@
       "category": "程序化生成",
       "mark": "GP",
       "machine": {
-        "summary": "Generate a reproducible 3D plant from a seed and local shape parameters.",
+        "summary": "Generate a 3D plant locally. Use the same seed and shape settings to reproduce it.",
         "context": "llms.txt"
       },
-      "description": "用种子与形态参数生成可复现的三维植物，实时观察、调整和保存不同植株。",
+      "description": "调整植物的形状，直接查看三维结果。用同一个种子和同一组设置，可以生成同一株植物。也可以保存生成的植株。",
       "tags": [
         "植物建模",
         "Three.js",
@@ -284,7 +284,7 @@
       ],
       "access": "No sign-in",
       "machine": {
-        "summary": "Compare official Gemini web prices, Claude and ChatGPT App Store listings, and published web reference prices. Includes original currencies and dated price history.",
+        "summary": "Compare official Gemini web prices, Claude and ChatGPT App Store listings, and published web reference prices. The data includes quotes in their original currencies and a dated price history.",
         "context": "llms.txt",
         "data": "data.json",
         "overview": "summary.json"
@@ -297,7 +297,7 @@
       "subgroup": "model-discovery",
       "category": "AI 模型对比",
       "mark": "AB",
-      "description": "用真实榜单和 API 价格比较 AI 模型：谁更会写作，谁更会写代码，哪个在预算内更划算。",
+      "description": "按榜单比较 AI 模型的写作和编程成绩。填入每次任务的输入和输出用量，就能按公开 API 费率估算花费。",
       "tags": [
         "AI benchmark",
         "LLM leaderboard",
@@ -308,7 +308,7 @@
       ],
       "access": "无需账号",
       "machine": {
-        "summary": "Compare creative writing, coding and estimated API cost using dated benchmark snapshots.",
+        "summary": "Compare creative writing and coding results from dated benchmark snapshots. Estimate API costs for a given input and output size.",
         "context": "llms.txt",
         "data": "data.json",
         "overview": "summary.json"
@@ -321,7 +321,7 @@
       "subgroup": "open-source",
       "category": "开源项目脱水榜",
       "mark": "OS",
-      "description": "对比 Agent、RAG 与 MCP 开源项目的 GitHub Star、每周包下载量和 Issue 关闭率。",
+      "description": "比较 Agent、RAG 和 MCP 开源项目在 GitHub 上的星标数、软件包的每周下载量和问题关闭率。",
       "tags": [
         "GitHub",
         "Stars",
@@ -334,7 +334,7 @@
       ],
       "access": "无需账号",
       "machine": {
-        "summary": "Dated GitHub stars, weekly package downloads, issue closure, and adoption gap scores for AI open-source projects.",
+        "summary": "Compare selected open-source AI projects by GitHub stars, weekly package downloads, issue closure rates and an adoption gap score. The data is from a dated snapshot.",
         "context": "llms.txt",
         "data": "data.json"
       }
@@ -346,7 +346,7 @@
       "subgroup": "service-tracking",
       "category": "条款与提示词追踪",
       "mark": "DF",
-      "description": "追踪 AI 厂商的隐私政策、服务条款、API 弃用与官方公开系统提示词，逐行对比删改。",
+      "description": "查看 AI 厂商的隐私政策、服务条款和公开系统提示词的前后版本，逐行对照增删。也可以查 API 停用通知。",
       "tags": [
         "隐私政策",
         "服务条款",
@@ -358,7 +358,7 @@
       ],
       "access": "无需账号",
       "machine": {
-        "summary": "Dated before-and-after evidence for AI privacy policies, terms of service, API deprecations, and officially published system prompts.",
+        "summary": "Read dated, side-by-side changes to AI privacy policies, terms of service and officially published system prompts. The saved history also includes API deprecation notices.",
         "context": "llms.txt",
         "data": "data.json",
         "overview": "summary.json"
@@ -371,7 +371,7 @@
       "subgroup": "model-deployment",
       "category": "模型许可",
       "mark": "ML",
-      "description": "对照选定模型与基座模型声明的许可证和访问门槛。",
+      "description": "查看选定模型和它所用的基础模型各自声明了什么许可证，以及下载是否需要申请。",
       "tags": [
         "Hugging Face",
         "Base Model",
@@ -381,7 +381,7 @@
       ],
       "access": "无需账号",
       "machine": {
-        "summary": "Declared Hugging Face model and linked base-model licenses and repository access gates.",
+        "summary": "Look up selected Hugging Face models and their linked base models. Compare the license and access requirements that each repository declares.",
         "context": "llms.txt",
         "data": "data.json"
       }
@@ -396,7 +396,7 @@
       "update_paths": [
         "src/render/tool-examples/gguf-size.js"
       ],
-      "description": "对比 GGUF 量化版本的下载大小，查看完整分片和文件数量。",
+      "description": "比较不同 GGUF 版本的下载大小。如果一个版本分成多个文件，可以查看一整组有多少个文件、总共要下载多少。",
       "tags": [
         "GGUF",
         "Quantization",
@@ -407,7 +407,7 @@
       ],
       "access": "无需账号",
       "machine": {
-        "summary": "Published file sizes, quantization and shard counts for complete GGUF download sets.",
+        "summary": "Compare complete sets of GGUF files by quantization variant. The data lists published download sizes and the number of parts in each set.",
         "context": "llms.txt",
         "data": "data.json"
       }
@@ -430,7 +430,7 @@
       ],
       "access": "无需账号",
       "machine": {
-        "summary": "Browser ONNX download totals by model and dtype, with external weights and configuration files counted separately.",
+        "summary": "Compare the browser download size for each ONNX model and data type. The data shows the total and lists the graph, external weights and the tokenizer and configuration files used by the loader separately.",
         "context": "llms.txt",
         "data": "data.json"
       }
@@ -442,7 +442,7 @@
       "subgroup": "model-discovery",
       "category": "模型模态",
       "mark": "MM",
-      "description": "按输入和输出模态浏览公开模型，并对照上下文长度和已列出的特性。",
+      "description": "查哪些模型可以读取或生成文字、图片、音频或视频，还可以对照目录里列出的上下文长度和其他功能。",
       "tags": [
         "OpenRouter",
         "Multimodal",
@@ -453,7 +453,7 @@
       ],
       "access": "无需账号",
       "machine": {
-        "summary": "OpenRouter model input and output modalities, context lengths and listed features such as tool calling.",
+        "summary": "Look up which input and output types OpenRouter lists for each model, along with context length and features such as tool calling.",
         "context": "llms.txt",
         "data": "data.json",
         "overview": "summary.json"
@@ -466,7 +466,7 @@
       "subgroup": "service-tracking",
       "category": "服务事件",
       "mark": "IR",
-      "description": "查看近期 AI 服务事件从创建到通报恢复的用时与受影响组件。",
+      "description": "查近期哪些 AI 服务出现故障、哪些组件受到影响，以及从创建事件到通报恢复用了多久。",
       "tags": [
         "Status Pages",
         "Incident",
@@ -477,7 +477,7 @@
       ],
       "access": "无需账号",
       "machine": {
-        "summary": "Recent incidents from official AI status pages, affected components and elapsed time from incident creation to reported resolution.",
+        "summary": "Read recent incidents from official AI status pages and see which components were affected. Recovery time is measured from incident creation to the reported resolution.",
         "context": "llms.txt",
         "data": "data.json"
       }
@@ -501,7 +501,7 @@
       ],
       "access": "无需账号",
       "machine": {
-        "summary": "Latest stable PyPI and npm releases for paired Python and JavaScript AI SDKs, with UTC publication times and release gaps.",
+        "summary": "Compare the latest stable PyPI and npm releases for paired Python and JavaScript AI SDKs. The data shows each release time in UTC and the gap between the two releases.",
         "context": "llms.txt",
         "data": "data.json"
       }
@@ -513,7 +513,7 @@
       "subgroup": "sdk-packages",
       "category": "软件包平台覆盖",
       "mark": "WH",
-      "description": "查看 AI 软件包在 PyPI 最新稳定版中的 Wheel 系统、架构与 Python 标签。",
+      "description": "查看选定 AI 软件包在 PyPI 上的最新稳定版有没有现成的安装包，以及这些安装包适用的系统、处理器和 Python 版本。",
       "tags": [
         "Python",
         "PyPI",
@@ -526,7 +526,7 @@
       ],
       "access": "无需账号",
       "machine": {
-        "summary": "Wheel platform, CPU architecture and Python/ABI tags in the latest stable PyPI releases for selected AI packages.",
+        "summary": "Check ready-to-install wheel files for the latest stable releases of selected AI packages on PyPI. The wheel tags identify the platform, CPU architecture and Python ABI or version.",
         "context": "llms.txt",
         "data": "data.json"
       }
@@ -538,7 +538,7 @@
       "subgroup": "research-data",
       "category": "评测集元数据",
       "mark": "BD",
-      "description": "对比公开评测集声明的许可证、访问门槛和拆分规模。",
+      "description": "查看公开评测集声明的许可证和下载条件，也可以查训练集、测试集等各有多少条数据。",
       "tags": [
         "Benchmark",
         "Hugging Face",
@@ -549,7 +549,7 @@
       ],
       "access": "无需账号",
       "machine": {
-        "summary": "Declared benchmark dataset licenses and access gates from Hugging Face Hub, with available Dataset Viewer split row counts.",
+        "summary": "Compare the licenses and access requirements declared by benchmark dataset repositories on Hugging Face Hub. The data includes row counts for each split when Dataset Viewer provides them.",
         "context": "llms.txt",
         "data": "data.json"
       }
@@ -561,7 +561,7 @@
       "subgroup": "conferences",
       "category": "论文发表链接",
       "mark": "CL",
-      "description": "查看选定 AI 会议论文集中收录的发表链接域名和 DOI 入口。",
+      "description": "按会议和年份查看 DBLP 为选定 AI 会议论文收录了哪些发表链接，以及多少篇论文有 DOI。",
       "tags": [
         "DBLP",
         "DOI",
@@ -571,7 +571,7 @@
       ],
       "access": "无需账号",
       "machine": {
-        "summary": "Publication link domains and DOI coverage indexed by DBLP for selected AI conference proceedings.",
+        "summary": "Check publication link domains and DOI coverage in the DBLP index for selected AI conference proceedings. A link to a review platform alone cannot confirm that a paper has public reviews.",
         "context": "llms.txt",
         "data": "data.json"
       }
@@ -583,7 +583,7 @@
       "subgroup": "paper-records",
       "category": "期刊元数据",
       "mark": "DM",
-      "description": "对比选定 AI 期刊在 Crossref 中的 ORCID、ROR、许可和参考文献覆盖。",
+      "description": "比较选定 AI 期刊在 Crossref 登记的论文中，有多大比例带有作者 ORCID、机构 ROR、许可证或参考文献。",
       "tags": [
         "Crossref",
         "DOI",
@@ -594,7 +594,7 @@
       ],
       "access": "无需账号",
       "machine": {
-        "summary": "Shares of 2024 Crossref journal article DOI records with ORCID, ROR, licenses and references for selected AI journals.",
+        "summary": "For selected AI journals, compare the shares of 2024 Crossref journal article DOI records that contain author ORCIDs, affiliation RORs, license URLs or deposited references.",
         "context": "llms.txt",
         "data": "data.json"
       }
@@ -610,7 +610,7 @@
         "summary": "View your own ZenMux usage and balances with your key; no account data is published.",
         "context": "llms.txt"
       },
-      "description": "集中查看 ZenMux 的滚动额度、订阅余额、模型用量趋势与供应商分布。",
+      "description": "查看 ZenMux 在各计费窗口还剩多少额度、订阅还剩多少余额，以及模型和供应商的用量。",
       "tags": [
         "API 额度",
         "订阅",
@@ -634,7 +634,7 @@
         "src/data/site/camera_models.json",
         "src/data/site/camera_sources.json"
       ],
-      "description": "Compare eBay US used-camera sales and the 2024 Xianyu asking-price archive. Search Fujifilm, Ricoh, Canon, Sony, Nikon and more.",
+      "description": "Look up a camera model from Fujifilm, Ricoh, Canon, Sony, Nikon or another brand. The tool shows sale prices on eBay US and asking prices in the 2024 Xianyu archive separately.",
       "tags": [
         "闲鱼",
         "成交价",
@@ -647,7 +647,7 @@
       ],
       "access": "No sign-in",
       "machine": {
-        "summary": "Dated eBay US sold-price ranges in USD, the 2024 Xianyu asking-price archive in CNY, and camera model metadata.",
+        "summary": "Look up camera models and compare dated ranges of eBay US sale prices in USD with 2024 Xianyu asking prices in CNY. The two sources are kept separate.",
         "context": "llms.txt",
         "data": "market.json",
         "overview": "summary.json"
@@ -734,7 +734,7 @@
       "subgroup": "museums",
       "category": "馆藏器物图鉴",
       "mark": "MET",
-      "description": "按年代和材质浏览大都会博物馆公开领域的中国器物，查看馆藏编号和原始页面。",
+      "description": "按年代和材质浏览大都会艺术博物馆中已进入公有领域的中国器物。每件器物都可以查看馆藏编号和博物馆的原始记录。",
       "tags": [
         "博物馆",
         "中国器物",
@@ -768,7 +768,7 @@
       ],
       "access": "无需账号",
       "machine": {
-        "summary": "Weekly tracked-word frequency, a 2022-relative marker index, and unattested bigram readings for Hacker News comments and arXiv cs.CL abstracts.",
+        "summary": "Read weekly frequencies of selected terms in Hacker News comments and arXiv computational linguistics abstracts. The marker index uses each source’s 2022 frequency as its baseline. The data also tracks adjacent word pairs absent from a fixed reference.",
         "context": "llms.txt",
         "data": "data.json",
         "overview": "summary.json",
@@ -830,7 +830,7 @@
       "subgroup": "journals",
       "category": "文章处理费比较",
       "mark": "APC",
-      "description": "比较 DOAJ 收录期刊的文章处理费，查找不收文章处理费的期刊。",
+      "description": "比较 DOAJ 收录期刊的文章处理费（APC），也可以筛出标明不收这笔费用的期刊。",
       "tags": [
         "DOAJ",
         "APC",
@@ -972,7 +972,7 @@
       ],
       "access": "无需账号",
       "machine": {
-        "summary": "Compare exact and nearby airport routes. Download the scheduled-service airport index with IATA codes, municipalities and coordinates.",
+        "summary": "Compare routes for selected airports and nearby alternatives. The airport index covers scheduled service and includes IATA codes, municipalities and coordinates.",
         "context": "llms.txt",
         "data": "airports.json",
         "overview": "summary.json"
@@ -985,7 +985,7 @@
       "subgroup": "research-data",
       "category": "英文写作可读性",
       "mark": "RF",
-      "description": "找出 AI 写的英文里不易读懂的片段，逐处查看修改方向，或复制中英文提示词交给 AI 修改。",
+      "description": "检查 AI 写的英文，找出可能不易读懂的片段，逐处查看修改建议。也可以复制中文或英文提示词，交给 AI 修改。",
       "tags": [
         "AI writing",
         "English readability checker",
@@ -1027,7 +1027,7 @@
       ],
       "access": "无需登录",
       "machine": {
-        "summary": "Public API route prices per million tokens, peak and off-peak tariffs, and subscription fees and usage allowances for the exact DeepSeek V4.1 Flash 1017 checkpoint.",
+        "summary": "Compare public API prices per million tokens for DeepSeek V4.1 Flash 1017, including peak and off-peak rates. Subscription listings show fees and usage allowances.",
         "context": "llms.txt",
         "data": "data.json"
       }
@@ -1039,7 +1039,7 @@
       "subgroup": "image-generation",
       "category": "照片自动构图",
       "mark": "LC",
-      "description": "自动试算裁切、旋转和透视，对比推荐成片并批量导出。",
+      "description": "查看工具为照片推荐的裁切、旋转和透视调整效果。可以挑出喜欢的成片，也可以一次导出多张照片。",
       "tags": [
         "photo composition",
         "automatic crop",
@@ -1055,7 +1055,7 @@
         "public/tools/shared/composition-features.mjs"
       ],
       "machine": {
-        "summary": "Automatic photo composition in the browser. A model ranks candidate crops, rotations, and projective changes. The release card links the independent evaluations.",
+        "summary": "Rank alternative crops, rotations and perspective adjustments for a photo in your browser. The model release card links to independent evaluations.",
         "context": "llms.txt",
         "data": "auto-release.json"
       }
@@ -1067,7 +1067,7 @@
       "subgroup": "procedural-design",
       "category": "Spatial audio",
       "mark": "SS",
-      "description": "Drag rain, café conversations and instruments around you. Watch the live sound map, then save the mix or set a focus timer.",
+      "description": "Use headphones and drag sounds such as rain, café conversations and instruments to hear them at different distances and from different directions. The sound map shows where each sound is. You can save the mix or set a focus timer.",
       "tags": [
         "spatial audio",
         "focus sound",
@@ -1082,7 +1082,7 @@
       },
       "ads": true,
       "machine": {
-        "summary": "A bilingual 3D headphone sound mixer with a live sound map, real café recordings, room choices, a focus timer and shareable scenes.",
+        "summary": "Mix sounds for 3D headphone listening in English or Chinese. A live map shows each sound’s location. The tool includes café recordings, room choices, a focus timer and shareable scenes.",
         "context": "llms.txt"
       }
     },
@@ -1093,7 +1093,7 @@
       "subgroup": "text-files",
       "category": "文本文件合并",
       "mark": "TM",
-      "description": "在本地排序、预览和合并文本、Word、代码与 JSON 文件，支持 Markdown、TXT、DOCX、JSON 和 JSONL 导出。",
+      "description": "把文本、Word、代码或 JSON 文件按需要的顺序放好，先预览，再合并导出为 Markdown、TXT、DOCX、JSON 或 JSONL。文件在本机处理。",
       "tags": [
         "Markdown",
         "TXT",
@@ -1106,7 +1106,7 @@
       ],
       "access": "浏览器本地运行",
       "machine": {
-        "summary": "Sort and merge text, source code, DOCX, JSON and JSON Lines in the browser. Full line-numbered previews, clipboard import, heading and separator options, and optional offline use.",
+        "summary": "Sort, preview and merge text, source code, DOCX, JSON and JSON Lines in the browser. The full preview shows line numbers. You can paste from the clipboard, set headings and separators, and enable offline use.",
         "context": "llms.txt",
         "data": "data.json"
       }
@@ -1117,7 +1117,7 @@
       "subgroup": "procedural-design",
       "category": "建筑光影",
       "mark": "SK",
-      "description": "看日光缓缓穿过四间素白建筑，用一道移动的光陪伴专注，也可把此刻保存成 4K PNG。",
+      "description": "看日光怎样照进四间房。可以自己调太阳的位置、跟随当地的日照，也可以用移动的光线计时。当前画面可保存为 4K PNG。",
       "tags": [
         "Daylight",
         "Ambient focus",
@@ -1130,10 +1130,10 @@
       "access": "浏览器本地运行",
       "copy": {
         "name": "Kannmu Skylight",
-        "description": "Explore daylight in four quiet architectural rooms. Set the sun by hand, follow local daylight or let a moving patch of light mark a focus session. Save a 4K PNG of any room.",
+        "description": "See how daylight moves through four rooms. You can position the sun by hand, follow local daylight or use the moving light to time a focus session. Save the current view as a 4K PNG.",
         "zh": {
           "name": "Kannmu Skylight 素光窗",
-          "description": "看日光穿过四间素白建筑。可以亲手拨日、跟随本地日光，或让光线代替专注倒计时；喜欢的画面可保存为 4K PNG。"
+          "description": "看日光怎样照进四间房。可以自己调太阳的位置、跟随当地的日照，也可以用移动的光线计时。当前画面可保存为 4K PNG。"
         }
       },
       "guide": {
@@ -1156,7 +1156,7 @@
       },
       "id": "kannmu-skylight",
       "machine": {
-        "summary": "Explore architectural daylight or follow a local daylight calculation.",
+        "summary": "Preview daylight in four rooms. Use the calculated daylight for a location, position the sun by hand, or let moving light mark a focus session.",
         "context": "llms.txt"
       }
     },
@@ -1166,7 +1166,7 @@
       "subgroup": "image-generation",
       "category": "矢量绘图",
       "mark": "KV",
-      "description": "在无限画布上绘制贝塞尔曲线和几何图形，编辑节点、图层与布尔形状，保存可继续编辑的 SVG 工程。",
+      "description": "在无限画布上画曲线和几何图形。可以编辑节点、整理图层，也可以把形状合在一起或从一个形状中减去另一个。保存为 SVG 工程后还能接着编辑。",
       "tags": [
         "矢量绘图",
         "SVG",
@@ -1228,10 +1228,10 @@
       },
       "copy": {
         "name": "Kannmu Culling",
-        "description": "Add photos as you go, see them rank live, and remove selections without changing your files.",
+        "description": "Add photos in batches and see the order update as the browser scores each photo. You can remove selected photos from the list without changing the original files.",
         "zh": {
           "name": "Kannmu Culling｜批量照片评分",
-          "description": "分多次添加照片，边评分边排序；可以框选移除，原图不上传、不改动。",
+          "description": "可以分批添加照片。浏览器每评完一张就更新排序。可以框选照片并从列表移除，原图不会上传，也不会被改动。",
           "category": "照片筛选"
         }
       },
@@ -1241,7 +1241,7 @@
         "public/tools/shared/marquee-selection.css"
       ],
       "machine": {
-        "summary": "Rank JPEG, PNG and still WebP photos locally with a compact end-to-end model trained on human photo-appeal ratings. The WebMCP action accepts explicit image bytes and returns a bounded page of scores.",
+        "summary": "Rank JPEG, PNG and still WebP photos locally with a model trained on people’s ratings of photos. The WebMCP action scores only the image bytes you supply and limits how many scores it returns per page.",
         "context": "llms.txt",
         "data": "model-report.json"
       }
@@ -1252,7 +1252,7 @@
       "subgroup": "video-capture",
       "category": "Screen Recording",
       "mark": "SR",
-      "description": "Record a screen, window or browser tab. Mix microphone and shared audio, replay the clip, then download it. No uploads.",
+      "description": "Record a screen, window or browser tab. You can include sound from your microphone, the shared source or both. Play back the recording and download it directly from your browser. The recording stays on your device.",
       "tags": [
         "screen capture",
         "screen recorder",
@@ -1263,12 +1263,12 @@
       ],
       "access": "浏览器本地运行",
       "machine": {
-        "summary": "Record a user-approved screen, window or tab with optional microphone and shared audio, then preview and download the complete MP4 or WebM locally.",
+        "summary": "A user can approve a screen, window or tab for capture and add microphone or shared audio. The browser previews the complete MP4 or WebM, which the user can save locally. WebMCP only plans recording settings.",
         "context": "llms.txt"
       },
       "copy": {
         "name": "Screen Recorder",
-        "description": "Record a screen, window or tab. Play it back and save the video. No uploads.",
+        "description": "Record a screen, window or tab, then play back the video before saving it. The recording stays on your device.",
         "zh": {
           "name": "屏幕录制",
           "description": "录下屏幕、窗口或浏览器标签页。录完就能回看和保存，不上传视频。"
@@ -1300,7 +1300,7 @@
       "subgroup": "text-files",
       "category": "剪贴板与暂存",
       "mark": "KS",
-      "description": "粘贴或拖入文本、链接、表格、图片和文件。在当前浏览器搜索和编辑，原件保留，可用 ZIP 备份。",
+      "description": "粘贴或拖入文本、链接、表格、图片和文件，就能在当前浏览器里查找和编辑。工具会保留原件，也可以把暂存内容备份为 ZIP。",
       "tags": [
         "clipboard",
         "IndexedDB",
@@ -1313,7 +1313,7 @@
       "access": "浏览器本地运行",
       "copy": {
         "name": "Kannmu Stash",
-        "description": "Paste text, links, tables, images and files. Search and edit them in this browser without losing the originals.",
+        "description": "Paste or drop text, links, tables, images and files. You can search and edit your saved items in this browser while keeping the originals.",
         "category": "Clipboard and notes",
         "access": "Runs in your browser",
         "zh": {
@@ -1340,7 +1340,7 @@
         }
       },
       "machine": {
-        "summary": "A private, local-only clipboard workspace for searching and transforming saved snippets, links, tables, images and files.",
+        "summary": "Keep text, links, tables, images and files in the current browser. Search or edit saved items locally while keeping the originals.",
         "context": "llms.txt"
       },
       "id": "kannmu-stash"
@@ -1353,7 +1353,7 @@
       "subgroup": "calculators",
       "category": "超声相控阵",
       "mark": "CA",
-      "description": "拖动焦点、查看声场和运动轨迹，连接 UMH-84 进行实验。",
+      "description": "拖动超声焦点，查看声场和焦点的移动轨迹。也可以连接 UMH-84 阵列进行实验。",
       "tags": [
         "ultrasound",
         "UMH-84",
@@ -1367,7 +1367,7 @@
       },
       "copy": {
         "name": "CAUPA Demo",
-        "description": "Move an ultrasound focus, preview paths and fields, and connect UMH-84 arrays.",
+        "description": "Move the ultrasound focus to preview the sound field and motion paths. You can also connect a UMH-84 array.",
         "category": "Ultrasound array",
         "access": "Local simulation and Web Serial",
         "zh": {
@@ -1375,7 +1375,7 @@
         }
       },
       "machine": {
-        "summary": "Preview the phased array, passively steer four onboard microphones, calibrate resonance, compile paths and control UMH-84 v8 locally over Web Serial.",
+        "summary": "Preview the phased array, steer the listening direction of its four microphones, calibrate resonance and prepare motion paths. A connected UMH-84 v8 can be controlled locally over Web Serial.",
         "context": "llms.txt"
       }
     },
@@ -1387,7 +1387,7 @@
       "subgroup": "music",
       "category": "纯音乐",
       "mark": "IR",
-      "description": "听模型在浏览器里实时生成纯音乐，切换乐器舞台与七轨音符瀑布。用相同种子可从头重听。",
+      "description": "在浏览器里听实时生成的纯音乐。可以看乐器演奏，也可以切到七轨「音符瀑布」查看各声部的音符。输入同一个种子可从头重听。",
       "tags": ["Continuo", "radio", "generative music", "piano roll", "AI 音乐", "纯音乐", "电台", "音符瀑布"],
       "access": "浏览器本地运行",
       "localized_urls": {
@@ -1395,7 +1395,7 @@
       },
       "copy": {
         "name": "Infinite Radio",
-        "description": "Listen to instrumental music generated in your browser. Watch the stage or follow seven lanes of falling notes. Replay with a seed.",
+        "description": "Listen to instrumental music as your browser generates it. Watch the instruments or follow the notes on seven tracks. Enter the same seed to start the session again.",
         "category": "Instrumental music",
         "access": "Runs in your browser",
         "zh": {
@@ -1403,7 +1403,7 @@
         }
       },
       "machine": {
-        "summary": "Generate seeded instrumental music with the Continuo model in your browser. Watch the instruments play or preview up to four seconds on a seven-lane piano roll.",
+        "summary": "The Continuo model generates instrumental music in your browser. Reuse a seed to replay a session, or use the seven-track note view to see up to four seconds of upcoming notes.",
         "context": "llms.txt"
       }
     },
@@ -1415,7 +1415,7 @@
       "subgroup": "music",
       "category": "爵士乐",
       "mark": "IJ",
-      "description": "听模型在浏览器里实时生成爵士乐，切换乐器舞台与六轨音符瀑布。用相同种子可从头重听。",
+      "description": "在浏览器里听实时生成的爵士乐。可以看乐器演奏，也可以切到六轨「音符瀑布」查看各声部的音符。输入同一个种子可从头重听。",
       "tags": ["jazz", "improvisation", "generative music", "piano roll", "AI 音乐", "爵士乐", "即兴", "音符瀑布"],
       "access": "浏览器本地运行",
       "localized_urls": {
@@ -1423,7 +1423,7 @@
       },
       "copy": {
         "name": "Infinite Jazz",
-        "description": "Listen to jazz generated in your browser. Watch the stage or follow six lanes of falling notes. Replay with a seed.",
+        "description": "Listen to jazz as your browser generates it. Watch the instruments or follow the notes on six tracks. Enter the same seed to start the session again.",
         "category": "Jazz",
         "access": "Runs in your browser",
         "zh": {
@@ -1431,7 +1431,7 @@
         }
       },
       "machine": {
-        "summary": "Generate seeded jazz with a local model in your browser. Watch the instruments play or preview up to four seconds on a six-lane piano roll.",
+        "summary": "A local model generates jazz in your browser. Reuse a seed to replay a session, or use the six-track note view to see up to four seconds of upcoming notes.",
         "context": "llms.txt"
       }
     }
@@ -1463,10 +1463,10 @@
       "category": "可视化工作台",
       "mark": "UV",
       "machine": {
-        "summary": "Preview acoustic particle and shape settings or estimate the mass of a spherical bead. The connected hardware remains manual.",
+        "summary": "Preview acoustic particle and shape settings, or estimate the mass of a spherical bead. The user operates any connected hardware manually.",
         "context": "llms.txt"
       },
-      "description": "预览阵列中的点、路径和文字等图案，可在仿真模式中试用，也支持连接硬件。",
+      "description": "在阵列工作台里预览点、路径、文字等图案。可以先在浏览器里试用仿真，也可以连接硬件。",
       "tags": [
         "路径预览",
         "可视化",

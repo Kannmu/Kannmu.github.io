@@ -1,12 +1,12 @@
 en: |
-  ## Check that you have the right journal
+  ## Look up a journal by ISSN
 
-  The first table shows examples from the DOAJ snapshot. Open **Search all journals** to search the full snapshot by **Title or ISSN**, or narrow it by subject and manuscript language. If names look alike, use the print or online ISSN from the journal’s site.
+  The opening table shows examples from the Directory of Open Access Journals (DOAJ) snapshot. Click **Search all journals** to search the full snapshot. If two titles look alike, enter the print or online ISSN from the journal’s site in **Title or ISSN**. To browse for candidates, use **Subject** and **Manuscript language**.
 
-  APC means article processing charge. **No APC** is a reported fee status; **APC price unknown** does not mean zero. Check the journal’s submission instructions for the scope and fees that apply to your article type.
+  APC stands for article processing charge. **No APC** means the journal reports that it does not charge one. **APC price unknown** means the snapshot has no amount. Follow **Journal site** to check the current fees and which types of articles the journal accepts.
 zh-CN: |
-  ## 用刊号确认同名期刊
+  ## 用刊号核对期刊
 
-  打开「搜索全部期刊」，在「刊名或 ISSN」里输入纸本或电子刊号。没有候选刊名时，可按「学科」和「投稿语言」缩小范围。上来看到的是 DOAJ 快照里的样本，打开搜索后才会查整个快照。
+  首页的表格显示开放获取期刊目录（DOAJ）快照中的几条示例。点「搜索全部期刊」可以查询整份快照。遇到名字相近的期刊，可以在「刊名或 ISSN」里输入官网上的纸本或电子刊号。还在找候选期刊时，可以按「学科」和「投稿语言」浏览。
 
-  APC 是文章处理费。「无 APC」是目录里报告的状态，「APC 金额未知」不是免费。找到刊物后，去「期刊网站」核对收稿范围、稿件类型和实际收费。
+  APC 是文章处理费。「无 APC」表示期刊在目录中申报不收这笔费用。「APC 金额未知」表示快照缺少金额，是否收费还要查期刊的说明。找到要查的期刊后，点「期刊网站」核对收稿范围、稿件类型和现行收费。

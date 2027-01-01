@@ -1,12 +1,12 @@
 en: |
-  ## Pick a city or a specific airport
+  ## Find airport pairs and record fares
 
-  Choose a suggestion for **From** and **To**, set your dates, and select **Find routes**. A city can have several airports under **Exact match**. Choosing an IATA code gives you a specific airport instead. Set **Nearby radius** if you can travel farther at either end. The distance shown is straight line distance.
+  Choose a city or airport from the suggestions in **From** and **To**, set your dates, and click **Find routes**. A city can have more than one airport under **Exact match**. To check a specific airport, choose its three-letter IATA code. Set **Nearby radius** to **Exact only** to show just the exact pairs, or choose a distance and open **Nearby airports** for alternatives at either end. The distances shown are measured in a straight line. Check ground transport times separately.
 
-  Open **Check fares** to see fares on Skyscanner. If you enter the same kind of total for each pair, **Save fare** lets you compare your own numbers in the planner.
+  Use **Check fares** to open the Skyscanner search for a pair. Enter the trip total for all adults in **Your total** and click **Save fare**. Use the same currency and baggage allowance for each total you compare. Saved fares stay in this browser and are kept separately for each set of travel dates, adult count, currency and direct flight preference.
 zh-CN: |
-  ## 机场组合和票价分开查
+  ## 查找机场组合和记录票价
 
-  「出发地」和「目的地」都要从建议里选。选城市，「精确匹配」可能有不止一个机场；只认某座机场，就选它的三字代码。两头都能多走一点的话，调「周边半径」再搜。「周边机场」显示的是直线距离。
+  在「出发地」和「目的地」的建议中选城市或机场，设好日期，再点「搜索航线」。选城市时，「精确匹配」可能会列出多座机场。只查某座机场时，可以选它的三字 IATA 代码。把「周边半径」设为「仅精确匹配」可以只看精确组合。要查两端的备选机场，就选一个距离，再打开「周边机场」标签。页面显示的是直线距离，地面接驳要花多久需要另外查。
 
-  实际航班和票价到 Skyscanner 查。把同样口径的行程总价记回页面，就能按自己填的数字比较。
+  点「查票价」打开这组机场对应的 Skyscanner 查询。把所有成人的行程总价填进「记录总价」，再点「保存票价」。比较时，各组总价用同一种币种，也要按相同的行李条件来算。票价保存在当前浏览器里，按出行日期、成人数、币种和直飞偏好分别记录。

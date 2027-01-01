@@ -15,7 +15,9 @@ export default function renderPagesToolsRmbTripFxLlmsTxt({ page, site } = {}) {
     },
   )}
 
-## Windows and examples
+## Lookback windows
+
+Each window includes the most recent date with a published ECB rate. The observation count includes only dates with a published rate. For the selected direction and window, the calculator shows the lowest and highest converted amounts for the same input.
 
 `;
   const items1 = entriesOf(snapshot?.windows);
@@ -24,6 +26,10 @@ export default function renderPagesToolsRmbTripFxLlmsTxt({ page, site } = {}) {
 `;
   }
   output += `
+## Fixed meal and hotel examples
+
+These are example prices converted at the reference rate. The converter does not include fees or the difference between buy and sell rates.
+
 `;
   const items2 = entriesOf(snapshot?.currencies);
   for (const row of items2) {

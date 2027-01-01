@@ -5,19 +5,19 @@ export default function renderPagesToolsAiModelScoutLlmsTxt({ page, site } = {})
   b = site.data?.ai_model_scout;
   return `# AI Model Scout
 
-> Creative writing, coding and estimated text API costs for ${sizeOf(b?.models) ?? ''} Arena configurations in the latest verified snapshot.
+> Compare creative writing and coding scores and estimated text API costs for ${sizeOf(b?.models) ?? ''} Arena configurations in the latest verified snapshot.
 
 ## Data
 
-- [Structured comparison data](${new URL('/tools/ai-model-scout/data.json', site.url).href}): Versioned JSON with source dates, three leaders and per-model results. Each rating includes confidence bounds, vote count and percentile. Price fields are USD per million tokens. \`defaultCost\` is USD per 100 assumed tasks. \`null\` marks a missing value.
+- [Structured comparison data](${new URL('/tools/ai-model-scout/data.json', site.url).href}): Versioned JSON with source dates, three leaders and results for each configuration. Each rating includes confidence bounds, a vote count and a percentile. Price fields use USD per million tokens. \`defaultCost\` is the estimate in USD for 100 tasks using the default token counts. \`null\` marks a missing value.
 - [English comparison](${new URL('/tools/ai-model-scout/', site.url).href}): Rankings and interactive API cost estimate.
 - [简体中文](${new URL('/tools/ai-model-scout/zh/', site.url).href}): Chinese interface for the same snapshot.
 
-## Citation Notes
+## How the rankings are calculated
 
-- Writing: highest published Arena style-controlled creative writing rating among configurations with at least 100 votes. Published ${b?.dates?.writing ?? ''}.
-- Coding: arithmetic mean of the Text Coding (${b?.dates?.coding ?? ''}) and WebDev (${b?.dates?.webdev ?? ''}) percentiles. Each test requires at least 100 votes for the identical configuration.
-- Coding value: cheapest verified price among models within 8 coding points of the leader, assuming 100 tasks with 10,000 input and 2,000 output tokens each. Price snapshot: ${b?.dates?.pricing ?? ''}.
+- Writing: Arena’s published style-controlled creative writing rating, ordered from highest to lowest, for configurations with at least 100 votes. Published ${b?.dates?.writing ?? ''}.
+- Coding: The average of the rank percentiles from Text Coding (${b?.dates?.coding ?? ''}) and WebDev (${b?.dates?.webdev ?? ''}). The same configuration needs at least 100 votes on each board.
+- Coding value: By default, the ranking includes configurations within 8 coding points of the leader and with matched uncached text rates. It lists the lowest estimated cost first for 100 tasks with 10,000 input and 2,000 output tokens each. A missing rate leaves the cost unknown. Price snapshot: ${b?.dates?.pricing ?? ''}.
 
 ## Provenance
 

@@ -1,5 +1,5 @@
 ---
-title: "Find three free sockets in the same charging box"
+title: "SEU E-bike Charging: Find free sockets in one box"
 lang: "en"
 date: "2026-12-31"
 permalink: "/en/seu-charging/"
@@ -8,28 +8,20 @@ project_page: "/tools/seu-charging/"
 original_post: "/zh/2026/12/31/seu-charging/"
 ---
 
-Three friends, three e-bikes, one plan: ride to a shed and charge together. The campus has plenty of sheds and plenty of apparently free sockets, but the binding constraint is narrower than the total count. All three bikes have to hang off the same charging box. A shed with four free sockets scattered across several boxes is useless if no single box has three.
+If you want to plug three e-bikes into the same charging box, look for a box with at least three free sockets. [SEU E-bike Charging](/tools/seu-charging/) lets you check the Jiulonghu, Sipailou, and Dingjiaqiao campuses of Southeast University. The example below uses two imaginary sheds to show how the count works. Then you can use the page to find a box and check its socket numbers.
 
-That is exactly what this tool filters on. Pick your campus, then set **Free sockets needed in one box**. Entering 3 does not mean "this shed has at least three free sockets." It means "some box here has three free sockets in it right now."
+## Count the free sockets in each box
 
-## A pass through the sample data
+Suppose Shed A has two free sockets in Box 1 and two in Box 2. Shed B has three free sockets in Box 3 and none in Box 4. If you need three in one box, only Shed B qualifies, and Box 3 is the recommendation. Shed A has four free sockets in total, but each box has room for only two more bikes. If you need four in one box, neither shed qualifies.
 
-The page ships with two sample sheds you can try directly. Shed A has two free sockets in box 1 and two in box 2. Shed B has three in box 3 and none at all in box 4. Set the number to 3, and only Shed B survives; the recommended box is 3.
+On the page, choose a campus and wait for its status report to load. Under **Free sockets needed in one box**, select **3**. This updates the recommendation under **Best match**. To narrow the charging site list too, click **Matches**. The **All** view can still show sites without enough room in one box. If you get no matches, check the campus and clear any site or box number from the search field if you no longer need it.
 
-Shed A actually has four free sockets, more than B, yet it gets dropped: its two boxes hold two each, and no single box can take all three riders. The result feels slightly counterintuitive at first, which is the point: it matches the constraint you hit at the shed, not the one you would guess from a summary count. With four riders and the filter set to 4, the gap only widens.
+## Check the socket numbers
 
-## At the shed, you look for socket numbers
+Click **Show sockets** next to the recommendation to open that charging box. You can also choose a site in **Charging sites**, then select a box number under **Charging boxes**. Use the box number to find the equipment at the site. Once you are at the box, use the numbers listed under **Available sockets** to see which ones to check. The page counts only sockets reported as available. Sockets in use, sockets with faults, and those with an unknown status are left out.
 
-The list hands you a box number, not a specific slot. Open the recommended box and the page lists the numbers of the sockets that are free, so you know which one to walk to. Only sockets explicitly reported as free are counted here. Faulty sockets and sockets in an unknown state are left out; they shouldn't make a box look roomier than it is.
+## Check the report time before leaving
 
-Worth calling out because a box number only narrows things down. Several sockets hang off one box, and on site you are looking for the number itself. Riding over on "box 3 has room" alone can end with a free slot that isn't where you assumed.
+The page shows the last report it received. **Source time** is shown in Beijing time (UTC+8). A report is marked **Older report** when it is at least six minutes old or when the source reports a problem. Even with a more recent report, someone may plug in while you are on your way.
 
-## Reports age out, and nobody holds a slot for you
-
-The free sockets come from the last reported state of each socket. Once a report is six minutes old, the page marks it **Older report**. Even a fresher report doesn't promise the socket is still open by the time you arrive; someone on the road may plug in first. Check the report time before leaving, and treat what you see on arrival as the truth.
-
-One more thing to be clear about: this is a report of socket states, not a reservation and not a way to start a charge. Its job is to answer three questions before you leave the dorm: which shed, which box, which socket number. The rest is up to your legs and a bit of luck.
-
-## Where it stands
-
-The current version lets you pick a campus, filter by free sockets in one box, open a box to see its free socket numbers, and flags stale reports. It solves filtering, not reservation or live refresh. If your campus data source or its update cadence changes, the report time shown on the page tells you whether the result is worth trusting, which is why I keep it in plain sight.
+To check again, click **Refresh** when it is available. You can turn on **Auto refresh** to check periodically while the page is visible. It is off by default. If an update fails, the page keeps the last report it loaded in that tab. The tool shows socket status and cannot reserve a socket or start a charge. Once you arrive, check the numbers on the box to see which sockets are still free.

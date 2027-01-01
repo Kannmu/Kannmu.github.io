@@ -7,15 +7,15 @@ export default function tide(context) {
   const { page } = context;
   const zh = page.lang === 'zh-CN';
   const label = zh
-    ? '停潮。点击开启声音，WASD 或方向键行走，鼠标或 IJKL 环视。触屏左侧移动，右侧环视。'
-    : 'Still Tide. Click for sound. Walk with WASD or arrows. Look with the mouse or IJKL. On touchscreens move on the left and look on the right.';
+    ? '停潮。点击开启声音，用 WASD 或方向键行走，用鼠标或 IJKL 环视。按 Esc 放开鼠标。用触屏时，在左侧滑动可行走，在右侧滑动可环视。'
+    : 'Still Tide. Click to turn on sound. Use WASD or the arrow keys to walk and the mouse or IJKL to look around. Press Esc to release the mouse. On a touchscreen, drag on the left to walk and on the right to look around.';
   // Canvas fallback is only displayed if the 3D scene cannot start.
   return `${palette(context)}${localeAssets(context)}<main>
     <canvas id="tide" tabindex="0" aria-label="${label}">
       <section>
         <h1>${escapeHtml(page.title)}</h1>
         <p>${escapeHtml(page.description)}</p>
-        <p>${zh ? '无法打开场景。请确认浏览器已启用 JavaScript 和 WebGL 2，再刷新页面。' : 'The scene could not start. Enable JavaScript and WebGL 2, then reload.'}</p>
+        <p>${zh ? '场景没有加载成功。请用支持 WebGL 2 和模块 Worker 的浏览器，确认已启用 JavaScript，再刷新页面。' : 'The scene did not load. Use a browser that supports WebGL 2 and module Workers, make sure JavaScript is enabled, and reload.'}</p>
         <nav><a href="${zh ? '/zh/games/' : '/games/'}">${zh ? '游戏目录' : 'Games'}</a> ${localeSwitch(context)}</nav>
       </section>
     </canvas>

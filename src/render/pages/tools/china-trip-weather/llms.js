@@ -17,8 +17,8 @@ export default function renderPagesToolsChinaTripWeatherLlmsTxt({ page, site } =
 
 ## Coverage and citation
 
-- Sample: ${snapshot?.coverage_start ?? ''} through ${snapshot?.coverage_end ?? ''}; ${sizeOf(snapshot?.cities) ?? ''} cities. The snapshot reference date is the sample end.
-- Data: ${snapshot?.upstream?.project ?? ''}. ${snapshot?.upstream?.service ?? ''} ${snapshot?.upstream?.version ?? ''}, accessed ${snapshot?.upstream?.retrieved_on ?? ''}. Daily gridded inputs have been aggregated to monthly figures; source release lists CC BY 4.0.
+* The sample covers ${snapshot?.coverage_start ?? ''} through ${snapshot?.coverage_end ?? ''} for ${sizeOf(snapshot?.cities) ?? ''} cities. The snapshot reference date is the last day included in the sample.
+* To cite the data, use ${snapshot?.upstream?.project ?? ''}. The daily grid values come from ${snapshot?.upstream?.service ?? ''} ${snapshot?.upstream?.version ?? ''}, accessed ${snapshot?.upstream?.retrieved_on ?? ''}. The tool combines them into monthly averages. The source release lists CC BY 4.0.
 
 ## July example
 
@@ -27,7 +27,7 @@ export default function renderPagesToolsChinaTripWeatherLlmsTxt({ page, site } =
   for (const id of items1) {
     city = (snapshot?.cities ?? []).filter((item) => item?.id === id)?.[0];
     row = (city?.months ?? []).filter((item) => item?.month === snapshot?.default_comparison?.month)?.[0];
-    output += `- ${city?.name_en ?? ''} (${city?.name_zh ?? ''}): ${row?.high_c ?? ''} °C typical high, ${row?.low_c ?? ''} °C typical low, ${row?.rain_days ?? ''} rainy days per month. [Original daily API query](<${city?.api_url ?? ''}>).
+    output += `* ${city?.name_en ?? ''} (${city?.name_zh ?? ''}): average daily high ${row?.high_c ?? ''} °C, average daily low ${row?.low_c ?? ''} °C, and ${row?.rain_days ?? ''} days with at least 1 mm of precipitation in an average July. [Original daily API query](<${city?.api_url ?? ''}>).
 `;
   }
   output += `

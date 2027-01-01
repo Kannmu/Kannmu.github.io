@@ -34,16 +34,16 @@ export default function renderStaticToolsPholoHtml({ page, site } = {}) {
       )}</summary>
       <div class="tool-guide-body">
         <ul>
-          <li><strong>Text:</strong> Use spaces and line breaks to arrange your words. Change <strong>Font size</strong> in Adjust.</li>
-          <li><strong>Polygon:</strong> Drag the dots to rearrange photos as you reshape the collage. Use + and − to add or remove a dot.</li>
-          <li><strong>Fill detail:</strong> In Text or Polygon, go lower for fewer, larger photos or higher for a closer outline. Turn on <strong>Reuse photos</strong> to fill more of the shape.</li>
-          <li><strong>Background:</strong> Keep it transparent, pick a color or texture, or choose an image. Background images fit without cropping.</li>
-          <li><strong>Photo size:</strong> Use the three dots on a photo and choose <strong>Bigger</strong> to give it more room. The same menu can remove the photo.</li>
-          <li><strong>Size uniformity:</strong> Turn it up to give photos more equal space, or down to fill more of the frame.</li>
-          <li><strong>Search depth:</strong> Turn it up to try more layouts. It can take longer, but won’t make the saved image sharper.</li>
-          <li><strong>Separation:</strong> Adjust the space between photos.</li>
-          <li><strong>Layout</strong> sets the photo order. <strong>Frame</strong> sets the rectangle’s shape. For Text or Polygon, use <strong>Canvas size</strong> to enter your own width and height.</li>
-          <li><strong>Resolution:</strong> Choose Original or a fixed size. Percentages scale the original size, or the canvas size when you set your own. For a large canvas, download as PNG or SVG.</li>
+          <li><strong>Text:</strong> Use spaces and line breaks in <strong>Canvas text</strong> to place the words. Change <strong>Font size</strong> under Adjust to change their size.</li>
+          <li><strong>Polygon:</strong> Drag the dots to change the outline. The photos move as the outline changes. Use + and − to add or remove a vertex.</li>
+          <li><strong>Fill detail:</strong> In Text or Polygon, lower this setting for fewer, larger photos. Raise it to follow the outline more closely. Turn on <strong>Reuse photos</strong> if you want to cover more of the shape with the photos you’ve added.</li>
+          <li><strong>Background:</strong> Leave it transparent or choose a color, a texture or an image. A background image keeps its full view.</li>
+          <li><strong>Photo size:</strong> Open the menu on a photo and choose <strong>Bigger</strong> to give it more room in Auto or Keep photo order. The same menu lets you remove the photo.</li>
+          <li><strong>Size uniformity:</strong> Raise it to give the photos more nearly equal amounts of space. Lower it if you want the layout to cover more of the frame.</li>
+          <li><strong>Search depth:</strong> Raise it to give PhoLo more layouts to try. The preview may take longer, and this setting leaves the export resolution unchanged.</li>
+          <li><strong>Separation:</strong> Change the gap between photos. A fixed rectangle may use a smaller gap to fit the photos. If Text or Polygon leaves out some photos, try reducing <strong>Spacing</strong>.</li>
+          <li><strong>Layout</strong> controls how the photos are ordered in Rectangle. <strong>Frame</strong> sets the outer shape. In Text or Polygon, choose Custom under <strong>Canvas size</strong> to set the width and height.</li>
+          <li><strong>Resolution:</strong> Choose Original or a fixed size when available. Percentage options scale the original dimensions, or the canvas dimensions if you set your own. At large sizes, choose PNG or SVG under Format.</li>
         </ul>
       </div>
     </details>
@@ -69,16 +69,16 @@ export default function renderStaticToolsPholoHtml({ page, site } = {}) {
       )}</summary>
       <div class="tool-guide-body">
         <ul>
-          <li><strong>文字：</strong>用空格和换行摆放文字，在「调整」里修改<strong>字号</strong>。</li>
-          <li><strong>多边形：</strong>拖动圆点时，照片会随轮廓重新排列。用 + 和 − 增减顶点。</li>
-          <li><strong>填充精细度：</strong>文字和多边形都能调。档位越低，照片越大越少；档位越高，小图越多，轮廓越细。打开「重复用图」可以填得更满。</li>
-          <li><strong>背景：</strong>默认透明，也可选纯色、纹理或自己的图片。背景图不会被裁切。</li>
-          <li><strong>照片大小：</strong>点照片上的三个点，选<strong>大一点</strong>，排版时就会优先给它留更多空间。也可以在这里移除照片。</li>
-          <li><strong>尺寸均一度：</strong>调高，让每张照片占的地方差不多大；调低，让照片尽量填满画布。</li>
-          <li><strong>搜索深度：</strong>调高会多试几种摆法，可能要多等一会儿，但不会让图片更清晰。</li>
-          <li><strong>间距：</strong>调整照片之间的空隙。</li>
-          <li><strong>排版方式</strong>决定照片顺序，<strong>画幅</strong>决定矩形外框。文字和多边形可在<strong>画布尺寸</strong>里自定义宽高。</li>
-          <li><strong>分辨率：</strong>可选原始尺寸或固定档位。百分比按原始尺寸缩放，设置了自定义宽高时则按画布尺寸缩放。大画布可下载为 PNG 或 SVG。</li>
+          <li><strong>文字：</strong>在「画布文字」里用空格和换行摆放文字，再到「调整」里改<strong>字号</strong>。</li>
+          <li><strong>多边形：</strong>拖动圆点可以改变轮廓，照片会随轮廓重新排列。点 + 或 − 可以增减顶点。</li>
+          <li><strong>填充精细度：</strong>在文字或多边形模式下调低这一项，会用较少、较大的照片。调高可以让照片排得更贴合轮廓。想用手边这些照片多填一些地方，可以打开「重复用图」。</li>
+          <li><strong>背景：</strong>可以保留默认的透明背景，也可以选纯色、纹理或自己的图片。背景图会完整显示。</li>
+          <li><strong>照片大小：</strong>打开照片的菜单，选<strong>大一点</strong>，在「自动」或「按顺序排」时就会给这张照片留更多空间。也可以从这个菜单移除照片。</li>
+          <li><strong>尺寸均一度：</strong>调高后，每张照片占的地方会更接近。如果想让照片尽量铺满画幅，可以把这一项调低。</li>
+          <li><strong>搜索深度：</strong>调高后，PhoLo 会多试几种摆法，预览可能要多等一会儿。这一项不会改变导出的分辨率。</li>
+          <li><strong>间距：</strong>用来调照片之间的距离。矩形的固定画幅放不下时，排版可能会用更小的间距。在文字或多边形里有照片排不进去时，可以试着调小「间距」。</li>
+          <li><strong>排版方式</strong>控制矩形排版中的照片顺序，<strong>画幅</strong>决定外框的形状。文字和多边形可在<strong>画布尺寸</strong>里选「自定义」，再填宽和高。</li>
+          <li><strong>分辨率：</strong>可选「原始」或可用的固定档位。百分比按原始尺寸缩放；设置了自定义宽高时，则按画布尺寸缩放。尺寸较大时，可以在「格式」里选 PNG 或 SVG。</li>
         </ul>
       </div>
     </details>

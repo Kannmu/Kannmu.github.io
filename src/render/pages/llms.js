@@ -12,10 +12,10 @@ Use the linked pages for original text, dates, methodology and limitations. Engl
 
 - [Tools](${new URL('/tools/', site.url).href}): Browser calculators, photo layouts, image generation, model comparisons and travel planners.
 - [工具箱](${new URL('/zh/tools/', site.url).href}): Simplified Chinese tool directory.
-- [Spatial Soundfield](${new URL('/tools/spatial-soundfield/', site.url).href}): Create a headphone sound field with a two-dimensional mixer, field recordings, generated noise, ambient tones, binaural beats and a focus timer. [空间声场](${new URL('/tools/spatial-soundfield/zh/', site.url).href}).
-- [Kannmu Dial](${new URL('/games/kannmu-dial/', site.url).href}): Spin a local decision wheel or paste your own choices. [物理手感决策盘](${new URL('/games/kannmu-dial/zh/', site.url).href}).
-- [Kannmu Skylight](${new URL('/tools/kannmu-skylight/', site.url).href}): Watch sunlight move through a procedural architectural space or set a focus session. [素光窗](${new URL('/tools/kannmu-skylight/zh/', site.url).href}).
-- [Kannmu Vector](${new URL('/tools/kannmu-vector/', site.url).href}): Draw and edit vector paths locally, then export your artwork. [极速矢量绘板](${new URL('/tools/kannmu-vector/zh/', site.url).href}).
+- [Spatial Soundfield](${new URL('/tools/spatial-soundfield/', site.url).href}): Place sounds around you with a two-dimensional mixer and listen on headphones. You can mix field recordings, generated noise, ambient tones and binaural beats. The tool also has a focus timer. [空间声场](${new URL('/tools/spatial-soundfield/zh/', site.url).href}).
+- [Kannmu Dial](${new URL('/games/kannmu-dial/', site.url).href}): Spin a decision wheel in your browser. Use the built-in choices or paste in your own. [物理手感决策盘](${new URL('/games/kannmu-dial/zh/', site.url).href}).
+- [Kannmu Skylight](${new URL('/tools/kannmu-skylight/', site.url).href}): Watch sunlight move through a generated room or set a focus timer. [素光窗](${new URL('/tools/kannmu-skylight/zh/', site.url).href}).
+- [Kannmu Vector](${new URL('/tools/kannmu-vector/', site.url).href}): Draw and edit vector paths in your browser, then export your artwork. [极速矢量绘板](${new URL('/tools/kannmu-vector/zh/', site.url).href}).
 - [Gyms](${new URL('/gyms/', site.url).href}): Reproducible AI evaluation environments. [中文](${new URL('/zh/gyms/', site.url).href}).
 `;
   const items1 = entriesOf(site.data?.gyms?.gyms);
@@ -24,8 +24,8 @@ Use the linked pages for original text, dates, methodology and limitations. Engl
 `;
   }
   output += `- [Browser games](${new URL('/games/', site.url).href}): Explore sandboxes, simulations and word games. [游戏目录](${new URL('/zh/games/', site.url).href}).
-- [Infinite Castle](${new URL('/games/infinite-castle/', site.url).href}): A first-person browser game with lantern-lit timber halls, suspended bridges, and a seeded 3D castle that extends horizontally and vertically. [无限城](${new URL('/games/infinite-castle/zh/', site.url).href}).
-- [Strata Courts](${new URL('/games/strata-courts/', site.url).href}): Explore a seeded, endless first-person 3D world of white courtyards, stairs and bridges. [Strata Courts 中文版](${new URL('/games/strata-courts/zh/', site.url).href}) · [Field guide](${new URL('/games/strata-courts/guide/', site.url).href}) · [探索指南](${new URL('/games/strata-courts/zh/guide/', site.url).href}).
+- [Infinite Castle](${new URL('/games/infinite-castle/', site.url).href}): Walk or fly in first person through timber halls lit by lanterns and across suspended bridges. The 3D castle is generated from a seed and extends out, up and down. [无限城](${new URL('/games/infinite-castle/zh/', site.url).href}).
+- [Strata Courts](${new URL('/games/strata-courts/', site.url).href}): Explore white courtyards, stairs and bridges in first person. The 3D world is generated from a seed and keeps extending as you explore. [叠庭之城](${new URL('/games/strata-courts/zh/', site.url).href}) · [Field guide](${new URL('/games/strata-courts/guide/', site.url).href}) · [探索指南](${new URL('/games/strata-courts/zh/guide/', site.url).href}).
 - [Research profile](${new URL('/about/', site.url).href}): Linhan Fan’s work on ultrasonic phased arrays, mid-air haptics, gaze interaction, and brain–computer interfaces. [学术主页](${new URL('/zh/about/', site.url).href}).
 - [Article archive](${new URL('/archive/', site.url).href}): Engineering notes and research by year and topic.
 - [Non-Euclidean Dimension](${new URL('/en/non-euclidean-dimension/', site.url).href}): Kannmu’s original science-fiction short story in English translation. [《非欧维度》中文原文](${new URL('/zh/2026/12/01/non-euclidean-dimension/', site.url).href}).
@@ -58,12 +58,12 @@ Use the linked pages for original text, dates, methodology and limitations. Engl
       route = fallback(tool?.url, route);
       output += `${
         tool?.machine?.context
-          ? `- [${tool?.name ?? ''} citation guide](${new URL(String(route ?? '') + String(tool?.machine?.context ?? ''), site.url).href}): ${tool?.machine?.summary ?? ''}
+          ? `- [${tool?.name ?? ''} guide](${new URL(String(route ?? '') + String(tool?.machine?.context ?? ''), site.url).href}): ${tool?.machine?.summary ?? ''}
 `
           : ''
       }${
         tool?.machine?.overview
-          ? `- [${tool?.name ?? ''} summary JSON](${new URL(String(route ?? '') + String(tool?.machine?.overview ?? ''), site.url).href}): Aggregates, filter values and representative items; follow the full snapshot to filter records locally.
+          ? `- [${tool?.name ?? ''} summary JSON](${new URL(String(route ?? '') + String(tool?.machine?.overview ?? ''), site.url).href}): The summary includes overall figures, filter options and a selection of records. Use the full snapshot to filter all records locally.
 `
           : ''
       }${

@@ -1,5 +1,5 @@
 ---
-title: "When does a provider’s outage clock start?"
+title: "Reading AI service incident reports and recovery times"
 lang: en
 date: 2026-12-31
 permalink: /en/ai-status-recovery/
@@ -8,43 +8,36 @@ original_post: /zh/2026/12/31/ai-status-recovery/
 project_page: /tools/ai-status-recovery/
 ---
 
-It is late in the evening and the session in your workbench stops answering. You reload the page, open a new session, try another model. Nothing. So you go to the provider’s status page to see whether something is down. The thing is, a status page tells you when the provider admits there is an incident. It does not tell you how long you have actually been stuck.
+When a web session stops responding or API requests start failing, you can check whether the provider has posted a report that fits what you’re seeing. [AI Incident Recovery](/tools/ai-status-recovery/) brings public reports from OpenAI, Anthropic, Mistral AI, and Cerebras into one table. This walkthrough uses an Anthropic report to show how to find the original, work out the interval in the table, and compare the report with your own logs.
 
-This tool collects those status-page incidents into one table, measures each one in minutes from creation to resolution, and shows a rolling median. The name is AI Status Recovery, and its job is to help you tell whether this particular bad session is normal or worse than normal.
+## Find the December 27 Anthropic report
 
-## Walking through one incident
+Enter `Claude Cowork` in **Search table**. If you have filters left over from an earlier search, click **Reset** to clear the search and return the filters to **All**, then enter the term again. You can narrow the table by **Provider**, **Reported components**, **Reported severity**, or **Status**. For this example, choose Anthropic under **Provider**, then check the creation date and title.
 
-I have a snapshot taken on December 30, 2026 UTC. Search for `Claude Cowork` and one row comes up: Anthropic’s December 27 report about some web Claude Code and Claude Cowork sessions not responding.
+The historical snapshot from December 30, 2026 UTC includes the report “Some Claude Code on the web and Claude Cowork sessions unresponsive,” created on December 27, 2026. The same search term can turn up other incidents, so match the provider, date, and full title. Then read these columns in that row:
 
-Open the row and you get two timestamps:
+* **Created (UTC)** shows `11:21:30.516 UTC`.
+* **Reported resolution (UTC)** shows `13:14:16.690 UTC`.
+* **Creation to resolution (min)** shows `112.77`.
 
-- Created at 11:21:30.516 UTC
-- Marked resolved at 13:14:16.690 UTC
+Subtract the creation time from the reported resolution time to get 6,766.174 seconds. Divide by 60 seconds per minute to get about 112.77 minutes, which matches the table. If you can’t find the row after clearing the filters, check the update date shown on the page. A later snapshot can leave the incident outside the collection window.
 
-Subtract the first from the second and divide by 60 seconds per minute, and the table reports 112.77 minutes of creation-to-resolution time. Almost two hours. Now line that against your own logs. If your requests started erroring at 11:15, those six minutes mean the outage had already hit you before the provider filed anything. If your session only broke at 12:40, most of those 112 minutes have nothing to do with you.
+Suppose your first failed request was at `11:15 UTC`. That is before the report was created, and the timestamps alone leave it unclear whether the failure was related. If your first failure was at `12:40 UTC` instead, it would fall between creation and reported resolution. That overlap still leaves you with a separate question: when did your own requests start succeeding again?
 
-![ai-status-recovery running](/img/articles/ai-status-recovery/screenshot.webp)
+![Reporting window, median and table filters in the Chinese interface](/img/articles/ai-status-recovery/screenshot.webp)
 
-That is why I look at the component tags and click through to the original report first. Which component was named: the web app, the API, a specific region? Then I take the timestamp of my first failed request and the last one that recovered, and compare all three. Only when the clocks line up can I say I hit the same incident.
+## Compare the original report with your logs
 
-## Where the median comes from
+Click the title in **Incident source** to open the provider’s original report. Read it alongside **Reported components** to see whether the report covers what you were using, such as the web app or the API. Check the region if the report names one. Then put your log timestamps in UTC and find the first failed request for the affected operation and when requests for that operation began succeeding again.
 
-The number at the top of the table looks like a general health score, but its scope is narrow:
+Matching the timing and components gives you a reason to check whether it was the same incident. It still leaves the cause uncertain. Your logs show when you observed failures and recovery; the 112.77 minutes in the table cover the period from when Anthropic created the report to its reported resolution.
 
-- Only public feeds are included. Private notices and other channels are not.
-- The window is counted by **creation date**, covering the latest 30 UTC calendar dates up to the refresh time. That is 30 dates, not 30 × 24 hours.
-- An incident created before the window that resolved inside it does not appear. Start something 29 days ago and close it today, and it still stays out of the table.
-- Open incidents are listed but do not enter the median.
-- Missing or reversed timestamps have no valid interval and are excluded too. A missing duration is not zero minutes.
+## See which incidents count toward the median
 
-You can filter by Provider, Reported components, or Status. The median changes with the filter, deliberately. The median across all providers and the median for Anthropic alone are different measurements, and comparing against your own experience only makes sense if you pick the provider you actually use.
+**Median measured interval (min)** is calculated once when the snapshot is collected, using all qualifying closed incidents in that snapshot with valid start and end times. Search and filters change the table rows and count. The chart and snapshot metrics stay the same, so narrowing the table to Anthropic leaves the median for the full snapshot in place.
 
-## What the number is worth
+An incident has to appear in a provider’s public feed and be created within the collection window. The window covers 30 UTC calendar dates, from midnight 29 dates before the snapshot date through the refresh time. For the December 30 UTC snapshot, that means December 1 at `00:00 UTC` through the refresh on December 30. A report created on December 1 can be included. One created on November 30 is outside the window even if it was resolved in December.
 
-What is interesting about 112.77 minutes is not that it is long, but that it is long on the provider’s clock. The report was created at 11:21, while people in chat may have been complaining half an hour earlier. On the other end, "resolved" can mean that internal metrics looked healthy again, which may still leave your session hanging.
+Open incidents can appear in the table without a measured duration. A closed incident can also lack a measured duration if its reported resolution time is missing, invalid, or earlier than its creation time. These incidents stay out of the median. An unmeasured duration is different from a measured value of zero minutes.
 
-So I do not read this page as an SLA dashboard. I read it as a calibration ruler. Once you know the typical reported incident duration for your provider over the last 30 days, the next time things freeze you can judge faster: is this a fifteen-minute blip I should sit through, or is it time to switch to a backup channel and write the email?
-
-## Limits
-
-The page only reads public status feeds. It does not inspect your logs and does not assign blame. Matching an incident to your own failure still requires comparing timestamps and components by hand. When they disagree, trust your logs. The next version should probably add per-component duration distributions and put the provider’s reported duration and your own observed downtime side by side.
+**Method & sources** lists the collection method and the feeds. The median describes the measured intervals in this set of public reports. The provider’s service agreement (SLA) is where to look for uptime commitments. The median can’t tell you how much longer the current incident will last. If you’re deciding when to switch to a fallback, use your logs to check how long the relevant requests have been failing and whether they’ve started to succeed again. Compare that with how long your service can tolerate an interruption.

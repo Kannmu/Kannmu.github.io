@@ -1,7 +1,7 @@
 en:
   kicker: Language monitor
   heading: The Web Slop Index
-  lead: See how often words linked to AI show up in Hacker News comments and arXiv abstracts.
+  lead: See how often a fixed list of English words appears in samples of Hacker News comments and arXiv cs.CL abstracts.
   updated: Updated weekly
   week_of: Week of
   date_format: '%b %-d, %Y'
@@ -18,7 +18,7 @@ en:
   all: All
   half_year: 6 months
   year: 1 year
-  chart_label: Weekly trends, with each point pooling four consecutive weeks
+  chart_label: Trend chart. Each point uses the labeled week and the three weeks before it.
   loading: Loading trend chart…
   corpus_group: Text sources
   baseline: 2022 marker rate = 100
@@ -37,11 +37,11 @@ en:
   cite: Citation guide
   method: How it’s measured
   sample_title: Sample
-  sample_body: Count words in weekly samples of Hacker News comments and arXiv cs.CL abstracts.
+  sample_body: Each week, the tool samples public Hacker News comments and arXiv cs.CL abstracts, then counts the words in each sample.
   index_title: Count
-  index_body: Track the same set of words each week. An index of 150 means those words appeared 50% more often per word than in the same source in 2022.
+  index_body: The tool counts matches to the same word list each week. At an index of 150, the rate per 10,000 words is 50% higher than the rate for that source in 2022.
   pairs_title: Compare
-  pairs_body: Count adjacent word pairs absent from a fixed late-2021 sample of the same source and divide by all word pairs.
+  pairs_body: The tool counts each occurrence of an adjacent pair missing from that source’s fixed late-2021 reference sample. It divides this count by the total number of pair occurrences.
   markers: Tracked words
   paper: Clark et al. · Unattested word pairs
   vocabulary: Juzek & Ward · Word overuse
@@ -55,13 +55,13 @@ en:
     week_of: Week of
     texts: texts
     words: words
-    no_chart: Chart unavailable. Recent readings and data downloads are below.
+    no_chart: The chart is unavailable. You can still open Recent weekly readings or download the data below.
     no_reading: No reading
     baseline: '2022 = 100'
 zh-CN:
   kicker: 语言观测站
   heading: 互联网 AI 含水量指数
-  lead: 看看与 AI 相关的英语词汇在 Hacker News 评论和 arXiv 摘要里出现得有多频繁。
+  lead: 查看一组固定的英语词汇在 Hacker News 评论和 arXiv 计算语言学摘要样本里出现得有多频繁。
   updated: 每周更新
   week_of: 当周起始
   date_format: '%Y-%m-%d'
@@ -78,7 +78,7 @@ zh-CN:
   all: 全部
   half_year: 半年
   year: 一年
-  chart_label: 每周趋势，每个点汇总连续四周的样本
+  chart_label: 措辞变化趋势图。每个点用标注周和前三周的样本计算。
   loading: 正在加载趋势图…
   corpus_group: 语料来源
   baseline: 2022 年措辞频率 = 100
@@ -97,11 +97,11 @@ zh-CN:
   cite: 引用指南
   method: 指数怎么算
   sample_title: 抽样
-  sample_body: 每周从 Hacker News 评论和 arXiv 计算语言学摘要抽样，统计词数。
+  sample_body: 每周从 Hacker News 的公开评论和 arXiv 的计算语言学摘要里抽样，然后统计各样本的词数。
   index_title: 计数
-  index_body: 始终统计同一组词。指数 150 表示这组词在同一语料中比 2022 年多出现 50%。
+  index_body: 每周统计同一组词的命中次数。指数为 150 时，每万词的命中次数比同一来源在 2022 年的频率高 50%。
   pairs_title: 比较
-  pairs_body: 统计相邻两词的组合，计算其中有多少比例未出现在同一来源的 2021 年末固定参考样本中。
+  pairs_body: 查看相邻两词的组合是否在同一来源的 2021 年末固定参考样本里出现过。把没见过的词对出现次数加起来，再除以词对的总出现次数。
   markers: 追踪词表
   paper: Clark 等 · 少见词对
   vocabulary: Juzek 与 Ward · 词汇过度使用
@@ -115,6 +115,6 @@ zh-CN:
     week_of: 周起始日
     texts: 条文本
     words: 个词
-    no_chart: 图表暂不可用，下方仍可查看近期读数和下载数据。
+    no_chart: 图表暂不可用。你仍然可以在下方展开「近期单周读数」或下载数据。
     no_reading: 暂无读数
     baseline: '2022 = 100'

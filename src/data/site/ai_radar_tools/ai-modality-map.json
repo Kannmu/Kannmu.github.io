@@ -22,11 +22,11 @@
   "related": ["ai-prices", "ai-model-scout", "browser-onnx-payload"],
   "en": {
     "title": "AI Model Modality Map",
-    "description": "Find OpenRouter model routes by input and output modality, with catalog-declared context limits, tool calling, and structured output parameters.",
+    "description": "Find OpenRouter model routes by the types of content they can accept and return, such as image input and text output. The table also shows context limits, tool calling and structured output options listed in the catalog.",
     "eyebrow": "Model selection",
     "table_title": "OpenRouter model routes",
-    "chart_title": "Routes by output modality",
-    "method": "One row per route in OpenRouter’s all-output catalog. Each bar counts routes listing that output. Context, parameters, and expiry come from the catalog.",
+    "chart_title": "Model routes by output type",
+    "method": "Each row represents one route in the OpenRouter catalog that includes all output types. The chart counts a route under each output type it lists, so a route with two types appears in two bars. The context limit, parameters and any expiry date come from the catalog. The table reports what the catalog lists and does not test the routes.",
     "columns": {
       "route": "Model route",
       "input_modalities": "Inputs",
@@ -64,11 +64,11 @@
   },
   "zh": {
     "title": "AI 模型模态地图",
-    "description": "按输入和输出模态查找 OpenRouter 模型路由，查看目录声明的上下文上限、工具调用和结构化输出参数。",
+    "description": "按 OpenRouter 目录中列出的输入和输出类型查找模型路由，例如能接收图片并返回文字的路由。表中也列出了目录注明的上下文上限、工具调用和结构化输出选项。",
     "eyebrow": "模型选型",
     "table_title": "OpenRouter 模型路由",
-    "chart_title": "各输出模态的路由数量",
-    "method": "每条路由对应 OpenRouter 全输出目录中的一行。柱状图按路由声明的输出模态计数。上下文、参数和到期日均来自目录。",
+    "chart_title": "各输出类型的路由数量",
+    "method": "每行对应 OpenRouter 全输出目录中的一条路由。如果目录为一条路由列出了两种输出类型，图表就会把它分别计入两根柱。上下文上限、参数和到期日也取自目录。表中记录的是目录信息，未对路由发请求做实测。",
     "columns": {
       "route": "模型路由",
       "input_modalities": "输入模态",

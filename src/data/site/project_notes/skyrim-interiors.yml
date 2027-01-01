@@ -1,12 +1,12 @@
 en: |
-  ## Look into a room, or walk through it
+  ## Diorama and First person
 
-  **Diorama** fades the near shell so you can see into the room from outside. **First person** removes the cutaway and puts you at walking height. Press **V** to switch while exploring. If the mouse isn’t captured, hold the left button and drag to look around.
+  Choose a scene and click **Explore** when the preview is ready. In **Diorama**, drag with the left mouse button to rotate the room. The outer surfaces nearest the camera fade so you can see inside.
 
-  The room is usable in preview while its sharper detail downloads.
+  Press V to switch to **First person**, where the walls stay visible and you can walk with WASD. If the mouse isn't locked, hold the left button and drag to look around. You can walk in the preview while the sharper detail downloads.
 zh-CN: |
-  ## 从外面看，也能走进去
+  ## 微缩观赏和第一人称
 
-  「微缩观赏」会淡去靠近镜头的外壳，方便从外面看房间。用「第一人称」时不做剖切，视角降到走路的高度。漫游时按 V 可切换，鼠标没锁住就按住左键拖动环视。
+  选好场景，等预览准备好后点「进入场景」。在「微缩观赏」中，按住鼠标左键拖动可以转动房间。靠近镜头的外壳会淡去，露出室内的布置。
 
-  高清细节还在下载时，可以先在预览里走。
+  按 V 切到「第一人称」，外墙恢复显示，可以用 WASD 行走。如果鼠标没有锁住，按住左键拖动就能环视。高清细节下载时，可以先在预览里走。

@@ -1,6 +1,6 @@
 ---
-title: What a plant seed saves in GenPlant
-description: See what a plant seed, a saved template and a GLB file each preserve.
+title: Saving templates, copying seeds, and exporting GLB in GenPlant
+description: Use Cloud Crown to see how shape and lighting change, then use a template, a seed, and a GLB file to keep different parts of the plant.
 lang: en
 translation_key: genplant-note
 original_post: /zh/2025/10/26/GenPlant/
@@ -10,38 +10,36 @@ ads: false
 project_page: /tools/genplant/
 ---
 
-In **Create**, pick **Cloud Crown**. Push the **Posture** slider, then rotate to a side view and watch the silhouette change. Now switch the light. Nothing about the shape moved, yet the bright side of the tree has. Those two actions touch two different layers, and that difference is the whole reason saving a plant in GenPlant needs three separate ideas.
+This article uses **Cloud Crown** to show how GenPlant changes a tree’s shape and lighting. It then shows how to save a template, copy the plant’s seed, or export the model as a GLB file for another editor. The Chinese screenshot shows where the controls are. Start the example by selecting **Cloud Crown**.
 
-<img src="/img/articles/GenPlant/screenshot.webp" alt="GenPlant workspace" loading="lazy">
+<img src="/img/articles/GenPlant/screenshot.webp" alt="GenPlant workspace in Chinese, with plant shapes and sliders on the left and controls for light and seed at the top right" loading="lazy">
 
-## A slider changes one layer, the scene changes another
+## Change the tree’s shape and lighting
 
-Cloud Crown is a stylised form, not a scan of a real tree. The generator builds the model in the browser from seed data plus shape settings, and Three.js draws the result. Posture and similar sliders feed into the generator: they live on the seed side. Light and wind belong to the scene. The same seed under different lighting can read as a different plant.
+Select **Create** at the top, then choose **Cloud Crown** under **Plant shapes** on the left. Move the **Posture** slider, then drag in the preview to see the tree from the side and look at the direction of the branches. Leave the slider and the view alone and click the sun icon at the top right to change the light. The branches and crown keep their shape, while the lit areas and shadows change.
 
-In the workspace you see those layers stacked together, so it is easy to think one file holds all of it. Export once and the layers separate.
+Cloud Crown provides a set of starting shape settings. GenPlant builds the model in the browser from the seed and those settings, then draws it with Three.js. This process does not need a scan of a real plant. **Posture** changes a setting the generator uses to build the shape. Light and wind are part of the scene, so a plant grown from the same seed can look different under different lighting.
 
-## Taking the tree somewhere else: GLB
+## Export the model as a GLB file
 
-**Export GLB** gives you a file of 3D geometry. Another editor can open it, orbit it and light it with its own rig. What that editor cannot do is bring back your Posture slider or reproduce the light you had switched on a minute ago. A GLB carries the result computed at that instant.
+Once the shape is ready, open **More** at the right end of the bottom toolbar and choose **Export GLB**. The file contains the current plant’s 3D geometry, including the shapes of the trunk, branches, and leaves. In an editor that reads GLB files, you can turn the model around or light it with that editor’s own controls. The file leaves out GenPlant’s **Posture** slider and the scene’s light and wind settings.
 
-That matches what I ran into with the random plants: the shape is right, but elsewhere it is just a pile of vertices.
+The figure below shows several randomly generated plants. If you want to keep a particular branch shape, you can export the current model in the same way.
 
-![Randomly generated plants](/img/Tch/GenPlant/random-plants.webp)
+![Nine randomly generated plants with different trunk and branch shapes](/img/Tch/GenPlant/random-plants.webp)
 
-## Coming back to keep editing: templates and seeds
+## Save a template to keep editing
 
-If you want to keep adjusting, use **Save template**. It stores an editable design in the workspace.
+To work on this Cloud Crown again in GenPlant, click **Save template** in the bottom toolbar while you’re in **Create**. The template keeps the seed and shape settings in the current browser. To reopen it, switch to **Garden**, find the template in the **Plant library**, and click the **Edit** icon next to it. GenPlant loads the design and switches back to **Create**. When you’re done making changes, click **Update template** to save them in the same template.
 
-If all you need is to hand one plant to another browser or paste it into a note, open the **Plant seed** panel and copy the encoded seed. Paste it back and the generator rebuilds the plant. A seed is not vertex data; it is the input the generator works from. It stays small and portable, and the cost is that rebuilding depends on the generator that wrote it.
+## Rebuild the plant from a seed in another browser
 
-![Results from seeds](/img/Tch/GenPlant/seed-results.webp)
+To send the plant to someone or save it in a note, stay in **Create**, open **Plant seed** at the top right, and click **Copy**. The copied text holds the seed and shape settings used to grow the plant. In another browser, open GenPlant, go to **Create**, open the same panel, and paste in the whole string. GenPlant uses those settings to build the model again. There’s no need to transfer or store the model’s vertex data.
 
-## Three ways to keep a plant
+The figure below shows plants grown from the numeric seeds 2025, 1314, 42, and 999. To see how changing the seed affects the shape, enter each number in the seed field. A numeric seed uses the default shape settings. To rebuild the Cloud Crown you adjusted, paste the full encoded seed you copied earlier. The number alone leaves out your slider settings.
 
-- Seed: an input, small and copy-pasteable, rebuilt by the generator.
-- Template: a design that can be reopened and edited.
-- GLB: geometry for outside software, fixed once it leaves the scene.
+![Plants grown from the numeric seeds 2025, 1314, 42, and 999](/img/Tch/GenPlant/seed-results.webp)
 
-My rule: iterate inside GenPlant with seeds and templates, and once the tree has to leave the browser, export a GLB and accept that the lighting there is someone else's call. GenPlant is still moving, and the next thing worth doing is not putting sliders inside GLB files but keeping old seeds from breaking when the generator changes.
+To check the result, turn both models to the same side and compare the outlines of the trunks and crowns. The light can make them look different. Rebuilding from a seed requires a compatible generator. If you need to keep the current model for later, save a GLB alongside the seed.
 
 [GenPlant source](https://github.com/Kannmu/GenPlant)

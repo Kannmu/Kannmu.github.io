@@ -1,11 +1,11 @@
 export default function renderPagesToolsSpatialSoundfieldLlmsTxt({ site } = {}) {
   return `# Spatial Soundfield | 空间声场
 
-Spatial Soundfield is a browser tool for creating a headphone sound scene. Drag sounds closer or farther away, choose a room, adjust how far each sound spreads, and see its changing output level on the live map. The library includes two separately recorded café ambiences, rain, noise, and gentle instruments.
+Spatial Soundfield runs in your browser in English or Simplified Chinese. Choose a room and drag sound sources around the listener, who faces the top of the map. You can change how wide each sound is with Sound spread and watch its output level on the Live map. The library includes two separate café recordings, rain, noise and soft instrument sounds.
 
-The listener faces forward while sources move around them. Source levels are calibrated before distance and room effects. Open a source and press Delete to remove it, or select Clear all sounds to empty the field. The Outside the window switch muffles a source, while Brightness changes its tone. Imported stereo recordings retain both channels.
+The tool calibrates each source's level before applying distance and room effects. Click a source to edit it. Outside the window muffles that sound, and Brightness changes its tone. Press Delete in its settings to remove the source, or use Clear all sounds to empty the field.
 
-The tool supports English and Simplified Chinese, a focus timer, local audio imports, saved scenes, and share links for built-in sounds. The share format is v4 and can read earlier links. Headphone calibration is stored on the listening device.
+You can import audio, save scenes and set a focus timer. Imported stereo recordings keep both channels and stay in the local browser. Share links include built-in sounds and their scene settings. New links use v4, and the tool still opens earlier link formats. Imported recordings, output mode and headphone calibration stay on the listening device.
 
 - [English tool](${new URL('/tools/spatial-soundfield/', site.url).href})
 - [简体中文工具](${new URL('/tools/spatial-soundfield/zh/', site.url).href})
@@ -14,6 +14,6 @@ The tool supports English and Simplified Chinese, a focus timer, local audio imp
 
 ## Browser actions
 
-In a browser with WebMCP support: \`kannmu_spatial_soundfield_read_scene\` parses a supplied scene; it does not play audio.
+In a browser with WebMCP support, call \`kannmu_spatial_soundfield_read_scene\` with the \`#s=\` fragment from a share link. It returns scene settings and the positions and levels of the built-in sounds. It does not play audio, read your saved mix or import files.
 `;
 }

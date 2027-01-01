@@ -35,7 +35,7 @@ function setup() {
   const materials = allowed(materialSelect);
   const periods = allowed(periodSelect);
   snapshotQuery({
-    name: 'kannmu_met_chinese_art_search', description: 'Find public-domain Chinese art at The Met by material and period, with accession numbers and museum links.',
+    name: 'kannmu_met_chinese_art_search', description: 'Find selected Chinese objects at The Met by material and period. Results include public domain photos, accession numbers and links to the museum records.',
     params: { material: choice([...materials].filter(Boolean)), period: choice([...periods].filter(Boolean)) },
     fields: { objectId: 'integer', title: 170, material: 60, period: 70, date: 70, medium: 160, accession: 70, url: 220, thumbnail: 220 },
     select: (filters) => cards.filter((card) => matches(card.dataset, filters)),

@@ -119,10 +119,10 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
     const message = el('message');
     const detail = error.message?.split('\n')[0].slice(0, 160);
     message.textContent = {
-      insecure: t('WebGPU requires HTTPS or localhost.', 'WebGPU 需要 HTTPS 或 localhost。'),
-      api: t('WebGPU is unavailable in this browser.', '当前浏览器未提供 WebGPU。'),
-      adapter: t('No WebGPU adapter. Check graphics acceleration and drivers.', '未找到 WebGPU 适配器，请检查图形加速和显卡驱动。'),
-      lost: t('WebGPU device lost. Reload the page.', 'WebGPU 设备已丢失，请重新加载页面。'),
+      insecure: t('Open this page over HTTPS or on localhost to use WebGPU.', '请通过 HTTPS 或 localhost 打开此页，以使用 WebGPU。'),
+      api: t('WebGPU is unavailable in this browser. Open the page in a browser with WebGPU support.', '当前浏览器未提供 WebGPU，请在支持 WebGPU 的浏览器中打开此页。'),
+      adapter: t('WebGPU could not find a graphics adapter. Check that graphics acceleration is on and that your graphics driver is up to date.', 'WebGPU 找不到可用的图形适配器。请确认已开启图形加速，并检查显卡驱动是否需要更新。'),
+      lost: t('WebGPU lost its connection to the graphics device. Reload the page to try again.', 'WebGPU 与图形设备的连接已中断。请重新加载页面再试。'),
       render: t('WebGPU rendering failed', 'WebGPU 渲染失败') + (detail ? t(`: ${detail}`, `：${detail}`) : ''),
     }[reason];
     message.classList.add('cp-error');
@@ -155,7 +155,7 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
     for (const k of ['orbit', 'move', 'pan']) nav(k).setAttribute('aria-pressed', String(k === view.tool));
     map.dataset.tool = view.tool;
     el('hint').textContent = s.mode === 'depth'
-      ? t('Start emits ultrasound bursts. Drag to rotate. Hover for XYZ.', '启动会发射超声短脉冲。拖动旋转，悬停查看坐标')
+      ? t('Start emits ultrasound bursts. Drag to rotate. Hover over a point to see its XYZ coordinates.', '「启动」会发射超声短脉冲。拖动可旋转视图，将光标移到点上可查看 XYZ 坐标。')
       : s.draw
       ? t('Draw a path', '拖动绘制轨迹')
       : view.tool === 'move'
@@ -223,7 +223,7 @@ export function workspace(root, ctx, { edit, finish, preview, refresh }) {
       check('arrayVisible', 'Array|阵列') +
       check('targetVisible', 'Focus|焦点') +
       check('pov', 'Light trail|光轨') +
-      `<p>${t('Pressure is relative to the peak in this volume or slice. The model assumes stored phase trims cancel channel errors. Drive shows the command.', '声压以当前体积或切片的峰值为基准。模型假定已存相位补偿抵消阵元误差，发射图层显示驱动指令。')}</p>`;
+      `<p>${t('The pressure scale uses the peak in the current volume or slice as its reference. Use it to compare points within that view. The model assumes the saved phase trims cancel emitter errors. The Drive layer shows the electrical commands.', '声压图以当前体积或切面的峰值为基准，可以用图例比较同一幅图里的不同位置。模型假定已存的相位补偿会抵消阵元误差。「发射」图层显示驱动指令。')}</p>`;
     if (three)
       el('projection').onchange = (e) => {
         cam.perspective = e.target.checked;

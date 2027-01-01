@@ -5,10 +5,10 @@ description: Read Kannmu’s public tools and games catalogs, find a tool’s da
 
 # Kannmu public data
 
-1. Fetch the [tools catalog](https://kannmu.com/tools/catalog.json) and find an entry in `tools` by `id` or `name`. Use `url` for its page, or `localized_urls["zh-CN"]` when available and requested. For games, fetch the [games catalog](https://kannmu.com/games/catalog.json) and read `games` in the same way.
-2. Read `resources.context` for the upstream source, license, snapshot date, record count and filter keys. Use `resources.overview` first when present; its aggregates and examples are not all the records. Fetch `resources.data` only when you need the full snapshot. If it is absent, return the tool's page URL and say that its catalog entry has no dataset link. Static downloads do not filter on URL query strings: apply the documented filters in code.
-3. For the GGUF Size Planner, read `rows[].cells` from its [data snapshot](https://kannmu.com/tools/gguf-size-planner/data.json). Use `total_bytes` for the full package and `largest_shard_bytes` for the biggest individual file. Filter by `repo` and `variant` to compare equivalent entries.
-4. Report the matching item or result with its page or dataset URL. Cite `updated_at` and the relevant `sources` or row `url` when they are available. Prefer the snapshot's timestamp for data and the catalog entry's timestamp for directory metadata.
+1. Fetch the [tools catalog](https://kannmu.com/tools/catalog.json). In `tools`, find the entry with the matching `id` or `name`. Use `url` to open its page. If you need the Simplified Chinese page and `localized_urls["zh-CN"]` is present, use that link. For a game, fetch the [games catalog](https://kannmu.com/games/catalog.json) and look for the entry in `games` using the same fields.
+2. Open `resources.context` to find the original source, license, snapshot date, record count and filter keys. If `resources.overview` is available, start there for summary figures and examples. Fetch `resources.data` only if you need the full snapshot. If that link is missing, give the tool’s page URL and say that its catalog entry has no dataset link. A static download returns the same file regardless of the URL query string. Apply the documented filters in your code after downloading it.
+3. In the GGUF Size Planner’s [data snapshot](https://kannmu.com/tools/gguf-size-planner/data.json), read `rows[].cells`. Use `total_bytes` for the size of the whole package and `largest_shard_bytes` for the size of the largest file. Filter by `repo` and `variant` so you compare equivalent entries.
+4. Give the matching item or result and link to its page or dataset. Include `updated_at` and the relevant `sources` or row `url` if available. Use the snapshot timestamp when you cite data. Use the catalog entry’s timestamp when you cite information from the directory.
 
 Example with `curl` and `jq`, both optional:
 

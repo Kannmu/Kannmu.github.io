@@ -1,5 +1,5 @@
 ---
-title: "What changes when you step into White Vault’s pools"
+title: "White Vault: Walking, ripples and sound in shallow water"
 lang: "en"
 date: "2026-12-31"
 permalink: "/en/white-vault/"
@@ -8,52 +8,48 @@ project_page: "/games/white-vault/"
 original_post: "/zh/2026/12/31/white-vault/"
 ---
 
-![White Vault's nave: rows of stone columns standing in knee-deep water, light coming through an arch at the far end](/img/articles/white-vault/catalog.webp)
+![Rows of stone columns in a flooded hall, with daylight coming through the arch at the far end](/img/articles/white-vault/catalog.webp)
 
-White Vault opens on the first tread outside a hall. Through the doorway you can see water pooled inside, columns rising out of it, a gallery running around the nave above. Hold W and you walk onto dry stone, then down treads that disappear under the surface, then along the basin bed. It is the same key the whole way. There is no swim mode to switch into.
+Open [White Vault](/games/white-vault/) and start on a stone step outside the hall. Hold W to walk through the doorway. You cross dry stone, descend steps that disappear under the surface, and reach the bottom of the pool. You can use the same controls to walk back out. This article explains how foot height changes walking speed, how footsteps make ripples and sound, and how the game loads the next stretch of halls as you walk.
 
-I want to write down the water side of that: why you slow down, where the ripples come from when you stop and look down, and what I gave up to keep an endless floor from eating memory.
+## Foot height and walking speed
 
-## Two answers from the same stone
+`depth(f, x, y, z)` gives the depth of the walker’s feet below the water. It checks the pools in the current scene to see whether `(x, z)` is within a pool’s footprint and whether the foot height `y` is below the surface and at or above the bed, with a small tolerance at the bed. When those conditions hold, it returns the distance from the feet to the surface in metres. Everywhere else the depth is zero.
 
-Walking speed depends on one number, returned by `depth(f, x, y, z)`. It does not ask whether the walker is "in a pool". It loops over the pool volumes in the current field and checks three things at once: the point `(x, z)` lies inside the pool's footprint, the foot height `y` is below the water surface, and it is not below the basin bed. If all three hold it returns surface minus foot; otherwise zero.
-
-Speed just multiplies against it:
+The formula below gives the target speed while pressing one movement key. `wet` is the depth from `depth()`. The implementation also scales the input so pressing two movement keys does not make diagonal movement faster.
 
 ```
 speed = (run ? 4.95 : 2.68) / (1 + 0.96 * wet)
 ```
 
-That is 2.68 m/s walking, 4.95 m/s with Shift. A pool descends three or four treads to a bed, so the deepest point is around 0.6 m and you move at a little over half speed. Toward the edge the factor climbs back continuously. Nothing toggles.
+On dry ground the walking speed is 2.68 m/s, or 4.95 m/s while holding Shift. Pools usually have three or four treads down to the bed and reach about 0.6 m deep. With `wet` at 0.6, the denominator is about 1.58, so the speed on the bed is about 63% of the dry-ground speed. It rises smoothly as you walk into shallower water. The deepest water is about knee-high, so your feet stay on the pool bed and there is no swim control to switch to.
 
-![Section diagram: one set of keys crosses dry floor, steps, basin bed and a bridge over the pool; wet is positive only when the foot is below the waterline](/img/articles/white-vault/depth-section.svg)
+![A section diagram showing dry stone, steps into the pool, the pool bed and a bridge above the water](/img/articles/white-vault/depth-section.svg)
 
-Finding the foot is a separate job, done by `support()`. It treats the walker as a vertical disc of radius 0.22 m and solves the same CSG geometry for the highest surface under it and the lowest ceiling over it: shafts are circular sections, arches are arcs, stair treads are individual blocks rather than a ramp. A surface only counts if it is within 0.38 m of the current height and leaves 1.78 m of headroom.
+`support()` finds a height for the walker’s feet. It uses a disc with a radius of 0.22 m to find the highest stone surface below the feet and the lowest obstruction above them in the same CSG geometry. Here CSG means building up or cutting away simple shapes. Columns use circular sections, arches use arcs, and stairs use a separate block for each tread. The current code allows a step up of at most 0.205 m or a step down of at most 0.38 m. It also requires more than 1.78 m of clearance above the footing.
 
-So on a viaduct spanning a pool, or on the gallery around the nave, the foot sits above the waterline and `depth()` returns zero. On the floor plan you are over the pool; in the speed formula you are on dry ground. Because the two checks are independent, bridges, stairs and basins can be stacked arbitrarily without special cases. Movement is also split into steps of at most 0.052 m, and a blocked step retries along x and z separately so you slide along a pier instead of tunnelling through thin stone.
+On the bridge or gallery in the diagram, the feet rest on a stone surface above the water. The horizontal position is still inside the pool’s footprint, but `depth()` returns zero because the feet are above the surface. With these two checks, bridges, stairs and pools can overlap in plan. Movement is also broken into segments of at most 0.052 m. If a segment hits a column, the walker tries the x and z movements separately. This allows sliding along the surface and helps prevent movement through thin stone.
 
-## Ripples live in a sparse height table
+## How a footstep starts a ripple
 
-A footfall in water triggers `shallowWater()` in `water-state.mjs`, a 96×96 table at 0.7 m per cell, roughly 67 m on a side. Instead of writing one value at the foot, it injects velocity into the 7×7 cells around it with a Gaussian weight of `exp(-(dx² + dz²)/4)` and marks them active.
+`shallowWater()` in `water-state.mjs` keeps a 96 × 96 grid. Each cell covers 0.7 m on a side, and the full grid is about 67 m across. A footstep in water deeper than 0.02 m adds velocity to the 7 × 7 cells around it and marks those cells `active`. The amount added follows a Gaussian weight of `exp(-(dx² + dz²)/4)`, where `dx` and `dz` are offsets from the footstep in cells. Cells farther from the footstep get a smaller change in velocity.
 
-![Shallow-water simulation: footfall injects velocity, only active cells run the Laplacian, and the result becomes a texture and a signal for surface rendering](/img/articles/white-vault/ripple-field.svg)
+![Shallow-water grid diagram showing a footstep adding velocity to nearby cells and marking them active](/img/articles/white-vault/ripple-field.svg)
 
-Each frame `step(dt)` walks only the active cells, pushes surface height with a four-neighbour Laplacian, applies damping, and subdivides long frames into at most four substeps. When both height and velocity fall under a threshold, the cell is cleared and never visited again. Still water costs nothing, which is the best trade in the whole thing.
+On each frame, `step(dt)` splits the elapsed time into up to four substeps. It scans the grid and updates the height and velocity of active cells. The four-neighbour Laplacian uses the heights in the cells above, below, left and right in the grid to calculate the change at the current cell. Damping makes the motion die down. When both height and velocity fall below their thresholds, the cell is marked inactive and skipped on the next update. The grid still gets scanned when the water is still. A new footstep in water moves the grid by whole cells to keep it near the walker, dropping waves outside the window.
 
-The grid origin follows the walker in whole cells, and waves crossing the window boundary are dropped. Nobody is going to walk back to find a ripple forty metres behind them. Output is a 96×96 grayscale field texture plus `signal()`: the latest impulse position, peak energy and timestamp. Right now the renderer only consumes the signal: the fragment shader draws radial rings by distance and time, with amplitude taken from energy. The field texture is generated and recentred every frame, ready for real slopes to perturb the normal, but not yet wired in.
+The diagram shows two outputs, a grayscale texture and `signal()`. In the current game, `texture()` can make a 96 × 96 grayscale texture, but the shader receives only `signal()`. The signal carries the latest footstep position, peak energy and a timestamp. The shader draws circular ripples from distance to the footstep and render time, using the energy to set their strength. To see them fade, walk down the steps, take a few steps in the water, then stop and look down at where you stepped.
 
-Sound is separate. `acoustic.mjs` runs in a worker: 96 rays from the ear, three bounces each, measuring mean free path, reflection survival and decay in two bands, which give an eight-tap diffuse reverb and up to five early reflections from visible facets. Near water it keeps the three shore points with the highest gain, each driving its own AudioWorklet of twelve damped bubble resonators. Stepping in, the stone heel impact is scaled by <code>1 &#45; wet × 0.91</code> and replaced by a short splash whose depth sets the number of droplet impulses.
+## How the game makes splashes and echoes
 
-## Stone that is computed, not stored
+`acoustic.mjs` sends 96 rays from the ear position in a worker and follows up to three bounces per ray. It estimates the average distance between hits, the fraction of reflections that continue, and how quickly sound decays in two frequency bands. Those estimates feed an eight-tap reverb, which mixes eight delayed signals. The game also checks whether a reflection path is blocked by stone and keeps up to five early echoes.
 
-There are no meshes. A chunk is a list of analytic solids: boxes, cylinders, arches, domes, groins, sloped copings and pool volumes, in metres. Rendering, collision, lighting and acoustics read the same `field()` bins.
+Near water, the game selects the three points along the shore with the highest gain. Each point has its own `AudioWorklet` with 12 damped bubble resonators. Random bubble sizes give them different pitches. In water, the stone heel sound is scaled by <code>1 &#45; wet × 0.91</code>. This `wet` is a measure of wetness calculated from depth for the sound. A short splash is added, and the depth sets the number of droplet impulses. Press Esc to pause, change **Volume** or switch **Sound** off, then click **Resume**.
 
-That creates an immediate problem: the world does not end. `buildWorld()` uses a 70 m stride and regenerates a 7×7 neighbourhood of halls and streets around the walker, yielding one row at a time so the page can bake between frames. Past 14 m from the chunk origin the scene is rebuilt. Lighting is batched too: a bounded slice of the static transport solve per frame, stored into a 32×32 radiance page and cross-faded across a boundary.
+## How the scene changes as you walk
 
-The price is a hard WebGPU requirement. The image comes entirely out of compute pipelines, and there are no baked textures or models to fall back on.
+The scene uses no mesh models. Each chunk is a list of shapes measured in metres: boxes, cylinders, arches, domes, groins where vaults cross, sloped copings and pools. Rendering, collision, lighting and sound use the bins from `field()` to find the shapes nearby. When you pass through a doorway, you walk into the next hall in the same world. There is no preset map edge. The game generates each region from its coordinates, so the same position gives the same hall. There are no climbing or save controls.
 
-## What it still refuses to do
+`buildWorld()` uses a spacing of 70 m and produces a 7 × 7 neighbourhood of halls and connecting streets. It uses `yield` after each row so the browser can build one row per frame while the walker stays in the old scene. Once the walker is more than 14 m from the scene origin along x or z, `refresh()` starts rebuilding it. Lighting is also updated in batches. Each chunk has a 32 × 32 radiance page, and the old and new static lighting blend during the change. Generating the geometry and updating the light still take work, so there may be a brief hitch as you cross several chunks.
 
-No swimming, no climbing, no save. A pool is shallow enough that the bed is always underfoot, so slowing down is penalty enough. Doorways are walkable but lead to another hall, not another map; every region is a deterministic function of coordinates, so the same point always gives the same hall.
-
-Two things bother me. The simulated field still does not shade the water; what you see is mostly procedural rings modulated by one energy scalar, and the shape of the grid is thrown away. And `refresh()` re-bakes the field on a chunk change, which causes a hitch even with cross-fading. The next step is to get that 96×96 table into the shader.
+The scene is drawn with WebGPU compute pipelines. If the browser or GPU cannot use WebGPU, the page shows the requirements. There are no baked textures or models to show as a fallback.

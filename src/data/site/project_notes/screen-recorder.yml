@@ -1,12 +1,12 @@
 en: |
-  ## Check which audio the browser shares
+  ## Choose which sounds to record
 
-  **Shared audio** asks the browser for sound from the source you pick. For a tab with sound, also enable audio sharing in the browser’s picker if it offers that option. **Microphone** is a separate input. If the browser supplies both, the recorder mixes them into the file.
+  Turn on **Microphone** to record your voice. To record sound from the source you share, turn on **Shared audio** and also tick **Share audio** in the browser’s sharing prompt if it offers that option. If both sources are available, the recorder mixes them into one audio track.
 
-  Download the result before reloading. The recording stays in the open page until you save it.
+  For a quick sound check, record a few seconds, click **Stop**, and play the video on the page. Then use **Download video** to keep the recording. Reloading the page clears the copy held there.
 zh-CN: |
-  ## 画面录进去了，声音呢？
+  ## 选择要录入的声音
 
-  「共享声音」只是向浏览器请求所选画面的声音。如果浏览器的选取窗口还有「共享音频」，也要在那里勾上。「麦克风」是另一路。两路都拿到时，工具会把它们混进同一个录制文件。
+  勾选「麦克风」可以录下讲解。还想录下所选画面的声音，就勾选「共享声音」；如果浏览器弹窗里有「共享音频」，也要在那里勾上。两路声音都能录到时，工具会把它们混成一条音轨。
 
-  录完记得下载。录像留在当前页面里，刷新后找不回来。
+  可以先录几秒，点「停止」，再在页面上回放检查声音。想保留录像时，点「下载视频」。刷新页面会清掉暂存在页面里的录像。

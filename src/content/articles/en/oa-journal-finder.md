@@ -1,5 +1,5 @@
 ---
-title: "oa-journal-finder"
+title: "OA Journal Finder: Looking up PLOS ONE by ISSN"
 lang: "en"
 date: "2026-12-31"
 permalink: "/en/oa-journal-finder/"
@@ -8,29 +8,28 @@ project_page: "/tools/oa-journal-finder/"
 original_post: "/zh/2026/12/31/oa-journal-finder/"
 ---
 
-The shortlist came secondhand: a single line reading PLOS ONE, no journal number, and a lab meeting where nobody agreed on how the initials were pronounced. What everyone did agree on was the abbreviation, which is exactly the kind of thing two different journals can share. So I opened the journal's own site, copied the ISSN off the footer, and held onto that string instead of the name.
+If PLOS ONE appears on a submission shortlist, look for its ISSN in the footer of the journal’s site and use that number to check the record in OA Journal Finder. An ISSN identifies a periodical. It helps when two journals share an abbreviation, or when the same title is capitalized differently across sources.
 
-## Check the number before the name
+## Search by the print or online ISSN
 
-Open **Search all journals** and paste the print or online ISSN into **Title or ISSN**. Both formats work; the site usually lists both, one for the paper edition and one for the web edition. For `1932-6203` the DOAJ snapshot returns PLoS ONE, records English as the manuscript language, and lists an article processing charge (APC). Capitalization differences between your notes and the directory don't matter here, because you're matching digits, not spelling.
+The tables on the opening page show a few examples from the Directory of Open Access Journals (DOAJ) snapshot. Click **Search all journals** above the examples and wait for the full directory to load. Enter `1932-6203`, the online ISSN for PLOS ONE, in **Title or ISSN**. The snapshot returns one record, titled `PLoS ONE`. The **Manuscript languages** column lists English, and the APC column reads **APC price listed**.
 
-The tables on the landing page are only samples from the snapshot, shown so you can see how fields are laid out. Anything you actually need to look up goes through the search box.
+You can also enter a print ISSN in the same box. The print ISSN is for the paper edition, and the online ISSN is for the web edition. A journal with both editions usually lists both numbers on its site. You can use either one to search.
 
-If you don't have an ISSN yet, you can narrow by **Subject** and **Manuscript language**. Subject is DOAJ's broad bucket, and manuscript language is what the directory recorded. I tried the reverse order once (Medicine plus English, with no number) and ended up scrolling through dozens of results without any way to tell which one my advisor meant. Better to pin the identity first, then browse.
+If you are still looking for possible journals, use **Subject** and **Manuscript language** to browse the directory. **Subject** uses DOAJ’s broadest categories, and **Manuscript language** uses the languages recorded in the directory. For example, **Medicine** and **English** bring up many titles. These filters help narrow the list; use an ISSN when you need to confirm which journal you found.
 
-![oa-journal-finder screenshot](/img/articles/oa-journal-finder/screenshot.webp)
+![The Chinese landing page with the Search all journals button above the sample records](/img/articles/oa-journal-finder/screenshot.webp)
 
-## What the fee field actually says
+## Read the article processing charge status
 
-APC means article processing charge, the money the author pays after acceptance. Two statuses in the tool get misread constantly:
+APC stands for article processing charge. It is a fee usually paid by the author after an article is accepted. The directory uses three separate statuses:
 
-- **No APC** is a status reported in the directory: the journal states it doesn't charge one.
-- **APC price unknown** means the snapshot holds no figure. It does not mean free.
+* **No APC** means the journal reports to DOAJ that it does not charge an APC.
+* **APC price unknown** means the snapshot has no amount. Check the journal’s fee page to find out whether there is a charge.
+* **APC price listed** means DOAJ has an amount on record. The finder shows the status. Click it to see the amount from the snapshot in the comparison tool.
 
-Both are directory records, not our verification. For a real budget, follow the **Journal site** link and read the current fee page. The label Medicine or Science is even coarser: it tells you nothing about whether the journal takes your particular manuscript type. Case reports, replication studies, and negative results get very different welcome from one title to the next, and a subject tag can't speak to that. Same for manuscript language: whether the directory means abstract or full text is worth confirming with the journal itself.
+## Check submission requirements on the journal’s site
 
-## Where to go after the match
+Once you have matched `1932-6203`, follow **Journal site** on the `PLoS ONE` row. Read the author instructions for scope, article types, and language requirements, then look at the fee page. A subject such as **Medicine** or **Science** only tells you where the directory classifies the journal. Check the author instructions to see whether it accepts case reports, replication studies, or negative results, and what languages it allows for the abstract and full text.
 
-Each result carries a **Journal site** link. I read the author instructions first for scope and accepted article types, then the fee section. If you want to compare costs across several titles, take the same ISSN into the [APC comparison tool](/tools/journal-apc-compare/) and line up the fee statuses side by side. That tool reads the same snapshot, so treat both as pointers and confirm the figure on the publisher's page before you commit.
-
-My three-step habit: an ISSN to rule out duplicates, subject and language to narrow, author instructions and the fee page to decide. This tool settles whether two mentions refer to the same journal. It won't tell you whether that journal is worth submitting to.
+To compare costs across several shortlisted journals, take the same ISSN to the [APC comparison tool](/tools/journal-apc-compare/). Both tools use the same DOAJ snapshot. For a submission budget, check the journal’s fee page for the current amount that applies to your article type.

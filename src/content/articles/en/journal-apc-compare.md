@@ -1,5 +1,5 @@
 ---
-title: "journal-apc-compare"
+title: "Journal APC Compare: Currency filters and other fees"
 lang: "en"
 date: "2026-12-31"
 permalink: "/en/journal-apc-compare/"
@@ -8,30 +8,24 @@ project_page: "/tools/journal-apc-compare/"
 original_post: "/zh/2026/12/31/journal-apc-compare/"
 ---
 
-The easy way to budget a submission is to copy the APC column into a spreadsheet. The trouble is that an APC is only an article processing charge. Money can change hands elsewhere, too. The tool puts journal charges from the DOAJ snapshot side by side, but its real job isn't to hand you a final number. It's to show you which numbers still need checking at the journal itself.
+If you are budgeting for a submission, Journal APC Compare lets you look up the charges listed in the Directory of Open Access Journals (DOAJ). APC stands for article processing charge. Some journals charge no APC and still have other fees. This example starts with one of those journals, then shows how to narrow a list by currency and price.
 
-## Start with a journal that charges no APC
+## Look up the fees for ABCS Health Sciences
 
-Open **Compare journal charges**, then search for `2357-8114`. You'll land on ABCS Health Sciences. In the DOAJ snapshot it reports **No APC**, and its **Other fees** field says **Yes**.
+Click **Compare journal charges** to open the full list and enter `2357-8114` in **Title or ISSN**. That is the electronic ISSN for ABCS Health Sciences. Find its row and look across the table: **APC** says **No APC**, and **Other fees** says **Yes**. The screenshot shows the initial page in Chinese, before the filters are open. The journal is also in the first row of the preview.
 
-Those two fields belong together. Most people check the APC, see zero, and stop reading. But "Yes" under other fees means the journal charges for something beyond the article processing fee. The snapshot doesn't say how much, or for what. It doesn't tell you whether your manuscript will be billed at all. It only tells you that "free" isn't the right entry for your budget yet.
+![The initial Journal APC Compare page in Chinese, with ABCS Health Sciences in the first row](/img/articles/journal-apc-compare/screenshot.webp)
 
-To find out, open **Fee details** and follow the link to the journal's own pages. Read the submission terms and fee schedule. The tool's job is to flag the gap, not to fill it.
+**No APC** means the journal reports that it does not charge an article processing fee. A **Yes** under **Other fees** flags a separate charge to check. The DOAJ snapshot gives no amount or eligibility details for that charge. Click **Fee details** to open the journal's own page and check which fees apply to your manuscript. **APC price unknown** in other rows means the information is missing. Leave that amount blank in your budget until you can verify it.
 
-![journal-apc-compare screenshot](/img/articles/journal-apc-compare/screenshot.webp)
+## Set a budget in one currency
 
-## Pick a currency before you set a cap
+To compare journals that list a price, clear the ISSN from the first example and choose a **Quoted currency**. The results now show only journals with a quote in that currency, and you can fill in **Min APC** and **Max APC**. If you only have a spending limit, fill in **Max APC** and leave **Min APC** blank. To see the lower quotes first, open **Sort** and choose **APC: low to high**. The tool does not convert currencies. If you switch currencies, enter the budget amount again in the new currency.
 
-If the journals you're comparing already list prices, the first move is **Quoted currency**, not an amount cap. That choice unlocks the budget filter and price sorting. The tool doesn't convert currencies, so mixing them in one column produces numbers that look comparable and aren't.
+Some journals list several amounts in the selected currency. The table shows those amounts, and the budget filter and price sorting both use the highest one. If you set a maximum, a journal stays in the results only if its highest quote in that currency is within the limit. That figure is useful for narrowing the list. Check the journal's terms to find the rate for your manuscript.
 
-Once a currency is set, a journal with several amounts listed in that currency is compared at its highest one. That's deliberately cautious: better to budget for the expensive figure than to pick the flattering one. Which tier your manuscript actually falls into, and whether waivers or extra charges apply, is still a question for the journal's terms.
+## Check the charges for your shortlist
 
-One more distinction worth keeping straight: **No APC** and **APC price unknown** are separate DOAJ records. The first means the journal states it charges nothing for processing. The second means the information is missing. Treating both as free can undershoot the budget.
+Choose two or three candidates and click **Add** in each row. In the **Comparison shortlist**, look across the APC, **Other fees**, and **Waiver policy** columns for each journal. Follow **APC details** for the processing charge and **Fee details** for separate fees. If there is a **Waiver details** link, check who qualifies and whether you need to apply before budgeting for a reduced charge.
 
-## What it settles and what it leaves open
-
-The tool can tell you which journals in a given currency sit under your cap, which one is cheaper, and which ones carry other fees worth a second look. That's enough to cut a long list down to a shortlist.
-
-It can't tell you what your own manuscript will cost. Article type, page count, rush handling, colour figures, supplementary files: each can change the tier that applies. Waivers rarely apply automatically; you usually have to qualify or ask. None of this lives in the snapshot. It lives in the journal's terms.
-
-So the sensible order is: compare, pick two or three candidates, then check each journal's site for fee details and waiver rules. The tool handles sorting and flagging. Confirming the final figure stays with the person submitting.
+When you fill in the final budget, check the rate for your article type and page count on the journal's site. Look up any charges that may apply for rush handling, colour figures, or supplementary files.

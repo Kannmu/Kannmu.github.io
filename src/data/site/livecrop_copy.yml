@@ -3,7 +3,7 @@ en:
   add: Add photos
   drop: Drop photos here
   choose: Choose photos
-  formats: JPEG, PNG or WebP
+  formats: JPEG, PNG or still WebP
   example: Try this photo
   exampleAlt: A stream in a green forest
   results: Photos
@@ -25,13 +25,13 @@ en:
     failed: Could not read this image.
     type: Choose a JPEG, PNG or WebP still image.
     animated: Choose a still image.
-    size: Maximum per photo is 32 MiB, 50 MP and 16,384 px on either side.
-    limit: A batch holds up to 64 photos.
-    model: Could not generate results. Check the connection and try again.
-    previewError: Could not render this preview.
-    clipboard: Clipboard unavailable. Use a download instead.
-    zipLimit: ZIP exceeds 256 MiB. Export smaller batches.
-    exportError: Export failed. Try a single image or a smaller batch.
+    size: The file must be 32 MiB or smaller. The image can have up to 50 megapixels and measure up to 16,384 px on each side.
+    limit: Extra photos were skipped. A batch holds up to 64.
+    model: Could not generate results. Check your connection and try again.
+    previewError: Could not show this preview.
+    clipboard: Could not copy the image. Use Save image to download it.
+    zipLimit: The ZIP is over 256 MiB. Save individual images or export a smaller batch.
+    exportError: Could not finish the export. Try saving one image or exporting a smaller batch.
     recommended: Recommended
     option: Result
     errorCount: skipped
@@ -40,7 +40,7 @@ zh-CN:
   add: 添加照片
   drop: 把照片拖到这里
   choose: 选择照片
-  formats: JPEG、PNG 或 WebP
+  formats: JPEG、PNG 或静态 WebP
   example: 试用这张照片
   exampleAlt: 林荫下流过岩石的溪水
   results: 照片
@@ -57,18 +57,18 @@ zh-CN:
     exporting: 正在导出
     ready: 已就绪
     stopped: 已停止
-    done: 已生成下载
+    done: 下载已准备好
     copied: 已复制
     failed: 无法读取这张图片。
     type: 请选择 JPEG、PNG 或 WebP 静态图片。
     animated: 请选择静态图片。
-    size: 每张照片最多 32 MiB、5000 万像素，单边最多 16384 px。
-    limit: 一批最多 64 张照片。
-    model: 无法生成推荐结果，请检查网络后重试。
-    previewError: 无法生成预览。
-    clipboard: 剪贴板不可用，请使用下载。
-    zipLimit: ZIP 超过 256 MiB，请分批导出。
-    exportError: 导出失败。请尝试保存单张图片或分批导出。
+    size: 文件不能超过 32 MiB，照片不能超过 5000 万像素，宽和高各不能超过 16,384 px。
+    limit: 一批最多放 64 张照片，超出的照片已跳过。
+    model: 没能生成推荐结果。请检查网络后重试。
+    previewError: 无法显示这张预览。
+    clipboard: 没能复制图片。可以点「保存图片」下载。
+    zipLimit: ZIP 超过 256 MiB。可以逐张保存，也可以减少每批导出的照片数。
+    exportError: 没能完成导出。请试试单张保存或减少每批导出的照片数。
     recommended: 首选
     option: 结果
     errorCount: 项已跳过

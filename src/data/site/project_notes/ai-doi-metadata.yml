@@ -1,12 +1,12 @@
 en: |
-  ## Read each percentage against its DOI count
+  ## Read coverage for a journal
 
-  The tool takes Crossref’s 2024 journal-article records for the selected ISSNs. A DOI contributes at most once to each column: it has at least one author ORCID, a structured affiliation ROR, a license URL, or a positive deposited reference count.
+  Use **Search table** to find a journal by name or ISSN. The table covers Crossref journal-article records with publication dates in 2024. The number under **Sampled DOIs** is the denominator for every percentage in that journal’s row. Each field counts a DOI once if it meets that field’s rule. The rules check for an author ORCID, a structured affiliation ROR, a license URL, and a reference count above zero.
 
-  Use **Sampled DOIs** as the denominator for a journal row. The chart pools DOI counts across the journals before dividing, rather than averaging journal percentages. A missing field tells you about the deposited metadata, not necessarily what appears in the article.
+  The chart pools the DOI counts across the selected journals before calculating each percentage. For a single journal, use its row in the table. Click the journal name to open the Crossref query for that row. If ROR coverage is zero, check the affiliation text or the papers themselves for organization names.
 zh-CN: |
-  ## 百分比的分母是 DOI 条数
+  ## 查看单本期刊的覆盖率
 
-  表取选定 ISSN 在 Crossref 中出版日期落在 2024 年的期刊文章记录。一条 DOI 有至少一个作者 ORCID、结构化的机构 ROR、许可链接或正数的参考文献计数，就为相应列贡献一次。同一篇多位作者填了 ORCID，也只计一条。
+  在「搜索表格」中输入刊名或 ISSN。表里统计的是 Crossref 上出版日期落在 2024 年的期刊文章记录。一行里各列百分比的分母都是该行的「样本 DOI」。一条 DOI 只要有至少一个作者 ORCID、结构化的机构 ROR、许可链接或大于零的参考文献计数，就为相应的列计一次。
 
-  单刊的分母是该行「样本 DOI」。柱图把各刊的 DOI 条数汇总后再算比例，不是把期刊百分比平均。字段没提交进 Crossref，不代表文章正文里也没有。
+  柱图先汇总选定期刊的 DOI 条数，再计算各项比例。查单本期刊要看表里的对应行。点击期刊名可以打开这一行的 Crossref 查询。如果机构 ROR 覆盖率为零，可以再查机构字段的文字或论文原文，核对机构名称。

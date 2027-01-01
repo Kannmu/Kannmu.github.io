@@ -2,7 +2,7 @@ en:
   title: Flight Planner
   map: Airport map
   load_map: Enable interactive map
-  stale_results: Trip details changed. Choose Find routes again to update these results.
+  stale_results: These results use your previous settings. Click Find routes to update them.
   airports: airports
   origin: From
   destination: To
@@ -32,7 +32,7 @@ en:
   results: Route options
   exact: Exact match
   nearby: Nearby airports
-  unavailable: Airport search is unavailable.
+  unavailable: If airport search doesn't load, reload the planner or search on Skyscanner.
   retry: Reload planner
   direct_search: Search on Skyscanner
   credit_airports: Airport data
@@ -43,16 +43,16 @@ en:
     city: City
     airport: Airport
     noMatch: No matching cities or airports.
-    pickBoth: Choose a city or airport for each end.
-    distinct: Choose two different places.
-    badDate: Choose valid travel dates.
+    pickBoth: Choose a city or airport from the suggestions in both From and To.
+    distinct: Choose a different city or airport for your destination.
+    badDate: Choose travel dates from today through 365 days from now. The return date must be on or after departure.
     loading: Loading airport data…
-    failed: Could not load airport data.
-    timedOut: Airport data took too long to load.
-    matchEmpty: One selected city has no scheduled airport. Check nearby airports.
-    nearbyEmpty: No alternate airports in this radius.
-    nearbyOff: Choose a nearby radius to list alternatives.
-    noPair: No routes match these airports.
+    failed: Airport data couldn't load. Reload the planner to try again, or search on Skyscanner.
+    timedOut: Airport data took too long to load. Reload the planner to try again, or search on Skyscanner.
+    matchEmpty: No exact pairs were found. Set a distance in Nearby radius and click Find routes to look for alternatives.
+    nearbyEmpty: No alternative pairs were found within this radius. Try a larger radius.
+    nearbyOff: Choose a distance in Nearby radius and click Find routes to see alternatives.
+    noPair: No pairs match these filters. Clear an airport filter to see more pairs.
     wideSearch: Search nearby on Skyscanner
     openFare: Check fares
     notePrice: Your total
@@ -70,7 +70,7 @@ zh-CN:
   title: 全球机票规划器
   map: 全球机场地图
   load_map: 启用交互地图
-  stale_results: 行程已修改。请再次搜索航线以更新结果。
+  stale_results: 页面仍显示上次搜索的结果。点「搜索航线」可以按新设置更新。
   airports: 个机场
   origin: 出发地
   destination: 目的地
@@ -100,7 +100,7 @@ zh-CN:
   results: 航线选项
   exact: 精确匹配
   nearby: 周边机场
-  unavailable: 暂时无法搜索机场。
+  unavailable: 如果机场搜索无法加载，可以重新加载规划器，或前往 Skyscanner 查票。
   retry: 重新加载规划器
   direct_search: 前往 Skyscanner 查票
   credit_airports: 机场数据
@@ -111,16 +111,16 @@ zh-CN:
     city: 城市
     airport: 机场
     noMatch: 没有匹配的城市或机场。
-    pickBoth: 请分别选择出发地和目的地。
-    distinct: 请选择两个不同地点。
-    badDate: 请选择有效的出行日期。
+    pickBoth: 请在「出发地」和「目的地」的建议中各选一个城市或机场。
+    distinct: 请为目的地选一个不同的城市或机场。
+    badDate: 请选择从今天起 365 天内的出行日期。返回日期可以和出发日期相同，但不能更早。
     loading: 正在加载机场数据…
-    failed: 无法加载机场数据。
-    timedOut: 机场数据加载超时。
-    matchEmpty: 所选城市有一端没有定期航班机场。请查看周边机场。
-    nearbyEmpty: 此半径内没有其他候选机场。
-    nearbyOff: 选择一个周边半径即可查看备选。
-    noPair: 没有符合所选机场的航线组合。
+    failed: 机场数据无法加载。可以重新加载规划器，或前往 Skyscanner 查票。
+    timedOut: 机场数据加载超时。可以重新加载规划器，或前往 Skyscanner 查票。
+    matchEmpty: 没有精确匹配的组合。可以在「周边半径」里选一个距离，再点「搜索航线」查找备选。
+    nearbyEmpty: 这个半径内没有找到备选组合。可以试试更大的半径。
+    nearbyOff: 在「周边半径」里选一个距离，再点「搜索航线」就能查看备选。
+    noPair: 没有符合当前筛选条件的组合。可以取消一项机场筛选，再看其他组合。
     wideSearch: 在 Skyscanner 查周边航班
     openFare: 查票价
     notePrice: 记录总价

@@ -1,60 +1,63 @@
 calcflow:
-  en: Type formulas and named values to see their results and dependencies. For example,
-    enter total = 90 and share = total / 3 to get 30 per person. The formula editor
-    runs in the browser.
-  zh-CN: 输入公式和命名数值，即可查看计算结果与依赖。比如输入 total = 90 和 share = total / 3，可算出每人分摊 30。公式在浏览器中计算。
+  en: Give a value or a formula a name so you can use it in another formula. For example,
+    enter total = 90 and share = total / 3 to get 30 per person. The browser calculates
+    each result and shows which named values it uses.
+  zh-CN: 给数值或公式起个名字，就能在另一条公式里引用。比如输入 total = 90 和 share = total / 3，可算出每人分摊 30。浏览器会算出每条公式的结果，并显示它用到了哪些命名的值。
 pholo:
-  en: Add JPEG, PNG or WebP photos, then choose a canvas size and spacing. PhoLo keeps
-    each photo’s shape and exports a PNG collage. The layout editor runs in the browser.
-  zh-CN: 添加 JPEG、PNG 或 WebP 照片，再选画布大小和间距。PhoLo 保留每张照片的比例，导出 PNG 拼图。排版在浏览器中完成。
+  en: Add JPEG, PNG or WebP photos, then set the canvas size and the space between the
+    photos. PhoLo keeps each photo’s original aspect ratio. You can arrange the photos
+    and export the finished image as a PNG in the browser.
+  zh-CN: 添加 JPEG、PNG 或 WebP 照片后，可以设置画布大小和照片之间的间距。PhoLo 会保留每张照片原有的宽高比。排版和导出 PNG 都可以在浏览器里完成。
 image-studio:
-  en: Start with a text prompt. To edit, add a reference image and optionally mark
-    the area to change. The selected provider returns an image after you submit with
-    its API key. Model and image controls run in the browser.
-  zh-CN: 先写一段提示词；要编辑图片，可添加参考图并标出要改的区域。使用所选服务的 API 密钥提交后，服务会返回图片。模型和图片控件在浏览器中使用。
+  en: Describe the image you want. To edit an existing image, add it as a reference.
+    You can also mark the area to change. Choose a provider and model in the browser,
+    then submit the request using the provider’s API key. The provider sends back the result.
+  zh-CN: 先写下你想要的画面。要修改已有图片，可以把它加到参考图里，也可以标出想改的区域。在浏览器里选好服务和模型，用该服务的 API 密钥提交请求，服务会返回生成的图片。
 genplant:
-  en: Start with a seed and choose a plant shape, leaf color and four shape sliders.
-    The same seed and settings reproduce the same 3D plant. The garden and save controls
-    run in the browser.
-  zh-CN: 输入种子，选择植物原型、叶色和四项形态数值。相同种子和设置会生成同一棵三维植物。花园和保存功能在浏览器中使用。
+  en: Choose a plant shape and leaf color, then adjust the four shape sliders. The seed
+    is the starting number for the design. Use the same seed and settings to grow the
+    same 3D plant again. The garden and save controls work in the browser.
+  zh-CN: 选好植物原型和叶色后，用四个滑块调整形态。种子是生成植物时用的起始数字。用同一个种子和同一套设置，就能再生成同一株 3D 植物。花园和保存功能都在浏览器里使用。
 zenmux-balance:
-  en: Enter a ZenMux API key to see subscription balance, rolling limits and reported
-    model usage. The browser requests your account’s JSON from ZenMux and shows it
-    as a dashboard; there is no public account snapshot.
-  zh-CN: 输入 ZenMux API 密钥，查看订阅余额、滚动额度和模型用量。浏览器从 ZenMux 读取你账户的 JSON，再显示成面板；没有公开的账户快照。
+  en: Enter your ZenMux Management API key to see how much of your subscription quota
+    is left, what limits apply over rolling time windows, and how much each model used.
+    Your browser reads your account’s JSON data from ZenMux and displays it on the page.
+    There is no public copy of the account data.
+  zh-CN: 输入 ZenMux 管理 API 密钥后，可以查看订阅额度还剩多少、各滚动时间窗口的限额，以及各模型用了多少。浏览器从 ZenMux 读取你账户的 JSON 数据，再显示在页面上。账户数据没有公开快照。
 flight-planner:
-  en: Enter a city or IATA code at each end, plus travel dates and an airport radius.
-    The route planner compares airport pairs and builds links to check fares. The
-    airport JSON lists codes and coordinates; it does not contain ticket prices.
-  zh-CN: 输入出发和到达城市或 IATA 码、出行日期和机场搜索半径。工具比较机场组合，并生成查价链接。机场 JSON 记录代码和坐标，不含票价。
+  en: Enter a city or IATA airport code for your departure and arrival, then set the
+    travel dates and how far to look for nearby airports. The planner compares airport
+    pairs and gives you links to check fares. The airport JSON lists codes and coordinates.
+    To see ticket prices, follow a fare link.
+  zh-CN: 分别填出发地和目的地的城市名或 IATA 机场代码，再设置出行日期和搜索附近机场的距离。工具会比较机场组合，并给出查票价的链接。机场 JSON 里有代码和坐标。要看票价，请打开查价链接。
 seu-charging:
-  en: Pick a campus and enter a location or box number to see free, occupied or faulted
-    sockets. Live counts come from the campus JSON feeds; the link below lists those
-    feeds rather than a live reading.
-  zh-CN: 选择校区，输入地点或桩号，可查看空闲、占用或故障插座。实时数量来自校区 JSON 数据源；下方链接列出数据源，不代表此刻的状态。
+  en: Choose a campus and search by location or box number to see which sockets are free,
+    in use or faulty. The page reads the current counts from campus JSON feeds. Follow
+    the link below for the list of feeds.
+  zh-CN: 选好校区后，可以按地点或充电箱编号搜索，查看哪些插座空闲、哪些正在使用、哪些有故障。页面从各校区的 JSON 数据源读取当前数量。下方链接可以查看数据源列表。
 reading-friction:
-  en: Paste text or open a TXT, Markdown or DOCX file. The browser highlights hard-to-read
-    passages by rule and can produce a plain-text revision prompt. The rules JSON
-    explains what is checked.
-  zh-CN: 粘贴文本，或打开 TXT、Markdown、DOCX 文件。浏览器按规则标出难读片段，并可生成纯文本修改提示词。规则 JSON 列出了检查内容。
+  en: Paste an English draft or open a TXT, Markdown or DOCX file. The browser uses a set
+    of rules to mark passages that may be hard to read. You can also get a plain-text
+    prompt for help revising the draft. The rules JSON lists what the tool checks.
+  zh-CN: 粘贴英文原稿，或打开 TXT、Markdown、DOCX 文件。浏览器会按一组规则标出可能难读的片段，也可以生成纯文本提示词，用来辅助改稿。规则 JSON 列出了具体的检查内容。
 livecrop:
-  en: Add JPEG, PNG or WebP images. A local model ranks crop, rotation and perspective
-    options; you can export a chosen result or batch ZIP. The release JSON links example
-    results and evaluations.
-  zh-CN: 添加 JPEG、PNG 或 WebP 图片。本地模型为裁切、旋转和透视方案打分，可导出选中的成片或批量 ZIP。版本 JSON 提供示例与评估链接。
+  en: Add JPEG, PNG or WebP images. A model on your device ranks options for cropping,
+    rotating and correcting perspective. Pick a result to export or download the whole
+    batch as a ZIP file. The release JSON links to examples and evaluations.
+  zh-CN: 添加 JPEG、PNG 或 WebP 图片后，本地模型会给裁切、旋转和透视校正方案排序。可以选一张成片导出，也可以把整批打包成 ZIP 下载。版本 JSON 里有示例和评估链接。
 kannmu-culling:
-  en: Add JPEG, PNG or still WebP photos or folders in several batches. The browser
-    gives each readable photo a score from 0 to 100 and sorts the results as scores
-    arrive. Remove selected photos from the pool without changing the files. The model
-    report and WebMCP interface below describe how scores are produced and how to
-    send photo bytes to the browser tool.
-  zh-CN: 可以分多次添加 JPEG、PNG 或静态 WebP 照片，也可以添加整个文件夹。浏览器按 0–100 分给照片评分，边评分边排序。从照片池移除照片不影响原图。下方的模型报告和
-    WebMCP 接口说明如何评分，以及如何直接传入照片字节。
+  en: You can add JPEG, PNG or still WebP photos one batch at a time, or add whole folders.
+    As each readable photo gets a score from 0 to 100, the browser updates the order.
+    Removing a photo from the pool leaves the original file alone. The model report below
+    explains how scoring works. The WebMCP notes show how to pass the photo’s file bytes
+    directly to the tool in the browser.
+  zh-CN: 可以分批添加 JPEG、PNG 或静态 WebP 照片，也可以添加整个文件夹。浏览器每给一张能打开的照片评出 0–100 分，就会更新排序。从照片池移除照片不会改动原文件。下方的模型报告介绍评分方法，WebMCP 说明里可以查到怎样把照片文件的字节直接传给浏览器里的工具。
 spatial-soundfield:
-  en: Pick a room and place sounds on its map to build a headphone mix. You can reopen
-    a scene from a share link. See the format notes below for sound IDs and scene
-    links; playback and editing run in the browser.
-  zh-CN: 选一间房间，把声音放到地图上，就能搭出适合耳机听的空间混音。分享链接可以重新打开场景；下方说明列出了声源和链接格式。播放和编辑在浏览器中完成。
+  en: Choose a room and place sounds on its map to hear them at different distances and
+    from different directions through headphones. You can reopen a scene from its
+    share link. The notes below list the sound IDs and explain the link format. Playback
+    and editing run in the browser.
+  zh-CN: 选一个房间，把声源放到地图上，戴上耳机就能听到从不同方向、不同距离传来的声音。用分享链接可以重新打开场景。下方说明列出了声源 ID 和链接格式。播放和编辑都在浏览器里完成。
 text-file-merger:
   en: Add TXT, Markdown, code, DOCX, JSON or JSON Lines files and put them in order.
     Preview one merged document, then save it as TXT, Markdown, DOCX, JSON or JSON
@@ -62,32 +65,47 @@ text-file-merger:
   zh-CN: 添加 TXT、Markdown、代码、DOCX、JSON 或 JSON Lines 文件，按所需顺序排列。预览合并文档后，可保存为 TXT、Markdown、DOCX、JSON
     或 JSON Lines。读取和导出都在浏览器中完成。
 kannmu-skylight:
-  en: Choose a room, adjust the sun by hand, or use a location and time for local
-    daylight. The result is a view of the room that you can save as a 4K PNG. Drawing
-    and focus sessions run in the browser.
-  zh-CN: 选一间房，手动移动太阳，或用地点和时间计算本地日光。房间画面可保存为 4K PNG。画面和专注计时在浏览器中运行。
+  en: Choose a room, then move the sun yourself or enter a location and time to see how
+    daylight would fall. You can save the room view as a 4K PNG. The browser draws the
+    room and runs the focus timer.
+  zh-CN: 选一个房间后，可以手动移动太阳，也可以输入地点和时间，看看当时的日光怎样照进房间。房间画面可以存成 4K PNG。绘图和专注计时都在浏览器里完成。
 kannmu-vector:
   en: Draw shapes and Bézier paths, or open an SVG or .kvec.svg project. Export SVG,
     PNG or PDF, or save an editable .kvec.svg project. Drawing and conversion run
     in the browser.
   zh-CN: 绘制图形与贝塞尔路径，或打开 SVG、.kvec.svg 工程。可导出 SVG、PNG 或 PDF，也可保存为可继续编辑的 .kvec.svg。绘制和转换在浏览器中完成。
 umh-display:
-  en: Choose a point, path or text to preview it in 2D and 3D. Simulation renders
-    the preview in the browser; connecting the optional controller uses Web Serial.
-  zh-CN: 选择点、路径或文字，即可查看二维和三维预览。仿真在浏览器中绘制；连接可选控制器时使用 Web Serial。
+  en: Choose a point, path or text to preview it in 2D and 3D. The browser draws
+    these previews in the simulator. If you connect a controller, the browser uses
+    Web Serial to communicate with it.
+  zh-CN: 选择点、路径或文字后，可以查看二维和三维预览。模拟画面由浏览器绘制。如果接上控制器，浏览器会通过 Web Serial 和它通信。
 umh-demo:
-  zh-CN: 选择触觉或定向音频示例，调整参数后在模拟模式中查看效果；连接控制器时由浏览器通过 Web Serial 发送所选示例。
+  zh-CN: 选一个触觉或定向音频示例，调好参数后，可以在模拟模式里查看效果。如果接上控制器，浏览器会通过 Web Serial 把所选示例发送给它。
 screen-recorder:
-  en: With JavaScript on, approve a screen, app window or browser tab in your browser.
-    You can add microphone or shared audio, then replay and download an MP4 or WebM,
-    depending on browser support. The video stays on this device.
-  zh-CN: 启用 JavaScript 后，在浏览器弹窗里选择屏幕、应用窗口或标签页。可录入麦克风和共享声音，录完回放并下载浏览器支持的 MP4 或 WebM。视频保留在本机。
+  en: With JavaScript enabled, choose a screen, app window or browser tab in the browser’s
+    sharing prompt. You can include microphone audio or audio from the source you share.
+    After recording, play the video back and download it as MP4 or WebM, depending on
+    what your browser supports. The video stays on this device.
+  zh-CN: 启用 JavaScript 后，在浏览器的共享弹窗里选择屏幕、应用窗口或标签页。可以一并录入麦克风声音或所共享来源的声音。录完后可以回放，下载格式是浏览器支持的 MP4 或 WebM。视频会保留在本机。
 caupa-demo:
-  en: Explore fields from 84 emitters, compile paths, and control UMH-84 v8 boards locally over Web Serial. Acoustic Zoom uses four synchronized 40 kHz microphone channels for directional listening with adjustable noise reduction, optional background learning and up to 84 dB of digital gain before limiting. Playback is local with ultrasound off. Three-dimensional detection and calibration can emit ultrasound. Export microphone samples and calibration locally.
-  zh-CN: 查看 84 阵元声场、编译轨迹，并通过 Web Serial 在本机控制 UMH-84 v8。「听觉增强」用四路 40 kHz 同步麦克风定向拾音，可调降噪、采样底噪，限幅前数字增益最高 84 dB。音频在本机播放，超声发射保持关闭。三维探测和校准会发射超声。可在本机导出麦克风采样和校准表。
+  en: View the sound field from 84 emitters, compile paths, or control UMH-84 v8 boards
+    from the browser using Web Serial. Acoustic Zoom uses four synchronized 40 kHz microphone
+    channels to listen in a selected direction. You can adjust noise reduction and optionally
+    sample background noise. Digital gain goes up to 84 dB before limiting. Audio plays on
+    your device with ultrasound off. Three-dimensional detection and calibration can emit
+    ultrasound. You can export microphone samples and calibration data on your device.
+  zh-CN: 可以查看 84 个阵元产生的声场、编译轨迹，或通过 Web Serial 在浏览器里控制 UMH-84 v8 板卡。「听觉增强」用四路同步的 40 kHz 麦克风通道拾取指定方向的声音。可以调节降噪强度，也可以采样底噪。限幅前的数字增益最高为 84 dB。音频在本机播放，此时超声发射保持关闭。三维探测和校准可能会发射超声。麦克风采样和校准表都可以在本机导出。
 infinite-radio:
-  en: Press Play to load the Continuo model. It generates notes locally from a random or typed seed using WebAssembly SIMD. Web Audio plays the instrument samples. Watch the stage or follow up to four seconds of upcoming notes in seven lanes. Longer bars mean longer notes. Orange marks notes as they sound.
-  zh-CN: 按「播放」加载 Continuo 模型。浏览器用 WebAssembly SIMD 在本机根据随机或手动输入的种子生成音符，再用 Web Audio 播放乐器采样。可近看乐器，或切换到七轨瀑布，最多预看四秒。音条越长，音符越久，发声时变橙。
+  en: Press Play to load the Continuo model. The browser uses WebAssembly SIMD to generate
+    notes on your device from a random seed or one you enter. Web Audio plays recordings
+    of the instruments. You can look at the instruments up close or switch to the seven-lane
+    waterfall to see up to four seconds ahead. Each bar shows how long a note lasts and
+    turns orange when the note plays.
+  zh-CN: 按「播放」加载 Continuo 模型。浏览器通过 WebAssembly SIMD 在本机根据种子生成音符。种子可以随机生成，也可以手动输入。乐器采样由 Web Audio 播放。你可以近看乐器，也可以切到七轨音符瀑布，提前看到最多四秒的音符。每根音条的长度表示音符持续多久，音符发声时，音条会变成橙色。
 infinite-jazz:
-  en: Press Play to load the jazz model. It generates notes locally from a random or typed seed using WebAssembly SIMD. Web Audio plays the instrument samples. Watch the stage or follow up to four seconds of upcoming notes in six lanes. Longer bars mean longer notes. Orange marks notes as they sound.
-  zh-CN: 按「播放」加载爵士模型。浏览器用 WebAssembly SIMD 在本机根据随机或手动输入的种子生成音符，再用 Web Audio 播放乐器采样。可近看乐器，或切换到六轨瀑布，最多预看四秒。音条越长，音符越久，发声时变橙。
+  en: Press Play to load the jazz model. The browser uses WebAssembly SIMD to generate
+    notes on your device from a random seed or one you enter. Web Audio plays recordings
+    of the instruments. You can look at the instruments up close or switch to the six-lane
+    waterfall to see up to four seconds ahead. Each bar shows how long a note lasts and
+    turns orange when the note plays.
+  zh-CN: 按「播放」加载爵士模型。浏览器通过 WebAssembly SIMD 在本机根据种子生成音符。种子可以随机生成，也可以手动输入。乐器采样由 Web Audio 播放。你可以近看乐器，也可以切到六轨音符瀑布，提前看到最多四秒的音符。每根音条的长度表示音符持续多久，音符发声时，音条会变成橙色。

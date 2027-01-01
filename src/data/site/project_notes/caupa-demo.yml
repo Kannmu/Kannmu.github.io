@@ -1,12 +1,12 @@
 en: |
-  ## Read a simulated sound field
+  ## Move the focus in simulation
 
-  In simulation, drag the crosshair to move the target. The pressure colors are relative to the peak in the displayed volume or slice. They show where the model concentrates pressure, not a measured sound level. Two views can look equally bright even when their peaks differ.
+  With no board connected, choose **Acoustic tweezers** and drag the crosshair to one side. The crosshair marks the position you asked the model to focus on. The field view needs WebGPU.
 
-  The field view needs WebGPU. A target marker shows the requested position; it does not track a physical bead.
+  Under **Display**, choose **Pressure / dB**. The scale sets the peak in the current volume or slice to 0 dB. Use it to compare spots within that view. Two views can look equally bright even when their peaks differ. The particle in the view follows a model. To find the actual sound level at a point, take a measurement there.
 zh-CN: |
-  ## 色图里亮的地方代表什么
+  ## 在仿真中移动焦点
 
-  在仿真中拖动准星，可以看目标换位置以后声场怎么变。声压颜色按当前三维范围或切面的峰值缩放。同样亮的两张图，峰值未必一样，不能把颜色读成实测声压级。
+  不接板卡时，选择「单侧声镊」，把准星向一侧拖动。准星标的是你指定的聚焦位置。查看声场图需要 WebGPU。
 
-  看声场需要 WebGPU。准星标的是指定的目标位置，不是测出来的小球位置。
+  在「显示」里选择「声压 dB」。图例把当前体积或切面的峰值设为 0 dB，可以用它比较同一幅图中各处的强弱。两幅图即使看起来一样亮，峰值也可能不同。图里的粒子按模型移动。要知道某一点的实际声压级，需要在对应的位置测量。

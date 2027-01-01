@@ -19,7 +19,7 @@ export default function renderStaticToolsShellsGenplantHtml({ app_en, app_zh, pa
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#dcebd6">
 
-  <script data-cfasync="false" type="module" crossorigin="anonymous" src="${String(app_en ?? '') + 'assets/index-mcp-47b046e4.js'}"></script>
+  <script data-cfasync="false" type="module" crossorigin="anonymous" src="${String(app_en ?? '') + 'assets/index-mcp-5a01bde3.js'}"></script>
   <link rel="stylesheet" crossorigin href="${String(app_en ?? '') + 'assets/index-BIQ45oqp.css'}">
   <link rel="stylesheet" href="${String(app_en ?? '') + 'readability.css'}">
   ${renderToolGuideAssetsHtml({})}
@@ -173,7 +173,7 @@ export default function renderStaticToolsShellsGenplantHtml({ app_en, app_zh, pa
                 <div id="templateList" class="template-list"></div>
                 <div id="emptyLibrary" class="empty-library">
                     <i data-lucide="library" aria-hidden="true"></i>
-                    <span data-zh="暂无植物模板">No saved templates</span>
+                    <span data-zh="还没有模板。到「造物」里点「保存模板」，就可以在这里打开。">There are no templates yet. In Create, click Save template to add one here.</span>
                 </div>
             </aside>
 
@@ -216,7 +216,7 @@ export default function renderStaticToolsShellsGenplantHtml({ app_en, app_zh, pa
             </div>
 
             <div id="toast" class="toast" role="status" aria-live="polite"></div>
-            <div id="webglFallback" class="webgl-fallback hidden" role="alert" data-zh="当前设备无法启动 3D 场景，请开启硬件加速后重试。">The 3D garden couldn't start. Enable hardware acceleration and try again.</div>
+            <div id="webglFallback" class="webgl-fallback hidden" role="alert" data-zh="无法打开 3D 场景。请在浏览器里开启硬件加速，再刷新页面。">The 3D scene could not start. Turn on hardware acceleration in your browser and reload the page.</div>
         </div>
     </main>
     <div class="tool-editorial">${projectNotes({ page, site })}</div>

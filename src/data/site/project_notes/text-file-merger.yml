@@ -1,12 +1,12 @@
 en: |
-  ## Check the join between files
+  ## Check where the files join
 
-  Arrange the files in the order you want them to appear. Under **Export**, choose **File format** and open **Preview merge**. For Markdown or TXT, **File-name heading** can show where each file starts. With both **Separator** and **File-name heading** set to **None**, bodies can meet with no newline if the first file doesn’t end in one.
+  Under **File order**, arrange the cards in the order you want. Set **File format** under **Export**, then open **Preview merge**. If **Separator** and **File-name heading** are both set to **None**, one TXT file can start on the same line where the previous file ends. Select **Blank line** to leave a gap, or choose a **File-name heading** level to give each file name its own line.
 
-  Choose Markdown with **Fence source code automatically** on if you want recognized code files in fenced blocks. TXT hides the automatic fencing option. Files are processed locally.
+  For Markdown, **Fence source code automatically** puts recognised source files in code blocks. TXT hides this option. You can copy from the preview or download the result. The browser processes the files on your device without uploading them.
 zh-CN: |
-  ## 预览时看一眼文件交界
+  ## 预览文件交界处
 
-  拖动文件排好顺序，再选「文件格式」，打开「合并预览」。想看清哪份文件从哪里开始，可以打开「文件名标题」。如果「分隔符」和「文件名标题」都设成「不添加」，上一份又没以换行收尾，下一份的开头就可能接在同一行。
+  在「文件顺序」里排好卡片，再到「导出」里选好「文件格式」，打开「合并预览」。合并为 TXT 时，如果「分隔符」和「文件名标题」都设为「不添加」，下一份文件的开头可能直接接在上一份的末行。选「空行」可以在两份之间留一行空白，也可以给「文件名标题」选一个级别，让每份文件名各占一行。
 
-  做 Markdown 文档时，「自动为代码添加围栏」会把识别到的源码放进代码块。选 TXT 时，自动围栏选项会隐藏。文件在本机处理。
+  导出 Markdown 时，可以用「自动为代码添加围栏」把能识别的源码放进代码块。选 TXT 时，这一项会隐藏。可以从预览中复制，也可以下载结果。文件由浏览器在本机处理，不会上传。

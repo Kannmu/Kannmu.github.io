@@ -1,12 +1,16 @@
 en: |
-  ## Read the sentence around a highlight
+  ## Read the note beside a highlight
 
-  Paste a paragraph and select **Check English text**. Click a highlighted passage to see what the rule picked up. Try reading before and after a suggested edit. The useful test is whether the reader can follow the same meaning with less rereading.
+  Paste an English paragraph into **English draft** and click **Check English text**. In **Annotated text**, click a highlight to see which pattern the checker found and how you could revise the passage. Click **Edit this passage** to select the original words in the draft. Read the revised sentence in context to check that it still means what you intended.
 
-  The rules look for six patterns in English prose. A mark doesn’t make a phrase ungrammatical, and unmarked text can still be awkward. The Chinese interface runs the same English checks.
+  **Import file** checks a plain text, Markdown, or DOCX file as soon as it opens. The tool checks up to 100,000 characters at a time. If your draft is longer, paste and check one section at a time.
+
+  The six rules look for patterns that can slow readers down. They can flag grammatical sentences and miss passages that are hard to read. The check runs on this device and reads only English, whichever interface language you choose.
 zh-CN: |
-  ## 高亮不等于写错
+  ## 查看高亮片段的批注
 
-  贴一段英文，点「检查英文」。点开高亮，看看工具标的是哪种结构，再把原句和改法各读一遍。有些句子只要补一个词，读者就不用回去找主语。
+  把一段英文贴进「英文原稿」，点「检查英文」。在「批注稿」中点开高亮的片段，就能看到工具标出的是哪种写法，以及可以怎么改。点「在原稿中编辑」可回到输入框选中原文。改完后连着上下文读一遍，看看原来的意思有没有变。
 
-  工具找的是英文里六种容易绊住读者的写法，不是语法裁判。切到中文界面只是换了菜单和说明，检测的仍是英文。
+  用「导入文件」打开纯文本、Markdown 或 DOCX 文件后，工具会自动检查。每次最多检查 100,000 个字符。稿件超过这个长度时，可以分段粘贴检查。
+
+  六项规则查的是可能让读者读慢的写法。语法正确的句子也可能被标出，没标出的地方也可能难读。检查在本机运行；无论界面用哪种语言，检查的都是英文。

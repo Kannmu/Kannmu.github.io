@@ -1,6 +1,6 @@
 # 无限爵士 / Infinite Jazz
 
-双语入口为 /tools/infinite-jazz/ 和 /tools/infinite-jazz/zh/。沿用[无限电台](../infinite-radio/README.md)的 standalone-tool、共享运行清单、播放和验收流程。工具 ID 选择模型，Worker 只读取当前模型。舞台图片、分片录音和乐器索引均从 infinite-radio 按需读取。目录登记于 tools.json 的 generative / music，封面用原舞台三角钢琴，运行 python -B scripts/site/catalog/covers.py --out src/assets/catalog infinite-jazz 重制。
+英文入口为 `/tools/infinite-jazz/`，中文入口为 `/tools/infinite-jazz/zh/`。无限爵士沿用[无限电台](../infinite-radio/README.md)的 `standalone-tool` 页面、运行清单、播放器和验收流程。Worker 按工具 ID 加载对应的模型。共享的乐器索引来自 `infinite-radio`，舞台图片和分片录音按需读取。目录登记于 tools.json 的 generative / music，封面用原舞台三角钢琴，运行 python -B scripts/site/catalog/covers.py --out src/assets/catalog infinite-jazz 重制。
 
 ## 模型接入
 

@@ -2,7 +2,7 @@ en:
   heading: China Travel Weather by Month
   city_count: cities
   sample_years: years of weather data
-  intro: Pick a month and two cities to see which is cooler or has fewer days of rain or snow.
+  intro: Choose a month and two cities to compare average temperatures and days with rain or snow.
   month: Month
   city_a: City A
   city_b: City B
@@ -24,17 +24,17 @@ en:
   sort_low_asc: Coolest nights
   sort_low_desc: Warmest nights
   about: How the numbers are calculated
-  grid: "NASA's MERRA-2 reanalysis combines observations with a weather model. Each city uses the grid cell at its coordinates (0.5° latitude × 0.625° longitude, local solar time)."
-  aggregation: "Highs and lows are averages of daily 2 m maximum and minimum temperatures. Rainy days are counts of days with at least 1 mm of precipitation (snow included as water equivalent), averaged over the same month in each sample year. February 29 is included. These are historical monthly averages, not day-by-day forecasts."
+  grid: "NASA’s MERRA-2 reanalysis combines observations with a weather model. Each city uses the grid cell at its coordinates, which spans 0.5° of latitude by 0.625° of longitude. The data uses local solar time."
+  aggregation: "The high averages the daily maximum temperatures 2 m above the ground, and the low averages the daily minimums. A day counts as wet if precipitation reaches 1 mm, with snow counted as meltwater. The wet-day count for each month is averaged across the sample years. February 29 is included in the calculations. The figures describe past conditions by month."
   credit: "Data from NASA Langley Research Center’s Prediction Of Worldwide Energy Resources (POWER), funded by the NASA Earth Science Division."
   accessed: accessed
-  raw: Original daily data for
+  raw: 'Original daily data for the default comparison:'
   months: [January, February, March, April, May, June, July, August, September, October, November, December]
 zh-CN:
   heading: 中国城市旅行天气
   city_count: 座城市
   sample_years: 年历史天气
-  intro: 选月份和两座城市，看哪里更凉快，哪里下雨或下雪的日子更少。
+  intro: 选一个月份和两座城市，就能比较平均气温和降水天数。
   month: 月份
   city_a: 城市 A
   city_b: 城市 B
@@ -55,10 +55,10 @@ zh-CN:
   sort_high_desc: 白天最热
   sort_low_asc: 夜间最凉快
   sort_low_desc: 夜间最暖和
-  about: 数据怎么算？
-  grid: "NASA 的 MERRA-2 再分析把观测资料与天气模型结合。每座城市使用其坐标所在的网格（纬度 0.5° × 经度 0.625°，按当地太阳时）。"
-  aggregation: "高低温分别取当月每日距地面 2 米最高温和最低温的平均。每天降水至少 1 毫米算一个雨天（含降雪的水当量），同月的雨天数按样本年份取平均，计入 2 月 29 日。这些是历史月平均值，不是逐日预报。"
+  about: 数据怎么计算
+  grid: "NASA 的 MERRA-2 再分析把观测记录和天气模型结合起来。每座城市使用其坐标所在的网格，纬度方向 0.5°、经度方向 0.625°。数据按当地太阳时计算。"
+  aggregation: "高温和低温分别是距地面 2 米处每日最高温和最低温的平均值。一天的降水达到 1 毫米就算一个降水日，雪按融化成水后的量计入。同一个月的降水天数按样本年份取平均，计算时也包含 2 月 29 日。这些数值描述的是往年同一个月的情况。"
   credit: "数据来自 NASA 兰利研究中心的 POWER 项目，由 NASA 地球科学部资助。"
   accessed: 获取日期
-  raw: 原始日值数据：
+  raw: 默认对照城市的原始每日数据：
   months: [1 月, 2 月, 3 月, 4 月, 5 月, 6 月, 7 月, 8 月, 9 月, 10 月, 11 月, 12 月]

@@ -129,7 +129,7 @@ async function begin(lock) {
     console.error(error);
     caption.textContent=t('Retry','重试');
     el('status').hidden=false;
-    el('status').textContent=t('Could not load the island. Check WebGL 2 and your connection.','无法载入岛屿。请检查 WebGL 2 和网络连接。');
+    el('status').textContent=t('Could not load the island. Check your connection and make sure your browser supports WebGL 2 with 4096 pixel textures, WebP, and DecompressionStream.','无法载入岛屿。请检查网络连接，确认浏览器支持 WebGL 2 和 4096 像素纹理，以及 WebP 和 DecompressionStream。');
   } finally {
     enter.disabled=false;
     pending=false;

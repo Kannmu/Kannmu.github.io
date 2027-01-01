@@ -1,14 +1,12 @@
 en: |-
-  ## Follow the base model before choosing weights
+  ## Compare a model with its declared base
 
-  Type a repository name into **Search table**. Each row follows one direct base link declared in the Hugging Face model card or Hub tags. Compare **Derived license ID** and **Base license ID**; a difference in the ID or custom license name counts as a change. Open the sources below for pinned revisions and any listed license files or card links.
+  Enter a Hugging Face repository name in **Search table**. Each row pairs the model with a direct base declared in the model card or Hub tags. Compare **Derived license ID** and **Base license ID**, along with the two custom names if present. A difference in either the ID or the name appears as **Changed declaration**.
 
-  ### Can I redistribute an ungated download?
-
-  An ungated repository only tells you about download access. Matching labels don’t establish that the terms are identical, either. Check the license text for the files you want to distribute.
+  **Derived access** and **Base access** show whether the repositories required an access request when the data was collected. To check whether you can redistribute specific files, expand **Data sources** below. Use the records pinned to a commit and any listed license files or links to check the terms for those files. That check still matters when the labels match or the repositories are **Ungated**.
 zh-CN: |-
-  ## 能下载的权重，能直接再发布吗？
+  ## 对照衍生模型和基座模型的声明
 
-  看「衍生仓访问」可以知道是否免门控，能不能再发则要读许可。就算两边标识相同，条款也可能不同。「方法与出处」里有锁定到提交的链接，可沿链接查模型卡和列出的许可文本。
+  在「搜索表格」里输入 Hugging Face 仓库名。每行列出模型卡或 Hub 标签声明的一层直接基座关系。对照「衍生许可标识」和「基座许可标识」，有自定义名称时也一起看。标识或名称只要有一项不同，表格就会显示「声明不同」。
 
-  在「搜索表格」里找 Hugging Face 仓库。每行只看模型卡或 Hub 标签声明的一层基座关系。衍生许可标识和基座许可标识有差别，或者自定义名称不同，图表就记为声明变更。
+  「衍生仓访问」和「基座仓访问」显示数据采集时下载是否需要申请。要确认某个文件能否再发布，可以展开下方的「数据来源」，按固定到提交的记录，查看有列出的许可文件或链接。即使许可标识相同，或仓库显示「免门控」，也要核对条款适用于哪些文件。

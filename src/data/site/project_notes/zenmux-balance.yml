@@ -1,12 +1,16 @@
 en: |
-  ## Three numbers answer three different questions
+  ## Check the quota before a batch
 
-  In **Overview**, the rolling quotas show flows used and flows left when ZenMux returns those windows. The monthly card shows plan limits, not the current amount left. Read the separate pay-as-you-go balance when you need to know how much credit is available there.
+  Enter your **ZenMux Management API key** to load **Overview**. The five-hour and seven-day cards show **Flows used** and **Flows left**. Check the remaining count on both cards before starting a batch. A card appears only when the page has data for that window. **Monthly subscription quota** lists the plan limits for the month, and **Pay-as-you-go balance** shows your credit in dollars.
 
-  In **Analytics**, switch between **Cost** and **Tokens** to see whether a model leads by spend or by volume. Both keys you enter are saved in this browser. On a shared device, clear the site’s stored data before you leave.
+  ## Check model usage or one request
+
+  In **Analytics**, switch between **Cost** and **Tokens** to compare what each model cost with how many tokens it processed. For one call, open **Request lookup**, enter a regular **ZenMux API key** and the **Request ID**, then click **Look up**. The browser saves both keys. If you are on a shared device, clear the site’s stored data when you finish.
 zh-CN: |
-  ## 余额、滚动额度和月度上限分开读
+  ## 批量发请求前先查额度
 
-  「总览」里，如果 ZenMux 返回了滚动窗口的数据，可以查已用和剩余 Flow 次数。月度卡片显示的是套餐上限，不是当月还剩多少。按量付费账户还有多少钱，看单独的「按量付费余额」。
+  填入「ZenMux 管理 API 密钥」后，打开「总览」。5 小时和 7 天两张滚动额度卡片都会列出「已用 Flow 次数」和「剩余 Flow 次数」。开始批量任务前，分别看一下两张卡片上的剩余次数。页面拿到某个窗口的数据后，才会显示对应的卡片。「月度订阅额度」列出套餐每月的上限，「按量付费余额」则以美元显示账户余额。
 
-  「用量分析」可切换「费用」和「词元」，看看模型是花钱多，还是处理的词元多。两种密钥填过都会保存在这个浏览器。用的是公用电脑，走前清除站点存储。
+  ## 查看模型用量或单条请求
+
+  在「用量分析」里切换「费用」和「词元」，可以分别看各模型花了多少钱、用了多少词元。要查一次调用，打开「请求查询」，填入普通的「ZenMux API 密钥」和那次的「请求 ID」，再点「查询」。浏览器会保存两种密钥。在公用设备上查完后，请清除这个站点的存储数据。

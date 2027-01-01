@@ -6,49 +6,49 @@
       "type": "skill-md",
       "description": "Read Kannmu’s public tools and games catalogs, find a tool’s dataset, or cite a published data snapshot.",
       "url": "./kannmu-public-data/SKILL.md",
-      "digest": "sha256:5e92bd9c9e0a21dba9226600f1b0be427df408405389f53f12362c27eced6d01"
+      "digest": "sha256:6c2730afbe3380e40ce55171eafae31353ea5f606e6fd2040478700246511fe8"
     },
     {
       "name": "kannmu-ai-models",
       "type": "skill-md",
       "description": "Compare public AI benchmarks, model capabilities, deployment sizes, licenses, and subscription or API prices.",
       "url": "./kannmu-ai-models/SKILL.md",
-      "digest": "sha256:2fcb166449f13e43bb98d85fbfb6541b4b5308f7088ff807fa787068a4e81464"
+      "digest": "sha256:cf1633fbb59fc6e0ce3d8601f46bef840f44053cd1db2078556ffc686d92fd60"
     },
     {
       "name": "kannmu-research-publishing",
       "type": "skill-md",
       "description": "Find journals, article processing charges, conference proceedings, DOI metadata, and retraction or correction notices.",
       "url": "./kannmu-research-publishing/SKILL.md",
-      "digest": "sha256:4f9e80db13713a22c2fdf1b3b339cea508cb325d48fb3b90fbf7a162720647ab"
+      "digest": "sha256:604eff07a1486785c964a01a308d89486c498a9b64ffeabb11e212ab4e1b40d5"
     },
     {
       "name": "kannmu-travel-culture",
       "type": "skill-md",
       "description": "Plan China travel dates, weather, outdoor photo light, budgets and airports, and look up public-domain Chinese art.",
       "url": "./kannmu-travel-culture/SKILL.md",
-      "digest": "sha256:4d8ead28756febb20a6de232e1276b857cfc7c7410ce92be397f8fb99e158604"
+      "digest": "sha256:e54e2629d515f5ed6f1e7cdffb1d11142fcc79b365c233084d3eeb365fe0c977"
     },
     {
       "name": "kannmu-imaging-creative",
       "type": "skill-md",
       "description": "Find local photo layout, automatic crop, vector and procedural design tools and their public model or camera-price data.",
       "url": "./kannmu-imaging-creative/SKILL.md",
-      "digest": "sha256:7422fdf6c8b5c37df28fcca04abf111a76500ed237081bf61b2bc9bbd4a2e120"
+      "digest": "sha256:78a76cf992639f5539e18e24ff6d205818f36c696b8a26b5b49441a757eb2ad7"
     },
     {
       "name": "kannmu-development",
       "type": "skill-md",
       "description": "Check AI SDK releases, Python wheel coverage, open-source adoption, and local file-merging formats.",
       "url": "./kannmu-development/SKILL.md",
-      "digest": "sha256:1731cf86b9fe4c12d0decf81451953698f25ee9ee0c9cbce62dc6ba9f86c96e8"
+      "digest": "sha256:1ec38f2c8907b12a1cfef408f91530c596b93ffe53a1e1a0602a05c26971d574"
     },
     {
       "name": "kannmu-games-simulations",
       "type": "skill-md",
       "description": "Choose a browser game or simulation, build reproducible word decks, or inspect a historical replay or built-in choice pack.",
       "url": "./kannmu-games-simulations/SKILL.md",
-      "digest": "sha256:26eb24c75b52db97a3e91549259e340aee4c90e29b31ecaca27e0bf00c3634dd"
+      "digest": "sha256:9f87fd52843176108c678d70f292eac516bc8fd1b30fdadf149cb1d8843877e8"
     }
   ]
 }

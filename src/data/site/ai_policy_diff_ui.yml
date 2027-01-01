@@ -1,7 +1,7 @@
 en:
   monitor: Document monitor
   latest_snapshot: Latest snapshot
-  cadence: 'Check interval: %hours% hours'
+  cadence: 'Checks every %hours% hours'
   providers: Providers
   documents: Tracked documents
   changes: Changes
@@ -18,7 +18,7 @@ en:
   all_types: All types
   reset: Clear filters
   no_events: No changes recorded yet.
-  no_matches: No changes match your search and filters.
+  no_matches: No changes match. Try a different search or clear the filters.
   no_documents: No tracked documents yet.
   results: '{shown} of {total} records'
   permalink: Link to this change
@@ -69,7 +69,7 @@ zh-CN:
   all_types: 全部类型
   reset: 清除筛选
   no_events: 暂无变更记录。
-  no_matches: 没有符合搜索和筛选条件的变更。
+  no_matches: 没有找到匹配的变更。可以换个关键词或清除筛选。
   no_documents: 暂无追踪文档。
   results: '显示 {shown} 条，共 {total} 条'
   permalink: 此变更的链接

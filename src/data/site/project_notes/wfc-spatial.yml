@@ -1,8 +1,12 @@
 en: |
-  ## Decide where the walk should end
+  ## Choose a task and review your route
 
-  **Find** sends you to stone 1, and then stone 2 at complexity 4 or 5. In **Return**, stone 1 is only the halfway point; end at S. **Relocalize** moves you after you’ve explored and asks you to find S again. Open **Inspector** after a round to compare the path you walked with the shortest route on the floor plan.
+  In **Find**, walk into the ring around stone 1. At **Complexity** 4 or 5, continue to stone 2. In **Return**, go to stone 1 first, then finish at the ring around S. In **Relocalize**, explore several rooms. Once you are moved to a place you visited, find your way back to S.
+
+  At the end, click **View trajectory** to open **Map** in **Inspector**. Use **Floor** to select one level and compare the solid **Walked path** with the dashed **Shortest route**. Switch floors to see where a ramp connects them.
 zh-CN: |
-  ## 同一座楼，终点看你选的任务
+  ## 选择任务并查看路线
 
-  「寻碑」要进 1 号石碑的光圈，复杂度为 4 或 5 时还要去 2 号。「归航」访问 1 号后要回 S。「重定位」会在探索后把你移到别处，再让你找回 S。走完可以开「检查器」，在楼层地图上对照走过的轨迹和最短路径。
+  选「寻碑」时，先走进 1 号光碑的光圈。「复杂度」为 4 或 5 时，再去 2 号。选「归航」时，先去 1 号，最后走进 S 的光圈。选「重定位」时，先探索几个房间。等系统把你移到去过的地方，再找回 S。
+
+  本轮结束后点「查看轨迹」，可以直接打开「检查器」的「地图」。在「楼层」里选一个层号，对照实线的「实际轨迹」和虚线的「最短路径」。切换楼层可以查看坡道从哪里接到上一层或下一层。

@@ -1,12 +1,12 @@
 en: |
-  ## Count the files the loader needs
+  ## Read the model download size
 
-  Use **Hub task**, **Repository** and **Data type** to find the profile you plan to ship. **Payload bytes** adds the graph, its matching external weights, and the tokenizer and configuration files used by that Transformers.js v3.8.1 loading path. Each file size comes from a pinned Hugging Face revision.
+  Below the bar chart, use **Hub task**, **Repository**, and **Data type** to find the version you plan to use. In the matching row, start with **Payload bytes**. Some graphs store their weights in a separate file, which can be much larger than the graph itself. The total includes both, along with the configuration and tokenizer files loaded by Transformers.js v3.8.1. The **Commit** column shows the Hugging Face revision used to look up the file sizes.
 
-  A small graph can have a large companion weight file. Read the total if you’re budgeting for a first download. It doesn’t include the JavaScript or WASM runtime and doesn’t measure browser memory or time to load.
+  If no rows match, click **Reset** and select the repository first to see which data types are listed. For a first visit, budget separately for the application's JavaScript and the WASM runtime. The table gives model file sizes; load time and memory use have to be checked in the browser.
 zh-CN: |
-  ## 一个 ONNX 文件不一定够
+  ## 查看模型下载量
 
-  用「Hub 任务」「仓库」和「数据类型」找到要部署的组合。若权重独立存放，计算图很小也不代表下载量小，看「载荷总字节」才知道。这里按 Transformers.js v3.8.1 的加载路径，把计算图、对应外置权重和需要的分词器及配置文件加起来。字节数取自 Hugging Face 的固定提交。
+  在柱状图下方用「Hub 任务」「仓库」和「数据类型」找到要用的版本，再看这一行的「载荷总字节」。有些计算图把权重放在单独的文件里，权重文件可能比图大得多。总量把两者都算进去，还包括 Transformers.js v3.8.1 会加载的配置和分词器文件。「提交」一列显示的是查询文件大小时所用的 Hugging Face 版本。
 
-  总量只算模型仓库里的这些文件，不含 JavaScript 和 WASM 运行库。要估首屏等待时间，还得看网络和缓存。
+  如果没有符合条件的记录，可以点「重置」，先选仓库，再看有哪些数据类型。估算首次打开页面的下载量时，还要另外计入应用的 JavaScript 和 WASM 运行库。表格列的是模型文件大小，加载用时和内存占用要在浏览器里另外查看。

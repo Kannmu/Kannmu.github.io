@@ -1,5 +1,5 @@
 ---
-title: "Compare airports before comparing fares"
+title: "Flight Planner: airport pairs for Nanjing to New York"
 lang: "en"
 date: "2026-12-31"
 permalink: "/en/flight-planner/"
@@ -8,38 +8,28 @@ project_page: "/tools/flight-planner/"
 original_post: "/zh/2026/12/31/flight-planner/"
 ---
 
-I was going from Nanjing to New York and typed the city names into a booking site. Type "Nanjing" and there is one airport, NKG. Type "New York" and there are three: Newark, JFK, LaGuardia. So how many combinations do I actually have to price? Which of those three is the one I should be looking at? The booking site doesn't spread that out for me. It makes me pick one pair at a time and never shows the branch I skipped.
+Several airports serve New York. This example uses Flight Planner to list the airport pairs for a trip from Nanjing, open the matching searches on Skyscanner, and record the fares you want to compare.
 
-This planner doesn't search flights. It does something earlier and more boring: it writes out the list of airport pairs worth checking.
+## Find airport pairs by city
 
-## Pick a city first, then narrow to a code
+Type Nanjing in **From** and New York in **To**. Choose the city from the suggestions in both fields. Set **Depart**. If you're planning a return trip, choose **Round trip** and set **Return** as well. Choose 200 km in the **Nearby radius** menu, then click **Find routes**. The screenshot shows where the dates, radius and result tabs are. Use the dates you plan to travel.
 
-Set **From** to Nanjing and **To** to New York; both are cities. Give it dates, drag **Nearby radius** out to 200 km, and select **Find routes**. Under **Exact match** you get three pairs: NKG to EWR, NKG to JFK, NKG to LGA.
+![The Flight Planner form for Nanjing to New York, with the Exact match and Nearby airports tabs below, shown in Chinese](/img/articles/flight-planner/screenshot.webp)
 
-Those three are pairs to check, not three flights that exist. Whether a direct Nanjing to New York route lands at one of them, or whether some of the pairs only work with a connection, is not the planner's call. What it guarantees is that you didn't silently drop one.
+**Exact match** shows three pairs. All three leave from Nanjing Lukou (NKG), with Newark Liberty (EWR), John F. Kennedy (JFK) and LaGuardia (LGA) as the arrival airports. Here, an exact match uses airports assigned to the cities you picked. Each row gives you a pair to search for. Open its fare link to see whether flights are available on your dates and whether any are direct.
 
-Then you narrow. Choose the code NKG for **From**, JFK for **To**, turn on **Exact only**, and the list collapses to a single pair. Seeing three first and one after is the same search from two angles: the full set, then the cut you decided to make.
+If you only want to check Nanjing Lukou to JFK, choose the airport suggestions for NKG and JFK, set **Nearby radius** to **Exact only**, and click **Find routes** again. The results now show a single pair. If you choose **Exact only** and leave both cities selected, all three exact pairs stay in the list.
 
-![flight-planner running screen](/img/articles/flight-planner/screenshot.webp)
+## Check nearby airports at either end
 
-## What the radius actually measures
+**Nearby radius** applies to both ends of the trip. The planner measures from the city coordinates in its data when you choose a city, and from the airport when you choose an airport. It considers up to eight airports with scheduled service on each side, giving larger airports some preference. Pairs in the **Nearby airports** tab use an alternative at one end or both. The exact pairs stay in their own tab.
 
-**Nearby radius** expands both ends of the trip, not just the origin. At 200 km the planner pulls in every airport within 200 km of Nanjing and pairs it with every airport within 200 km of New York.
+If you're unsure how far you're willing to travel, start with **Exact only** (0 km) and try 100 km, 200 km or 350 km. Click **Find routes** after each change, then see which alternatives appear under **Nearby airports**. The distance shown is measured in a straight line. Check ground transport separately. For example, if changing airports saves a hundred dollars on the fare and adds two hours of travel on the ground, check what the extra ride costs and whether its schedule works for you.
 
-The distances shown are straight-line distance, not travel time. An airport inside the circle is close on a map; how long it takes to get there, whether it's a taxi or a coach or a train plus a transfer, how much it costs: none of that is calculated. The radius is a prompt, not a verdict. You decide whether two hours of extra ground travel is worth saving a hundred dollars on the fare.
+## Check Skyscanner and save comparable totals
 
-My own way of using it: start the radius at 0 and nudge it up, watching which pairs appear at each step. Mentally tag each new pair "worth the trip" or "too much hassle." At 0 the tool is plain exact matching again.
+Set **Adults**, **Fare currency** and **Prefer direct** before opening a fare link. If you change a setting, click **Find routes** again. Click **Check fares** in the row you want to check. The link opens the corresponding search on Skyscanner. Once you find a flight that works, enter the trip total for all adults in **Your total** and click **Save fare**, the button with the check mark. **Fare currency** labels the amount you record. It doesn't convert prices or change the currency Skyscanner displays.
 
-## Why you type the fares in yourself
+Use the same basis for each fare. For instance, if one includes a 23 kg checked bag and another charges for it separately, add the bag charge before comparing totals that include one checked bag. The planner leaves live prices and booking to Skyscanner and doesn't forecast fares. It saves the totals you enter in your browser, separately for each airport pair, departure and return date, adult count, currency and direct flight preference. Within each tab, rows with saved fares appear in order of price, lowest first. Changing the date or number of adults leaves the old totals attached to the original search settings.
 
-Next to a pair there is a **Check fares** link, which opens the matching Skyscanner query. The planner does not pull prices from ticketing sites, and the reason is simple enough: scraping prices gives you numbers that expire while you're looking at them, and that may not even be measured the same way. One includes a 23 kg bag and the next doesn't, and the table you end up with compares apples to nothing.
-
-So the flow is: pick the pairs you care about, check real flights on Skyscanner, then enter the itinerary total back into the planner with **Save fare**. Keep the basis consistent, for instance, adult total including one checked bag for every pair. A saved number is tied to the dates, number of adults, currency and direct-flight preference you had at that moment. Change the date or the passenger count later and the old totals won't quietly get mixed into the new comparison, which would pair an old price with a new itinerary.
-
-When I compare, I set the three pairs' price bands first, then take the cheapest one and look again at its departure time, number of stops and baggage. A cheap ticket that lands at 2 a.m., or needs an extra connection, is not always the cheap one.
-
-## Where it stops
-
-The tool doesn't book anything, doesn't forecast price movements, and doesn't tell you which airport is easier to reach on the ground. It answers the question the booking site hides at the very front: when the destination has more than one airport, how many candidate pairs are there, which ones did I rule out on purpose, and which ones did I never think of.
-
-After that you have two or three priced candidates and can move on to comparing ground transport, visa details and schedules. The list comes first. The comparison is only meaningful once the list is complete.
+Once you've priced the three pairs, return to Skyscanner to check departure and arrival times, stops and baggage on the cheaper options. A flight that arrives at 2 a.m. may leave you with fewer ways to get from the airport. If you switch airports, check ground transport time and cost as well. Check any visa requirements for the stops on your itinerary before booking.

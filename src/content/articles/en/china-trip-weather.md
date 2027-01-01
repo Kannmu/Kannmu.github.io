@@ -1,5 +1,5 @@
 ---
-title: "china-trip-weather"
+title: "China Travel Weather: Comparing Guiyang and Chongqing in July"
 lang: "en"
 date: "2026-12-31"
 permalink: "/en/china-trip-weather/"
@@ -8,41 +8,29 @@ project_page: "/tools/china-trip-weather/"
 original_post: "/zh/2026/12/31/china-trip-weather/"
 ---
 
-If you want a July trip where walking is pleasant, two cities that keep coming up are Guiyang and Chongqing. They are close to each other and both sit among hills, but the numbers separate cleanly.
+If you plan to spend much of a July trip on foot, it helps to look at daytime heat, nighttime temperatures, and the number of wet days separately. This example uses China Travel Weather to compare Guiyang and Chongqing and explain how those monthly averages are worked out.
 
-## Two cities, one July
+## Look up July in both cities
 
-Open the tool, set the month to July, and enter the two cities. Here is what comes back:
+Open the tool and choose **July** under **Month**, **Guiyang** under **City A**, and **Chongqing** under **City B**. Read **Daytime high**, **Overnight low**, and **Rain/snow days** on the two cards:
 
-- Guiyang: average daily high 27.1°C, average daily low 19.7°C, 16.5 wet days on average
-- Chongqing: average daily high 32.7°C, average daily low 24.3°C, 17.4 wet days on average
+* Guiyang: an average daily high of 27.1°C, an average daily low of 19.7°C, and 16.5 wet days on average.
+* Chongqing: an average daily high of 32.7°C, an average daily low of 24.3°C, and 17.4 wet days on average.
 
-The daytime gap is 5.6°C; the overnight gap is 4.6°C. Both matter for a walking day. At 27°C you can be out for a long stretch, while 32°C pushes the walk into early morning and evening, into shade, and into frequent water stops. Overnight, 19°C versus 24°C decides whether you sleep with the windows open or with the air conditioner on.
+Below the cards, **Cooler daytime** shows that Guiyang is 5.6°C cooler, the difference between 32.7°C and 27.1°C. You can also compare the overnight lows on the two cards: Guiyang is 4.6°C cooler. For a long walk in Chongqing, you might save the exposed stretches for early morning or evening and leave time for shade and water breaks during the day. The difference in overnight lows can also help when deciding whether to book a room with air conditioning.
 
-Rain, though, is nearly a tie. 16.5 days against 17.4 is less than one day apart. So if the goal is to get rained on less, Guiyang is not a better bet than Chongqing. If the goal is to sweat less, the answer is unambiguous.
+**Fewer wet days** also points to Guiyang. The gap is 0.9 days, so Guiyang averages less than one fewer wet day in July. The temperature difference is more useful if your main concern is walking in the heat. The wet-day count gives no dates to plan around.
 
-## Where the numbers come from
+## How the daily highs and wet days are averaged
 
-Temperatures come from MERRA-2, a reanalysis dataset that blends surface observations with a weather model. The tool reads the grid cell containing each city's representative point (cells span 0.5° of latitude by 0.625° of longitude) and takes air temperature 2 m above the ground. The "high" and "low" are averages of the daily maximum and daily minimum across the same month over ten years, not the hottest or coldest reading in the record.
+The tool uses NASA POWER data for 2016 through 2025. Temperatures come from the MERRA-2 reanalysis, which combines observations with a weather model to estimate temperatures across a grid. Each city uses the cell containing its representative location. A cell spans 0.5° of latitude by 0.625° of longitude, and the readings are for air 2 meters above ground. To get Guiyang’s July **Daytime high**, for example, the calculation averages the daily maximum temperatures from all ten Julys. The same calculation uses the daily minimums for the overnight low. February 29 is included when averaging February temperatures, so leap years contribute an extra daily reading.
 
-Precipitation uses NASA POWER city grid data for 2016 through 2025. Days are split by local solar time, and a day counts as wet once its precipitation reaches 1 mm, with snow measured as liquid water. Sum the qualifying days for that month across ten years, divide by ten, and you get a decimal like 16.5.
+Precipitation is counted by local solar time, which uses longitude to set the start of each day. A day counts as wet if it gets at least 1 mm of precipitation, including snow measured as the amount of water it would produce when melted. Add up the qualifying days across the ten Julys and divide by 10 to get a figure such as 16.5 days. The February count includes leap days and is divided by 10 in the same way. An afternoon thunderstorm and a full day of rain each count as one day if they meet the threshold.
 
-The decimal is not a statistical affectation. It falls straight out of the word "average". The July you actually get is one particular July, and it might have no wet days at all or two weeks of rain.
+## Change the month or cities, then find a local forecast
 
-## What it answers, and what it doesn't
+These differences apply to Guiyang and Chongqing in July. To compare May or October, change **Month** and read both cards again. You can also change either **City A** or **City B** to Chengdu or Kunming. If you are still choosing a city, use **Sort by** beside **All cities** and select **Coolest daytime** or **Fewest wet days** to order the whole table for the selected month. The screenshot below shows the July comparison in Chinese, with the differences below the cards and the sort control above the table on the right.
 
-This tool compares climate, not weather. Give it a month and a pair of cities, and it tells you how hot that month usually is and how many days the ground is likely to be wet. That is a decision input for the planning stage: which city, which month, how to structure the days.
+NASA POWER estimates conditions for the grid cell around each city’s representative location. For a trip to the hills or the outskirts of town, use the grid estimates to compare months. Once you have dates, check a forecast for the hotel, trail, or other place you plan to visit to see when rain is expected.
 
-It cannot tell you whether it will rain on the weekend you booked. A wet day doesn't say how long the rain lasts: a short afternoon thunderstorm and a full day of drizzle count the same. And it says nothing about conditions on the trail you plan to hike.
-
-Note the grid scale, too. NASA POWER estimates the grid cell around a representative city point, not the pavement outside your hotel and certainly not the mountain. If you are heading into hills or out to the edges of town, urban grid values are background only. Checking a forecast for the exact dates and the exact place is the last step.
-
-February is a special case on the page. Leap days are included, so the averaging window differs slightly depending on whether the recent Februarys ran 28 or 29 days.
-
-## Swap the month, or the pair
-
-Everything above holds only for July. Change the month to May or October, or swap one city for Chengdu or Kunming, and the numbers reshuffle. The workflow doesn't change: pick a month, pick two cities, read the temperature gap and the wet-day count.
-
-That is how I use it: run a few combinations to settle the direction of a trip, then leave the specific dates to a forecast. Climate decides whether to go; the forecast decides whether to carry an umbrella.
-
-![china-trip-weather screenshot](/img/articles/china-trip-weather/screenshot.webp)
+![The July comparison cards for Guiyang and Chongqing in Chinese, with the table of all cities below](/img/articles/china-trip-weather/screenshot.webp)

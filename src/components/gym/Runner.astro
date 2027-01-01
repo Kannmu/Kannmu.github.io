@@ -16,7 +16,7 @@ const {modules, stylesheet, ads} = Astro.props;
 <body>
   <main>
     <h1>WFCSpatialGym runner</h1>
-    <p>Run a seeded continuous-navigation episode with <code is:raw>window.WFCSpatialGym.reset({seed:'42',task:'find'})</code> and <code is:raw>step({type:'ACT',forward:1})</code>. Images require WebGL2; use <code is:raw>sensors:[]</code> for logic-only rollouts. Feed only <code is:raw>observation</code> to a policy. Reward, telemetry, snapshots and traces belong to the trainer.</p>
+    <p>When the page says Ready, open the browser console. Call <code is:raw>window.WFCSpatialGym.reset({seed:'42',task:'find'})</code> to start the Find task with seed 42. On the same API, call <code is:raw>step({type:'ACT',forward:1})</code> to move forward. Camera images require WebGL2. To run the task without images, add <code is:raw>sensors:[]</code> to the reset options. Pass only <code is:raw>observation</code> to the policy that chooses actions. Keep rewards, telemetry, snapshots and traces on the trainer side.</p>
     <p><a href="llms.txt">Agent protocol</a> · <a href="spec/schema.json">JSON Schema</a> · <a href="sdk/wfc_spatial_gym.py">Python SDK</a></p>
     <p id="status" role="status"></p>
     <p id="error" role="alert"></p>

@@ -1,5 +1,5 @@
 ---
-title: "A gap score of 94.7 is about the ratio, not project quality"
+title: "AI OSS Reality Check: Compare stars, weekly downloads and issue closure"
 lang: en
 date: 2026-12-31
 permalink: /en/ai-oss/
@@ -8,44 +8,24 @@ original_post: /zh/2026/12/31/ai-oss/
 project_page: /tools/ai-oss/
 ---
 
-Someone drops a GitHub link to LangBot into a chat with a one-liner: "this looks popular, should we wire it into our bot?" You open the page and it has twenty-four thousand stars. That looks like half the internet already depends on it. But before adding a dependency, I usually ask a second question: aside from the people who clicked the star button, how many are actually installing and running it?
+When looking at an open source project, it helps to see the GitHub star count alongside the package download count. AI OSS Reality Check shows both numbers and uses them to calculate a **Gap score** from 0 to 100. The LangBot example shows where to find those two counts and how to read the other numbers for a repository.
 
-The star-to-download gap score exists for that question. It puts stars next to weekly package downloads and produces one number between 0 and 100.
+## Look up LangBot
 
-## A worked number
+Open the project, leave **All projects** and **All signals** selected, and type `LangBot` into **Find a repo or package**. Click `langbot-app/LangBot` in the **Project leaderboard** or select its dot on the chart to see its numbers in **Project details**. In the December 14, 2026 snapshot, the repository had 24,748 GitHub stars and its linked PyPI package, `langbot`, had 1,374 weekly downloads.
 
-Using the December 14, 2026 snapshot, LangBot has 24,748 GitHub stars and its linked PyPI package records 1,374 weekly downloads. The math is plain: stars divided by stars plus weekly downloads, times 100, rounded to one decimal. 24,748 ÷ (24,748 + 1,374) ≈ 94.7.
+To calculate the score, divide stars by the sum of stars and weekly downloads, multiply by 100, and round to one decimal place. For LangBot, 24,748 ÷ (24,748 + 1,374) × 100 ≈ 94.7. The page labels scores of 25 or lower **Hidden gems** and scores of 75 or higher **Star-heavy**. LangBot falls in the latter group: its star count is more than ten times its weekly download count. The score describes the ratio of those two counts. A mature tool can have many stars and few recent downloads. A new package might get downloads before it has time to collect stars. The score alone cannot tell you how good the project is.
 
-That sits at the top of the scale. The tool labels ranges: 25 and below counts as a hidden gem, 75 and above is star-heavy. A 94.7 clearly falls in the second bucket: stars outnumber a week of downloads by more than ten to one.
+For other projects, first check whether **Weekly downloads** has a number. When downloads could not be measured, both the count and the score appear as a dash. Only a confirmed zero goes into the calculation as 0. **90-day issue closure** is a separate measure: it counts what share of issues opened over the latest 90 UTC dates were closed at the time of collection. Pull requests are excluded. This tells you the status at collection time and leaves open the question of how long a particular issue took to resolve. The screenshot below shows a dash for LangBot’s issue closure rate because the issue data was unavailable.
 
-The score says nothing about whether a project is good. It describes the size ratio of two counts. A mature tool might have everyone bookmark it and never need to download it again; a library that shipped last week hasn't had time to collect stars. Both cases can score against intuition. So treat a high number as a lead, not a verdict.
+![The December 14, 2026 scatter plot and LangBot details in Chinese, with 24,748 stars and 1,374 weekly downloads](/img/articles/ai-oss/screenshot.webp)
 
-## Reading it in practice
+## What the download count covers
 
-Search for a repository or a package name and the row shows both raw counts next to each other. I usually go through them in this order.
+Each repository is linked to at most one verified npm or PyPI package. If a project publishes to both or distributes through other channels, the score still uses only the selected package. The npm count comes with the start and end dates of the reporting week. The weekly value the tool reads from PyPI Stats has no date fields. When comparing packages across the two registries, check the package source in **Project details** and see whether the download period is shown.
 
-Start with the two numbers themselves. 24,748 against 1,374 tells you immediately that historical attention and current usage are an order of magnitude apart. The score just compresses that gap into something you can scan.
+The GitHub count is the total number of stars at collection time. Downloads cover one week. The counts cover different periods, so a score of 94.7 cannot tell you what share of people who starred LangBot use it. Installing from a source checkout leaves no record in the package download count. Repeat installs by the same person or downloads on every CI build count as separate events. The download total measures those events and cannot be used to count people.
 
-Next, check whether downloads were measured at all. A blank download column and a download count of zero are different things. When nothing was measured, the tool leaves the score empty instead of filling in zero; only a confirmed zero goes into the ratio.
+## Check the repository before adding a dependency
 
-Then, if it matters, open the repository. There is a separate issue-closure rate on the page: of issues opened across the most recent 90 UTC dates, how many are closed at collection time. Pull requests don't count. It reflects present status, not how long it takes to fix one issue. If you care about a specific bug, click into that issue and read the thread.
-
-![ai-oss 运行画面](/img/articles/ai-oss/screenshot.webp)
-
-## The trade-offs baked in
-
-A few limits in this metric are deliberate. Knowing them tells you when to lean on the score and when to ignore it.
-
-First, each repository maps to at most one verified package. A project may publish to npm and PyPI, or ship through other channels, but the tool picks a single confirmed package. That keeps the score stable and comparable; the cost is that other install paths are invisible.
-
-Second, the numerator and denominator sit on different time scales. Stars accumulate from the day the repo was created; downloads cover the last week only. So 94.7 does not mean "6% of stargazers use it." It is a ratio of two statistics. The mix is intentional here: one grows slowly, one moves quickly, and when the ratio shifts it tells you the shape of attention is changing.
-
-Third, npm and PyPI are not measured the same way. npm reports a weekly window with explicit start and end dates; the weekly value from PyPI Stats arrives without dates in the response the tool reads. Keep that in mind when comparing across ecosystems.
-
-Two kinds of noise never go away. Installs from a source checkout don't show up in package downloads at all, and a single person installing repeatedly (or CI pulling the package on every build) inflates the download side. The count approximates install events, not people.
-
-## Where it stops
-
-Repositories don't arrive from nowhere. The list comes from GitHub Trending, AI topic searches, and a standing watchlist, which means it skews toward projects that are recently active and tagged with AI. It is not a survey of open source at large.
-
-If you want a score that replaces manual investigation, this isn't it. What it can do is surface the two awkward cases: plenty of stars and little use, or obscure and steadily downloaded. The rest of the checking is on you: read the open issues, skim the release notes, look at the date of the last commit. The score points; you decide.
+The list comes from GitHub Trending, AI topic searches and a standing watchlist. It leans toward recently active AI projects and covers a small part of open source. Before adding one of these projects as a dependency, click **GitHub** in **Project details** to check the release notes and recent commits. If you are concerned about a specific bug, open its issue and read the discussion to see how it was handled.

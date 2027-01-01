@@ -10,8 +10,8 @@ export default function skyloom(context) {
   const zh = page.lang === 'zh-CN';
   const icon = name => uiIcon(context, { name, inline: true });
   const flight = zh ? '启程' : 'Take flight';
-  const goal = zh ? `引赤龙穿过 ${rings.length} 道金环中的 ${GOAL} 道，唤回朝阳。` : `Fly through ${GOAL} of ${rings.length} rings to bring back the sun.`;
-  const steer = zh ? '按住屏幕、鼠标或空格键上升，松开俯冲。' : 'Hold to rise, release to dive. Use touch, mouse or Space.';
+  const goal = zh ? `全程有 ${rings.length} 道环。穿过至少 ${GOAL} 道，飞完就能看到日出。` : `There are ${rings.length} rings. Pass at least ${GOAL} to see the sunrise at the end of the flight.`;
+  const steer = zh ? '按住空格键、鼠标左键，或用手指按住游戏画面，龙就会上升。松手后，龙会俯冲。' : 'Hold Space, hold the left mouse button, or press and hold on the screen to rise. Release to dive.';
   const pause = zh ? '暂停' : 'Pause';
   return `${palette(context)}${localeAssets(context)}
   <main id="game" data-state="title">
@@ -42,7 +42,7 @@ export default function skyloom(context) {
     </section>
     <section id="panel" aria-labelledby="status" hidden>
       <h2 tabindex="-1" id="status" data-pause="${zh ? '飞行暂停' : 'Paused'}" data-win="${zh ? '朝阳重现' : 'Daybreak'}" data-lose="${zh ? '长夜未尽' : 'Still night'}"></h2>
-      <p id="rule">${zh ? '连续穿环蓄满五格，正中环心得两格。化为金龙后，接下来三环变宽，得分翻倍。' : 'Fill five slots without missing. A perfect hit fills two. Turn gold for three wider rings worth double points.'}</p>
+      <p id="rule">${zh ? '普通穿环蓄一格，正中内圈蓄两格。蓄力时漏过一环就清零。攒满五格后，接下来三道环的外圈会加宽，穿过它们可得双倍分数。' : 'An ordinary pass fills one slot. A perfect hit fills two. A miss clears the charge while you are filling the meter. Fill all five slots to widen the next three rings at the outer edge and earn double points when you pass them.'}</p>
       <button id="echo" hidden aria-pressed="false">
         <canvas width="720" height="144" aria-hidden="true"></canvas>
         <span>${icon('play')}${zh ? '回听这段飞行' : 'Hear your flight'}</span>

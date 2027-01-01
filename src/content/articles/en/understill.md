@@ -1,5 +1,5 @@
 ---
-title: "Why a loop in Understill can lead to a different room"
+title: "Understill: retracing a passage and walking a loop"
 lang: "en"
 date: "2026-12-31"
 permalink: "/en/understill/"
@@ -8,36 +8,28 @@ project_page: "/games/understill/"
 original_post: "/zh/2026/12/31/understill/"
 ---
 
-Click the scene and sound comes on. You are standing by a pool: the waterline runs along the wall, a skylight lays a bright rectangle on the floor. No map, no objective marker, no music. Press space to clap once, and the echo comes back off the water and the columns. Then you walk through the doorway into a bent passage and clap again. The sound is tighter there, harder. A good half of Understill is teaching your ears to tell rooms apart.
+Understill is a game about walking through pool halls and the passages between them. It has no map, objectives, music, or win or fail state. Start at the first pool and clap to hear how the hall and a passage sound. Then try two routes: cross a passage and come back the same way, or walk around one square using four adjoining passages.
 
-![Understill catalog illustration](/img/articles/understill/catalog.webp)
+![Understill catalog image showing the pool, the columns, and light from above](/img/articles/understill/catalog.webp)
 
-## The walking part is ordinary
+## Enter a passage and come back the same way
 
-WASD to move, Shift to speed up, hold C to lower your eye line, mouse or IJKL to look around. On a touch screen, drag the left side to walk and the right side to turn. Your position and facing are kept in localStorage, so close the tab and come back and you are still standing where you left off, looking the way you looked.
+Click the scene to turn on sound. On a computer, use WASD to move, hold Shift to run, and hold C to crouch. Use the mouse or IJKL to look around. Press Esc to pause. On a touch screen, drag on the left to walk and on the right to look around.
 
-At first I assumed it was a corridor walk. Take a bent passage into the next pool court, turn around, come back through the same door. Twice, back and forth, and of course you are in the first room again. That rule never breaks. The trouble starts with other routes.
+Stand by the pool and press Space to clap, or double tap on the right side of the touch screen. Give the echo a moment to fade in the tall hall. Walk into a bent passage and clap again. The echo there is shorter and has a slightly metallic edge. When you reach the next room, turn around and go back through the opening you just came in through. Crossing that passage in the opposite direction takes you back to the first pool hall.
 
-## A loop around one cell changes the room
+## Walk a square through four adjoining passages
 
-Try going north, then east, then south, then west along four adjoining passages. On a flat map you have circled one square and returned to the same coordinate. In Understill you are usually standing in a different pool court.
+The game saves your position and facing in the current browser’s localStorage. If you have a save, reopening the page resumes from where you left off. To follow this example from the first pool, use a browser session with no save for the game. Your view starts out facing roughly north. Take the north passage to the next room. Each time you enter a room, put the opening you came through behind you and face the middle of the room. Then take the passage in the wall on your right. This takes you north, east, south, and west in order. Count each trip into a new room as one move, regardless of the bends along the way.
 
-Every room has a three-integer address. Start from three zeroes. Each time you cross an east or west passage, the program takes your current north-south coordinate and adds or subtracts it into the third number. In the loop above, the first two return to zero and the third ends at −1; run the loop backwards and it ends at 1. Retracing your steps is different: the same door crossed twice cancels exactly, and all three numbers come back.
+Those four moves make a square on a flat grid. In Understill, a room address has three integers. The first two give its east-west and north-south positions, and the third records the effect of walking around the grid. A move north subtracts 1 from the second number, and a move south adds 1 to it. A move east adds the current north-south position to the third number; a move west subtracts it.
 
-So this is not a flat grid but something coiled like a stairwell. Walk a loop and your level changes. Going round does not teleport you; it is just what the layout does when you follow the rules.
+Start at `(0, 0, 0)`. Going north takes you to `(0, −1, 0)`. Going east from there adds −1 to the third number and gives `(1, −1, −1)`. Going south brings the second number back to zero, so the last move west subtracts zero from the third number. The loop ends at `(0, 0, −1)`. If you walk around the same square the other way, east, north, west, and south, the third number ends at 1. Crossing a single passage and then retracing it cancels both moves and restores all three numbers.
 
-## Why bend it at all
+You can think of the third number as a layer of rooms. The loop changes the room address, and you can follow the connecting passage the whole way. The two rooms on either side calculate the passage opening and bend from the same dimensions, so the openings line up where the two halves meet. When choosing the next passage, use the opening you came through as your reference and leave turns inside the passage out of the count.
 
-We could have built a plain maze and added a floor-switch button. That would be easier, and easier to map. But the passages turn as you go through them, so once you are in the next room your camera faces a direction that no longer matches the grid direction you walked. At that point the reliable reference is not how many turns you made but the doorway you just came through.
+## Sound and light in the rooms
 
-Using the north-south coordinate to shift the third number also makes the room grid fold onto itself. Neighbouring rooms share the placement of their openings and the turn direction of the passage between them, so the waterline you see by the pool is measured with the same ruler as in the court next door. The rule keeps the space navigable instead of random, while still making it impossible to walk back a loop.
+The clap uses a geometric approximation of sound. A reflection is treated as though it comes from a source mirrored across a wall. The game places sounds for the left and right ears and uses delay networks in two frequency bands to create the fading tail. Contact sounds such as footsteps and the sound of moving air are synthesized too. This is enough to hear how a tall hall differs from a passage without simulating the full movement of sound waves.
 
-## Sound, light, and where it is approximate
-
-The clap is there for comparison. Decay lasts longer in the tall hall; the passage is short and a little metallic. The implementation does not solve a full wave equation. It is a geometric approximation: mirrored sources, binaural positioning, two delay networks, plus synthesised contact and airflow sounds. Good enough for telling rooms apart, not a physics reference.
-
-Light takes a similar route. When a new court is built, its lighting map is computed in a Worker with eight diffuse bounces and the narrow window treated as its own light source. Sun shadows, water reflection, caustics and planar reflections update per frame, with screen-space refraction on top. The current room and its four neighbours stay cached so turning around does not stall. Whatever atmosphere the place has comes from those savings, not from textures.
-
-## The edges
-
-There is no goal and no fail state. What you can do is walk every door you find, listen to each room, then try the loop around one cell and see where you end up. Hunting for a route only works if you are willing to count doorways. If you are not, that is fine too; the save keeps your last position and you pick up from there.
+A background Worker calculates a light map for each new pool hall. It works out eight diffuse bounces, where light spreads from one surface to others, and handles narrow area lights separately. The cache can hold the current room and its four neighbors so their lighting can be reused when you turn back. Sun shadows, water reflections, the bright patterns called caustics, and mirror-like reflections update with each frame. When you look into the water, you can also see refraction shift the lines below the surface.

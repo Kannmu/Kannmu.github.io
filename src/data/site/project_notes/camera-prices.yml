@@ -1,12 +1,16 @@
 en: |
-  ## Match the price to the camera
+  ## Check what the sample covers
 
-  Pick the exact model and check **Market and price type**. US sales are in USD. **Xianyu · 2024 archive** shows trimmed means of asking prices in CNY, in sample order because individual dates were not saved.
+  Choose the exact camera model and check **Market and price type**. If the sample comes from **eBay US · Sold**, prices are in US dollars. Read the source, item scope, and **Sales window** before using the range. For example, a body sold on its own and a kit with a lens may have different prices.
 
-  A current benchmark uses the middle half of a recent comparable sample of at least 20. Check the sale window and whether the price is for a body or a kit. An old observation can stay in the chart after it stops qualifying as a benchmark.
+  When there are at least 20 recent comparable sales, **Check a quoted price** compares your price with the middle 50% of the sample. Expired samples stay in **Price history** for reference.
+
+  In **Xianyu · 2024 archive**, each value is the average of a group of asking prices in Chinese yuan after some of the lowest and highest values were removed. The archive kept the order of the samples. Individual sampling dates are unknown.
 zh-CN: |
-  ## 手上的报价该跟哪一栏比
+  ## 核对价格样本的范围
 
-  如果手上是机身报价，别拿套机来比。看清「市场与价格类型」和成交区间的日期。有当前基准时，「典型区间」取近期同类样本的中间一半，至少需要 20 笔。过了有效期，旧记录还在走势里，但不再用来判断当前报价。
+  先选准相机型号，再看「市场与价格类型」。「eBay 美国 · 成交」的价格以美元计。比较前，先核对来源、样本包含的相机配置和「成交时间范围」。例如，单机身和带镜头的套机价格可能不同。
 
-  「闲鱼 · 2024 年档案」用人民币显示挂牌样本的截尾均价；美国成交记录用美元。闲鱼历史点没保存逐条日期，横轴是原采样顺序，不能从中读出哪天涨了价。
+  近期可比成交至少有 20 笔时，「判断报价」会把你输入的价格和样本中间 50% 的区间作比较。过期的样本仍可在「历史价格」里查看。
+
+  「闲鱼 · 2024 年档案」的每个数值来自一组以人民币计的挂牌价。统计时去掉两端的一部分价格，再用剩下的价格求平均。档案保留的是采样顺序，各组的采样日期没有保存。

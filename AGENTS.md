@@ -14,7 +14,8 @@
 | --- | --- |
 | 新增或更新 Tool / Game / Gym / 文章目录卡片 | [卡片封面制作与验收](scripts/site/catalog/README.md)：先查 `catalog-art`，复用内容预览配方和组件，运行 `npm run check:covers` |
 | 开发或修改页面、工具、游戏、训练场 | [双受众原则（人类 + AI Agent）](.agents/guides/dual-audience.md) |
-| 设计页面、写文章或教程、处理双语和免责声明 | [设计与内容](.agents/guides/design-and-content.md) |
+| 设计页面、处理双语路由和免责声明 | [设计与内容](.agents/guides/design-and-content.md) |
+| 写文章、教程、帮助说明或界面文案 | [站点写作指南](.agents/guides/writing.md) |
 | 新建或维护工具 | [工具通用指南](scripts/tools/README.md)，再读对应的 `docs/tools/<id>/README.md` |
 | 新建或维护游戏 | [游戏通用指南](scripts/games/README.md)，再读对应的 `docs/games/<id>/README.md`；复用 `tool_id` 的游戏读对应工具 README |
 | 新建或维护训练场、验证模型成绩 | [训练场通用指南](scripts/gyms/README.md) |

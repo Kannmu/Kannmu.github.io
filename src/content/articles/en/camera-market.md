@@ -1,6 +1,6 @@
 ---
-title: What a used camera price is actually comparing
-description: Read the Xianyu asking price archive and US eBay sales without mixing the two.
+title: Used camera sale prices and the Xianyu archive
+description: Read a sample of US sales for the Fujifilm X100VI, then look up historical asking prices for the Fujifilm X-T30 on Xianyu.
 lang: en
 original_post: /zh/2024/09/06/Camera-Market/
 date: '2024-09-06'
@@ -10,34 +10,26 @@ project_page: /tools/camera-prices/
 ads: false
 ---
 
-A friend sends me a listing for a Fujifilm X100VI and asks whether it is a fair price. I can't answer straight away, because the same body has three different numbers attached to it: asking prices on Xianyu, completed sales in the US, and old records that nobody would use to price a camera today. This tool exists to put those side by side, but only if you don't mix them.
+This article uses a sample of US sales for the Fujifilm X100VI to show how to read a price range. It then uses the Fujifilm X-T30 to show how to read the Xianyu archive. A sold price records what a buyer paid, while an asking price records what a seller listed. Before comparing prices, check that they come from the same market and use the same currency and price type.
 
-![Camera-Market running view](/img/articles/Camera-Market/screenshot.webp)
+![The used camera price tool in Chinese, with model search on the left and the Xianyu archive for the Fujifilm X-T30 on the right](/img/articles/Camera-Market/screenshot.webp)
 
-## First, work out which price you're holding
+## Look up US sales for the Fujifilm X100VI
 
-Open the page and the first thing to settle is not the curve but the model and the market. If the listing is for a body only, select X100VI and then read the **Market and price type** field carefully. A body and a kit are two different prices, and letting a kit leak into a median pulls the number up. The same distinction applies across markets: a Xianyu listing is what a seller hopes to get, while a US sale is what someone actually paid. Between the two sit haggling, inspection, shipping and luck.
+In **Market and price type** at the top, choose **eBay US · Sold**. Then enter `X100VI` in the search box under **Models** on the left and select **Fujifilm X100VI** from the results. The panel on the right shows prices in US dollars, the sample size, and the source. Next to the source you can see what the sample covers. In this example it covers a fixed-lens camera. For a camera with interchangeable lenses, check whether you are comparing a body on its own or a kit that includes a lens. Mixing the two can shift the median.
 
-Getting that order right matters more than reading the chart accurately. Asking prices run higher than cleared prices, and neither side looks absurd on its own.
+The SoldComps.io snapshot dated November 13, 2026 covers 89 sales. The **Median sold price** is $1,880, and the **Typical range (middle 50%)** is $1,800 to $1,949.99. If you put the prices in order, the median is the middle value. The ends of the range are the 25th and 75th percentiles. That puts the focus on the middle half of the sample, where an unusually low or high price has less influence than it would on the minimum or maximum. Accessories, condition, and pricing errors can all make individual prices stand out.
 
-## The middle half of a US sample
+The **Index snapshot** date labels the record as a whole. Check the **Sales window** below the source to see which period the sample covers. If a quote falls well below the range, ask about the camera’s condition and what comes with it, then check whether the quote is from the same market. Also keep in mind that a buyer may negotiate the asking price and that inspection and shipping can affect the comparison.
 
-Switch to the US market and the X100VI has a SoldComps.io observation dated November 13, 2026. It covers 89 sales with a median of $1,880, and the middle half runs from $1,800 to $1,949.99.
+## Check a quote against a comparable sample
 
-I show the middle half rather than the min and max because both ends collect outliers: bundled accessories, mint-condition bodies, mispriced listings. Trimming the cheapest and the most expensive quarter leaves an interval that describes what most people in that market will actually run into. If a quote lands well below that interval, either something is wrong with the item or it belongs to a different market. Ask questions before you feel pleased about the bargain.
+To use a sold-price sample as a current benchmark, the tool requires a recent sample of at least 20 sales with no mix of variants or kits. If **Check a quoted price** shows a **Quoted item price** field, enter the price for the same model, in similar condition and with the same kit, before shipping and tax. The tool shows whether the price falls below, within, or above the typical range. This tells you where the quote sits in the sample. You still need to check the condition of the camera itself.
 
-One more thing to keep in mind: the November 13 date belongs to the observation, not to each of the 89 sales. A sample has a sale window, and it's worth checking it.
+After the X100VI snapshot expires, it remains in **Price history**. You can still look it up there, but the tool no longer uses it to check a current quote.
 
-## Why the Xianyu archive has no date axis
+## Read the Xianyu archive in sample order
 
-Open **Xianyu · 2024 archive** and the curve looks like a price trend, but the horizontal axis is sample order, not calendar time. When the archive was saved, individual dates weren't recorded; only the sequence survived.
+To open the record shown in the screenshot, choose **Xianyu · 2024 archive**, then search for and select **Fujifilm X-T30**. Prices here are in Chinese yuan. Each point shows the trimmed mean of a group of asking prices: some prices at either end are removed, and the remaining prices are averaged. The archive kept the order of the points, so the horizontal axis shows observation numbers. Open **Data table** below the chart to read the value of an individual point.
 
-October 5, 2024 is when the archive was last saved, not the date of the final point. Each point is a trimmed mean of asking prices from one sample, in CNY. So the chart will tell you roughly where asking prices sat at the time and how far they moved between samples. It cannot tell you which day anything changed, and using it to judge today's market doesn't work: it's a snapshot from two years ago.
-
-## When a current benchmark exists
-
-For a number you can use today, the tool requires at least 20 recent comparable sales on the exact model and market before it will publish a current benchmark and typical range. Below that, you only get history.
-
-That US observation stays readable in the chart after it ages out, but it stops standing in for the current range. The design choice is deliberate. Old data isn't useless; it's a reference. It just shouldn't pass itself off as today's quote. The way people get burned pricing second-hand cameras is anchoring on a stale range and convincing themselves they negotiated a win.
-
-My own routine: check whether the exact model and market have a current benchmark. If yes, negotiate around the middle half. If not, fall back to the history and remember that you're reading the past. A quote inside the range is workable; a quote far below it usually has a reason, and the reason is worth two more questions.
+**Archive last saved** shows October 5, 2024. That date applies to the whole archive. The date of the final sample was never saved. The chart shows the levels and differences between groups of historical asking prices, so you cannot tell how much the price changed on a particular day. In this market, **Check a quoted price** displays **Archive only**.

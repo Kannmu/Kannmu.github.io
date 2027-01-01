@@ -710,10 +710,10 @@ export function controls(ctx) {
           : ''),
     );
   const depth = () =>
-    `<p>${label('Start sends ultrasound bursts from the selected array. Choose its USB port if prompted.|启动后，所选阵列将发射超声短脉冲。未连接时请在弹窗中选择设备串口。')}</p>` +
+    `<p>${label('Start sends ultrasound bursts from the selected array. If the browser asks for a USB port, select the port for that array.|点「启动」后，所选阵列会发射超声短脉冲。如果浏览器弹出串口选择窗口，请选这块阵列的 USB 串口。')}</p>` +
     `<output id="cp-depth-stats" aria-live="off"></output>` +
     button('points', 'Point cloud CSV|点云 CSV', 'download') +
-    `<p>${label('Move slowly. F frames the cloud, 7 looks down on XY. Stop freezes the last view. Points show likely reflectors, not solid surfaces. Distant points refresh more slowly.|请缓慢移动。按 F 框选点云，按 7 俯视 XY，停发后保留画面。点表示可能的反射位置，不是完整表面。远处更新较慢。')}</p>`;
+    `<p>${label('Move slowly. Press F to frame the point cloud or 7 to look down on XY. Stop leaves the last view on screen. Each point is a possible reflection location, and distant points update more slowly.|请缓慢移动。按 F 让视图框住点云，按 7 俯视 XY 平面。「停发」后会保留最后一帧。每个点表示一处可能的反射位置，较远的点更新得慢一些。')}</p>`;
   const tweezers = () =>
     `<output id="cp-trap" role="status"></output>` +
     row(button('lock', 'Lock|锁紧', '', true), button('track', 'Run path|运行轨迹'), button('hover', 'Return to hover|归位悬停')) +
@@ -769,7 +769,7 @@ export function controls(ctx) {
       'particle',
       'Particle model|粒子模型',
       row(check('particle', 'Track|跟随'), n('stiffness', 'f₀ / Hz', 0.01, 1000), n('damping', 'ζ', 0, 10)) +
-        `<p>${label('Damped motion about a moving target. Not a stability prediction.|围绕移动目标的阻尼运动，不预测实际悬浮稳定性。')}</p>`,
+        `<p>${label('The onscreen particle follows the moving target using a damped spring model. Check levitation stability with the real array.|画面中的粒子通过阻尼弹簧模型跟随目标移动。实际悬浮是否稳定，需要用实物测量。')}</p>`,
     ) +
     pad();
   const device = () => dynamic

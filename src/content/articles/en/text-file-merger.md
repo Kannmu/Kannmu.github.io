@@ -1,5 +1,5 @@
 ---
-title: "Why two merged text files can turn into one line"
+title: "Text File Merger: File order, separators, and code blocks"
 lang: "en"
 date: "2026-12-31"
 permalink: "/en/text-file-merger/"
@@ -8,30 +8,28 @@ project_page: "/tools/text-file-merger/"
 original_post: "/zh/2026/12/31/text-file-merger/"
 ---
 
-You have a handful of scratch notes and want to stitch them into one Markdown file for a colleague. You drop them all into the merger, export, open it, and the `red` at the end of the first file and the `blue` at the start of the second sit on the same line: `redblue`. Nothing is broken. The tool did exactly what you told it to do, which was to add nothing between them.
+When you combine several notes into one file, use Text File Merger to put them in order and check where each one starts in **Preview merge**. The first example uses two small files to show how line breaks and separators affect the result. The second uses `main.py` to show how to put source code in a Markdown code block.
 
-## Reproducing it in two files
+## Check the line break with two text files
 
-Make `a.txt` contain just `red` and `b.txt` contain just `blue`, neither ending in a newline. Load them in that order, keep `a` before `b`, choose **TXT (.txt)** as the file format, and set both **Separator** and **File-name heading** to **None**. Open **Preview merge**. The two bodies meet with no gap: `redblue`.
+Make two files. Put only `red` in `a.txt` and only `blue` in `b.txt`, with no line break at the end of either file. If your editor adds a final line break when you save, you can use **Paste text** in the merger instead. Enter the file name and its text, then click **Add as file** for each one.
 
-The reason is plain: merging is a byte concatenation in list order. `a.txt` has no trailing newline, the tool didn't add one on its own, so the first character of `b.txt` lands right after the last line of `a.txt`. We often assume a file always ends with a carriage return; plenty of editors and scripts don't write one. Files that were split apart, or logs written without a final newline, hit this all the time.
+Drop the files onto the page or click **Choose files**. Under **File order**, put `a.txt` before `b.txt`. You can drag the cards or use **Move earlier** and **Move later** on the cards. Under **Export**, set **File format** to **TXT (.txt)** and set both **Separator** and **File-name heading** to **None**. Click **Preview merge**. The two pieces appear together on one line as `redblue`.
 
-![text-file-merger running view](/img/articles/text-file-merger/screenshot.webp)
+The screenshot shows where the controls are. It shows the default settings before any files have been added.
 
-## Putting the seam under your control
+![Text File Merger in Chinese, with the file list on the left and export settings on the right](/img/articles/text-file-merger/screenshot.webp)
 
-Once you know the problem lives at the seam, the choices are clear. If each file should occupy its own line, the honest fix is at the source: add a newline at the end of `a.txt`. Then it comes out right no matter which tool merges it later. If the source is inconvenient to touch, the merger has options that do the job for you.
+The tool reads the text from each file and joins it in list order. With these settings, it puts nothing between the two pieces, so `blue` starts immediately after `red`. To see the effect of a line break, add one at the end of `a.txt`. Remove the old `a.txt` from the list, add the edited copy, and move it back to the top. With the same settings, the preview now shows `red` on the first line and `blue` on the second. Editors, scripts, and file splitting programs can all leave a file without a final line break. The preview shows what happens at the join.
 
-To make it obvious where each file starts, turn on **File-name heading**. In TXT mode the file name gets a plain line all to itself, with no heading syntax, and that line itself separates the bodies. **Separator** is a different thing: it inserts a custom string of your choosing between each pair of files, a blank line or <code>&#45;&#45;&#45;</code> perhaps. The tool never picks one for you.
+## Mark where each file starts
 
-One detail worth remembering: when both **Separator** and **File-name heading** are set to **None**, not a single character appears between bodies. What the seam looks like therefore depends on whether the previous file ended in a newline on its own. Treat those two settings as switches you combine, not as a safety net that always separates things, and check the preview.
+If you need to leave the source files as they are, set **Separator** to **Blank line** to leave an empty line between the two pieces. For your own marker, select **Custom template** and enter something like <code>&#45;&#45;&#45;</code> in **Separator before each file**. The template also appears before the first file. Open **Preview merge** again to check where the markers appear.
 
-## Merging source code takes one more step
+You can also show the source file names. Leave **Separator** at **None** and set **File-name heading** to **H2**. In TXT, `a.txt` and `b.txt` each get a line of their own, followed by their text. The names appear as plain text, with no Markdown heading marks.
 
-Sometimes the files being merged are code you want a human to read, like a `main.py` bundled into a Markdown document. Pick **Markdown** as the format and switch on **Fence source code automatically**. The preview then shows a language-tagged code block, so the reader doesn't have to guess the language. Choose TXT and this option hides itself, since a fence inside plain text means nothing.
+## Put Python source in a Markdown code block
 
-Order matters too. The bodies are concatenated in the order shown in the list, so rearranging the files changes which two pieces meet at a boundary. Before copying or downloading, scan the joins in the preview, especially how the first file and the last file end.
+Add a `main.py` file, change **File format** to **Markdown (.md)**, and turn on **Fence source code automatically**. Open **Preview merge** to see a line marking the start of the code and another marking the end. The tool recognises the `.py` extension and adds `python` to the opening fence so a Markdown reader can display the block as Python code. Switching back to **TXT (.txt)** hides the automatic fencing option.
 
-## Limits and what's next
-
-Merging runs locally; nothing is uploaded, and the preview is exactly what you will export. The tool does one job (stitched text under rules you set), and it will not guess formats, add newlines for you, or rewrite your source files. That predictability is the point. Next time two pieces fuse together, don't suspect the tool. Look at the last character of the previous file, then check whether both **Separator** and **File-name heading** are off. The merger only concatenates; the shape of the seam is yours to declare.
+The file order in the list is the order in the result. After you change the order or the export settings, open **Preview merge** again and check how the end of each file meets the start of the next. To take the full text, click **Copy** in the preview, or close the preview and click **Download** under **Export**. The browser reads, merges, and exports the files on your device. It leaves the source files unchanged and does not upload them.

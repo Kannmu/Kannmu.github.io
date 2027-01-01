@@ -1,6 +1,10 @@
 # Kannmu World
 
-The [English](https://kannmu.com/games/kannmu-world/) and [Chinese](https://kannmu.com/games/kannmu-world/zh/) routes share the [site shell](../../../src/render/static-games/shells/kannmu-world.js) and one engine. The GPU starts on navigation. Use Enter, Space or the entry button to enable sound and roam. On desktop, Esc frees the pointer, H toggles the non-modal controls, and clicking the scene locks the view again. Holding and dragging works when the pointer is free. On touch screens, drag to look and hold the movement buttons. WASD moves, Shift speeds up, Space or E rises, and Q or C descends. Audio & View saves look sensitivity locally. More contains vertical look inversion and the snapshot link.
+The [English](https://kannmu.com/games/kannmu-world/) and [Chinese](https://kannmu.com/games/kannmu-world/zh/) routes share the [site shell](../../../src/render/static-games/shells/kannmu-world.js) and one engine. The browser starts the GPU work as soon as the page opens. Press Enter or Space, or click **Enter the world**, to move around and enable sound.
+
+On a desktop, use WASD to move, hold Shift to move faster, press Space or E to rise, and press Q or C to descend. Press H to open or close the controls while keeping the scene visible. Press Esc to release the pointer and click the scene to lock it again. You can also hold and drag to look while the pointer is free. On a touch screen, drag to look and hold the movement buttons to move.
+
+Under **Audio & View**, change **Look sensitivity** to save it in the current browser. **More** contains **Invert vertical look** and **Copy snapshot link**. Select **Pause** under **Time speed** before copying if you want the recipient to open the scene at the same solar time.
 
 ## Build and stage
 

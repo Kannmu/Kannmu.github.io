@@ -1,14 +1,12 @@
 en: |-
-  ## Give changing inputs a name
+  ## Use one input in two formulas
 
-  Try **Split a bill** and change the head count. The total and the share both update because the formulas refer to that named value. In your own sheet, use names for inputs you plan to change, then refer to them wherever they’re needed.
+  Click **Split a bill**, then **Try 12 people**. Look at the formulas in `Total` and `Each`: both use `People`, so changing that one value updates both answers. In your own calculation, give the input a name, then open **Use a result** in another row to insert that name into its formula.
 
-  ### Does CalcFlow know what the numbers stand for?
-
-  It evaluates the expressions, not their units. Convert quantities before adding them, and use parentheses to show which part of an expression you want evaluated together.
+  CalcFlow uses the numbers as entered. Convert amounts to the same unit before adding them, and use parentheses to group the part you want calculated first. For a backup or a move to another browser, choose **Workspace**, then **Download workspace**. Use **Open workspace** to load that JSON file again.
 zh-CN: |-
-  ## 同一个数字要填好几处时
+  ## 在两条算式里引用同一个数
 
-  总价和每人应付都用到人数。把人数命名后，改一次就够了：引用它的算式会重新计算。可以打开「分摊账单」，看看哪一条算式用了哪一个名字。
+  点「分摊账单」，再点「试试 12 个人」。看一下 `Total` 和 `Each` 的算式：两行都用到 `People`，改这一个数，两条结果都会更新。写自己的算式时，先给要用的数起个名字，再在另一行点「引用结果」，把这个名字插到算式里。
 
-  **元和分能直接混着加吗？** CalcFlow 不认单位，得先换成同一种再算。写算式时可以用括号指定哪一部分先算。
+  CalcFlow 会按填入的数值计算。相加前先换成相同单位，用括号把要先算的部分括起来。要备份或换个浏览器继续算，可以在「工作区」菜单里点「下载工作区」保存 JSON 文件，再用「打开工作区」读回来。

@@ -1,5 +1,5 @@
 ---
-title: "Golden hour in Urumqi: from a sunlit wall to a lit street"
+title: "Looking up golden hour and blue hour in Urumqi"
 lang: en
 date: 2026-12-31
 permalink: /en/2026/12/31/china-photo-light/
@@ -8,36 +8,38 @@ original_post: /zh/2026/12/31/china-photo-light/
 project_page: /tools/china-photo-light/
 ---
 
-The mistake I keep making in Urumqi: I wait for sunset, pick up the camera, walk over, and the last patch of direct light on the wall is already gone. That patch does not follow sunset. It leaves earlier, and how much earlier depends on latitude and season. So I built a small planner: pick a city and a date, get the golden-hour and blue-hour windows, plus the bearing of the Sun at sunrise and sunset.
+To photograph a wall in late sunlight, it helps to know when and where the Sun will set so you can check what might block the light. For a street scene with the lights on and some blue still in the sky, you can also look up blue hour. This example uses one date in Urumqi to show how to read the times and why the timeline and the slider can give slightly different readings. The screenshot shows Beijing in the Chinese interface. Use it to find the date field, timeline, and slider.
 
-![china-photo-light running](/img/articles/china-photo-light/screenshot.webp)
+![A Beijing example in Chinese, with the city and date above the sunset results, timeline, and Sun position slider](/img/articles/china-photo-light/screenshot.webp)
 
-## Pick a city, pick a date
+## Look up the evening light for June 17, 2026
 
-Select **Urumqi** and set the date to June 17, 2026. The evening golden hour runs 21:10 to 22:16, 66 minutes. Sunset is at 21:54, bearing 304.3°, toward the northwest. Blue hour follows immediately, 22:16 to 22:30. Every clock time is Beijing time (UTC+08:00), and **Today** means today in Beijing wherever you open the page.
+Under **City**, choose **Urumqi**, then set **Shoot date** to June 17, 2026. Above the timeline, **Evening golden hour** shows 21:10 to 22:16, a span of 66 minutes. **Sunset** is at 21:54 with a bearing of 304.3°, toward the northwest. **Evening blue hour** follows from 22:16 to 22:30. The clock uses Beijing time (UTC+08:00), and **Today** uses the date in Beijing wherever you open the page.
 
-If I want that light on the wall, I'm standing at the spot at 21:10, watching the wall to see whether the northwest side can actually reach it. For a lit street I go later: 22:16, look up at the sky. **Copy link** packages city and date so the same table opens for whoever receives it. Drag the slider to any minute and it reports the Sun's altitude and bearing at that moment; at exactly 22:30 the page shows −5.9° and 310.7°. A ridge to the northwest can still cut the Sun off before 21:54, and the tool will not look at the terrain for you.
+For direct sunlight on a wall, you can start checking the wall at 21:10 to see if the light can reach it from the northwest. A ridge or building in that direction can block the Sun before 21:54. For a street scene after the lights come on, you can start checking the color of the sky at 22:16. Thick low cloud can hide the blue even at that time.
 
-## Where the angles come from
+To check the Sun at a particular minute, move the **Sun position by time** slider below the timeline until its readout shows the time you want. At 22:30 it shows an altitude of −5.9° and a bearing of 310.7°. The morning results are below the slider, including the time and bearing of sunrise. Click **Copy link** to share the selected city and date so someone else can open the same results.
 
-Altitude here is not elevation above sea level. It is the angle of the Sun's center above the horizon: near 0° when the Sun sits on the horizon, close to 90° overhead. The planner computes the geometric altitude of the Sun's center at a fixed city point (a GeoNames coordinate in WGS84), with no refraction correction, except for one line, sunrise and sunset, which uses −0.833°, where the Sun's upper edge is roughly level with the horizon under standard atmospheric refraction.
+## The angles used for golden hour and blue hour
 
-Golden hour is defined as the Sun going from +6° down to −4°. Note that the second half is already below the horizon: sunset is at −0.833°, so golden hour always straddles sunset, and its length is not fixed. People call it "the golden hour," but in Urumqi on this day it is 66 minutes; another date or another latitude stretches or shrinks it. Blue hour is −4° to −6°, the last cold color in the sky. Which altitude makes the light look best is the camera's business. The planner just turns altitude into time.
+Here, altitude is the angle of the Sun’s center relative to a level horizon. It is 0° when the center is on the horizon and 90° when the Sun is directly overhead. The planner uses a fixed point for each city from GeoNames (in WGS84 coordinates) to calculate the geometric altitude of the Sun’s center. For sunrise and sunset it uses a threshold of −0.833°. With standard atmospheric refraction, the Sun’s upper edge appears roughly level with the horizon when its center is at that angle.
 
-Altitude comes from a standard identity. With latitude $$\varphi$$, solar declination $$\delta$$, and hour angle $$H$$ measured from the local meridian, the altitude $$h$$ of the Sun's center satisfies:
+Evening golden hour begins when the Sun’s center falls to +6° and ends when it reaches −4°. The sunset threshold of −0.833° lies between those angles, so some of this window comes after sunset. How long the Sun takes to cross the range depends on the latitude and date. For this date in Urumqi, the time from 21:10 to 22:16 is 66 minutes. Evening blue hour is the next part of the descent, from −4° to −6°. In the morning the Sun is rising, so it passes through the blue hour range first and then the golden hour range.
+
+With latitude $$\varphi$$, solar declination $$\delta$$ (the Sun’s angle relative to the celestial equator), and hour angle $$H$$ measured from the local meridian, the altitude $$h$$ of the Sun’s center satisfies:
 
 $$
 \sin h = \sin\varphi\sin\delta + \cos\varphi\cos\delta\cos H
 $$
 
-Take the arcsine of the right side and you have the altitude. Bearing comes out of SunCalc's azimuth after conversion: it measures from due south, while the page reads clockwise from true north, so 90° is east, 270° is west, and 304.3° is a few degrees north of west.
+Take the arcsine of the right side to get the altitude. The bearing comes from SunCalc’s azimuth, which starts at due south. The planner converts it to an angle measured clockwise from true north: 90° is due east and 270° is due west. A bearing of 304.3° is northwest, a little west of 315°.
 
-## How the crossing time is found
+## Finding the time for an angle
 
-The equation gives altitude; it does not tell you when the Sun hits −4°. The search is plain. Split the Beijing calendar day at the estimated moment the Sun crosses the local meridian, then check whether the endpoints of the morning or evening half bracket the target altitude. If they do, evaluate the altitude halfway through the interval, keep the half that still contains the crossing, and repeat. Stop once the interval is half a second or narrower, and use its midpoint. That half second is the search cutoff; the page rounds the result to the nearest minute, so the displayed time carries up to half a minute of slack.
+To find when the Sun drops to −4°, the planner splits the Beijing calendar day at estimated local solar noon, when the Sun crosses the local meridian. It checks whether the altitudes at the two ends of the evening interval are on either side of −4°. If so, it calculates the altitude halfway through and keeps the half that still contains the crossing. It repeats this until the interval is no wider than 0.5 seconds and uses the midpoint as the estimated crossing time. The page rounds that time to the nearest minute, which can move it by up to half a minute in either direction.
 
-That is also why two numbers can seem to disagree. The blue-hour endpoint on the timeline is the rounded time of the −6° crossing. The slider samples the Sun at exactly 22:30 and reports −5.9°. One is a solved crossing, the other a reading at a chosen time.
+The end of blue hour works the same way. The page rounds the time when the Sun reaches −6° to 22:30. The slider calculates the Sun’s position at exactly 22:30 Beijing time, which gives −5.9° when displayed. Use the timeline for the start and end of a window, and the slider for the altitude and bearing at a particular minute.
 
-## Limits and what I'd add next
+## Available cities and dates
 
-There are 23 cities in the list, with dates from January 1, 1992 through December 31, 2099, inclusive. The city table shows the first of each month as examples; the form accepts any day. If your spot is not near one of those cities, you're estimating. The horizon is assumed level and clear, while in reality buildings, ridges, and thick low cloud rewrite the answer: an obstructed bearing ends the direct light early, and heavy low cloud can bury the color at 22:16 anyway. I treat the planner as prep before leaving the house, not a substitute for standing at the spot and looking. Next I'd want custom coordinates (my own position, or at least an obstruction elevation to subtract), but that's for later.
+The form covers 23 cities and accepts any date from January 1, 1992 through December 31, 2099, including both dates. **City-by-city sunset times** shows the first day of the current sample month. Use **Shoot date** above to check other days. The calculation uses a fixed city point and a level, clear horizon. The form has no fields for camera coordinates or the angle to an obstruction. For a shot that needs direct sunlight, choose the nearest city and use the bearing to check for buildings or ridges around your spot.

@@ -1,5 +1,5 @@
 ---
-title: "Two ways to look around the Bannered Mare"
+title: "Skyrim Interiors: Diorama and First person views"
 lang: "en"
 date: "2026-12-31"
 permalink: "/en/2026/12/31/skyrim-interiors/"
@@ -8,34 +8,34 @@ project_page: "/games/skyrim-interiors/"
 original_post: "/zh/2026/12/31/skyrim-interiors/"
 ---
 
-The page opens on the Bannered Mare. For the first half second the picture is coarse: you can already make out the tables and the bar, nothing more. Around two seconds in, the wood grain, the lanterns and the light on the floor tighten up. Now press V: the camera drops from above the roof to eye level, and you are standing in the middle of the tavern, able to walk from the door to behind the counter.
+Skyrim Interiors opens three rooms from The Elder Scrolls V: Skyrim in a browser: the Bannered Mare, Dragonsreach and Bleak Falls Sanctum. The steps below start in the Bannered Mare, the default scene. You can look at the layout of the tables and bar from outside, then switch to eye level and walk through the room. Use a desktop browser with WebGL 2, WebAssembly and module Workers, and support for a maximum texture size of at least 7168 pixels.
 
-![Skyrim Interiors poster](/games/skyrim-interiors/poster.webp)
+![The interior of the Bannered Mare](/games/skyrim-interiors/poster.webp)
 
-## Two views, switched with V
+## Enter the tavern and switch views
 
-**Diorama** treats the room as a model you can turn in your hand. Left drag rotates, right drag pans, the wheel zooms. Rotate to the side and the outer wall and roof nearest the camera fade out, exposing the furniture plan inside. That is a feathered cutaway, not a wall that has been removed.
+When the page opens, **Scene** is set to **The Bannered Mare**. Once the preview is ready, leave **Diorama** selected and click **Explore**. Drag with the left mouse button to rotate around the room, drag with the right button to pan, and scroll to zoom. As you turn the model sideways, watch the outer wall and roof nearest the camera. They fade gradually to reveal the tables and bar inside.
 
-Press **V** to enter **First person**: the near shell stops fading, the camera sits at 1.60 m eye height, WASD walks and Space hops. Esc opens a menu with volume, brightness and the feather range of the cutaway. If the browser hasn't captured the mouse, hold the left button and drag to look around; that fallback stays available the whole time.
+Press V to switch to **First person**. The outer surfaces come back into view, and the camera drops to 1.60 m above your feet. Use WASD to walk from the doorway to behind the counter and press Space to jump. Move the mouse to look around. If the browser hasn't locked the pointer, hold the left mouse button and drag. Press V again to go back to **Diorama**.
 
-## Preview first, detail after
+Press Esc to open the menu. Under **Controls and image**, you can adjust settings such as **Music**, **Brightness**, **Cutaway** and **Feather**. **Cutaway** changes how much of the model opens up in Diorama, and **Feather** sets how wide the fade is at the edges. Each room loops one track from the original soundtrack after you enter. If **Music** is already set to zero when you enter, the page skips the audio download.
 
-A full scene is not small: about 61 MB for the tavern, 60 MB for Dragonsreach, 54 MB for the temple, music included. So the page loads a preview first: scene metadata, collision data, lighting and the first point batch, under 2.8 MB in total. That preview is already walkable; you don't wait for the high detail.
+## How the preview and detail load
 
-Once you are inside, up to three slices of detailed points and atlases stream in at once. Decoding happens off the main thread in a Worker: rANS decompression through WASM, culling by view frustum and transparent cut, then depth counting sort on what remains. The GPU holds it in pages of 2048 points. Preview and detail share the same sort, so the handover isn't a hard swap: it is forty frames of shifting weight from one to the other.
+Including music, the full download is about 61 MB for the Bannered Mare, 60 MB for Dragonsreach and 54 MB for Bleak Falls Sanctum. The page opens with about 2.8 MB or less, including the scene settings, collision data, lighting and the first batch of points. The tavern's tables and bar are already visible in outline. You can walk in the preview while the detail for the wood grain, lanterns and light on the floor is still loading.
 
-Changing scenes cancels any requests still in flight, terminates the Worker and releases the GL resources it held. If the detail download fails, the menu offers a retry and the preview keeps working.
+Once you enter, the page starts to download the detailed points and texture atlases, up to three files at a time. A background Worker uses WebAssembly to decompress the data with rANS, skips points that don't need drawing based on the camera's field of view and the cutaway, then uses a counting sort to order the remaining points by depth. The GPU holds the points in pages of 2048. Preview and detail use the same sort, and the renderer fades in the detailed view over 40 drawn frames.
 
-## Walls that fade aren't doors
+Switching rooms from the menu cancels unfinished requests for the old scene, shuts down its Worker and releases its WebGL resources. If the detail download fails, you can keep walking in the preview. To try again, press Esc, click **Retry HD download**, and click **Explore** when the preview is ready.
 
-What fades in Diorama is only the shell. Movement runs on a second, completely invisible mesh: a Recast navmesh in right-handed metres, with a 1.60 m eye height, a 3.75 m/s jump velocity and 12 m/s² gravity. Even the horizontal part of a jump is constrained by the navmesh, so you can't hop off the map.
+## The mesh used for walking and jumping
 
-That navmesh ships in the preview package, which is why the cutaway and the rendering are independent concerns. Turning cutaways off in First person leaves the wall where it was, and a wall hidden so you could see the room from outside never becomes a gap you can walk through. Stairs, connected edges and jumps have their own regression cases: 35 stair round trips at the moment.
+The cutaway only changes how the outer surfaces are drawn. Movement follows an invisible navigation mesh generated by Recast. It records where your feet can go in a right-handed coordinate system measured in metres. If a wall fades out in Diorama, you still need to use the original doorways and passages when you step inside. A jump starts at 3.75 m/s under gravity of 12 m/s². While you're in the air, the mesh still limits horizontal movement.
 
-## Where it still drops
+The navigation mesh comes with the preview, so the routes stay the same as the sharper detail loads. The existing navigation regression checks cover 35 round trips on stairs, as well as connected edges and jumps.
 
-Local numbers came from Windows Chrome on an RTX 3050 Ti at 1280×720. Preview and detail times: tavern 474 ms / 2.1 s, Dragonsreach 162 ms / 2.0 s, temple 271 ms / 2.4 s. Walking sat between 56 and 60 FPS; scene transitions dipped to 46. Explicit texture and buffer allocations in GL ran 112 to 137 MB.
+## Load times and known issues
 
-The known weaknesses are written down too: rocks and props look soft up close, the upper stretch of the back stair in Dragonsreach lies against a wall and is very dark, and both the view transition and walking in Dragonsreach fall under 60 FPS. The entrance comparison is against a single older high-detail screenshot with no full blind test, so it isn't a global quality claim.
+The recorded measurements used Chrome on Windows, an RTX 3050 Ti and a resolution of 1280 × 720. On a local server, the Bannered Mare preview took about 474 ms, and the detail and audio were ready about 2.1 seconds after entering. The corresponding times were 162 ms and 2.0 seconds for Dragonsreach, and 271 ms and 2.4 seconds for Bleak Falls Sanctum. Short walks ran at about 56 to 60 FPS, and transitions dipped to about 46 FPS. Explicit texture and buffer allocations used 112 to 137 MB, excluding driver, canvas and browser overhead.
 
-On the browser side you need WebGL 2, WebAssembly, module Workers and a maximum texture size of at least 7168 pixels. Each scene plays one track from the original soundtrack, looping after you enter; with volume at zero nothing is downloaded. The next steps are more cells, and getting those few transitions back above 60 FPS.
+Rocks and props look soft up close, and the wall side of the upper back stairs in Dragonsreach is very dark. View transitions and walking in Dragonsreach both dipped below 60 FPS. The image comparison used a single older high-detail reference at the entrance. There was no blind test covering the whole scene. The published build contains the three interiors listed above. The maintenance notes leave more interior cells and smoother transitions as work to do.

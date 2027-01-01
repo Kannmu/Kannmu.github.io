@@ -1,8 +1,12 @@
 en: |
-  ## Follow the stone above the water
+  ## Walk through the hall and up to the gallery
 
-  White Vault starts on a tread beside a hall. In shallow water you move more slowly. If you see a gallery above the nave, look for steps at the side instead of pushing straight into the wall below it. Esc opens the pause panel with **Volume** and **Sound**. The scene needs WebGPU.
+  You start on a step outside the hall. Hold W to go inside and walk down the steps into the pool. You move more slowly as the water gets deeper. To reach the gallery above the hall, look for stairs along the sides.
+
+  Press Esc to pause. The panel has a **Volume** slider and a **Sound** switch. Click **Resume** to return to the hall. The scene requires JavaScript and a browser and GPU that support WebGPU.
 zh-CN: |
-  ## 想上回廊，留意侧面的台阶
+  ## 走进水厅并登上回廊
 
-  白穹开场站在厅外的一级台阶上。走进浅水会慢下来；看到高处回廊，可以沿侧边找楼梯，不用对着它下面的墙硬走。按 Esc 可暂停，面板里能调「音量」或关「声音」。画面需要 WebGPU。
+  起点在厅外的一级石阶上。按住 W 进厅，沿台阶下到池里。水越深，走得越慢。要上水厅上方的回廊，可以沿厅的两侧找楼梯。
+
+  按 Esc 暂停后，可以用滑杆调「音量」，或用「声音」开关关闭声音。点「继续漫游」回到厅里。画面需要启用 JavaScript，并使用支持 WebGPU 的浏览器和 GPU。

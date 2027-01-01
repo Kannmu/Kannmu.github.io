@@ -110,7 +110,7 @@ export async function mount({ root, lang, downloadFile, storage, createCopyFeedb
   const textCopy = makeCopy();
   const fail = error => {
     let text = t('The operation failed. Try again.', '操作失败，请重试。');
-    if (error?.name === 'QuotaExceededError') text = t('Storage is full. Export a backup or remove unused items to free up space.', '存储空间不足，请先备份或清理不再使用的条目。');
+    if (error?.name === 'QuotaExceededError') text = t('Storage is full. Back up anything you need to keep, then remove unused items to make room.', '存储空间不足。先备份要保留的内容，再删除不再使用的条目来腾出空间。');
     else if (error?.message === 'file-limit') text = t('Files can be up to 64 MiB.', '单个文件最大 64 MiB。');
     else if (error?.message === 'text-limit') text = t('Text can be up to 4 MiB.', '单条文本最大 4 MiB。');
     else if (error?.message === 'zip-limit') text = t('This backup exceeds the 256 MiB ZIP limit. Export a smaller selection.', '备份超过 256 MiB，请分批导出。');
@@ -314,7 +314,7 @@ export async function mount({ root, lang, downloadFile, storage, createCopyFeedb
       else if (duplicates && !count) report(t('Already saved · found it', '内容已存在，已定位'));
       else if (count) {
         const saved = t(`Saved ${count} ${count === 1 ? 'item' : 'items'}`, `已保存 ${count} 项`);
-        report(imageFiles ? `${saved} ${t('Unsupported images kept as files.', '不支持的图片已存为文件。')}` : saved);
+        report(imageFiles ? `${saved} ${t('Images that could not be opened in the editor were saved as files.', '无法在编辑器里打开的图片已存为普通文件。')}` : saved);
       }
     });
   }
@@ -341,7 +341,7 @@ export async function mount({ root, lang, downloadFile, storage, createCopyFeedb
       }
       if (inputs.length) void ingest(inputs);
       else report(t('The clipboard has no supported content.', '剪贴板没有可录入的内容。'));
-    } catch { report(t('Use Ctrl+V or ⌘V to paste into the workspace.', '请在工作区按 Ctrl+V 或 ⌘V 粘贴。'), 'error'); }
+    } catch { report(t('Could not read the clipboard. Click outside a text field and press Ctrl+V or ⌘V to paste.', '无法直接读取剪贴板。请点到输入框外，再按 Ctrl+V 或 ⌘V 粘贴。'), 'error'); }
   }
 
   const readBlob = item => db.blob(item.id, item.instance);
@@ -607,7 +607,7 @@ export async function mount({ root, lang, downloadFile, storage, createCopyFeedb
     restorePending = true;
     const { modal, body, foot } = dialog(root, button, t, t('Restore backup', '恢复备份'), true);
     body.append(make('p', 'stash-file-detail', `${name} · ${t(`${entries.length} items`, `${entries.length} 个条目`)}`),
-      make('p', '', t('Merge keeps current items and skips duplicates. Replace clears the current stash and imports this backup.', '增量合并保留现有条目并跳过重复项。覆盖恢复会清空当前暂存台，再导入此备份。')));
+      make('p', '', t('Merge backup keeps your existing items and skips duplicates. Replace stash removes all existing items, including favorites, before loading this ZIP.', '「增量合并」会保留已有条目并跳过重复项。「覆盖恢复」会删除已有条目和收藏，再导入这份 ZIP。')));
     const apply = mode => {
       modal.close();
       return queue(async () => {
@@ -624,7 +624,7 @@ export async function mount({ root, lang, downloadFile, storage, createCopyFeedb
     foot.append(button(t('Merge backup', '增量合并'), () => apply('merge'), { primary: true }),
       button(t('Replace stash', '覆盖恢复'), async () => {
         modal.close();
-        if (await confirmAction(root, button, t, t('Replace all items?', '覆盖全部条目？'), t('This permanently replaces the current stash, including favorites.', '此操作将永久替换目前全部条目，包括收藏。'), t('Replace all items', '确认覆盖'))) await apply('replace');
+        if (await confirmAction(root, button, t, t('Replace all items?', '覆盖全部条目？'), t('All existing items, including favorites, will be removed. This cannot be undone. Back up anything you want to keep before replacing the stash.', '已有条目和收藏都会被删除，而且无法撤销。要保留的内容请先备份，再做覆盖恢复。'), t('Replace all items', '确认覆盖'))) await apply('replace');
       }, { danger: true }));
     modal.addEventListener('close', () => { restorePending = false; }, { once: true });
     modal.showModal();
@@ -637,7 +637,7 @@ export async function mount({ root, lang, downloadFile, storage, createCopyFeedb
         const entries = await (await import('./archive.mjs')).inspectBackup(file);
         if (!entries) throw new Error('invalid-backup');
         showRestore(entries, file.name);
-      } catch { report(t('This is not a valid Kannmu Stash backup, or it exceeds the backup limit.', '此文件不是有效的暂存台备份，或超过备份大小上限。'), 'error'); }
+      } catch { report(t('This ZIP is not a valid Kannmu Stash backup or exceeds 256 MiB. Choose a ZIP exported from Stash that fits the limit.', '这份 ZIP 无法通过备份校验，或大小超过 256 MiB。请选一份从暂存台导出且未超限的 ZIP。'), 'error'); }
     });
   }
 

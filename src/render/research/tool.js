@@ -45,13 +45,13 @@ export default function renderResearchToolHtml({ page, site } = {}, props = {}) 
   research_sources_label = 'Data sources';
   research_related_label = 'Related tools';
   research_data_label = 'Dataset (JSON)';
-  research_citation_label = 'Citation & data notes';
+  research_citation_label = 'How to use and cite the data';
   if (research_lang === 'zh-CN') {
     research_updated_label = '快照更新';
     research_sources_label = '数据来源';
     research_related_label = '相关工具';
     research_data_label = '数据集（JSON）';
-    research_citation_label = '引用与数据说明';
+    research_citation_label = '数据用法与引用说明';
   }
   research_catalog = (site.data?.tools?.tools ?? []).filter((item) => item?.group === 'research');
   switch (research_id) {

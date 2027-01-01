@@ -9,7 +9,7 @@ import gameNotesStyle from '../../render/game-notes-style.js';
 const notes = projectNotes({ page, site }, { viewport: true });
 const zh = page.lang === 'zh-CN';
 const base = '/gyms/wfc-spatial/';
-const description = zh ? '在同一个建筑环境里寻找石碑，记住归途，或重新定位。人类与智能体共享生成、物理与评测。' : 'Walk a seeded architectural space. Find the monolith, return home, or recover your bearings using the same environment as an agent.';
+const description = zh ? '建筑的布局由种子决定。你可以在里面寻找石碑、走回起点，或在被移到另一处后重新找方向。玩家和智能体使用同一套建筑生成、移动和判分规则。' : 'Walk through a building generated from a seed. You can look for the monolith, find your way back to the start, or get your bearings after being moved. Players and agents use the same rules for building generation, movement and scoring.';
 ---
 <!doctype html>
 <html lang={page.lang}>
@@ -54,8 +54,8 @@ const description = zh ? '在同一个建筑环境里寻找石碑，记住归途
   <p id="problem" class="problem" role="alert" hidden></p>
   <noscript><style is:inline>#atelier > :not(noscript) { display: none; }</style>
     <article class="gym-fallback">
-      <h1>{zh ? 'WFC-Spatial 空间训练场' : 'Explore WFC-Spatial'}</h1><p>{description}</p>
-      <p>{zh ? '三维互动需要 JavaScript 和 WebGL2。' : 'Interactive navigation requires JavaScript and WebGL2.'}</p>
+      <h1>{zh ? 'WFC-Spatial 空间训练场' : 'WFC-Spatial'}</h1><p>{description}</p>
+      <p>{zh ? '要在建筑里行走，请使用支持 WebGL2 的浏览器，并启用 JavaScript。' : 'To walk through the building, enable JavaScript and use a browser with WebGL2 support.'}</p>
       <a href={`${base}llms.txt`}>{zh ? '智能体指南' : 'Agent guide'}</a> · <a href={`${base}spec/schema.json`}>{zh ? 'JSON 字段规范' : 'JSON contract'}</a>
     </article>
   </noscript>

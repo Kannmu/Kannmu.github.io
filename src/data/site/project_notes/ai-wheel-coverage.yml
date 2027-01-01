@@ -1,12 +1,16 @@
 en: |
-  ## Look for the wheel your machine can install
+  ## Check the file behind the Linux ARM64 cell
 
-  Find the package and read the column for your OS and architecture. The matrix uses filename tags from the highest PyPI final or post-release with a non-yanked wheel or source archive. A macOS `universal2` tag counts for both Mac architectures. A wheel tagged `any` appears under **Universal tags**, outside the platform bars.
+  Enter `bitsandbytes` in **Search table** and find **Version** `0.51.0`. **Linux ARM64** shows **Platform wheel**. Click `bitsandbytes` in **PyPI package** to open the files for that version and find `bitsandbytes-0.51.0-py3-none-manylinux_2_24_aarch64.whl`.
 
-  Open the PyPI files link before pinning the release. **Python / ABI tags** and **Requires-Python** summarize the release, so check the individual file for your Python version, interpreter compatibility and minimum macOS or Linux libc requirements. A matching wheel says nothing about your GPU drivers.
+  `manylinux_2_24_aarch64` requires aarch64 and glibc 2.24 or newer. Ubuntu 22.04 on aarch64 with glibc 2.35 passes that check. An aarch64 Alpine image uses musl and does not match the tag. `py3-none` gives the Python 3 tag and specifies no Python ABI requirement. The file still declares **Requires-Python** of `>=3.10`, so Python 3.9 cannot use it. **Source archive** shows **Not listed** for this release.
+
+  The table uses the highest PyPI final or post-release with a non-yanked wheel or source archive and skips pre-releases. `universal2` counts for both Mac targets; check the file’s minimum macOS and Python requirements. The `any` tag is marked separately under **Universal tags** and stays out of the platform package counts. **Linux wheel tags**, **Python / ABI tags**, and **Requires-Python** summarize the release. Before pinning it, check the individual file. GPU driver, CUDA, and `libcuda` checks are separate steps in the runtime environment.
 zh-CN: |
-  ## 找到能装在这台机器上的 Wheel
+  ## 从 Linux ARM64 那一格找到要核对的文件
 
-  按包名查，再看对应的操作系统和架构列。表取 PyPI 上还有未撤回 Wheel 或源码包的最高正式版或后续修订版，平台从文件名标签判断。macOS 的 `universal2` 在两种 Mac 架构里都计入，`any` 则单列在「通用标签」，不进平台柱图。
+  在「搜索表格」里输入 `bitsandbytes`，找到「版本」为 `0.51.0` 的一行。「Linux ARM64」显示「有平台 Wheel」。点「PyPI 包名」里的 `bitsandbytes` 打开这个版本的文件列表，找到 `bitsandbytes-0.51.0-py3-none-manylinux_2_24_aarch64.whl`。
 
-  「Python / ABI 标签」和「Requires-Python」汇总的是整个发行版。锁定版本前，点进 PyPI 文件页看你要装的那一份，核对 Python 版本、解释器兼容性，以及 macOS 最低版本或 Linux libc。装得上 Wheel 也不代表 GPU 驱动已经配好。
+  `manylinux_2_24_aarch64` 要求 aarch64 和 glibc 2.24 或更高版本。Ubuntu 22.04 的 aarch64 环境若使用 glibc 2.35，就能通过这项检查。同样是 aarch64 的 Alpine 用的是 musl，和这个标签对不上。`py3` 表示这是 Python 3 的 Wheel，`none` 表示它没有指定 Python ABI。安装时还要核对文件声明的最低 Python 版本，也就是表里的「要求的 Python 版本」。这份文件要求 `>=3.10`，所以 Python 3.9 无法使用它。这个版本的「源码包」显示「无源码包」。
+
+  表格跳过预发布版，选 PyPI 上仍有未撤回 Wheel 或源码包的最高正式版或后续修订版。`universal2` 同时计入两种 Mac 架构，最低 macOS 版本和 Python 要求仍需查文件。`any` 单独记在「通用标签」，不计入平台柱图的包数。「Linux Wheel 标签」「Python / ABI 标签」和「要求的 Python 版本」汇总整个发行版。锁定版本之前，请核对要装的那一份文件。GPU 驱动、CUDA 和 `libcuda` 需要到实际运行环境里另行检查。

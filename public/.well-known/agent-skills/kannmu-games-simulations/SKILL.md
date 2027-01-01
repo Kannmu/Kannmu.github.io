@@ -5,7 +5,7 @@ description: Choose a browser game or simulation, build reproducible word decks,
 
 # Games and simulations
 
-Use the [games catalog](https://kannmu.com/games/catalog.json) to find playable links and languages. Choose between random play, a fixed deck and historical replay; only some games have public snapshots.
+Open the [games catalog](https://kannmu.com/games/catalog.json) to find links to the games and check the languages they support. Pick a game that offers the kind of play you want: a random session, a fixed deck or a historical replay. Check the entry for a public snapshot, since only some games publish one.
 
 - [Undercover Pair Lab: bilingual word pool and seeded deck building](https://kannmu.com/games/undercover-pair-lab/llms.txt)
 - [T-Sim: historical market replay scenario index](https://kannmu.com/games/t-sim/llms.txt)
@@ -14,6 +14,6 @@ Use the [games catalog](https://kannmu.com/games/catalog.json) to find playable 
 - [Tactile Field: touch toy families and reproducible seeds](https://kannmu.com/games/tactile-field/llms.txt)
 - [Infinite Castle](https://kannmu.com/games/infinite-castle/guide/) and [Strata Courts](https://kannmu.com/games/strata-courts/guide/): seeded browser worlds
 
-For a reproducible Undercover deck, record pool version, locale, topic, difficulty, round count and seed. Never reveal both words while dealing private cards. For T-Sim, match symbol, local market date and resolution before fetching a shard. Saved or pasted decision-wheel choices are not part of the public packs.
+To build the same Undercover deck again, record the word pool version, locale, topic, difficulty, round count and seed. When dealing private cards, show each player only the word on their own card. Never reveal both words during the deal. In T-Sim, check the symbol, local market date and resolution before downloading the corresponding data file. The public Kannmu Dial packs contain built-in choices. Saved and pasted choices stay outside those packs.
 
-Read [the tool catalog](https://kannmu.com/tools/catalog.json) for canonical resource URLs. If a static JSON snapshot is needed, follow the context and filter the full JSON locally. Return the original source URL, snapshot UTC date, and what the record count represents.
+For tools, find the official resource links in the [tool catalog](https://kannmu.com/tools/catalog.json). If you need a static JSON snapshot, open the full file and apply the filters in its guide locally. Include the original source URL and the snapshot date in UTC, and say what the record count measures.

@@ -73,13 +73,13 @@ export function filterURL(input, filters) {
 const COPY = {
   en: {
     series: 'Series index', contents: 'Contents', volume: 'Volume record', sample: 'Example paper',
-    empty: 'No matching volumes. Try clearing a filter.', shown: (count, total, single) => `${count} of ${total} matching ${single ? 'volume' : 'volumes'}`,
-    loadFailed: 'Full index unavailable. Recent examples are shown below.',
+    empty: 'No volumes match. Try a different search term or clear the filters.', shown: (count, total, single) => `${count} of ${total} matching ${single ? 'volume' : 'volumes'}`,
+    loadFailed: 'The full index could not load. You can open the DBLP links for the recent volumes below.',
   },
   zh: {
     series: '历届目录', contents: '目录', volume: '卷记录', sample: '论文样本',
-    empty: '没有匹配的卷，请尝试清除筛选。', shown: (count, total) => `符合条件的 ${total} 卷，已显示 ${count} 卷`,
-    loadFailed: '完整索引暂未加载，下面列出近期卷样本。',
+    empty: '没有找到符合条件的卷。可以换个搜索词或清除筛选。', shown: (count, total) => `符合条件的 ${total} 卷，已显示 ${count} 卷`,
+    loadFailed: '未能加载完整索引。仍可打开下方近期论文集的 DBLP 链接。',
   },
 };
 

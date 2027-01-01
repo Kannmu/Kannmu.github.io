@@ -15,7 +15,7 @@ en:
   importing: Reading file…
   checking: Checking text…
   results: '{n} marks in this draft.'
-  noMarks: No matching patterns in this draft.
+  noMarks: None of the patterns checked were found in this draft.
   noProse: No readable prose found. Paste English text to check it.
   patternList: Patterns
   all: All patterns
@@ -35,14 +35,14 @@ en:
   edit: Edit this passage
   report: Download notes
   guide: Six English readability patterns
-  study: 'In the English study, all nine frontier or near-frontier models used more unusual word sequences and more inanimate subjects with people-like verbs than human writers. Other patterns varied by model and setting.'
+  study: 'The study compared English text from nine leading or near-leading AI models with text written by people. All nine models used unusual word combinations more often and more often described things as doing what people do. The other patterns varied by model and setting.'
   scope: This check is for English text only.
   pairMethod: The checker compares selected word pairings with examples from general and technical English.
   pairEvidence: '“{replacement}” appears in {general} general and {technical} technical sample documents.'
   pairTip: Use the familiar wording if it keeps the meaning.
-  stackCount: '{n} nouns in {units} groups after familiar compounds are joined.'
+  stackCount: 'There are {n} nouns in {units} groups. Each familiar noun combination counts as one group.'
   promptGroup: Copy a revision prompt
-  promptHint: Paste the prompt into your AI or agent chat. Provide the English draft separately if needed.
+  promptHint: Paste the prompt into your AI or agent chat. If it does not have the full English draft, provide the draft separately.
   copyEnglish: Copy English prompt
   copyChinese: 复制中文提示词
   promptCopied: Prompt copied.
@@ -50,15 +50,15 @@ en:
   manualPrompt: Revision prompt
   paper: Read the paper
   reference: Corpus sources
-  reduced: 'Here the connecting word is missing. Try inserting “that”:'
-  overt: 'A connecting word is already present. Try a separate sentence for the action.'
+  reduced: 'The sentence leaves out the connecting word. Try adding “that”:'
+  overt: 'The clause already has a connecting word. Try writing what happens in the clause as a sentence of its own.'
   gap: '“{left}” and “{right}” have {n} words between them.'
   agent: '“{left}” is paired with the action “{right}”.'
   modifier: 'The reader waits until “{right}” to find out what the description is about.'
   overlap: Also marked here
   replace: Replace the current draft with the sample?
   limitation: Up to 100,000 characters per draft.
-  referenceError: The English word and phrase evidence could not load. Basic checks ran. Check again to retry.
+  referenceError: The tool ran the basic checks, but could not load the English word and phrase data. Click Check English text to try loading the data again.
   error: Could not check this draft. Please try again.
   noscript: Enable JavaScript to check a draft. The examples below are available without it.
   errors:
@@ -94,7 +94,7 @@ zh-CN:
   importing: 正在读取文件…
   checking: 正在检查…
   results: '这份原稿有 {n} 处标记。'
-  noMarks: 这份原稿没有匹配到的写法。
+  noMarks: 这次检查没有找到符合规则的片段。
   noProse: 未找到可读正文，请粘贴英文文本。
   patternList: 标记类型
   all: 全部类型
@@ -114,14 +114,14 @@ zh-CN:
   edit: 在原稿中编辑
   report: 下载批注
   guide: 六种英文写法对照
-  study: 论文比较了英文文本：九个前沿或近前沿模型都比人类作者更常使用少见词组，也更常把人的动作安在事物上。其他写法的差异因模型和场景而异。
+  study: 论文比较了九个领先或接近领先水平的 AI 模型生成的英文和人写的英文。这九个模型都更常用少见的词语搭配，也更常用描述人类动作的词来描述事物。其他写法的差异随模型和使用场景而变化。
   scope: 这项检查只针对英文文本。
-  pairMethod: 检查器对照通用和专业英文中的用例，标记有明确改写方向的搭配。
+  pairMethod: 工具把选定的词语搭配和通用英文、专业英文中的例子作比较。
   pairEvidence: '“{replacement}”见于 {general} 篇通用语料和 {technical} 篇专业语料。'
   pairTip: 意思相同，就换成更自然的搭配。
-  stackCount: '这 {n} 个名词可以合成 {units} 组。'
+  stackCount: '这里有 {n} 个名词。常见的名词组合按一组算，数下来共有 {units} 组。'
   promptGroup: 复制修改提示词
-  promptHint: 将提示词粘贴到 AI 或 Agent 的对话中；如果对方还没有原稿，请另行提供。
+  promptHint: 把提示词粘贴到与 AI 或 Agent 的对话里。如果对话里没有完整的英文原稿，请另外提供。
   copyEnglish: Copy English prompt
   copyChinese: 复制中文提示词
   promptCopied: 已复制提示词。
@@ -130,14 +130,14 @@ zh-CN:
   paper: 阅读论文
   reference: 语料来源
   reduced: '这里省略了关系词。可以试着补上 that：'
-  overt: 已有关系词，可以把从句中的动作单独写成一句。
+  overt: 从句已经有关系词。可以试着把从句里发生的事单独写成一句。
   gap: '“{left}”与“{right}”中间隔着 {n} 个词。'
   agent: '“{left}”搭配了动作“{right}”。'
   modifier: '直到读到“{right}”，才知道前面一长串话在描述什么。'
   overlap: 此处还有
   replace: 用示例替换现在的原稿吗？
   limitation: 每份原稿最多检查 100,000 个字符，请分段检查。
-  referenceError: 英语词汇与词组语料未能加载，基础检查已完成。再次检查会重试。
+  referenceError: 基础检查已完成，但没能载入英文词汇和搭配的数据。可以再点一次「检查英文」，重新加载数据。
   error: 未能检查这份原稿，请重试。
   noscript: 开启 JavaScript 可检查原稿，下方示例无需开启即可阅读。
   errors:

@@ -9,15 +9,15 @@ en:
   all_periods: All periods
   reset: Reset filters
   count: "__shown__ of __total__ objects"
-  empty: No objects match these filters.
+  empty: No objects match these filters. Try changing the material or period.
   gallery: The selection
   date: Date
   accession: Accession no.
   object_id: Met ID
   detail: View on The Met
   method: How objects are grouped
-  grouping: Each object is grouped by the first named period and first listed material in The Met’s record. The cards retain the individual dates and detailed materials. Earthenware, stoneware and porcelain follow the museum’s wording.
-  coverage: The selection draws on public-domain images of objects cataloged as China in The Met’s Asian Art department.
+  grouping: Each object is grouped by the first period and the first material in The Met’s record. Read the card for the specific date and full material description. The names earthenware, stoneware and porcelain follow the museum’s wording.
+  coverage: The gallery uses public domain images of selected objects cataloged under China by The Met’s Department of Asian Art.
 zh:
   museum: 纽约大都会艺术博物馆
   heading: 中国器物精选
@@ -29,12 +29,12 @@ zh:
   all_periods: 全部时期
   reset: 重置筛选
   count: "显示 __shown__ / __total__ 件"
-  empty: 这个时期与材质的组合没有对应的器物。
+  empty: 没有符合条件的器物。可以换一个材质或时期再看。
   gallery: 器物选集
   date: 断代
   accession: 馆藏编号
   object_id: 馆方对象 ID
   detail: 查看馆藏原页
   method: 分组口径
-  grouping: 以大都会档案首列的时期和材质归组。卡片保留各件器物的具体断代和材质；陶、炻器、瓷按馆方的材质用词对应。
-  coverage: 选集采用大都会亚洲艺术部归为中国的藏品公共领域图像。
+  grouping: 每件器物按大都会记录里列在首位的时期和材质归组。卡片上可以看到具体断代和完整材质。陶、炻器、瓷按馆方的用词区分。
+  coverage: 图库选自大都会亚洲艺术部归为中国的藏品，使用的都是公共领域图像。

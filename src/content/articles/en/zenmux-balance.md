@@ -1,5 +1,5 @@
 ---
-title: "Why your ZenMux account can show credit and little rolling quota"
+title: "ZenMux: Check rolling quotas, model usage, and individual requests"
 lang: en
 date: 2026-12-31
 permalink: /en/zenmux-balance/
@@ -8,32 +8,30 @@ original_post: /zh/2026/12/31/zenmux-balance/
 project_page: /tools/zenmux-balance/
 ---
 
-Last week I kicked off a batch job after checking exactly one number: the pay-as-you-go balance. It showed plenty of credit. A few minutes in, requests started failing on rate limits. The money was fine; what ran out was the Flow allowance inside the rolling five-hour window. Those are two separate ledgers, and I had been reading only one of them.
+The ZenMux Balance & Model Usage Monitor shows how many flows you have left before you start a batch. If usage rises, you can look up the cost and token count for each model. If you already have the ID of a slow request, you can check its timing on the same page.
 
-The zenmux-balance page puts three views side by side: rolling quotas, usage analytics, and a lookup for a single request. Here is the order I actually work through them.
+Paste your management key into **ZenMux Management API key**. The page loads your account data automatically. The screenshot below shows where to enter the key in the Chinese interface before any account data has loaded. Once the data loads, **Overview**, **Analytics**, and **Request lookup** appear.
 
-![zenmux-balance running](/img/articles/zenmux-balance/screenshot.webp)
+![The management API key field in the Chinese ZenMux dashboard](/img/articles/zenmux-balance/screenshot.webp)
 
-## Credit, rolling quota, and plan limits answer different questions
+## Check the rolling quotas in Overview
 
-Open **Overview** and find **Rolling 5-hour quota** and **Rolling 7-day quota**. These answer "how many more calls can I make in the next few hours", read **Flows left** and the reset time shown on each card.
+In **Overview**, find **Rolling 5-hour quota** and **Rolling 7-day quota**. ZenMux measures subscription usage in flows. Before starting a batch, check **Flows left** on both cards. Each card shows when the quota resets under **Resets at**.
 
-A rolling window does not clear at a fixed hour. Old usage drops out gradually as time moves forward, which is why the five-hour and seven-day numbers can disagree sharply: a burst from seven hours ago has already slid out of the short window but still counts against the week. It also explains why waiting a little sometimes changes nothing.
+A rolling window counts usage over the last five hours or seven days. As time passes, older usage drops out of the window. Calls from seven hours ago have already dropped out of the five-hour window and are still counted in the seven-day window. The five-hour window can have room again while the seven-day quota is still tight. Click **Refresh** when you want to check the numbers again.
 
-Keep the other two cards separate. The pay-as-you-go balance is a separate dollar figure. The monthly subscription card lists plan limits, not what remains of this month. For deciding whether a batch can start, the number that matters is the remaining count on the rolling cards.
+**Pay-as-you-go balance** shows the credit in that account in dollars. **Monthly subscription quota** lists the plan’s monthly limits for flows and spending. To see how many flows are available for a batch now, use the rolling quota cards. If the page has no data for a window, it leaves out that card. The dollar balance cannot tell you how many flows are left in that window.
 
-One caveat: those cards only render when ZenMux returns the window data. If they are missing, the API did not supply those fields; the page is not dropping them. In that case you cannot infer Flow counts from the dollar balance.
+## Compare model usage by cost and tokens
 
-## Who is spending, read two ways
+In **Analytics**, choose **Cost** above **Top models by usage** to see what each model cost in dollars, then switch to **Tokens** to see how many tokens each model processed. Tokens are the units a model uses to count pieces of text. The models can rank differently in the two views. A low-cost model that receives long inputs may be near the top by tokens. A more expensive model may rank high by cost even if it gets fewer calls.
 
-Once a batch is throttled, I want to know which step ate the quota. Switch to **Analytics** and flip between **Cost** and **Tokens**. The leaders are often different models: a cheap model fed long contexts climbs the token ranking, while an expensive one called rarely only shows up on cost. The trend chart groups by day or by week. Near a limit I read daily, which makes a runaway script obvious; for the long view weekly is clearer.
+To see when usage started to rise, select **Daily** above **Usage over time** and look for the day when it changed. Use **Weekly** to compare totals across several weeks.
 
-## One slow call, looked up by ID
+## Look up one call by request ID
 
-If you have narrowed things to a single request and have its ID, **Request lookup** beats reading charts. It takes the ordinary ZenMux API key, not the management key; the management key is for Overview and Analytics. Enter the **Request ID** and press **Look up**. A returned record includes total generation time and time to first byte, both in milliseconds, plus the usage ZenMux recorded for that call. Small time to first byte with a large total usually means a long streamed generation; large values on both point at upstream queueing or the network.
+After the account data loads, open **Request lookup**. Enter a regular ZenMux API key in **ZenMux API key**, fill in the **Request ID** for the call, and click **Look up**. The **ZenMux Management API key** field above the tabs is still used to read the account data.
 
-Both keys you enter are saved in this browser so you do not retype them. On a shared or borrowed machine, clear the site's stored data before you leave.
+If ZenMux returns a record, the page shows **Total time / first byte** and **Request usage**. The two times are in milliseconds: the first is the time for the whole request, and the second is the wait for the first byte. If the first byte arrives quickly and the total time is long, most of the time may have gone into generating the rest of the response. If both times are long, check for upstream queueing or network delays. The two timings can help narrow down the cause.
 
-## Where it stops
-
-The tool only reorganizes what the ZenMux API returns. When a window is missing it will not guess or estimate your allowance. The real choice is yours: check the rolling cards before starting a batch, not just the balance.
+The browser saves both keys so they are available the next time you open the page. If you used a shared or borrowed computer, clear the site’s stored data when you finish.

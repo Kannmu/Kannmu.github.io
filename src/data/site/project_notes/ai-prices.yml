@@ -1,14 +1,16 @@
 en: |-
-  ## Put two prices on the same footing
+  ## Compare and verify quotes
 
-  Choose a **Plan**, platform and **Billing period**. For the ranking, the tool checks the age of the quote and whether it has a recent rate from Frankfurter. It leaves store listings with no known billing period in their quoted currency and leaves USD reference prices without a market out of the country rankings.
+  Choose a **Plan**, platform, and **Billing period**, then compare prices across markets with those settings held fixed. The ranking uses valid quotes verified within the past 3 days. For prices outside USD, it also needs a Frankfurter exchange rate no more than 7 days old. Older quotes can remain visible as **Last known** and stay out of the ranking.
 
-  ### Is that what I’ll pay?
+  If the billing period is unknown, **Store listing** shows the amount in its original currency without converting or ranking it. USD reference prices without an assigned market also stay out of the ranking. To see changes within one market, keep the plan, channel, and billing period set in the main filters and choose the market in **Price history**. The history shows amounts in their original currency.
 
-  Open the source from the row to check the price for your account. Taxes and promotions at checkout can differ from the public quote. A quote can also stay visible after its verification becomes too old to rank.
+  Open **Source** on the row to check the official quote. To see the actual total with taxes and promotions, open the checkout page with your own account on the channel you plan to use.
 zh-CN: |-
-  ## 先定账期，再看地区
+  ## 比较并核对报价
 
-  **会按表上的价格扣款吗？** 到行内来源核对。税费、账号资格或优惠会改变结账金额，表里换算的只是公开报价。
+  选好「档位」、平台和「账期」，再比较不同地区的报价。排名只采用过去 3 天内核验过且仍有效的报价，非美元报价还需要 Frankfurter 提供的 7 天内汇率。较早的报价可能仍以「上次有效报价」显示，但不参与排名。
 
-  选好「档位」、平台和「账期」再横比。上榜要有近期核验和 Frankfurter 的近期汇率；旧价还能留在页面上，只是不排。商店未标账期的报价保留原币，不做换算。美元参考价不归到任何地区。
+  账期未知时，「商店标价」只显示原币金额，不换算，也不排名。没有对应地区的美元参考价也不参与排名。要看同一地区的价格变化，请在主筛选区保持档位、渠道和账期不变，再在「价格历史」中选择地区，查看原币记录。
+
+  从报价行的「来源」打开官方页面核对报价。付款前，请在准备订阅的渠道用自己的账号查看结账页，核对税费、促销和实际应付金额。

@@ -29,16 +29,16 @@ en:
   source: Source
   converted: Est.
   reference: USD reference
-  referenceNote: No verified market-specific web price.
-  storeNote: Billing period not listed.
+  referenceNote: There are no verified web prices for individual markets in this view.
+  storeNote: The store does not specify a billing period. These prices stay in local currency and have no rank.
   noQuote: No verified price
   stale: Last known
   noRate: No recent FX rate
-  empty: No markets match your search.
+  empty: No markets match. Try another name or country code.
   more: Show more markets
   download: Download CSV
   history: Price history
-  historyEmpty: No dated prices yet.
+  historyEmpty: There are no dated prices for this selection yet.
   historyMarket: History market
   announcement: Announced
   observation: Observed
@@ -81,16 +81,16 @@ zh-CN:
   source: 来源
   converted: 约合
   reference: 美元参考价
-  referenceNote: 暂无已核验的地区官网价。
-  storeNote: 商店未标注账期。
+  referenceNote: 当前所选条件下，暂无已核验的地区官网价。
+  storeNote: 商店未标注账期，这些报价保留原币，不参与排名。
   noQuote: 未核验到报价
   stale: 上次有效报价
   noRate: 缺少近期汇率
-  empty: 未找到匹配的地区。
+  empty: 没有找到匹配的地区。可以换个名称或国家代码。
   more: 展开更多地区
   download: 下载 CSV
   history: 价格历史
-  historyEmpty: 暂无带日期的报价。
+  historyEmpty: 当前所选条件下，暂无带日期的报价。
   historyMarket: 历史价格地区
   announcement: 公告
   observation: 观测

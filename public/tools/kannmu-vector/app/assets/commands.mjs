@@ -486,7 +486,13 @@ export function commandKit(ed) {
     if (k === 'guide') {
       await ask(
         t('Quick guide', '快速入门'),
-        `<ol>${[t('Drag a shape on the canvas. Hold Shift to keep its proportions.', '在画布上拖出形状；按 Shift 保持比例。'), t('Select and drag to move. Use the handles to resize or rotate. Double-click to edit points or enter a group.', '选中后拖动移动，拉手柄缩放或旋转。双击编辑锚点或进入组。'), t('Use the Pen to connect points. Drag for mirrored handles, Alt-drag for a corner. Connect back to any point, then use the bucket to fill a face.', '钢笔单击连线，拖动创建镜像手柄，Alt 拖动断开镜像。连回已有点后用桶填充闭合区域。'), t('Scroll to zoom with a mouse; use two fingers to pan on a trackpad. Hold Space to pan.', '滚轮缩放，触控板双指平移，也可按空格拖动画面。'), t('Use Export for an image, or Save project to keep editable shapes.', '导出作品图片，或保存工程来保留可编辑形状。')].map((a) => `<li>${a}</li>`).join('')}</ol>`,
+        `<ol>${[
+          t('Choose a shape tool and drag on the canvas. Hold Shift to keep the proportions.', '选一个形状工具，在画布上拖出形状。拖动时按住 Shift 可以保持比例。'),
+          t('Select a shape and drag it to move it. Drag its handles to resize or rotate it. Double-click a shape to edit its points or double-click a group to work inside it.', '选中形状后拖动就能移动它。用手柄调整大小或转动。双击形状可以编辑锚点，双击组可以编辑组内的对象。'),
+          t('With the Pen, click to connect points. Drag to make matching handles on both sides of a point, or hold Alt while dragging to break that symmetry. Connect back to an existing point to close the outline, then use the Paint bucket to fill it.', '用钢笔单击可连接锚点。拖动可在锚点两侧拉出对称的手柄，按住 Alt 拖动可以解除对称。连回已有锚点形成闭合区域后，用填色桶填色。'),
+          t('Use the mouse wheel to zoom or two fingers on a trackpad to pan. You can also hold Space and drag to pan.', '用鼠标滚轮缩放，用触控板双指平移。也可以按住空格拖动画布。'),
+          t('Use Export to make an image file. Use Save project to keep a copy with shapes you can edit later.', '用「导出」生成图片文件。用「保存工程」留一份副本，以后还可以编辑里面的形状。'),
+        ].map((a) => `<li>${a}</li>`).join('')}</ol>`,
         t('Done', '完成'),
       );
       return;
@@ -660,7 +666,7 @@ export function commandKit(ed) {
     if (['group', 'union', 'subtract', 'intersect', 'exclude'].includes(k)) {
       if (a.length < 2) return notice('Select at least two objects.', '请至少选择两个对象。');
       if (k !== 'group' && a.some((i) => i.o.type === 'text'))
-        return notice('Flatten text before combining.', '请先将文字转为路径。');
+        return notice('Use Outline text before combining text with other shapes.', '要把文字和其他形状一起做布尔运算，请先用「文字转曲」。');
       const ordered = a.sort((a, b) => a.order - b.order),
         top = ordered.at(-1),
         children = ordered.map((i) => ({ ...i.o, matrix: mul(inv(top.pm), i.m) })),

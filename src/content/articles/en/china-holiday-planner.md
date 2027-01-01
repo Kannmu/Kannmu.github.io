@@ -1,5 +1,5 @@
 ---
-title: "china-holiday-planner"
+title: "China Holiday Planner: Annual leave for Spring Festival 2027"
 lang: "en"
 date: "2026-12-31"
 permalink: "/en/china-holiday-planner/"
@@ -8,30 +8,24 @@ project_page: "/tools/china-holiday-planner/"
 original_post: "/zh/2026/12/31/china-holiday-planner/"
 ---
 
-The trap when booking a Spring Festival trip is rarely the holiday itself. It is the make-up workdays parked right next to it. In the 2027 schedule, January 31 and February 14 both fall on a Sunday, and both are workdays. Book your return flight for February 14 assuming a normal Sunday and you have just burned an extra day of leave for nothing.
+The official Spring Festival break in 2027 runs from February 5 through 13. January 31 and February 14 are both Sundays, and both are scheduled make-up workdays. This example uses the China Holiday Planner to find a longer break, see which dates to request as annual leave, and check when to travel back.
 
-## Three days of leave, twelve days off
+## Add three days of leave to the Spring Festival break
 
-Open the planner, pick 2027, and set "most days off you can take" to 3. The Spring Festival card shows the plan: request February 2, 3 and 4, and you are off continuously from February 2 through February 13, both ends included, twelve days total.
+Open the planner, set **Holiday year** to 2027, and choose **3 days** under **Most days you can take off**. On the **Spring Festival** card, look under **Annual leave dates** for February 2, 3, and 4. Taking those three workdays off gives you a continuous break from February 2 through February 13, or 12 days counting both ends. The last nine days are already part of the official break, so you can leave them off your request.
 
-Within that window, February 5 through 13 is already official holiday, so you do not touch it. February 2 through 4 are working days, and those are the three leave days you spend. Three days in, twelve days out is a good trade, as long as those dates are actually on the table for you.
+![The Chinese Spring Festival card shows a 12-day break with each day marked as leave or holiday](/img/articles/china-holiday-planner/screenshot.webp)
 
-![china-holiday-planner running on desktop](/img/articles/china-holiday-planner/screenshot.webp)
+Each box below the dates represents one day. The first three are marked as leave, and the next nine are marked as holiday. If you want to check the dates with someone traveling with you, click **Copy plan link** on that card and send them the link to this break.
 
-## How it decides which side to extend
+## How the planner chooses the dates
 
-The mechanism is plain once you see it. Starting from each official break, the planner walks outward in both directions. A regular weekend free day costs nothing. A day you would otherwise have to work costs one leave day from your budget. It keeps extending until the budget runs out.
+The planner starts with each official break and checks the dates on either side. It can add announced rest days and ordinary weekends without using any leave. Each workday it adds costs one day of leave, including weekends set aside for make-up work. The number you select under **Most days you can take off** sets the limit. The number at the top right of the card counts every day in the resulting break.
 
-So the number you enter is the price you are willing to pay, and the big number on the card is the span you buy with it. They are not the same thing.
+The planner can add days before the holiday, after it, or on both sides. It picks the longest break. If two options are the same length, it chooses the one that uses less leave. If they also use the same amount of leave, it prefers the one that uses leave on fewer make-up workdays. When all those counts match, it chooses the earlier start.
 
-Long holidays like Spring Festival can be stitched in several ways. Extending forward or backward may yield the same total span. When spans tie, the planner prefers the option that uses fewer leave days, then the one that covers fewer make-up workdays with leave, then the one that starts earlier. That ordering matches most people's instinct: spend less leave, step into fewer make-up traps, and leave earlier rather than later.
+## Check make-up workdays before booking the return trip
 
-## Make-up days get their own row
+The Spring Festival card lists January 31 and February 14 under **Make-up workdays**, marked **outside this break**. If you book around the dates on the card, February 13 is the last day off. To return on February 14, you would need to make a separate arrangement for that workday.
 
-The card lists nearby make-up workdays on a separate row, which is where January 31 and February 14 show up. They sit outside your continuous break, but they are still working days. Do not book travel through them as if they were rest days.
-
-All dates follow the calendar in China (Asia/Shanghai), so looking at the tool from another time zone will not shift a day.
-
-## Limits and next step
-
-The planner only uses published official schedules. For years without an announcement, it will not guess. If your employer runs its own roster, shifts, or on-call rotation, check the day strip date by date against your company calendar before you buy tickets. At least now you know which three days of leave to put in the request.
+Dates follow the calendar in China (Asia/Shanghai), so they stay the same when you open the page from another time zone. The planner only covers years with a published schedule. If your employer has its own shifts, on-call days, or days off, check your leave dates, the start and end of the break, and your first workday after the return trip against that schedule before booking.

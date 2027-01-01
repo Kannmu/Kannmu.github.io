@@ -257,7 +257,7 @@ export function settingsBody(state) {
 
 export function calibrationBody(state) {
   return `<div class="sf-settings">
-    <p>${copy('Wear headphones. Play the 30-second test and adjust until you can place the sound around you.', '戴上耳机，播放 30 秒测试，调到能分清声音从哪里来。')}</p>
+    <p>${copy('Put on headphones and click Play test to hear a 30-second sample. Adjust the two sliders until you can tell where the sound is coming from.', '戴上耳机，点「播放测试」试听 30 秒。调节这两个滑块，直到能分清声音从哪个方向来。')}</p>
     ${range('space', copy('How wide it sounds', '空间开阔度'), state.space, { field: 'master' })}
     ${range('frontBack', copy('Front and back clarity', '前后清晰度'), state.frontBack, { field: 'master' })}
     <p class="sf-calibration-status" role="status"></p>

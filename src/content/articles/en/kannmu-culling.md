@@ -1,5 +1,5 @@
 ---
-title: "What a photo score can tell you about a burst"
+title: "Kannmu Culling: Scoring and reviewing burst photos"
 lang: "en"
 date: "2026-12-31"
 permalink: "/en/kannmu-culling/"
@@ -8,34 +8,32 @@ project_page: "/tools/kannmu-culling/"
 original_post: "/zh/2026/12/31/kannmu-culling/"
 ---
 
-I come back from a shoot with four hundred frames from a burst and maybe forty worth keeping. Before I start culling I want to know which ones deserve a closer look, not which ones to delete. That is the whole premise of this tool: the score sorts, and I still decide.
+If a shoot leaves you with more than 400 photos and you expect to keep around 40, Kannmu Culling can put them in order so you can choose which ones to open first. The steps below show how to add a batch of about 200 frames, read the scores, and export the results. You can follow them with any set of photos. The browser processes the files locally without uploading them.
 
-## A folder into the page, one score at a time
+## Add photos and watch the results come in
 
-Open the page and use **Add photos**, or drop a folder onto the box. Folder picking brings in nested photos too, where the browser supports it. Nothing leaves the machine: files go into an in-memory pool in the tab and stay there. Each photo is scored on its own and the card drops into the gallery in descending order as soon as its number is ready, so you are reading results while the queue is still moving. Pending and unreadable files sit below the ranked list.
+Click **Add photos** to pick files, or drop the photos into the box shown below. If your browser supports folder selection, click **Add folder** to include the photos in its subfolders as well. You can add photos in several batches. They all go into the same list. The tool accepts JPEG, PNG, and still WebP. Each photo can be up to 32 MiB and 50 million pixels, with neither side longer than 16,384 px.
 
-A page shows up to 30 items, and thumbnails are decoded only for the page you are on, then kept while the card stays there. A wide burst is easier to handle as a rectangle: drag it with the mouse across the current page, layer Ctrl, Cmd or Shift on top, and the selection carries over pages. With something selected you can do two things: remove the selection from this session, or export a CSV of what has finished.
+![The Kannmu Culling import area in Chinese, with the Add photos and Add folder buttons](/img/articles/kannmu-culling/screenshot.webp)
 
-![Kannmu Culling screenshot](/img/articles/kannmu-culling/screenshot.webp)
+The tool scores one photo at a time. As soon as a score is ready, the photo goes into the list in score order, highest first. Photos still in the queue and files the browser cannot read sit below the scored items. Each page shows up to 30 items. The browser decodes thumbnails for the current page and releases them when their cards leave that page. Open **Files without a score** below the list to see which files were skipped and why.
 
-## What the model actually sees
+## How the whole frame is scored
 
-The model runs in the browser: a single-threaded CPU/WASM ONNX graph shipped with the site. Its filename carries the weight fingerprint, and the loader verifies exact byte length and SHA-256 before the session opens. The graph takes one `uint8[N,192,192,3]` tensor and returns one float, mapped monotonically onto a 0-100 range. Sorting uses the unrounded number, so two cards both showing 87 are still ordered relative to each other.
+The browser loads a single-threaded CPU/WASM ONNX model from this site. Its filename contains a fingerprint of the weights, and the loader checks the exact byte length and SHA-256. The model takes a `uint8[N,192,192,3]` tensor. Each call sends one 192 × 192 image with three colour channels. The model returns a floating-point score from 0 to 100. Sorting uses the unrounded value, so two photos that both display 87.0 can still be placed in order.
 
-Before the tensor is built, the pipeline applies EXIF orientation, composites transparency on white, and fits the entire frame proportionally into a 192 × 192 square, padding the rest with a neutral grey. No crop, no stretch, no filenames or EXIF fields sent to the model. For a wide group shot that keeps everyone at the edges in frame, which I wanted; the price is that a single face may have very few pixels left in it.
+To prepare that small image, the browser sets the photo upright using its EXIF orientation, puts white behind any transparent parts, and fits the entire frame proportionally inside a 192 × 192 square. The space left in the square is filled with neutral grey. There is no cropping or stretching, and the model receives only pixels. Filenames and EXIF fields stay out of its input. People at the ends of a wide group photo stay in the frame, though each face may take up very few pixels after resizing.
 
-Decoding involves a real trade-off. Large JPEGs get their header inspected first: if the one-eighth DCT size still covers the 192 px view, Chromium's native `ImageDecoder` does a scaled decode, which avoids materialising a full-resolution bitmap. Small JPEGs, PNG, WebP and unsupported colour profiles fall back to a complete native decode. I did not ship a custom JPEG WASM decoder. The native path is good enough, and a second decoder would only make the first load heavier.
+For a large JPEG, the tool checks the file header first. If the JPEG is eligible and decoding at one eighth of its original width and height still gives enough pixels for the scoring image, the tool tries Chromium's built-in `ImageDecoder` at the smaller size. This avoids decoding the full-size bitmap into memory. Small JPEGs, PNGs, WebPs, and JPEGs that cannot use this path, for example because of their headers or colour profiles, use a full browser decode. The page ships no separate JPEG WASM decoder.
 
-## Where the number stops being useful
+## Open similar frames to compare them
 
-Back to those two group photos half a second apart: someone blinked in the first, everyone looks at the lens in the second. The output is an aesthetic score for the whole frame, with no separate judgement for expression, closed eyes or focus, so a frame with half a face can still score well. Once the two scores are in, open the previews and compare. The preview is the original file, not the 192 px square.
+Suppose two group photos were taken half a second apart. Someone blinked in the first, and everyone is looking at the camera in the second. They can score much the same because the model rates the whole frame and gives no separate mark for expressions, closed eyes, or focus. Even a photo with half a face visible can score well. Once both frames have scores, click each one to open its preview. The preview uses the original file, so you can check the eyes and focus there.
 
-For the same reason a high score is not a deletion instruction. **Remove selected** and Delete only touch the in-memory pool for this session, including photos still waiting for inference; originals on disk are untouched. Pause stops the outstanding photos, and resume or retry only picks up the ones without a result. If you export a CSV mid-run, remember it is a snapshot: completed scores and issues so far, nothing pending.
+To select several photos, tick their checkboxes or drag a box around them on the current page. Hold Ctrl, Cmd, or Shift as you drag to add to your existing selection. The selection carries over when you turn the page. Click **Remove selected**, or press Delete while focused in the results, to take the chosen items out of this session. This works for queued photos too and leaves the originals on disk untouched. The page has no separate face score or automatic grouping of similar frames.
 
-Photos that never get a number appear in the skipped list. The limits are 32 MiB and 50 million pixels per photo, no side over 16,384 px, and JPEG, PNG or still WebP only.
+## Pause scoring and download the CSV
 
-## What I would add next
+Click **Stop scoring** if you want to look through the results that are ready. When you want to carry on, click **Resume scoring**. If scoring stopped because of an error, follow the message and use **Retry scoring**. Both continue with photos that do not have a result yet. **Download CSV** saves the scores and issues available at that point. Photos still in the queue are left out, so wait for the queue to finish if you need the results for the whole batch.
 
-Two things are deliberately absent. One is a face-crop pass fed in alongside the full frame, which would shift the score from "whole-frame appeal" toward "portrait usability". The other is grouping near duplicates inside the page with a perceptual hash, so a burst collapses into clusters instead of a flat ranking. Neither exists yet; I would rather keep the sort-and-discard step solid first.
-
-The same scoring code is also exposed as a WebMCP action, `kannmu_culling_rank`, taking up to 12 base64 images and given no access to your selection, your filesystem or external URLs. Native tool discovery is optional; the ordinary picker works either way.
+For agents, the browser's WebMCP action `kannmu_culling_rank` uses the same scoring steps and accepts up to 12 images supplied as base64 per call. It can only read the data in that call and has no access to the visitor's selected photos, local paths, or external URLs. The ordinary photo picker still works without WebMCP support.

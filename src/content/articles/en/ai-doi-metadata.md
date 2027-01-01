@@ -1,5 +1,5 @@
 ---
-title: "What does zero ROR coverage mean for a journal?"
+title: "How to read affiliation ROR coverage in Crossref"
 lang: en
 date: 2026-12-31
 permalink: /en/ai-doi-metadata/
@@ -8,32 +8,26 @@ original_post: /zh/2026/12/31/ai-doi-metadata/
 project_page: /tools/ai-doi-metadata/
 ---
 
-I wanted to link a batch of papers to institutions through ROR, so I started with a journal I know: *Artificial Intelligence*, ISSN `0004-3702`. In the November 29, 2026 UTC snapshot, Crossref holds 124 journal-article DOIs from its 2024 output. The doi-metadata row for that ISSN reports affiliation ROR coverage of 0%.
+If you need to group a set of papers by research organization, start by checking whether their Crossref DOI records contain usable ROR identifiers. This article uses the journal *Artificial Intelligence* to show how to read the coverage figures and when to look at the source records or the papers themselves.
 
-Zero percent looks alarming in a table. Does this journal simply not list affiliations? Of course it does.
+## Find the journal and check the publication year
 
-## The column only sees what is inside the DOI record
+Under **Metadata coverage by journal**, enter the journal’s ISSN, `0004-3702`, in **Search table**. In the November 29, 2026 UTC snapshot, the row for *Artificial Intelligence* shows 124 **Sampled DOIs** and a value of 0 under **Affiliation ROR (%)**. The table covers Crossref journal-article records for the selected journals with publication dates in 2024. The **Data updated** date tells you when the snapshot was taken. The publication year tells you which records it covers.
 
-ROR is a research organization identifier, an alphanumeric ID that collapses spelling variants, renames, and translations of an institution name into a single key. The tool asks one question about it: does the Crossref record's author `affiliation` field contain a structured `ror` identifier?
+A ROR identifier is a string of letters and numbers that identifies a research organization. It lets you match records by ID even if the organization’s name is spelled differently or appears in another language. The tool looks for a structured ROR identifier in the authors’ `affiliation` data in each DOI record. For these 124 records, it found no affiliation ROR IDs that it could match directly. The organization’s name may still appear on the first page of the paper or as plain text in the Crossref record. Check those places separately if you need that information.
 
-If not, the DOI counts as a miss. "Stanford University" printed in the PDF, a department name typed into a submission system, an address on an author's homepage: none of that reaches this column. So the only conclusion I can draw from 0% is that none of these DOI records carries a machine-matchable affiliation ROR field. Whether the papers mention affiliations at all is a separate question, and answering it means reading the deposited text or the articles.
+## Read each percentage against the DOI count
 
-The other columns on the same 124 records make the contrast clearer. License URL coverage is 100%, reference coverage 89.5%. These are all Crossref fields, yet some arrive nearly complete and some arrive empty. The difference is what publishers and submission workflows bother to deposit in structured form, not what the articles contain.
+The denominator for each coverage column in this row is 124 DOIs. For **Author ORCID (%)**, a DOI counts if at least one author has an ORCID, which identifies the author. A paper with ten authors who have ORCIDs still counts once. **References (%)** checks whether the record’s `references-count` is greater than zero, and **License URL (%)** checks whether it has a license link. The tool reads these fields from Crossref without opening the PDFs. The same DOI can count in several columns, so the percentages do not add up to a total.
 
-## Where the percentages trip people up
+For this set of records, **License URL (%)** is 100% and **References (%)** is 89.5%. A journal can supply a license link for every DOI and still have no usable affiliation ROR identifiers in Crossref. To check the data behind a row, click the journal name in the table to open its Crossref query.
 
-The denominator is the sampled DOI count, not pages, not authors. The same 124 DOIs are reused across columns: a DOI enters the ORCID column if at least one author has an ID, and ten authors with IDs still count once. The reference column checks `references-count` above zero rather than counting entries in the PDF, and license links work the same way. One record can qualify in several columns at once, so the columns don't add up to a total.
+The chart at the top of the screenshot uses DOI counts across the selected journals. It adds up the number of records that qualify for each field and divides by the total number of sampled DOIs. In that calculation a journal with 2,000 records has more weight than one with 50. To check the 0% for a particular journal, use its row in the table below the chart.
 
-If you are reading the chart instead of a single row, those bars sum DOI counts across journals before dividing, rather than averaging each journal's percentage. A journal with 50 DOIs and one with 2000 carry very different weight in that pool.
+![The Chinese DOI metadata page, with the pooled coverage chart above the table of individual journals](/img/articles/ai-doi-metadata/screenshot.webp)
 
-The population is also bounded. Records are Crossref journal-article entries filtered on a 2024 publication date; other years are left out entirely.
+## Look up missing ROR identifiers by name
 
-![ai-doi-metadata in use](/img/articles/ai-doi-metadata/screenshot.webp)
+When a journal has low ROR coverage, open its Crossref query from the table and look for organization names in the authors’ `affiliation` data. If a name is there, you can use approximate name matching to find possible ROR IDs and then check the matches by hand. Different organizations can have the same name. If the record has no affiliation text either, read the affiliation on the first page of the paper and confirm the organization before assigning an ID.
 
-## What to do when coverage is low
-
-An exact ROR join has nothing to work with in this snapshot, but that doesn't make the institution dimension useless; it just moves the work one step. My first move is to split the 0%: if the whole journal sits at zero, the publisher likely never deposits structured affiliations; if only some years drop, the deposit format probably changed.
-
-Then you're handling text. Pull the publisher's Crossref records, read the raw affiliation strings, fuzzy-match against an institution name list, or go back to the article's front page and resolve it by hand. That step is expensive, and it will happily confuse two institutions with the same name.
-
-So I treat this table as a filter. A minute of reading tells you which journals can take a structured query and which ones need text parsing. It answers a narrow question (what Crossref receives) and not what the literature says. Keep that straight, and 0% stops being a false alarm.
+If there are no ROR identifiers in a journal’s sample, check whether its publisher deposited structured affiliation identifiers. To investigate a change in coverage from one year to another, pull the records for those years and compare the fields and formats the publisher supplied. This table covers the 2024 sample only.

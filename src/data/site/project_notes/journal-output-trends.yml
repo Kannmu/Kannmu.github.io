@@ -1,12 +1,12 @@
 en: |
-  ## Read counts by publication year
+  ## Look up journals and read the counts
 
-  Search by **Journal name or ISSN** and choose up to three journals. The comparison covers the six latest complete calendar years in UTC. It counts Crossref DOI records of type `journal-article` by the record’s publication year, not by the date it entered Crossref.
+  Enter a name or an ISSN in **Journal name or ISSN**, then choose a match in one of the three journal lists. The ISSN in the table heading is the one used for the Crossref query. Other ISSNs can help you find the same journal. The tool queries only the ISSN shown in the heading.
 
-  The ISSN in the heading is the one used for counting. Other ISSNs help you find the journal; they are not separate totals added into the column. **0** means the query found no matches. **Unknown** means there is no verified count.
+  The full range covers the six latest complete calendar years in UTC. The tool counts Crossref DOI records with the type `journal-article` and groups them by publication year. **0** means the query succeeded and found no matches that year. **Unknown** means there is no verified count.
 zh-CN: |
-  ## 先看表头用哪个 ISSN 计数
+  ## 查找期刊并核对计数
 
-  用「刊名或 ISSN」找期刊，最多并排放三本。纸本或电子刊号都可能搜到同一本刊，但表头只列实际用于 Crossref 查询的那个 ISSN，不会把几个刊号的结果加在一起。
+  在「刊名或 ISSN」里填刊名或刊号，再到「期刊 1」「期刊 2」或「期刊 3」的下拉列表里选中要查的期刊。表头的 ISSN 是实际用来查 Crossref 的刊号。同一本刊的其他刊号可以用来搜索，不会另外计数。
 
-  数字对应最近六个完整日历年（UTC）。按 Crossref 记录的出版年归类，只数类型为 `journal-article` 的 DOI 记录。0 是查询没有匹配项，「未知」是没有核实到计数。
+  完整范围覆盖最近六个完整日历年，以 UTC 为准。工具只统计 Crossref 里类型为 `journal-article` 的 DOI 记录，并按出版年归类。「0」表示查询成功，但该年没有匹配记录；「未知」表示还没有核实到计数。

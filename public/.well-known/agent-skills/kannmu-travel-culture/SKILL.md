@@ -5,7 +5,7 @@ description: Plan China travel dates, weather, outdoor photo light, budgets and 
 
 # Travel and culture
 
-Select the travel dates, city ID, budget currency or airport code first. Use the summaries when available and keep source vintage separate for weather, exchange rates and live status.
+Choose the dates, city ID, budget currency or airport code you need for the lookup. Start with a summary if the tool provides one. Keep track of the date of each source separately, since weather observations, exchange rates and live status can come from different times.
 
 - [China Holiday Planner: official breaks and make-up workdays](https://kannmu.com/tools/china-holiday-planner/llms.txt)
 - [Travel Weather: historical monthly city observations](https://kannmu.com/tools/china-trip-weather/llms.txt)
@@ -15,6 +15,6 @@ Select the travel dates, city ID, budget currency or airport code first. Use the
 - [Chinese Art at The Met: period, material and accession numbers](https://kannmu.com/tools/met-chinese-art/llms.txt)
 - [SEU Charging: public campus feed directory](https://kannmu.com/tools/seu-charging/llms.txt)
 
-Use Asia/Shanghai for Chinese calendar dates and local solar clock results. Weather averages are not forecasts. An airport index does not publish fares or live schedules; a campus directory does not publish current outlet readings. Cite museum accession numbers and object links.
+Use Asia/Shanghai for Chinese calendar dates and the local times in solar calculations. Use the weather averages as historical figures and check a forecast for upcoming conditions. Use the airport index to look up airports with scheduled service. Check a separate source for fares and live schedules. Use the campus directory to find public feeds; current outlet readings are outside the directory. For museum objects, include the accession number and a link to the object’s page.
 
-Read [the tool catalog](https://kannmu.com/tools/catalog.json) for canonical resource URLs. If a static JSON snapshot is needed, follow the context and filter the full JSON locally. Return the original source URL, snapshot UTC date, and what the record count represents.
+Find the official resource links in the [tool catalog](https://kannmu.com/tools/catalog.json). If you need the static JSON snapshot, open the full file and apply the filters in the tool guide locally. Include the original source URL and the snapshot date in UTC, and say what the record count measures.

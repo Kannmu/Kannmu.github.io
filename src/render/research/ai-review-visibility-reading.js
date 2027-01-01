@@ -2,9 +2,9 @@ export default function renderResearchAiReviewVisibilityReadingHtml({ page } = {
   return `<p class="ai-radar__quiet">
   ${
     page.lang === 'zh-CN'
-      ? `同一会议和年份有多个网站时，样本数和有 DOI 的论文数会在每行重复；这两列按会议和年份统计。
+      ? `「样本论文数」和「有 DOI 的论文数」按会议和年份统计。同一届会议如果有多个收录域名，每行都会显示相同的这两个数字。
   `
-      : `When a conference year has several websites, each row repeats the same sample and DOI totals for that conference year.`
+      : `Papers sampled and Papers with DOI are totals for a conference and year. If that edition has several indexed domains, each row repeats those two totals.`
   }
 </p>
 `;

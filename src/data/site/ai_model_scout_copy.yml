@@ -1,14 +1,14 @@
 en:
   name: AI Model Scout
-  lead: Compare real benchmark results and what you'd pay to use each model.
+  lead: Compare Arena scores and estimate what each model would cost through its API.
   models: model configurations
   snapshot: Benchmark snapshot
-  writing: Best for writing
-  coding: Best for coding
+  writing: Highest writing score
+  coding: Highest coding score
   value: Best coding value
   writing_metric: Arena creative writing points
   coding_metric: Coding score out of 100
-  value_metric: per 100 tasks · near the top in coding
+  value_metric: per 100 tasks
   compare: Compare models
   modes: Rank models by
   view_writing: Writing
@@ -25,8 +25,8 @@ en:
   writing_column: Creative writing points from Arena
   coding_column: Combined coding score out of 100
   cost_column: Estimated USD per 100 API tasks
-  default_workload: 'Per task: 10K input + 2K output tokens.'
-  workload: Your coding workload
+  default_workload: 'The estimate uses 10K input and 2K output tokens per task.'
+  workload: Token counts and score gap
   input: Input per task (K tokens)
   output: Output per task (K tokens)
   gap: Coding score gap from #1
@@ -38,18 +38,18 @@ en:
   source_coding: Text Coding
   source_webdev: WebDev
   source_price: Models.dev API pricing
-  price_read: Prices checked
-  writing_note: People vote for the better story, poem or other creative response.
-  coding_note: Both code Q&A and web app building count. We average the two percentile ranks, with at least 100 votes per benchmark for the same model configuration. A higher percentile means it outranked more models on that benchmark.
-  value_note: Among models close to the best coding score, cheapest comes first. By default, we allow an 8-point gap on the combined score and estimate 100 tasks with 10K input and 2K output tokens each.
-  prices_note: Estimates use listed uncached text API rates.
+  price_read: Pricing snapshot date
+  writing_note: People vote for the story, poem or other creative answer they prefer.
+  coding_note: The coding score averages the rank percentiles from Text Coding and WebDev. The same model and reasoning effort must have at least 100 votes on each board. A higher percentile means the configuration placed ahead of more entries on that board.
+  value_note: The table lists the lowest estimated cost first among priced configurations within the selected gap from the top coding score. The defaults are 8 points and 100 tasks with 10K input and 2K output tokens per task.
+  prices_note: The estimate uses uncached text token rates from Models.dev.
   license_intro: Rankings use a filtered, rescored snapshot of the
   dataset: Arena Leaderboard Dataset
   license_end: by the Arena Team, licensed under
   more_benchmarks: External reference
   no_data: No verified data
   close: Close details
-  evidence: Benchmark evidence
+  evidence: Scores and rates
   variant: Arena configuration
   source: Source
   score: Score
@@ -60,27 +60,27 @@ en:
   app_description: AI Model Scout compares models for writing, coding and API cost.
   client:
     shown: '{shown} of {total} models'
-    empty: 'No models match this view and search.'
-    valueEmpty: 'No priced models meet this coding cutoff. Try a wider score gap.'
-    fallback: 'The full ranking could not load. The snapshot results are still available below.'
-    stale: 'Some sources are older than expected. The last verified scores are shown.'
-    costBasis: 'Task estimate: {input}K input + {output}K output tokens.'
+    empty: 'No models match your search in this view. Try a different name or clear the search box.'
+    valueEmpty: 'No models with a matched rate meet this coding cutoff. Try a wider score gap.'
+    fallback: 'The interactive rankings could not load. You can still read the published snapshot below.'
+    stale: 'Some sources have not been updated recently. You are seeing the last verified snapshot.'
+    costBasis: 'The estimate uses {input}K input and {output}K output tokens per task.'
     floor: 'Coding score cutoff: {min} / 100.'
-    evidenceFor: 'Evidence for {model}'
-    fetchPrice: 'Pricing on Models.dev'
+    evidenceFor: 'Scores and rates for {model}'
+    fetchPrice: 'Models.dev rate source'
     more: 'Show {count} more'
     noMatch: 'Not available for this exact configuration'
 zh-CN:
   name: AI 模型选型榜
-  lead: 看真实测试表现，也看一次任务大概花多少钱。
+  lead: 对比 Arena 的写作和编程分数，再估算调用各模型的 API 费用。
   models: 个模型配置
   snapshot: 榜单快照
-  writing: 写作首选
-  coding: 编程首选
+  writing: 写作分最高
+  coding: 编程分最高
   value: 编程性价比首选
   writing_metric: Arena 创意写作分
   coding_metric: 编程分（满分 100）
-  value_metric: / 100 次任务 · 编程表现接近榜首
+  value_metric: / 100 次任务
   compare: 对比模型
   modes: 排名方式
   view_writing: 写作
@@ -97,8 +97,8 @@ zh-CN:
   writing_column: Arena 创意写作分
   coding_column: 综合编程分（满分 100）
   cost_column: 100 次 API 任务的估算美元费用
-  default_workload: '每次任务：输入 1 万、输出 2 千 token。'
-  workload: 你的编程任务量
+  default_workload: '费用按每次输入 1 万、输出 2 千 token 估算。'
+  workload: 输入量、输出量和分差
   input: 每次输入（千 token）
   output: 每次输出（千 token）
   gap: 编程分与榜首的差距
@@ -111,17 +111,17 @@ zh-CN:
   source_webdev: 网页开发
   source_price: Models.dev API 价格
   price_read: 价格核对日期
-  writing_note: 用户投票选出更喜欢的故事、诗歌等创意回答。
-  coding_note: 综合代码问答和网页开发两项。只比较同一模型配置，且每项至少有 100 票。先看它在每项里超过了多少比例的模型，再取平均分。
-  value_note: 从编程表现接近榜首的模型中找最便宜的。默认允许相差 8 分，按每次输入 1 万、输出 2 千 token 估算 100 次的花费。
-  prices_note: 价格按公开的无缓存文本 API 费率估算。
+  writing_note: 读者投票选出更喜欢的故事、诗歌等创意回答。
+  coding_note: 编程分取代码问答和网页开发两榜排名百分位的平均值。同一模型和推理档位在两榜都要有至少 100 票。百分位越高，表示它排在越多配置的前面。
+  value_note: 表格先按分差和报价筛选配置，再按估算花费从低到高排。默认分差为 8 分，按 100 次任务估算，每次输入 1 万、输出 2 千 token。
+  prices_note: 费用按 Models.dev 的无缓存文本 token 费率估算。
   license_intro: 采用经筛选和重新评分的
   dataset: Arena 榜单数据集
   license_end: （Arena 团队发布），许可协议为
   more_benchmarks: 外部参考
   no_data: 暂无可核实数据
   close: 关闭详情
-  evidence: 榜单依据
+  evidence: 分数和费率
   variant: Arena 模型配置
   source: 来源
   score: 分数
@@ -132,13 +132,13 @@ zh-CN:
   app_description: AI 模型选型榜比较写作表现、编程表现和 API 花费。
   client:
     shown: '显示 {shown} / {total} 个模型'
-    empty: '没有符合当前搜索和榜单的模型。'
-    valueEmpty: '没有已知价格的模型满足分数要求，可以试试放宽分差。'
-    fallback: '完整榜单未能加载，仍可查看本页的快照结果。'
-    stale: '部分来源已有一段时间未更新，以下仍为上次核实的分数。'
-    costBasis: '每次任务：输入 {input} 千 + 输出 {output} 千 token。'
+    empty: '当前榜单没有匹配的模型，可以换个名称或清空搜索框。'
+    valueEmpty: '有匹配费率的模型都未达到当前分数要求，可以试试放宽分差。'
+    fallback: '交互榜单未能加载，仍可查看下方已发布的榜单快照。'
+    stale: '部分来源已有一段时间未更新。这里显示的是上次核实的快照。'
+    costBasis: '费用按每次输入 {input} 千、输出 {output} 千 token 估算。'
     floor: '最低编程分：{min} / 100。'
-    evidenceFor: '{model} 的榜单依据'
-    fetchPrice: '在 Models.dev 上查看价格'
+    evidenceFor: '{model} 的分数和费率'
+    fetchPrice: 'Models.dev 费率来源'
     more: '再看 {count} 个'
     noMatch: '暂无这一确切配置的数据'

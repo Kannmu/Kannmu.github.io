@@ -4,7 +4,7 @@ export default function renderPagesToolsPaperStatusLookupLlmsTxt({ page, site } 
   paper_data = site.data?.research?.['paper-status-lookup'];
   return `# Paper Retraction & Correction Lookup
 
-> Search the snapshot of Crossref Retraction Watch by original paper DOI, PMID, or title before citing. One record represents one update notice, and the same paper may have several notices.
+> To check a paper before citing it, search this Crossref Retraction Watch snapshot by the original paper’s DOI, PMID, or title. The snapshot has one record per notice. A paper can have several notices.
 
 - [English tool](${new URL('/tools/paper-status-lookup/', site.url).href})
 - [简体中文工具](${new URL('/tools/paper-status-lookup/zh/', site.url).href})
@@ -25,11 +25,11 @@ export default function renderPagesToolsPaperStatusLookupLlmsTxt({ page, site } 
 - \`paper_doi\` / \`paper_pmid\`: original paper's DOI / numeric PubMed identifier, or null.
 - \`notice_doi\` / \`notice_pmid\`: update notice's DOI / numeric PubMed identifier, or null. Resolve them through https://doi.org/ or https://pubmed.ncbi.nlm.nih.gov/ respectively.
 
-\`records\` are sorted by latest notice date first. For an exact identifier search, match the original paper fields and return all matching notices. An unmatched query means “Not listed in this snapshot.”
+\`records\` are sorted by notice date, newest first. For an exact identifier search, match the original paper fields and return all matching notices. If the snapshot has no match, check the journal’s page for updates the snapshot may not include.
 
 ## 中文
 
-快照按条记录论文发表后的通知。可用原论文 DOI、PMID 或标题查询；同一篇论文的多条通知分别列出。查询无匹配时显示“此快照未收录”。
+用原论文的 DOI、PMID 或标题查询。每条记录对应一份通知，日期是通知的发布日期。同一篇论文有多份通知时，会分别列出。快照里没有匹配记录时，可以再到期刊网站查看更新。
 
 ${renderToolQueryContextTxt(
   {

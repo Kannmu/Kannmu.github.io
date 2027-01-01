@@ -28,14 +28,14 @@ const titles = {
   orbit: t('Finish 10 moons', '刷满 10 轮'), collection: t('Collect all 18 designs', '集齐 18 款月亮'),
 };
 const errors = {
-  conflict: t('Another tab changed this save. Export your progress, close the other tab and reload.', '另一标签页改写了存档。请先导出进度，关闭另一页再刷新。'),
-  storage: t('Cannot save here. Export before closing.', '本地存储不可用，退出前请导出。'),
+  conflict: t('Another tab updated the save, so this tab could not save your progress. Export your progress, then close the other tab and reload this page.', '另一标签页已更新存档，此页的进度未能保存。请先导出当前进度，再关闭另一标签页并刷新本页。'),
+  storage: t('This browser could not save your progress. In Save & settings, select Export save to keep a copy.', '浏览器无法保存进度。请打开「存档与设置」，点「导出存档」留一份备份。'),
   'wrong-game': t('This save belongs to another game.', '这不是本游戏的存档。'),
-  'future-version': t('This save needs a newer game.', '需要更新游戏才能读档。'),
+  'future-version': t('This save was made in a newer version of the game. Import it in that version or a later one.', '这份存档来自较新的游戏版本。请在该版本或更新的版本中导入。'),
   'too-large': t('Save file too large.', '存档文件过大。'),
   inactive: t('Return to the game and retry.', '请回到游戏后重试。'),
 };
-const error = reason => errors[reason] ?? t('Invalid save. Import a valid backup or reset.', '存档无效。请导入有效备份或清除进度。');
+const error = reason => errors[reason] ?? t('The save is invalid. You can import a backup to restore progress or reset the game to start over.', '这份存档无效。你可以导入备份恢复进度，或清除进度从头开始。');
 let timer;
 function notice(message) {
   clearTimeout(timer);
@@ -128,7 +128,7 @@ $('show-log').onclick = () => { showLog(game.getState()); $('log').showModal(); 
 $('next').onclick = () => {
   const s = game.getState(), next = { round: s.round + 1 };
   swatches($('choices'), s, true);
-  text($('reward'), t(`Next: ×${boost(next)} output. ${exact(goal(next))} drops to finish.`, `下一轮产量 ×${boost(next)}，刷满需 ${exact(goal(next))} 滴。`));
+  text($('reward'), t(`The paint output multiplier for the next round is ×${boost(next)}. You will need ${exact(goal(next))} drops to finish the coat.`, `下一轮的刷漆倍率是 ×${boost(next)}。刷满月面需要 ${exact(goal(next))} 滴漆。`));
   $('palette').showModal();
 };
 
@@ -219,7 +219,7 @@ $('photo').onclick = () => {
   });
 };
 $('reset').onclick = () => {
-  if (confirm(t('Erase every moon, achievement and upgrade?', '清除全部月亮、成就和升级？'))) result(game.reset(), t('Progress reset.', '进度已清除。'));
+  if (confirm(t('Reset the game? This will erase your current coat, upgrades, collection and achievements.', '清除全部进度？这会清空本轮刷漆进度、装备升级、收藏和成就。'))) result(game.reset(), t('Progress reset.', '进度已清除。'));
 };
 $('import').onclick = () => $('file').click();
 $('file').onchange = async event => {
@@ -230,7 +230,7 @@ $('file').onchange = async event => {
   let content;
   try { content = await file.text(); }
   catch { return text($('result'), t('File read failed.', '读取文件失败。')); }
-  if ($('save').open && confirm(t('Replace all progress with this save?', '用这份存档覆盖全部进度？'))) {
+  if ($('save').open && confirm(t('Import this save? It will replace all your current progress.', '导入这份存档？它会覆盖你当前的全部进度。'))) {
     result(game.importSave(content), t('Save restored.', '已恢复存档。'));
   }
 };
@@ -285,5 +285,5 @@ $('terrain').decode().then(() => {
   $('photo').disabled = false;
 }).catch(() => {
   $('problem').hidden = false;
-  text($('problem'), t('Terrain unavailable. Reload to restore the moon.', '暂时无法显示月面，请刷新。'));
+  text($('problem'), t('The moon image did not load, so you cannot save a PNG yet. Reload the page to try again.', '月面图片未能加载，暂时无法保存 PNG。请刷新页面重试。'));
 });

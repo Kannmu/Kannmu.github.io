@@ -220,7 +220,7 @@ export default function renderStaticToolsShellsUmhDisplayHtml({ app_en, app_zh, 
     <footer class="statusbar">
       <div class="status-left">
         <span class="status-item" id="statusMode"><i data-lucide="cpu" aria-hidden="true"></i><span data-zh="演示模式">Simulator</span></span>
-        <span class="status-item" id="statusHint" data-zh="规划在 Web Worker 中运行，界面保持流畅">Path planning runs in the background</span>
+        <span class="status-item" id="statusHint" data-zh="路径在后台计算">Path planning runs in the background</span>
       </div>
       <div class="status-right">
         <span class="status-item mono" id="statusFps">— fps</span>
@@ -244,48 +244,48 @@ export default function renderStaticToolsShellsUmhDisplayHtml({ app_en, app_zh, 
     <div class="help-body">
       <section>
         <h3 data-zh="这是什么">How light painting works</h3>
-        <p data-zh="84 路 40 kHz 超声相控阵朝下发射，在桌面形成驻波，把一颗 3 mm 泡沫小球托在桌面上方约 2.3 mm 处。阵列每帧重算相位，让陷阱沿规划好的路径高速移动；泡沫球被 4 颗 WS2812 照亮，靠视觉暂留画出彩色图形。">An 84-channel array sends 40 kHz ultrasound toward the table. The sound holds a 3 mm foam bead about 2.3 mm above the surface. As the trap moves, four WS2812 LEDs light the bead. It moves fast enough for your eyes to see a line.</p>
+        <p data-zh="84 路超声换能器朝桌面发出 40 kHz 的超声波。声波反射回来形成驻波，能把一颗 3 mm 的泡沫小球托在桌面上方约 2.3 mm 处。阵列每帧调整各路声波的相位，带着托住小球的区域沿路径移动。4 颗 WS2812 灯照亮小球，小球快速经过时，看起来就像留下一条彩色的线。">An array with 84 channels sends 40 kHz ultrasound toward the table. The reflected sound forms a standing wave that holds a 3 mm foam bead about 2.3 mm above the surface. At each frame the array adjusts the timing, or phase, of each channel to move the trap along the planned path. Four WS2812 LEDs light the bead, which moves fast enough to appear as a colored line.</p>
       </section>
       <section>
         <h3 data-zh="光绘流程">Draw a shape</h3>
         <ol>
-          <li data-zh="连接设备；没有硬件时留在演示模式，同样可以规划和预览。">Connect a device or stay in the simulator to plan and preview.</li>
-          <li data-zh="「起浮 / 接管」打开陷阱，把小泡沫球放进声场。">Start the trap, then place the foam bead in the sound field.</li>
-          <li data-zh="选图形、尺寸和颜色，点「规划」。默认会做速度规划、抗共振滤波、前馈与仿真验证；打开「解除所有限制」则直接生成原始轨迹。">Pick a shape, size, and color, then choose Plan. The planner sets the speed, filters resonance, adds feedforward, and checks the result in simulation.</li>
-          <li data-zh="点「播放」开始画图；「停止」沿路径减速后原地悬停，「落球」关场。">Play draws the shape. Stop slows down and holds the bead in place. Release bead turns the field off.</li>
-          <li data-zh="第一次画图前建议先做 spin test：让小球在 8 mm 圆上加速旋转，甩出时点一下，程序反解 255 级下的横向陷阱强度。">Use spin calibration to measure the trap’s sideways strength at level 255. The bead speeds up on an 8 mm circle.</li>
+          <li data-zh="要用真机时，点「连接设备」。只想规划和预览，可以留在「演示模式」。">Click Connect device to use a controller. Stay in Simulator if you only want to plan and preview a path.</li>
+          <li data-zh="连接后，点「起浮 / 接管」打开陷阱，再把泡沫小球放进声场。">Once the controller is connected, click Start trap, then place the foam bead in the sound field.</li>
+          <li data-zh="第一次用真机画图前，可以先做「Spin 标定」。小球会沿 8 mm 的圆越转越快。小球离开声场或掉下时，点「它甩出了！」，程序会用当时的运动估算 255 级下的横向陷阱强度。">Before drawing with the device for the first time, use Spin calibration. The bead speeds up around an 8 mm circle. When it leaves the field or drops, click Bead escaped. The app uses its motion at that point to estimate the trap’s sideways strength at level 255.</li>
+          <li data-zh="选好图形、尺寸和颜色，点控制面板下方的「规划」。程序会安排沿途速度，滤掉容易引起共振的成分，提前调整陷阱位置，再用仿真检查结果。">Choose a shape, size, and color, then click Plan at the bottom of the control panel. The planner sets the speed, filters out motion that can cause resonance, adjusts the trap position in advance, and checks the result in a simulation.</li>
+          <li data-zh="点「播放」开始画图。点「停止」时，小球沿路径减速，最后悬停在原地。点「落球」关闭声场。">Click Play to draw the shape. Stop slows the bead along the path and holds it in place. Release bead turns the field off.</li>
         </ol>
       </section>
       <section>
         <h3 data-zh="解除所有限制">Bypass path planning</h3>
-        <p data-zh="顶部「模式」开关开启后会自动起浮并直接进入实时输出，不生成路径、不需要规划和播放。陷阱中心就是当前 X/Y 坐标。">Turn on Bypass path planning to start the trap and move it live. The current X/Y is the trap center. No path needs to be planned or played.</p>
+        <p data-zh="在「模式」里打开「解除所有限制」，程序会自动打开陷阱。陷阱中心直接跟随当前 X/Y 坐标，可以跳过「规划」和「播放」。">Under Mode, turn on Bypass path planning. The app starts the trap and moves its center to the current X/Y position. You can skip Plan and Play.</p>
         <ul>
-          <li data-zh="中心 X/Y：滑块变动会立刻下发到设备。">Center X/Y: Changes go straight to the device.</li>
-          <li data-zh="左摇杆或 WASD：以设定的速度和加速度移动，松开后减速停止。">Left stick or WASD: Move at the selected speed and acceleration. Release to slow down and stop.</li>
-          <li data-zh="速度：0.01–50 mm/s。加速度：0.1–500 mm/s²。可实时调整。">Speed: 0.01–50 mm/s. Acceleration: 0.1–500 mm/s². Both can change live.</li>
-          <li data-zh="移动范围 ±35 mm，和中心 X/Y 滑块一致；关闭开关会停止实时输出并恢复标准规划。">Movement spans ±35 mm, like the X/Y sliders. Turn off the mode to stop live output and return to path planning.</li>
+          <li data-zh="拖动「中心 X」或「中心 Y」滑块，坐标会立刻发给设备。">Move the Center X or Center Y slider to send new coordinates to the device immediately.</li>
+          <li data-zh="也可以用手柄左摇杆或 WASD，陷阱会按设定的速度和加速度移动。松开后，陷阱会减速停下。">Use the left stick or WASD to move the trap at the selected speed and acceleration. Release the controls to slow down and stop.</li>
+          <li data-zh="移动速度可在 0.01 至 50 mm/s 之间调整，加速度可在 0.1 至 500 mm/s² 之间调整。移动时也可以改。">You can change the move speed from 0.01 to 50 mm/s and the acceleration from 0.1 to 500 mm/s² while moving the trap.</li>
+          <li data-zh="移动范围和中心坐标滑块一样，两个方向各是 ±35 mm。关闭开关会停止实时输出，回到标准规划。">The range is ±35 mm along each axis, the same as the center sliders. Turn the switch off to stop live output and return to path planning.</li>
         </ul>
-        <p data-zh="实时输出只使用设备已有的 LIVE 目标通路，不上传路径；标准模式的规划、路径上传和播放完全不受影响。">Live output sends only the target position, not a path. Standard planning, uploading, and playback stay the same.</p>
+        <p data-zh="实时模式通过设备已有的 LIVE 通路只发送目标坐标。回到标准模式后，仍可照常规划、上传和播放路径。">Live mode sends only the target coordinates through the device’s LIVE command. Return to standard mode to plan, upload, and play a path as usual.</p>
       </section>
       <section>
-        <h3 data-zh="阵列图案（trap_mode 0–5）">Array patterns (trap_mode 0–5)</h3>
-        <p data-zh="固件不再接受 mode 6 及以上，只合成六种图案：单焦点、轴向双焦、横向双焦、环形、涡旋、双环。半径决定图案尺寸（下限 0.5 mm），涡旋的相位跨度决定绕轴一圈缠绕多少（0 = 整圈）。切换图案会重新规划并把新的 CONFIG 直接下发到正在运行的程序。">Firmware supports six patterns: single focus, axial pair, side-by-side pair, ring, vortex, and double ring. Radius sets the size (minimum 0.5 mm); phase span sets the vortex twist (0 means one turn). Changing patterns replans and sends the new settings to the running device.</p>
+        <h3 data-zh="阵列图案（trap_mode 0 至 5）">Array patterns (trap_mode 0 to 5)</h3>
+        <p data-zh="固件支持 0 至 5 共六种图案：单焦点、轴向双焦、横向双焦、环形、涡旋和双环。6 及以上的值不可用。半径控制图案尺寸，最小是 0.5 mm。涡旋的相位跨度控制相位绕轴怎样变化，填 0 表示转一整圈。切换图案后，程序会重算路径，并把新的 CONFIG 发给正在运行的设备。">The firmware supports six patterns, numbered 0 to 5: single focus, axial pair, side-by-side pair, ring, vortex, and double ring. Values of 6 and above are unavailable. The radius sets the size and must be at least 0.5 mm. For a vortex, the phase span controls how the phase changes around the axis. A value of 0 means one full turn. Changing the pattern recalculates the path and sends a new CONFIG to the running device.</p>
       </section>
       <section>
         <h3 data-zh="全息变形">Hologram morph</h3>
-        <p data-zh="把若干图形上传成 84 路相位关键帧（每帧 84 字节相位 + 84 字节线性幅度），设备端在相邻帧之间按自己的帧时钟插值，因此 USB 卡顿不会让声场跳变。可调形变时间、输出帧率、全局幅度（128 = 50% 占空比满幅度）、循环周期，以及「停在最后一帧」。点「场图预览」会在声场视图里显示设备当前正在给出的那一帧。">Upload shapes as keyframes with 84 phase bytes and 84 amplitude bytes each. The device blends between frames on its own clock. Set the morph time, frame rate, amplitude, and loop period. At 128, the amplitude is full at 50% duty cycle. Preview field shows the current output frame.</p>
+        <p data-zh="可以把几个图形作为关键帧上传。每帧有 84 字节相位和 84 字节线性幅度。设备按自己的帧时钟在相邻关键帧之间过渡，USB 传输的短时卡顿不会让声场跟着跳变。设置「形变时间」「全息帧率」「全息幅度」和「循环周期」，再决定是否「停在最后一帧」。全息幅度填 128 时，对应 50% 占空比下的满幅度。点「场图预览」可以在声场视图里看设备正在输出的那一帧。">Upload shapes as keyframes. Each frame has 84 phase bytes and 84 linear amplitude bytes. The device blends from one frame to the next on its own clock, so short USB delays don’t make the field jump. Set Morph time, Hologram frame rate, Hologram amplitude, and Loop period, and choose whether to Hold last frame. An amplitude of 128 gives full amplitude at a 50% duty cycle. Click Preview field to see the current output frame in the sound field view.</p>
       </section>
       <section>
         <h3 data-zh="触觉 ULM">Haptics (ULM)</h3>
-        <p data-zh="焦点沿路径宏观移动的同时，以 1–1000 Hz 横向振荡，用于触觉演示。振幅填 0 时由波速与频率推导（A = v / 2πf）；轴向可选 X / Y / 环形，锯齿模式每秒产生一次从 +A 到 −A 的跳变。建议从低幅度开始试手感。">The focus can oscillate sideways at 1–1000 Hz while following the path. At zero amplitude, the device uses A = v / 2πf. Choose X, Y, or a ring. The sawtooth jumps from +A to −A once per second. Start at low amplitude.</p>
+        <p data-zh="做触觉演示时，焦点可以一边沿路径移动，一边以 1 至 1000 Hz 的频率横向振荡。「振幅」填 0 时，由波速 v 和频率 f 算出振幅 A（A = v / 2πf）。可以沿 X 或 Y 轴振荡，也可以走环形。「单向锯齿」会每秒从 +A 跳到 −A 一次。建议先用较小的振幅。">For a haptics demo, the focus can oscillate sideways at 1 to 1000 Hz while following the path. Set Amplitude to 0 to calculate the amplitude A from wave speed v and frequency f, using A = v / 2πf. Choose the X axis, the Y axis, or a ring. One-way sawtooth jumps from +A to −A once per second. Start with a low amplitude.</p>
       </section>
       <section>
         <h3 data-zh="浏览器要求">Browser requirements</h3>
-        <p data-zh="三维视图需要 WebGL 2。连接设备需要 Chrome 或 Edge 的 Web Serial，页面需通过 HTTPS 或 localhost 打开。串口自动识别 STM32 CDC（VID 0483 / PID 5740）。">The 3D view uses WebGL 2. A real device needs Chrome or Edge with Web Serial on HTTPS or localhost. The app detects the STM32 CDC serial port (VID 0483 / PID 5740).</p>
+        <p data-zh="三维视图需要支持 WebGL 2 的浏览器。要连接设备，请用 Chrome 或 Edge，并通过 HTTPS 或 localhost 打开页面，浏览器才能使用 Web Serial。程序会自动识别 STM32 CDC 串口（VID 0483 / PID 5740）。">Use a browser with WebGL 2 for the 3D view. To connect a device, open the page in Chrome or Edge over HTTPS or on localhost so the browser can use Web Serial. The app detects the STM32 CDC serial port (VID 0483 / PID 5740).</p>
       </section>
       <section>
         <h3 data-zh="关于模型">About the model</h3>
-        <p data-zh="本页是原 Python 桌面程序的浏览器重构：声场 / Gor'kov 势、陷阱模型、速度规划、抗共振滤波器、固件路径插值与协议编解码均按原实现逐行移植，并用 Python 生成的黄金数据做单元测试。规划结果只作提示，真实小球的安全由操作者判断。">The browser app uses the Python app’s sound field, trap model, speed planner, resonance filter, path interpolation, and protocol. The tests compare results with Python reference data.</p>
+        <p data-zh="浏览器版沿用了 Python 桌面版的计算方法，包括用来估算小球受力的 Gor'kov 势、声场和陷阱模型、速度规划、抗共振滤波、固件路径插值，以及设备通信的编解码。单元测试会和 Python 生成的参考数据对照。规划视图显示的是模型的计算结果。接上设备后，请根据真实小球的状态决定是否继续播放。">The browser version uses the calculations from the Python desktop app. These include the sound field and trap model, the Gor'kov potential used to estimate force on the bead, speed planning, resonance filtering, firmware path interpolation, and protocol encoding and decoding. Unit tests compare the results with reference data from Python. The plan view shows model results. With a device connected, check how the real bead is moving before deciding whether to continue playback.</p>
       </section>
     </div>
     <div class="help-foot">

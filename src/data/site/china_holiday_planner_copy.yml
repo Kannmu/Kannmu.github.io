@@ -1,6 +1,6 @@
 en:
   year: "Holiday year"
-  intro: See which days to request off to give yourself a longer break.
+  intro: See which dates to request as annual leave around an official holiday.
   budget: "Most days you can take off"
   results: "Best breaks"
   official: "Official notice"
@@ -15,12 +15,12 @@ en:
   shared: "Shared plan"
   copied: "Plan link copied."
   copy_fallback: "Plan link"
-  no_calendar: "No verified nationwide holiday schedule for {year} in this planner."
-  bad_share: "This shared date range is not available for the selected calendar and leave budget."
+  no_calendar: "The planner has no verified national holiday schedule for {year}. Choose another year."
+  bad_share: "The shared dates don’t fit this year’s schedule or the leave limit. Choose a plan below."
   results_count: "{count} breaks for {year}."
-  method_heading: "How the dates count"
-  method: "The planner starts with an announced holiday break and adds available weekends and annual leave. Each included workday, including a make-up workday, uses one leave day. The longest break wins; ties use less leave, then fewer make-up days and an earlier start."
-  schedule_note: "Announced breaks can include shifted rest days. All dates are China local dates (Asia/Shanghai)."
+  method_heading: "How the planner chooses dates"
+  method: "The planner looks for the longest break within your leave limit. Each workday it includes, even a make-up workday, takes one day of leave. If two breaks are the same length, it chooses the one that uses less leave, then the one that uses leave on fewer make-up workdays, then the one that starts earlier."
+  schedule_note: "Official breaks can include shifted rest days. Dates follow the calendar in China (Asia/Shanghai)."
   budget_labels: ["0 days", "1 day", "2 days", "3 days"]
   kinds:
     holiday: "Holiday"
@@ -29,7 +29,7 @@ en:
     makeup_leave: "Make-up · Leave"
 zh-CN:
   year: "节假日年份"
-  intro: 看哪几天请假，能把周末和节假日连成更长的假期。
+  intro: 查看节假日前后哪几天要请年假，才能连起来休。
   budget: "最多请几天年假"
   results: "拼假方案"
   official: "国务院通知"
@@ -44,12 +44,12 @@ zh-CN:
   shared: "分享的方案"
   copied: "已复制方案链接。"
   copy_fallback: "方案链接"
-  no_calendar: "本工具还未收录 {year} 年经核对的全国节假日安排。"
-  bad_share: "所分享的日期不符合当前公布的日历或年假额度。"
+  no_calendar: "工具还没有收录 {year} 年经核对的全国节假日安排，请换一年。"
+  bad_share: "链接里的日期与这一年的放假安排或年假上限不符，请从下方选一个方案。"
   results_count: "{year} 年共 {count} 个拼假方案。"
-  method_heading: "怎么算"
-  method: "以公布的放假区间为起点，把双休和年假接起来。范围内每个工作日（包括补班日）都要用一天年假。优先选连休最长的方案；同样长时，优先请假少、补班少、开始早的方案。"
-  schedule_note: "公布的放假区间含调休休息日。日期均为中国当地日期（Asia/Shanghai）。"
+  method_heading: "方案怎样选出来"
+  method: "工具在年假上限内找最长的连休。连休里的每个工作日都要请一天年假，补班日也一样。连休一样长时，先选请假少的，再选用年假覆盖的补班日少的，最后选开始较早的。"
+  schedule_note: "官方假期可以包含调休休息日。日期按中国当地日历（Asia/Shanghai）算。"
   budget_labels: ["0 天", "1 天", "2 天", "3 天"]
   kinds:
     holiday: "放假"

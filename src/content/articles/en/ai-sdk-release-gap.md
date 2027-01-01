@@ -1,5 +1,5 @@
 ---
-title: "A newer npm release doesn’t tell you when Python gets a feature"
+title: "Comparing JavaScript and Python SDK release dates"
 lang: en
 date: 2026-12-31
 permalink: /en/ai-sdk-release-gap/
@@ -8,35 +8,34 @@ original_post: /zh/2026/12/31/ai-sdk-release-gap/
 project_page: /tools/ai-sdk-release-gap/
 ---
 
-You keep a Node service and a Python batch job that both call Replicate. When you upgrade one of them, the first thing you notice is that the npm package looks much fresher than the PyPI one, and the natural reaction is to assume the Python side is falling behind. AI SDK Release Gap exists to answer that impression, and it stops short of the question people actually want answered, which is which side shipped a given feature first.
+If a Node service and a Python job both call Replicate’s API, start by checking the stable releases of the packages they use to call it. Those packages are the SDKs. This walkthrough uses [AI SDK Release Gap](/tools/ai-sdk-release-gap/) to find the Replicate row and work out the gap from the two UTC timestamps in the table.
 
-![ai-sdk-release-gap screenshot](/img/articles/ai-sdk-release-gap/screenshot.webp)
+![Release gaps by provider and table filters in the Chinese interface](/img/articles/ai-sdk-release-gap/screenshot.webp)
 
-## One concrete comparison
+## Find the two Replicate release times
 
-Open the tool, pick Replicate, and look at the snapshot dated December 23, 2026 UTC. The table shows one version per registry:
+Open the page and choose Replicate under **Provider**. If the row is missing, click **Reset** to clear **Search table** and return the filters to **All**, then choose Replicate again. Search and filters change the rows and the count in the table. The chart and the snapshot metrics keep their original values.
 
-- npm `replicate` 1.4.0, published November 17, 2025;
-- PyPI `replicate` 1.0.7, whose earliest non-yanked file was uploaded May 27, 2025.
+This example uses the historical snapshot from December 23, 2026 UTC. Read across the Replicate row:
 
-Subtract the two UTC timestamps and divide by 24 hours. The gap comes out at 173.9819 days, with the JavaScript release arriving later.
+* **JS version** shows `1.4.0` for `replicate` on npm. **JS published (UTC)** shows `2025-11-17 11:03:01.182 UTC`.
+* **Python version** shows `1.0.7` for `replicate` on PyPI. **Python published (UTC)** shows `2025-05-27 11:29:06.801619 UTC`.
+* **Published later** shows JavaScript, and **Gap (days)** shows `173.9819`.
 
-Nothing here compares version numbers. The two schemes were never aligned, so 1.4.0 against 1.0.7 means nothing on its own. Time is the only field the two sides share.
+Both timestamps are in UTC. Subtract the May timestamp from the November timestamp and divide the difference in seconds by 86,400, the number of seconds in a 24-hour day. Rounded to four decimal places, the result is `173.9819` days. **Gap (days)** gives the absolute difference; **Published later** tells you which timestamp came after the other.
 
-## Where the two dates come from
+Replicate in the first column links to the npm package page. For the two sets of release records, look under **Method & sources**, where npm and PyPI are linked separately. Rows and values can change when the snapshot is updated. If you’re checking the example against a newer snapshot, note the update date shown on the page.
 
-Both registries pick a version first, then read a timestamp out of their own metadata, but the rules are not symmetrical.
+## How each registry supplies a date
 
-For npm, the tool takes the highest stable SemVer that is still listed and not deprecated, and uses the publish time recorded for that version. For PyPI, it takes the highest final or post-release that still has a non-yanked wheel or source archive, and uses the **earliest** surviving upload of that version.
+The tool selects a version separately in each registry. On npm, it takes the highest stable SemVer still listed and not marked deprecated. SemVer is the version numbering scheme used for that selection. Once the tool has picked a version, it reads the publish time npm records for it.
 
-That asymmetry is deliberate. A PyPI release can be spread over several uploads: a source archive first, a wheel a few days later. If the tool compared the newest file's timestamp, a late re-upload that changed nothing would stretch the gap for no reason. As long as the original source archive is still listed and not yanked, the start date stays put. npm records one publish time per version, so there is nothing to choose between.
+On PyPI, the tool skips pre-releases and picks the highest final or post-release that still has a non-yanked wheel or source archive. It then takes the earliest upload time among the eligible files for that version that have not been yanked, meaning withdrawn on PyPI. The version numbers `1.4.0` and `1.0.7` identify releases within their own registries. The timestamps are what the table compares.
 
-## What the number is good for
+A PyPI release might start with a source archive and get a wheel, a file ready for installation, a few days later. As long as the earliest eligible file is still listed and hasn’t been yanked, adding that wheel leaves the date in the table unchanged. Taking the newest file instead could change the gap without a new release. The gap could get smaller or larger, depending on whether the later upload moves the Python timestamp closer to or farther from the npm timestamp.
 
-Use it to check whether the two ecosystems are moving at roughly the same pace, or whether one has gone quiet. A gap of a hundred-plus days is worth a look at what changed on the other side during that window; a gap of a few days is not worth worrying about.
+## Check which version first supported an endpoint or parameter
 
-What it won't do is tell you when a specific feature landed. The table compares two releases, not two changelogs. If you need to know which version first supported an endpoint or a parameter, read both release notes, find the first version that mentions it, and line those dates up yourself. The tool gives you the distance between releases; matching features to dates is still manual.
+A gap of about 174 days gives you a reason to look at the releases before upgrading. The interval describes the timing of the two selected versions. On its own, it gives no evidence about whether either SDK is still being maintained or whether the two versions support the same calls.
 
-## Limits
-
-A snapshot is fixed at one UTC moment, so later releases never appear in an older snapshot, and yanked files or deprecated versions drop out according to the rules above. Numbers for a provider can therefore shift between snapshots. Treat the table as an entry point for planning an upgrade, not as the answer itself.
+If you’re upgrading for a specific endpoint or parameter, look up its name in each SDK’s changelog. Find the first version that supports it on each side, then compare those versions with what the Node service and the Python job actually have installed. Use that comparison to decide which package to update for the call you want to make.

@@ -32,19 +32,19 @@ export function mount({ root, lang, icon }) {
     volume: '音量', done: '确定', close: '关闭', menu: '显示站点导航', focus: '收起站点导航', back: '回到乐队',
     waterfall: '音符瀑布', stage: '乐器舞台',
     players: ['架子鼓', '低音提琴', '爵士吉他', '三角钢琴', '电钢琴', '大提琴', '中音萨克斯'],
-    hint: `首次加载约 ${size} MB，乐器按需加载`, starting: '正在启动模型',
+    hint: `点「播放」后，等音乐开始。首次加载的模型和运行文件在压缩前合计约 ${size} MB。乐器录音和图片会按需加载。`, starting: '正在启动模型',
     loading: '正在加载模型', preparing: '正在准备乐器', generating: '正在生成音乐',
-    error: '无法开始演奏，请检查网络和音频权限，再按播放重试。',
-    unsupported: '请用支持 WebAssembly SIMD 和 Web Audio 的浏览器，通过 HTTPS 打开。',
+    error: '播放器未能正常播放。请检查网络连接，并确认浏览器允许此站点播放声音，再点「播放」重试。',
+    unsupported: '请通过 HTTPS 或 localhost 打开此页。播放需要浏览器支持 WebAssembly SIMD、Web Audio、Web Crypto 和模块 Worker。',
   } : {
     play: 'Play', pause: 'Pause', another: 'Random station', seed: 'Enter seed', confirm: 'Play from the start',
     volume: 'Volume', done: 'Done', close: 'Close', menu: 'Show site navigation', focus: 'Hide site navigation', back: 'Back to the band',
     waterfall: 'Note waterfall', stage: 'Instrument stage',
     players: ['Drum kit', 'Double bass', 'Jazz guitar', 'Grand piano', 'Electric piano', 'Cello', 'Alto saxophone'],
-    hint: `About ${size} MB plus instruments on demand`, starting: 'Starting model',
+    hint: `Click Play and wait for the music to start. The model and the files it needs on first load total about ${size} MB before compression. Instrument recordings and images load as needed.`, starting: 'Starting model',
     loading: 'Loading model', preparing: 'Preparing instruments', generating: 'Generating music',
-    error: 'Check the connection and audio permissions, then press Play to try again.',
-    unsupported: 'Open over HTTPS in a browser with WebAssembly SIMD and Web Audio.',
+    error: 'Playback failed. Check your connection and make sure your browser allows this site to play audio, then click Play to try again.',
+    unsupported: 'Open this page over HTTPS or on localhost. Playback requires a browser with WebAssembly SIMD, Web Audio, Web Crypto and module workers.',
   };
   // Preserve the sample bank's indices, including sax at 6.
   if (jazz) delete text.players[5];

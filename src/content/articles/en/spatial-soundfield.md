@@ -1,5 +1,5 @@
 ---
-title: "Put the rain on one side and the fire on the other"
+title: "Spatial Soundfield: Listening for direction and distance"
 lang: "en"
 date: "2026-12-31"
 permalink: "/en/2026/12/31/spatial-soundfield/"
@@ -8,34 +8,30 @@ project_page: "/tools/spatial-soundfield/"
 original_post: "/zh/2026/12/31/spatial-soundfield/"
 ---
 
-A lot of so-called ambient audio feels like a flat sticker pasted over the scene. A real room doesn't work that way. Rain hits the window on your left, the fire sits somewhere behind you on the right, and when you turn your head the balance shifts. You can't get that from a volume slider. The source has to actually occupy a place.
+In Spatial Soundfield, each draggable dot is a sound source. The spot marked **You** in the middle is the listener. This example uses the built-in **Rain & fire cabin** scene to compare two moves: taking a sound to the other side of the listener and moving it farther away.
 
-Open **Rain & fire cabin**, put on headphones, and don't touch anything yet. Two sounds are running: rain on glass on the left, firewood crackling on the right. Each sound is a dot you can drag around the scene; the listener is the point in the middle. The whole tool is about turning a dot's position on screen into a direction and a distance your ears can believe.
+Put on headphones, open **Sound settings**, and set **Output** to **Headphones (3D)**. Close the settings and choose **Rain & fire cabin** under **Scenes**. If you don't hear anything yet, click **Play** or **Resume**. The scene starts with **Rain on glass** on the left, **Fireplace** on the right and a **Warm analog drone** underneath them. The screenshot shows the Chinese interface with a different mix. Use it to find the listener and the sources on the map.
 
-![spatial-soundfield running screen](/img/articles/spatial-soundfield/screenshot.webp)
+![Spatial Soundfield with the listener in the centre and sound sources around it](/img/articles/spatial-soundfield/screenshot.webp)
 
-## Pick one track, then drag it
+## Listen to the rain on its own
 
-With both sounds playing, it's hard to tell which one changed. Hit **Solo** on the rain and pull it across the listener on its own. As it travels left to right, level and tone change smoothly instead of snapping like two separate speakers.
+Click **Rain on glass** on the left to open its source settings, then click **Solo**. Drag the rain from the listener's left to the right, keeping it about the same distance from the centre. You can follow one of the rings on the map. Listen to how the rain moves gradually from one side to the other.
 
-Now try the second move: keep it on the left and push it outward. You'll hear more than a change in direction: the direct sound also gets quieter and duller. Close up, rain sounds like it's right at your ear; further away it thins out, loses brightness, and picks up a bit of room. That contrast is the main fork in this tool. Direction and distance are two separate things, and the first time people drag a dot they tend to blend them together.
+Now take the rain back to the left and drag it away from the centre, keeping it in the same direction. The sound that reaches you directly gets quieter and loses some of its higher frequencies. The reflections from the room are easier to pick out. Pull the rain closer again to hear those changes in reverse.
 
-Once that clicks, turn Solo off and listen to where the rain sits against the fire. The two sources compete for position: line them up on the same spot and the mix turns muddy; spread them to opposite sides and each one gets room.
+To compare the rain and fireplace, open the rain settings again and turn off **Solo**. Then open the **Warm analog drone** settings and click **Mute**. Place the rain and the fireplace in roughly the same direction and listen as the sounds overlap. Move the rain back to the left and leave the fireplace on the right. With the two sources apart, it's easier to hear where each one is.
 
-## How position becomes sound
+## How headphones reproduce position
 
-In plain terms, the tool imitates how sound reaches each ear at a slightly different time and level. A source to your front-left reaches the left ear first, the right ear a little later and quieter, and your brain reads that gap as direction. Move it farther away and the whole sound gets quieter, with high frequencies fading first, which is why distant sounds feel dull.
+The **Headphones (3D)** mode imitates differences in when a sound reaches each ear and how loud it is. A source to your front left reaches your left ear first, then reaches your right ear a little later and a little quieter. As a source moves away, the tool lowers the level of the direct sound and reduces its higher frequencies more. The room setting changes the reflections too, so a volume slider alone can't give you the same change you hear when you move a source.
 
-The limits are clear too. This depends on headphones, since each ear gets its own channel. Over speakers the two channels mix in the room and much of the effect falls apart. Playback mode and headphone calibration belong to each listener's setup, so the same scene sounds different once you switch devices or calibrate.
+Over speakers, the two channels mix in the room and the headphone effect is less distinct. If it's hard to tell directions apart after switching headphones, open **Headphone comfort** under **Sound settings** and choose **Fit the 3D sound to your ears**. Click **Play test** and use the 30-second test to adjust **How wide it sounds** and **Front and back clarity**.
 
-## Sending the arrangement
+## Share the arrangement
 
-When a layout feels right, hit **Share**. The link carries the positions and settings of the built-in sources, so the person opening it sees your arrangement without dragging the dots themselves.
+Click **Share** to copy a link. Anyone who opens it will see the built-in sources in the positions you set, with the scene's settings, and can press the playback button to hear them. The link leaves out imported recordings. **Output** and headphone calibration stay in each listener's browser.
 
-Two choices here are deliberate. First, recordings you import from your own device don't travel with the link. They're large, they come from wherever, and sending them would turn a layout share into an untraceable file transfer. Second, playback mode and headphone calibration stay on your device and are set by the recipient's own ears and hardware. What you share is the layout, not your listening setup.
+To compare positions using sounds you know, open the library with **Add sounds** and click **Import audio**. For example, import recordings of a desk fan and a fridge, place the fan on the left and the fridge behind you on the right, then listen through headphones. The imported files stay in your browser on this device.
 
-## Where it fits
-
-This is a hands-on demo rather than a mixing workstation. It's useful for getting a feel for how direction works: why the same rain reads differently from another spot, why distance and room aren't something volume alone can fake. The built-in scenes already cover most experiments you'd want. To go further, import your own recordings and place familiar sounds where they really sit: a desk fan on the left, the fridge back and to the right. Then close your eyes and see whether your brain buys it.
-
-Offline caching comes along for free. Recordings download the first time they actually play, and after that a reload with the network cut still restores the mix, including on the other language's page. Next time you open it, your arrangement is still there.
+The built-in recordings download when they play. While you're online, open the tool and play the scene you want to keep. Once the pages and the recordings you need are cached, you can reopen either language version in the same browser while offline and recover the saved mix. Press the playback button again to hear it.

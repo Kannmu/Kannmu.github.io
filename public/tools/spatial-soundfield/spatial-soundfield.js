@@ -54,7 +54,7 @@ let session = loadSession(), starting = null, startingAttempt = null, desiredPla
 let uploadGeneration = 0;
 let detachShared = false, dirty = false, storageFailed = false, lastAnnouncement = '', unsupported = false;
 let audioRootsChanged = true;
-const unsupportedMessage = () => copy('Open this tool over HTTPS in a browser that supports AudioWorklet, such as a current version of Chrome, Firefox or Safari.', '请通过 HTTPS 并使用支持 AudioWorklet 的浏览器打开，例如新版 Chrome、Firefox 或 Safari。');
+const unsupportedMessage = () => copy('Audio playback needs AudioWorklet. Open this page over HTTPS in an up-to-date browser such as Chrome, Firefox or Safari.', '播放声音需要 AudioWorklet。请使用新版 Chrome、Firefox 或 Safari 等浏览器，通过 HTTPS 打开此页。');
 
 const audio = new SpatialAudioEngine({
   getState: () => weather?.effective ?? state,
@@ -63,9 +63,9 @@ const audio = new SpatialAudioEngine({
     console.warn('Spatial Soundfield:', error, details);
     if (details?.code === 'unsupported') unsupported = true;
     if (details?.code === 'local-missing' || details?.cause === 'local-missing') {
-      announce(copy('Local audio is missing. Open its settings to link the file.', '本地录音缺失，请打开声源设置重新关联文件。'));
+      announce(copy('The local audio file is missing. Click the source and choose Link a local file.', '找不到本地音频文件。请点开声源，再点「重新关联本地文件」。'));
     } else if (details?.code === 'sample-failed') {
-      announce(details.fallback ? copy('Recording unavailable. Using the generated sound.', '实录未能加载，已改用生成声音。') : copy('A recording could not be played.', '一份录音未能播放。'));
+      announce(details.fallback ? copy('The recording did not load. A generated sound is playing in its place.', '录音没有加载成功，正在用合成声代替。') : copy('A recording could not be played.', '有一段录音无法播放。'));
     }
     if (details?.code === 'sample-budget') announce(copy('Audio memory is full. Remove a sound to load more recordings.', '音频内存已满，请移除部分声源后再加载实录。'));
   },
@@ -89,7 +89,7 @@ function flush(force = false) {
     void collectOrphanAudio(state);
   }
   dirty = !saved;
-  if (!saved && !storageFailed) announce(copy('Browser storage is unavailable. Export your mix to keep it.', '浏览器无法保存，请导出混音以保留配置。'));
+  if (!saved && !storageFailed) announce(copy('The browser could not save this mix. To keep the settings, open Scenes and click Export JSON.', '浏览器没能保存这份声场。要保留设置，请打开「场景」并点「导出 JSON」。'));
   storageFailed = !saved;
   if (detachShared && location.hash.startsWith('#s=')) {
     // A share contains no local tracks; never let a stale fragment win on reload.
@@ -459,7 +459,7 @@ function play(wanted) {
     if (attempt === startingAttempt && desiredPlaying) {
       console.warn('Spatial Soundfield:', error);
       state.playing = desiredPlaying = false;
-      announce(unsupported ? unsupportedMessage() : copy('Audio could not start. Tap Play to try again.', '音频未能启动，请再点一次播放。'));
+      announce(unsupported ? unsupportedMessage() : copy('Playback did not start. Click Play or Resume to try again.', '没有开始播放。请点「播放」或「继续」再试一次。'));
     }
     return false;
   }).finally(() => {
@@ -629,7 +629,7 @@ async function relinkFile(oldKey, file) {
 
 async function importSounds(files, point) {
   const available = MAX_TRACKS - state.tracks.length - pendingUploads;
-  if (available <= 0) { announce(copy('The field is full.', '声场已满。')); return; }
+  if (available <= 0) { announce(copy('The field is full. Remove a sound before importing more.', '声场已满。请先移除一个声源，再导入音频。')); return; }
   const accepted = files.slice(0, available);
   pendingUploads += accepted.length;
   const generation = uploadGeneration;
@@ -651,7 +651,7 @@ async function importSounds(files, point) {
   }
   if (generation !== uploadGeneration) return;
   if (overBudget) announce(copy('Audio memory is full. Remove a sound or try a shorter file.', '音频内存已满，请移除部分声源或改用较短的文件。'));
-  else if (failed) announce(unsupported ? unsupportedMessage() : copy('Some audio could not be added. Check the format, size (60 MB), and available space.', '部分音频无法添加，请检查格式、大小（60 MB）和可用空间。'));
+  else if (failed) announce(unsupported ? unsupportedMessage() : copy('Some audio files could not be added. Check that your browser can play their format and that each file is within 60 MB. The field holds up to 16 sounds.', '部分音频没有添加成功。请确认浏览器支持文件格式，每个文件不超过 60 MB。声场最多可放 16 个声源。'));
   else if (loaded) announce(copy('Local audio added', '已添加本地音频'));
 }
 
@@ -669,7 +669,7 @@ async function importConfig(file) {
     applyMix(mix);
     if (dialog.open) dialog.close();
     announce(copy('Sound field and scenes imported', '已导入声场和场景库'));
-  } catch { announce(copy('This JSON is not a sound field.', '这个 JSON 不是有效的声场配置。')); }
+  } catch { announce(copy('Could not import the scene. Choose a sound field JSON file no larger than 512 KB.', '无法导入场景。请选择不超过 512 KB 的声场 JSON 文件。')); }
 }
 
 // Persist after the last in-flight operation installs (or abandons) its keys.

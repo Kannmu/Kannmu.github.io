@@ -9,9 +9,9 @@
     "schema_key": "schema",
     "rows": "quotes",
     "unit": "price quote",
-    "filter": "quotes by plan, market (ISO country or null for a reference quote), channel, cycle, currency or rankable; history by plan, market and date",
-    "missing": "A null amount/USD value is unknown or not comparable, not a free plan. A zero numeric amount is a reported zero.",
-    "license": "Publisher and Apple listing terms apply; no blanket open license is asserted for the collected prices. See Frankfurter for exchange-rate sources."
+    "filter": "Filter quotes by `plan`, `market` (an ISO country code, or `null` for a reference quote), `channel`, `cycle`, `currency` or `rankable`. Filter price history by plan, market and date",
+    "missing": "If `amount` or `usd` is `null`, the value is unknown or cannot be compared. A numeric zero is a reported price of zero.",
+    "license": "The publisher and Apple listing terms apply to the collected prices. No blanket open license is stated for the collection. See Frankfurter for the exchange-rate sources."
   },
   "ai-model-scout": {
     "url_params": "`q`, `view=writing|coding|value`, `in` and `out` (thousands of tokens per task), `gap=4|8|15`.",
@@ -24,8 +24,8 @@
     "schema_key": "version",
     "rows": "models",
     "unit": "model configuration",
-    "filter": "models by id, maker, writing/coding/webdev availability, codingScore and defaultCost (USD per 100 default tasks)",
-    "missing": "Null means absent ratings or pricing, not a zero score or free API. A measured zero is numeric 0.",
+    "filter": "Filter models by ID, maker, availability of writing, coding or web development scores, `codingScore` or `defaultCost` (USD per 100 tasks at the default sizes)",
+    "missing": "A `null` rating is missing, and a `null` price leaves the API cost unknown. A measured zero is recorded as numeric `0`.",
     "license": "Arena Leaderboard Dataset: CC BY 4.0; Models.dev catalog: MIT (notices above)."
   },
   "ai-oss": {
@@ -38,8 +38,8 @@
     "rows": "projects",
     "unit": "selected repository",
     "filter": "projects by category, signal, stars, weeklyDownloads and gapScore",
-    "missing": "Null download, issue or comparison data is unknown or not comparable; numeric 0 is an observed zero for that field.",
-    "license": "Source APIs are public; no blanket data license. Repository licenses apply to their own code, not necessarily to registry or GitHub statistics."
+    "missing": "A `null` value means the download, issue or comparison data is unknown or cannot be compared. Numeric `0` is an observed zero for that field.",
+    "license": "The source APIs are public. Each repository’s license covers its own code. Check the registry and GitHub terms separately for reuse of statistics. No blanket data license is stated."
   },
   "ai-policy-diff": {
     "browser_actions": [
@@ -50,8 +50,8 @@
     "schema_key": "schemaVersion",
     "rows": "events",
     "unit": "change event",
-    "filter": "events by providerId, documentId, category, kind or observedAt; join documents by id",
-    "missing": "No matching event means none is in the saved history, not that no upstream change occurred. Zero in counts is an observed diff count; null denotes unavailable evidence.",
+    "filter": "Filter `events` by `providerId`, `documentId`, `category`, `kind` or `observedAt`. Look up the related documents by `id`",
+    "missing": "An empty result means the saved history contains no matching event. Changes may have happened outside that history. A count of `0` is an observed count; `null` means evidence was unavailable.",
     "license": "Vendor-published text retains its original terms; no blanket redistribution license is asserted."
   },
   "model-license-trail": {
@@ -61,7 +61,7 @@
     "source": "ai_radar",
     "source_id": "model-license-trail",
     "filter": "rows[].cells by derived_repo, base_repo, derived_license, base_license and derived_access or base_access",
-    "missing": "Unknown or null declarations do not establish an open license or unrestricted access.",
+    "missing": "When a declaration is unknown or `null`, the license or access requirements remain unverified.",
     "license": "Hugging Face model-card declarations are per repository. Consult each linked card and license text."
   },
   "gguf-size-planner": {
@@ -70,9 +70,9 @@
     ],
     "source": "ai_radar",
     "source_id": "gguf-size-planner",
-    "filter": "rows[].cells by repo, variant and total_bytes; compare files and largest_shard_bytes",
-    "missing": "Null or absent byte counts are unknown, not zero. Complete groups count every listed shard.",
-    "license": "Hugging Face repository and artifact licenses are model-specific; use the linked repository terms."
+    "filter": "Filter `rows[].cells` by `repo`, `variant` or `total_bytes`. Compare `files` and `largest_shard_bytes` to see how the download is split",
+    "missing": "A missing or `null` byte count is unknown. A complete group counts every listed shard.",
+    "license": "Use the terms of the linked Hugging Face repository. Licenses for repositories and files can vary by model."
   },
   "browser-onnx-payload": {
     "browser_actions": [
@@ -80,9 +80,9 @@
     ],
     "source": "ai_radar",
     "source_id": "browser-onnx-payload",
-    "filter": "rows[].cells by repo or dtype; compare payload_bytes and external_bytes",
-    "missing": "Zero external bytes means no listed external weights for that row; missing or null metadata does not establish a zero.",
-    "license": "Hugging Face repository and artifact licenses are model-specific; use the linked repository terms."
+    "filter": "Filter `rows[].cells` by `repo` or `dtype`, then compare `payload_bytes` and `external_bytes`",
+    "missing": "An `external_bytes` value of zero means the row has no listed external weights. Missing or `null` metadata leaves that amount unknown.",
+    "license": "Use the terms of the linked Hugging Face repository. Licenses for repositories and files can vary by model."
   },
   "ai-modality-map": {
     "browser_actions": [
@@ -91,7 +91,7 @@
     "source": "ai_radar",
     "source_id": "ai-modality-map",
     "filter": "rows[].cells by route, input_modalities, output_modalities, catalog_status, tool_calling or context_tokens",
-    "missing": "Not listed or null is unknown, not evidence that a feature is unsupported; numeric 0 is not a substitute.",
+    "missing": "A feature or limit is unknown when it is absent or `null`. Keep that value unknown instead of recording a zero or marking the feature unsupported.",
     "license": "OpenRouter catalog metadata is public; no blanket open license is asserted. Linked models may have different licenses."
   },
   "ai-status-recovery": {
@@ -101,7 +101,7 @@
     "source": "ai_radar",
     "source_id": "ai-status-recovery",
     "filter": "rows[].cells by provider, impact, status, components or recovery_minutes",
-    "missing": "Open or missing resolution times are not zero-duration incidents. No published incidents is not proof of no downtime.",
+    "missing": "Leave the duration unknown for an open incident or one without a reported resolution time. A provider can have downtime even when it publishes no incidents.",
     "license": "Each provider's status page supplies its own public incident metadata; no blanket open license is asserted."
   },
   "ai-sdk-release-gap": {
@@ -110,9 +110,9 @@
     ],
     "source": "ai_radar",
     "source_id": "ai-sdk-release-gap",
-    "filter": "rows[].cells by provider, js_package or python_package; compare js_published, python_published and gap_days",
-    "missing": "Missing package versions or times are unknown; a zero gap means the published times are in the same recorded interval.",
-    "license": "The sources are PyPI and npm registry metadata. SDK code licenses vary by linked package; no registry-wide license is asserted."
+    "filter": "Filter `rows[].cells` by `provider`, `js_package` or `python_package`. Compare `js_published`, `python_published` and `gap_days`",
+    "missing": "A missing package version or release time is unknown. A gap of zero means the two publication times fall in the same recorded interval.",
+    "license": "Release information comes from PyPI and npm. Check the linked package for the license of its SDK code. No registry-wide license is stated."
   },
   "ai-wheel-coverage": {
     "browser_actions": [
@@ -121,7 +121,7 @@
     "source": "ai_radar",
     "source_id": "ai-wheel-coverage",
     "filter": "rows[].cells by package, version, linux_tags, python_abi or platform flags",
-    "missing": "Zero wheels records a counted absence for that release; missing metadata is not evidence that a package cannot install.",
+    "missing": "Zero wheels means that release had no wheels in the count. If metadata is missing, the available install options are unknown.",
     "license": "PyPI metadata is public. Each distribution has its own license."
   },
   "evaluation-dataset-audit": {
@@ -131,8 +131,8 @@
     "source": "ai_radar",
     "source_id": "evaluation-dataset-audit",
     "filter": "rows[].cells by benchmark, gate, license and split_rows",
-    "missing": "A missing split size is unknown, not a zero-sized split. A missing license is not an open license.",
-    "license": "Hugging Face dataset cards and Dataset Viewer are the sources. The declared licenses apply to each cited dataset, not to all datasets collectively."
+    "missing": "If a split size is missing, its row count is unknown. If a license is missing, check the dataset’s terms before assuming it can be reused.",
+    "license": "Dataset cards and Dataset Viewer on Hugging Face supply these fields. Check each cited dataset for its own declared license."
   },
   "ai-review-visibility": {
     "browser_actions": [
@@ -141,7 +141,7 @@
     "source": "ai_radar",
     "source_id": "ai-review-visibility",
     "filter": "rows[].cells by venue, year, domain or doi_records",
-    "missing": "Zero means no matching links in the indexed selection; missing metadata is unknown. Link absence does not establish private review.",
+    "missing": "Zero means the indexed selection contains no matching links. Missing metadata leaves the link status unknown. If there is no link, review visibility is still unknown.",
     "license": "DBLP metadata: CC0 1.0; linked proceedings and articles have their own rights."
   },
   "ai-doi-metadata": {
@@ -151,8 +151,8 @@
     "source": "ai_radar",
     "source_id": "ai-doi-metadata",
     "filter": "rows[].cells by journal, then compare orcid_pct, ror_pct, license_pct and references_pct",
-    "missing": "Zero coverage means no matching indexed records for the field, not evidence that the underlying article has no such information.",
-    "license": "Crossref bibliographic metadata is public; see Crossref's metadata license terms. Article, abstract and row-linked license rights are separate."
+    "missing": "Zero coverage means the field appears in none of the matching indexed records. The articles themselves may still contain that information.",
+    "license": "Crossref’s public bibliographic metadata has its own license terms. Check the rights for articles, abstracts and any licenses linked from a row separately."
   },
   "camera-prices": {
     "url_params": "`market` and `model` (catalog ID).",
@@ -161,13 +161,13 @@
     ],
     "source": "camera_market",
     "date_key": "archive.asOf",
-    "date_label": "Latest published source date (archive date is in archive.asOf)",
+    "date_label": "Latest date across sources (the archive date is in `archive.asOf`)",
     "schema_key": "schema",
     "computed": "camera",
     "unit": "market observation or archived series point",
-    "filter": "models[model_id][market] by date, scope, source or sample count; archive.series by model ID; join the model catalog for brand and aliases",
-    "missing": "Empty series and unknown sample counts are not a zero price. A parked Xianyu feed is not evidence of zero sales.",
-    "license": "See the named source terms above; Xianyu archive redistribution license is not stated."
+    "filter": "Filter `models[model_id][market]` by date, scope, source or sample count. Use the model ID to find `archive.series` entries and look up brand names and aliases in the model catalog",
+    "missing": "An empty series or an unknown sample count leaves the price unknown. The paused Xianyu feed cannot tell you whether there were sales.",
+    "license": "See the terms for each source listed above. The Xianyu archive does not state a redistribution license."
   },
   "china-holiday-planner": {
     "url_params": "`year`, `leave` (0–3 days), `start` and `end` (YYYY-MM-DD).",
@@ -179,8 +179,8 @@
     "rows": "years",
     "nested": "events",
     "unit": "calendar event",
-    "filter": "years by year, then events by holiday/date and featured plans by leave_count or total_days; compute additional leave combinations locally",
-    "missing": "An unset date is outside published coverage or unknown. Zero extra leave days means the break requires no leave.",
+    "filter": "Select an entry from `years` by year. Filter its `events` by holiday or date, and its featured plans by `leave_count` or `total_days`. Calculate more leave combinations locally",
+    "missing": "An unset date is outside published coverage or unknown. A plan with zero extra leave days needs no time off beyond the scheduled break.",
     "license": "Chinese State Council calendar notices are the upstream sources; no blanket open data license is asserted."
   },
   "china-trip-weather": {
@@ -194,8 +194,8 @@
     "rows": "cities",
     "nested": "months",
     "unit": "city-month climatology",
-    "filter": "cities[].months by city id and month (1–12); compare high_c, low_c and rain_days",
-    "missing": "Zero rainy days is a measured climatological value; null or a missing observation does not mean dry weather.",
+    "filter": "Select the city by ID and the month (1–12) in `cities[].months`. Compare `high_c`, `low_c` and `rain_days`",
+    "missing": "A count of zero rainy days comes from the climate data. If the count is missing or `null`, the number of rainy days is unknown.",
     "license": "NASA POWER: CC BY 4.0, with source and method links above."
   },
   "china-photo-light": {
@@ -207,8 +207,8 @@
     "date_key": "as_of",
     "computed": "light",
     "unit": "sample city-date",
-    "filter": "days[YYYY-MM-01][city_id] for monthly samples; exact civil date calculations use coordinates and the stated astronomy engine",
-    "missing": "Null or absent times mean no matching event or sample is available, not midnight. Local displayed times are Asia/Shanghai (UTC+08:00).",
+    "filter": "Look up monthly samples in `days[YYYY-MM-01][city_id]`. For a specific calendar date, calculate the times with the coordinates and the stated astronomy engine",
+    "missing": "A missing or `null` time means no matching event or sample is available. The tool displays local times in Asia/Shanghai (UTC+08:00).",
     "license": "Source-specific licenses are listed in data.json sources (Astronomy Engine, city coordinates and other inputs)."
   },
   "met-chinese-art": {
@@ -221,7 +221,7 @@
     "rows": "objects",
     "unit": "selected museum object",
     "filter": "objects by period_id, material_id, accession_number or begin_year/end_year",
-    "missing": "Null dates and missing images mean not recorded here; 0 is not a missing-date marker.",
+    "missing": "A `null` date or missing image means it is unavailable in this collection. Keep numeric `0` separate from the missing-date value `null`.",
     "license": "Selected public-domain objects and available open-access images: The Met Open Access, CC0 1.0."
   },
   "web-slop-index": {
@@ -233,9 +233,9 @@
     "rows": "sources",
     "nested": "weeks",
     "unit": "observed UTC source-week",
-    "filter": "sources by id (hn/arxiv), weeks by UTC week range; use term_counts for marker counts and rolling for four-week metrics",
-    "missing": "Zero matches in a sampled week is observed; missing weeks or null rolling values are unavailable. An absent term in term_counts for a present week is zero.",
-    "license": "The snapshot contains aggregates, not source texts. HN and arXiv source text rights vary; no blanket license is asserted."
+    "filter": "Select a source in `sources` by ID (`hn` or `arxiv`), then select `weeks` by UTC week range. Read marker counts in `term_counts` and four-week metrics in `rolling`",
+    "missing": "Zero matches in a sampled week is an observed count. In a week that is present, a term missing from `term_counts` also counts as zero. A missing week or a `null` rolling value means the reading is unavailable.",
+    "license": "The snapshot contains aggregate counts. HN and arXiv source texts are subject to their own terms, and no blanket license is stated for those texts."
   },
   "rmb-trip-fx": {
     "url_params": "`currency`, `mode=to-cny|from-cny`, `amount` and `days=30|90`.",
@@ -247,8 +247,8 @@
     "date_label": "Latest ECB reference date",
     "computed": "fx",
     "unit": "currency/date rate observation",
-    "filter": "currencies by code and window (30 or 90 calendar days); observations by date and ISO rate code for raw EUR-based inputs",
-    "missing": "A missing rate or day is not zero; weekends and ECB closure days need not have records.",
+    "filter": "Select `currencies` by code and window (30 or 90 calendar days). To read the original EUR-based rates, select `observations` by date and ISO rate code",
+    "missing": "A missing rate or day leaves the rate unknown. Weekends and ECB closure days may have no record.",
     "license": "ECB reference-rate reuse terms are linked in data.json (license_url)."
   },
   "oa-journal-finder": {
@@ -259,7 +259,7 @@
     "source": "research",
     "source_id": "oa-journal-finder",
     "filter": "records by title, alternate_title, print_issn, online_issn, subjects, publisher_country or apc_status",
-    "missing": "apc_status none means no listed APC, unknown means unreported; an empty search result is not proof a journal does not exist.",
+    "missing": "In `apc_status`, `none` means the journal lists no article processing charge, and `unknown` means the charge was not reported. A journal may exist even if this search returns no match.",
     "license": "DOAJ journal metadata: CC0 1.0; see the DOAJ terms above."
   },
   "journal-apc-compare": {
@@ -269,8 +269,8 @@
     ],
     "source": "research",
     "source_id": "journal-apc-compare",
-    "filter": "records by title, ISSN, apc_status or apc_amounts[].currency and amount; never compare currencies as identical units",
-    "missing": "No APC is distinct from unknown APC and does not mean no other fees. Null fee fields are not zero prices.",
+    "filter": "Filter `records` by title, ISSN, `apc_status`, or the currency and amount in `apc_amounts[]`. Compare amounts within the same currency or convert them first",
+    "missing": "A journal that lists no article processing charge may still have other fees. If the charge is unknown or the amount is `null`, leave the amount unknown.",
     "license": "DOAJ journal metadata: CC0 1.0; see the DOAJ terms above."
   },
   "conference-proceedings": {
@@ -281,8 +281,8 @@
     "source": "research",
     "source_id": "conference-proceedings",
     "unit": "indexed proceedings volume",
-    "filter": "records by series_id, year or title; join series and areas for conference abbreviation and discipline",
-    "missing": "A zero indexed_count is an indexed count, not the number of submitted papers; missing volumes are not zero-publication years.",
+    "filter": "Filter `records` by `series_id`, year or title. Join `series` and `areas` to find the conference abbreviation and discipline",
+    "missing": "An `indexed_count` of zero means DBLP indexed no papers for the volume. It gives no submission count. A missing volume also leaves publication activity for that year unknown.",
     "license": "DBLP metadata: CC0 1.0; publishers control linked papers and proceedings rights."
   },
   "journal-output-trends": {
@@ -293,8 +293,8 @@
     "source_id": "journal-output-trends",
     "rows": "journal_year_count",
     "unit": "journal/year counter row",
-    "filter": "journals by ISSN, name or field; select a year from years and read that journal's count for that year",
-    "missing": "0 is a published query count; null or absent means unavailable. Counts refer to Crossref-indexed journal-article DOI records, not all papers published.",
+    "filter": "Find a journal by ISSN, name or field. Select a year from `years` and read that journal’s count for the selected year",
+    "missing": "A `0` is a published query count. A `null` or missing value means the count is unavailable. The query counts journal article DOI records indexed by Crossref. The journal may have published other papers.",
     "license": "See Crossref metadata terms above; linked publications retain their own licenses."
   },
   "paper-status-lookup": {
@@ -304,8 +304,8 @@
     "source": "research",
     "source_id": "paper-status-lookup",
     "unit": "publication notice record",
-    "filter": "records by normalized original DOI, PMID or title, publication notice type and notice date; use record_fields to decode row arrays",
-    "missing": "No result is not proof that a paper has no notices; use null/absent identifiers as unknown, not 0.",
+    "filter": "Filter `records` by normalized original DOI, PMID or title, and by publication notice type or date. Use `record_fields` to read the values in each row array",
+    "missing": "An empty search means the snapshot has no matching notice. Other notices may exist. An absent or `null` identifier is unknown, so leave it unset.",
     "license": "Crossref Retraction Watch data: CC0 1.0 (see source above)."
   },
   "seu-charging": {
@@ -318,8 +318,8 @@
     "date_label": "Source directory publication time",
     "rows": "campuses",
     "unit": "campus directory entry",
-    "filter": "campuses by id; for live status use the linked upstream API and its documented campus parameter",
-    "missing": "Status code 0 is occupied, 1 available, 2 fault. A missing or stale feed never means zero available sockets.",
+    "filter": "Find an entry in `campuses` by ID. To check current socket status, use the linked upstream API with its documented campus parameter",
+    "missing": "Status `0` means occupied, `1` means available and `2` means faulty. If the feed is missing or stale, the current number of available sockets is unknown.",
     "license": "Public community feed; reuse license not stated in the directory."
   },
   "flight-planner": {
@@ -328,8 +328,8 @@
       "kannmu_flight_planner_plan"
     ],
     "artifact": "summary",
-    "filter": "airports row indices 0 (IATA), 2 (municipality), 5 (ISO country/territory), 6 (size tier); use indices 3 and 4 for radius searches",
-    "missing": "An empty municipality or missing record means unknown or out of this scheduled-service index. Coordinate zero is valid, not missing.",
+    "filter": "Filter rows in `airports` by index `0` (IATA), `2` (municipality), `5` (ISO country or territory) or `6` (airport size tier). Use indices `3` and `4` for latitude and longitude in radius searches",
+    "missing": "An empty municipality means the name is unknown. A missing airport may be outside the scheduled-service index. Zero is a valid coordinate.",
     "license": "OurAirports and the Natural Earth map inputs are public domain."
   },
   "reading-friction": {
@@ -341,9 +341,9 @@
     "date_label": "Rules publication time",
     "rows": "rules",
     "unit": "local heuristic rule",
-    "filter": "rules by id or language; run text analysis locally (uploaded text is not part of this snapshot)",
-    "missing": "Zero detections means none from these rules. Missing evidence does not establish that the text is readable.",
-    "license": "See the linked research and its per-source evidence terms. No separate open license is asserted for this exported rule catalog."
+    "filter": "Filter `rules` by ID or language. Analyze text locally. Text you provide is outside this snapshot",
+    "missing": "Zero detections means these rules found no matches. Passages outside the rules can still be hard to read.",
+    "license": "Check the terms for each linked research source. No separate open license is stated for this exported rule catalog."
   },
   "deepseek-prices": {
     "browser_actions": [
@@ -352,8 +352,8 @@
     "source": "deepseek_prices",
     "computed": "deepseek",
     "unit": "API offer or subscription plan",
-    "filter": "api_offers by modelId, publisher, currency, route or mode; plans by region, currency, scope and access",
-    "missing": "Null is unknown or not applicable. A verified 0 price or quota is different from missing pricing or quota.",
+    "filter": "Filter `api_offers` by `modelId`, publisher, currency, route or mode. Filter `plans` by region, currency, scope or access",
+    "missing": "A `null` value means the price or allowance is unknown or does not apply. A verified zero is recorded as `0`.",
     "license": "First-party price and plan pages retain provider terms; no blanket open license is asserted."
   },
   "livecrop": {
@@ -366,8 +366,8 @@
     "schema": "3.0.0 (release card version)",
     "count": 1,
     "unit": "model release card",
-    "filter": "No query parameters: read release metadata, task, sha256 and archive_reports by key",
-    "missing": "An unreported metric is unknown, not zero; installed photos are not published.",
+    "filter": "Read the release metadata and the `task`, `sha256` and `archive_reports` fields by key. There are no query parameters",
+    "missing": "A metric that the release card leaves unreported is unknown. Photos you add stay out of the published data.",
     "license": "Consult the release card and linked model/package materials; no separate open dataset license is asserted."
   },
   "kannmu-culling": {
@@ -375,12 +375,12 @@
       "kannmu_culling_rank"
     ],
     "date": "2026-12-07T11:20:00Z",
-    "date_label": "Model artifact generated at",
+    "date_label": "Model generation time",
     "schema": 3,
     "count": 1,
     "unit": "model evaluation",
-    "filter": "No query parameters: read model architecture, score mapping and frozen evaluation metrics. Use WebMCP for scores on explicitly supplied photos.",
-    "missing": "A file without a score is listed with an issue; a score of 0 is numeric and does not mean an unreadable file.",
+    "filter": "Read the model architecture, score mapping and fixed evaluation results. There are no query parameters. For scores on specific photos, supply the images explicitly through WebMCP",
+    "missing": "The tool lists an issue for any file it could not score. `0` is a valid score for a readable image.",
     "license": "The selected model ships with the website. See model-license.txt for source terms; no training photographs or records are included."
   },
   "text-file-merger": {
@@ -392,8 +392,8 @@
     "schema": "1",
     "count": 5,
     "unit": "export format",
-    "filter": "output_formats by extension; options by id; the merge itself works on user-provided files locally",
-    "missing": "An absent option is unspecified, not numeric zero. A zero-length input file is valid empty input.",
-    "license": "First-party capability manifest. User files are local and not part of this artifact."
+    "filter": "Look up `output_formats` by extension and options by ID. To merge files, supply them to the tool for local processing",
+    "missing": "If an option is absent, its value is unspecified. A file with zero bytes is valid empty input.",
+    "license": "The site publishes this capability manifest. User files stay local and are outside the manifest."
   }
 }

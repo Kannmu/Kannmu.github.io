@@ -39,7 +39,7 @@ export default function renderResearchJournalOutputTrendsHtml({ page, site } = {
     </div>
     <p class="research-fine" data-jt-status role="status" aria-live="polite" aria-atomic="true"></p>
   </div>
-  <p class="research-fine" data-jt-fallback role="status" hidden>${jt_zh ? `暂时无法载入完整列表。下方是快照中的三刊预览。` : `The full list could not be loaded. The table shows the three-journal snapshot preview.`}</p>
+  <p class="research-fine" data-jt-fallback role="status" hidden>${jt_zh ? `暂时无法加载完整列表。仍可查看下表中的三本期刊，也可以刷新页面重试。` : `The full list could not be loaded. You can still read the three journals in the table below, or reload the page to try again.`}</p>
   <div data-jt-chart aria-hidden="true" hidden></div>
   <div class="research-table-wrap" role="region" aria-labelledby="jt-table-caption" tabindex="0">
     <table class="research-table" data-jt-table>

@@ -1,5 +1,5 @@
 ---
-title: "How three centre hits turn Skyloom’s dragon gold"
+title: "Skyloom: Flying through rings, scoring, and saving a scroll"
 lang: "en"
 date: "2026-12-31"
 permalink: "/en/skyloom/"
@@ -8,34 +8,32 @@ project_page: "/games/skyloom/"
 original_post: "/zh/2026/12/31/skyloom/"
 ---
 
-The first ring costs almost nothing. Hold the button, the dragon climbs; release, it falls. By the third ring you are already correcting early, because the ring is smaller and the gap between rings is shorter. Skyloom is a 54-second one-button flight: 36 rings in three sets of 12, each set faster and tighter than the last, and from the second set on the rings rise and fall with the beat. Clear 20 of the 36 and you get the sunrise.
+[Skyloom](/games/skyloom/) is a one-button flying game you can play in a browser. Hold to make the dragon rise and release to make it dive. A flight lasts 54.7 seconds and has 36 rings. Pass at least 20 of them by the end to see the sunrise. The first three rings make a useful example for how to aim, fill the charge meter, and earn double points. After the flight, you can listen to the run’s melody or save a picture of its path.
 
-![Skyloom catalog illustration](/img/articles/skyloom/catalog.webp)
+![Skyloom’s catalog illustration shows a red dragon, mountains, a sun, and a distant tower](/img/articles/skyloom/catalog.webp)
 
-## The verdict happens on one line
+## Start with the first ring
 
-It is worth stopping on the judge rule, because it is the only thing you have to watch. When the dragon's head crosses the vertical line through a ring's centre, the game reads its height right then: inside the inner circle is a centre hit, anywhere else on the ring is an ordinary pass, and touching nothing is a miss. It does not measure proximity or overlap. So you are not aiming at the ring; you are aiming at where the dragon should be when it reaches that line.
+Click **Take flight** or press Enter to start. You can hold Space, Up Arrow, W, the left mouse button, or a touch on the screen. Compare the height of the dragon’s head with the next ring. If the head is too low, hold to rise. If it is too high, release to dive. The course has three sections of 12 rings. The rings get smaller and arrive closer together in each new section. In the second and third sections, they also move up and down with the beat.
 
-An ordinary pass pays 100 points and one charge mark. A centre hit pays 200 and two marks. A miss wipes the charge to zero. That last part is harsher than it looks: three marks saved late in the flight disappear on one bad pulse, and the rhythm you built evaporates with them.
+Imagine a vertical line through the centre of the next ring. The game checks the height of the dragon’s head at the moment it crosses that line. Inside the inner circle counts as a perfect hit. Inside the outer edge but outside the inner circle counts as an ordinary pass. Too high or too low is a miss. The dragon and ring can look close or overlap before the check happens, so aim to line up the head with the centre at the crossing.
 
-## Three wide rings, and how to keep them
+## Fill the charge meter for three wider rings
 
-At five marks the dragon turns gold and the next three rings widen. Only the outer area widens. The centre circle is exactly the same size, so a centre hit still has to land in the same spot, but every hit on those rings pays double. An ordinary pass becomes 200. Three centre hits on gold rings become 400 each.
+An ordinary pass earns 100 points and fills one slot in the charge meter. A hit in the inner circle earns 200 points and fills two. A miss while building charge empties the meter. When you reach five slots, the dragon turns gold. The next three rings widen at the outer edge, and the inner circle stays the same size. An ordinary pass through one of these rings earns 200 points, and a perfect hit earns 400.
 
-There is one detail that trips people up: the ring that filled the meter has already been scored, so the bonus starts one ring later. Hit the centres of rings one through three and the third still pays 200; rings four to six are the doubled ones. The clean plan is to open with three centres, trigger gold, and hold your line through the three wide rings while the score gap opens.
+Try hitting the centre of each of the first three rings. The first two hits fill two slots each. The third triggers gold but still earns 200 points. The bonus starts at ring four and ends at ring six. The bonus always lasts for those three rings, even if you miss one of them. Later in the flight, if you cannot reach the centre in time, you can use the extra room at the outer edge to keep your chain going. After the three wider rings, start building charge again.
 
-But in the later sets the rings bob up and down on the beat. When you cannot line up the centre in time, taking the wide outer ring is the better trade. The widened outer area exists precisely to catch that hesitation. What it saves is not this ring's points; it is the five marks behind it. The maximum across all 36 rings, every one a centre hit with gold never broken, is 10,800. That is a number for people who have internalised the rhythm, not a target to chase on a first run.
+The maximum score for hitting all 36 centres is 10,800. Every three ordinary rings are followed by three double-point rings, so 18 score 200 points each and the other 18 score 400 each.
 
-## Clearing twenty is not the end of the flight
+## Finish the flight to see the result
 
-Twenty rings brings the sunrise, but the result screen waits until the last ring is behind you. In practice that means a dozen more rings after you have already qualified, and they do not slow down. Your head changes there: earlier you were chasing points, now you are holding them. A miss no longer changes the outcome, only the number.
+Once you pass 20 rings, you have met the condition for sunrise. The remaining rings keep coming at the same pace for their section. You can still earn points, and a miss leaves your count of rings already passed unchanged. There is a short final stretch after the last ring, followed by **Daybreak** or **Still night** on the result screen.
 
-A few smaller things. Esc, P, and the on-screen button all pause, and losing focus pauses on its own; from the pause screen you can retry or go back to the title. The high score lives in browser storage and does not travel with you.
+Press Esc or P, or use the on-screen **Pause** button, to pause. The game also pauses if the window loses focus. From there, choose **Resume**, **Fly again**, or **Title screen**. The high score is kept in the current browser and does not carry over to another device.
 
-## What the result screen leaves behind
+## Hear the melody and save the scroll
 
-If sound is on and you cleared at least one ring, you can play the run's melody back. It is not a recorded track: the music is synthesised live with Web Audio from a pentatonic scale and harmonics as you play, so a ring sounds when you pass it, a miss leaves a rest, and a centre hit adds a grace note. Playback runs at six times speed, so 54 seconds of music is gone in a few seconds, and the gaps where you missed sit on the sea like breaks in a line. You hear the shape of the run faster than you can read the score.
+If site sound is on, the browser supports Web Audio, and you passed at least one ring, the result screen offers **Hear your flight**. The game uses Web Audio to play notes from a five-note scale with harmonics as you fly. On playback, a ring you passed gets a note, a miss leaves a rest, and a perfect hit adds a grace note. The melody plays at six times speed, so you can hear it in a few seconds while following the path drawn on the button.
 
-The other thing is **Save scroll**. It renders the sampled flight path and the judge results into a 1920 × 1080 PNG: the path, sampled at 20 Hz, laid over four layers of mountains and paper grain, with the dragon's body drawn along the route you actually flew. The file is generated and downloaded on your own machine. The path is never uploaded or stored anywhere. A run leaves you a melody or an image, neither of which is a number on a leaderboard.
-
-There is no external model, no audio file, and no special GPU requirement; the page runs a flight as soon as it loads. What it seems to want you to remember is not your best score, but how many of those three gold rings you actually held.
+Click **Save scroll** to download a 1920 × 1080 PNG. The picture shows a dragon against four layers of mountains and a paper texture, with a separate line for your flight path. The game samples the path at 20 Hz, which means it records 20 positions per second. Hollow circles mark misses, filled circles mark ordinary passes, and diamonds mark perfect hits. The game needs no external model, recorded audio track, or special GPU. The picture is made and downloaded on your device. The game does not upload the flight path or keep it in browser storage.

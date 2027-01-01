@@ -663,7 +663,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
       } else if (fileMode === 'path') {
         const ps = readPath(await f.text(), f.name.split('.').pop().toLowerCase());
         if (!ps.length || !ps.every((p) => p.length >= 3 && p.slice(0, 3).every(Number.isFinite)))
-          throw Error('XYZ');
+          throw Error(t('The path file must contain at least one point. Each point needs valid X, Y and Z coordinates.', '轨迹文件至少要有一个点，每个点都需要有效的 X、Y 和 Z 坐标。'));
         s.custom = ps;
         s.path = 'custom';
         if (s.mode === 'haptics' && s.engine === 'env') {
@@ -894,7 +894,8 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
             ),
           );
         const port = await navigator.serial.requestPort();
-        if (linked().some((other) => other.link.port === port)) throw Error('USB BUSY');
+        if (linked().some((other) => other.link.port === port))
+          throw Error(t('This USB port is already connected. Choose the port for the other board.', '此 USB 串口已连接，请选择另一块板卡的串口。'));
         await connect(
           b,
           port,
@@ -1541,7 +1542,7 @@ export function mount({ root, lang, downloadFile, storage, icon }) {
     }
     if (!m) {
       scope(canvas, []);
-      set('reading', t('No samples', '暂无采样'));
+      set('reading', t('No samples yet. Start a capture to see a trace.', '暂无采样。开始采集后可查看信号波形。'));
       return;
     }
     const data = { phase: m.phases, displacement: m.displacement, doppler: m.power }[trace];
