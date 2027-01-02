@@ -118,7 +118,7 @@
       "name": "Volcengine Ark Agent Plan",
       "url": "https://www.volcengine.com/activity/agentplan",
       "evidence_url": "https://docs.volcengine.com/docs/ark/agent-plan-personal-plan-overview?lang=zh",
-      "status": "not-listed"
+      "status": "source-error"
     }
   ],
   "api_offers": [
@@ -594,25 +594,6 @@
       "default_high": 0.24
     },
     {
-      "id": "openrouter-live-morph--fp8",
-      "name": "Morph",
-      "route": "morph/fp8",
-      "modelId": "deepseek/deepseek-v4.1-flash-1017",
-      "currency": "USD",
-      "mode": "live",
-      "quantization": "fp8",
-      "rates": {
-        "input": 0.19,
-        "output": 0.24,
-        "cachedInput": 0.014
-      },
-      "source": "openrouter",
-      "publisher": "OpenRouter",
-      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
-      "default_low": 0.25,
-      "default_high": 0.25
-    },
-    {
       "id": "openrouter-live-particle-ai--fp8",
       "name": "Particle AI",
       "route": "particle-ai/fp8",
@@ -630,6 +611,25 @@
       "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
       "default_low": 0.275,
       "default_high": 0.275
+    },
+    {
+      "id": "openrouter-live-morph--fp8",
+      "name": "Morph",
+      "route": "morph/fp8",
+      "modelId": "deepseek/deepseek-v4.1-flash-1017",
+      "currency": "USD",
+      "mode": "live",
+      "quantization": "fp8",
+      "rates": {
+        "input": 0.215,
+        "output": 0.25,
+        "cachedInput": 0.016
+      },
+      "source": "openrouter",
+      "publisher": "OpenRouter",
+      "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
+      "default_low": 0.2775,
+      "default_high": 0.2775
     },
     {
       "id": "openrouter-live-doubleword--fp8",
@@ -1440,5 +1440,5 @@
     }
   ],
   "default_winner_id": "openrouter-live-ambient--fp4",
-  "updated_at": "2027-01-02T12:38:16Z"
+  "updated_at": "2027-01-02T17:32:41Z"
 }
