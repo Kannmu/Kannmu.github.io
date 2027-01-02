@@ -602,15 +602,15 @@
       "mode": "live",
       "quantization": "fp8",
       "rates": {
-        "input": 0.22,
-        "output": 0.22,
-        "cachedInput": 0.02
+        "input": 0.19,
+        "output": 0.24,
+        "cachedInput": 0.014
       },
       "source": "openrouter",
       "publisher": "OpenRouter",
       "sourceUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
-      "default_low": 0.275,
-      "default_high": 0.275
+      "default_low": 0.25,
+      "default_high": 0.25
     },
     {
       "id": "openrouter-live-particle-ai--fp8",
@@ -1440,5 +1440,5 @@
     }
   ],
   "default_winner_id": "openrouter-live-ambient--fp4",
-  "updated_at": "2027-01-02T03:41:56Z"
+  "updated_at": "2027-01-02T12:38:16Z"
 }

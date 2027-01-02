@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool_id": "ai-modality-map",
-  "updated_at": "2027-01-01T13:57:55.121Z",
+  "updated_at": "2027-01-02T12:38:30.715Z",
   "sources": [
     {
       "name": "OpenRouter Models API",
@@ -15,7 +15,7 @@
   "metrics": [
     {
       "key": "routes",
-      "value": 799
+      "value": 801
     },
     {
       "key": "output_modalities",
@@ -27,13 +27,13 @@
     },
     {
       "key": "structured_routes",
-      "value": 441
+      "value": 442
     }
   ],
   "chart": [
     {
       "label": "text",
-      "value": 489
+      "value": 491
     },
     {
       "label": "image",
@@ -9254,6 +9254,20 @@
       }
     },
     {
+      "id": "river/river-1-base",
+      "url": "https://openrouter.ai/river/river-1-base",
+      "cells": {
+        "route": "river/river-1-base",
+        "input_modalities": "text",
+        "output_modalities": "text",
+        "context_tokens": 1048576,
+        "tool_calling": "not_listed",
+        "structured_parameters": "not_listed",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
       "id": "runway/aleph-2",
       "url": "https://openrouter.ai/runway/aleph-2",
       "cells": {
@@ -10102,6 +10116,20 @@
         "output_modalities": "text",
         "context_tokens": 524288,
         "tool_calling": "tools",
+        "structured_parameters": "structured_outputs|response_format",
+        "catalog_status": "listed",
+        "expires_on": null
+      }
+    },
+    {
+      "id": "upstage/solar-mini4",
+      "url": "https://openrouter.ai/upstage/solar-mini4",
+      "cells": {
+        "route": "upstage/solar-mini4",
+        "input_modalities": "text",
+        "output_modalities": "text",
+        "context_tokens": 524288,
+        "tool_calling": "not_listed",
         "structured_parameters": "structured_outputs|response_format",
         "catalog_status": "listed",
         "expires_on": null
